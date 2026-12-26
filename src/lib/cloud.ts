@@ -1,0 +1,122 @@
+import { useSyncExternalStore } from 'react'
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
+import { CLOUD_KEY, CLOUD_URL, WEB_APP } from './cloudConfig'
+import { combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, syncOnce } from './engine'
+import { blank, flush, get, getMeta, setBoth, subscribe } from './store'
+
+export const cloudReady = !!CLOUD_URL && !!CLOUD_KEY
+export interface Account {
+  user: { id: string; email: string } | null
+  phase: 'idle' | 'syncing' | 'offline' | 'error'
+  error: string
+  last: number | null
+  choose: boolean // this device and the account both have data
+  recovering: boolean // arrived from a password reset email
+}
+let acc: Account = { user: null, phase: 'idle', error: '', last: null, choose: false, recovering: false }
+const subs = new Set<() => void>()
+const put = (p: Partial<Account>) => { acc = { ...acc, ...p }; subs.forEach(f => f()) }
+export const useAccount = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => acc, () => acc)
+
+const db: SupabaseClient | null = cloudReady ? createClient(CLOUD_URL, CLOUD_KEY, { auth: { storageKey: 'habitat-account', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null
+const server: Server = {
+  async pull(after) {
+    const { data, error } = await db!.from('records').select('key,data,edited_at,seq').gt('seq', after).order('seq').limit(PAGE)
+    if (error) throw error
+    return data as Row[]
+  },
+  async push(changes) { const { error } = await db!.rpc('push_records', { changes }); if (error) throw error }
+}
+const text = (e: unknown) => String((e as { message?: string })?.message ?? e)
+const offline = (e: unknown) => !navigator.onLine || /fetch|network|load failed|timeout/i.test(text(e))
+
+let running: Promise<void> | null = null, again = false, waiting: Row[] | null = null
+export function syncNow(): Promise<void> {
+  if (!acc.user || acc.choose) return Promise.resolve()
+  if (running) { again = true; return running }
+  put({ phase: 'syncing' })
+  return (running = (async () => {
+    try {
+      if (getMeta()?.user !== acc.user!.id && !(await join())) return
+      await syncOnce({ get, meta: getMeta, save: setBoth }, server)
+      await flush()
+      put({ phase: 'idle', error: '', last: Date.now() })
+    } catch (e) { put(offline(e) ? { phase: 'offline', error: '' } : { phase: 'error', error: text(e) }) }
+  })().finally(() => { running = null; if (again) { again = false; later() } }))
+}
+/** First sync for this account on this device. Returns false when the person has to choose. */
+async function join() {
+  const id = acc.user!.id, rows: Row[] = []
+  for (;;) { const page = await server.pull(rows.length ? rows[rows.length - 1].seq : 0); rows.push(...page); if (page.length < PAGE) break }
+  if (acc.user?.id !== id) return false
+  if (rows.some(r => r.data !== null) && hasData(get())) { waiting = rows; put({ choose: true, phase: 'idle' }); return false }
+  const r = merge(get(), stamp(get(), freshMeta(id), rows.length ? 0 : Date.now()), rows, 0)
+  setBoth(r.s, r.m)
+  return true
+}
+export async function choose(how: 'combine' | 'account') {
+  if (!waiting || !acc.user) return
+  const id = acc.user.id, s = get()
+  const r = how === 'combine' ? combine(s, id, waiting) : merge({ ...blank(), settings: s.settings }, freshMeta(id), waiting)
+  waiting = null; setBoth(r.s, r.m); put({ choose: false })
+  await syncNow()
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined
+const later = (ms = 1500) => { clearTimeout(timer); timer = setTimeout(syncNow, ms) }
+export function startCloud() {
+  if (!db) return
+  db.auth.onAuthStateChange((event, session) => {
+    // Supabase asks that its own calls are not made inside this callback.
+    setTimeout(() => {
+      if (event === 'PASSWORD_RECOVERY') put({ recovering: true })
+      const u: User | undefined = session?.user
+      if (!u) { if (acc.user) put({ user: null, choose: false, phase: 'idle', error: '' }); return }
+      if (acc.user?.id !== u.id) { put({ user: { id: u.id, email: u.email ?? '' } }); syncNow() }
+    }, 0)
+  })
+  // Time-stamp edits soon after they happen, so the right one wins later even if this device is offline now.
+  let t: ReturnType<typeof setTimeout> | undefined
+  subscribe(() => { clearTimeout(t); t = setTimeout(() => {
+    const m = getMeta(); if (!m || m.user !== acc.user?.id) return
+    const n = stamp(get(), m), before = JSON.stringify(m.dirty)
+    if (JSON.stringify(n.dirty) !== before) setBoth(get(), n)
+    if (Object.keys(n.dirty).length) later()
+  }, 300) })
+  const wake = () => { if (!document.hidden) syncNow() }
+  document.addEventListener('visibilitychange', wake); addEventListener('online', wake)
+  setInterval(wake, 30_000)
+}
+
+const say = (e: { message: string; code?: string }) => {
+  const c = `${e.code ?? ''} ${e.message}`
+  return /invalid_credentials|invalid login/i.test(c) ? 'That email and password do not match.'
+    : /not_confirmed|not confirmed/i.test(c) ? 'Open the link in your confirmation email first, then sign in.'
+      : /rate|too many/i.test(c) ? 'Too many tries in a short time. Wait a while, then try again.'
+        : /weak_password|at least/i.test(c) ? 'Choose a longer password, with at least 8 characters.'
+          : /same_password/i.test(c) ? 'Choose a password that is different from your old one.'
+            : /fetch|network|load failed/i.test(c) ? 'Could not reach the account service. Check your connection.' : e.message
+}
+const run = async (p: Promise<{ error: { message: string; code?: string } | null }>) => { const { error } = await p; if (error) throw new Error(say(error)) }
+export const signIn = (email: string, password: string) => run(db!.auth.signInWithPassword({ email, password }))
+/** Returns true when signed in straight away, false when a confirmation email is on its way. */
+export async function signUp(email: string, password: string): Promise<boolean> {
+  const { data, error } = await db!.auth.signUp({ email, password, options: { emailRedirectTo: WEB_APP } })
+  if (error) throw new Error(/already/i.test(error.message) ? 'That email already has an account. Sign in instead.' : say(error))
+  if (data.user && !data.user.identities?.length) throw new Error('That email already has an account. Sign in instead.')
+  return !!data.session
+}
+export const sendReset = (email: string) => run(db!.auth.resetPasswordForEmail(email, { redirectTo: WEB_APP }))
+export const newPassword = async (password: string) => { await run(db!.auth.updateUser({ password })); put({ recovering: false }) }
+export const skipRecovery = () => put({ recovering: false })
+export const unsent = () => Object.keys(getMeta()?.dirty ?? {}).length
+
+export async function signOut(clear: boolean) {
+  await db!.auth.signOut({ scope: 'local' })
+  waiting = null; put({ user: null, choose: false, phase: 'idle', error: '', last: null })
+  setBoth(clear ? { ...blank(), settings: { ...get().settings, health: false } } : get(), null)
+}
+export async function deleteAccount() {
+  const { error } = await db!.rpc('delete_account'); if (error) throw new Error(say(error))
+  await signOut(false)
+}

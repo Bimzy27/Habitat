@@ -10,6 +10,8 @@ import { exportJson, importJson, patchSettings, set } from '../lib/store'
 import { checkForUpdate, REPO, VERSION, type Update } from '../lib/update'
 import { today } from '../lib/dates'
 import { Field, Pick, toast } from '../components/ui'
+import { cloudReady, useAccount } from '../lib/cloud'
+import { AccountCard } from './Account'
 import { Card } from './Home'
 
 export const openUrl = (url: string) => isAndroid ? Browser.open({ url }) : window.open(url, '_blank', 'noopener')
@@ -19,7 +21,7 @@ function Connections({ s }: { s: State }) {
   const check = () => AppUsage.hasAccess().then(r => { setAccess(r.granted); if (r.granted) syncAll() }).catch(() => {})
   useEffect(() => { if (!isAndroid) return; check(); const f = () => { if (!document.hidden) check() }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
   const apps = [...new Set(s.habits.flatMap(h => !h.archived && h.source.kind === 'app' ? [h.source.appName] : []))]
-  if (!isAndroid) return <Card title="Connections"><p className="note">Bend and Health Connect are read by the Android app. Here on the web, tick habits off and log workouts by hand.</p></Card>
+  if (!isAndroid) return <Card title="Connections"><p className="note">Bend and Health Connect are read by the Android app. Sign in with the same account on both and what your phone reads shows up here too.</p></Card>
   return <Card title="Connections">
     <div className="conn"><div><strong>{apps.length ? apps.join(', ') : 'Bend and other apps'}</strong><p>Android tells Habitat how many minutes each app you follow was open. Past your minimum, the habit ticks itself.</p></div>
       {access ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" onClick={() => AppUsage.openAccessSettings()}>Turn on</button>}</div>
@@ -59,7 +61,7 @@ function Updates() {
 }
 
 export function Settings({ s }: { s: State }) {
-  const file = useRef<HTMLInputElement>(null), [pending, setPending] = useState('')
+  const account = useAccount().user, file = useRef<HTMLInputElement>(null), [pending, setPending] = useState('')
   const backup = async () => {
     const name = `habitat-backup-${today()}.json`, data = exportJson()
     try {
@@ -73,14 +75,15 @@ export function Settings({ s }: { s: State }) {
     } catch (e) { if (!/cancel/i.test(String(e))) toast('The backup could not be shared. Try again.') }
   }
   return <>
-    <header className="top"><div><h1>Settings</h1><p>Everything is stored on this device</p></div></header>
+    <header className="top"><div><h1>Settings</h1><p>{account ? 'Synced with your account' : 'Everything is stored on this device'}</p></div></header>
     <div className="board plain">
+      {cloudReady && <div className="w"><AccountCard /></div>}
       <div className="w"><Connections s={s} /></div>
       <div className="w" id="ai"><Ai s={s} /></div>
       <div className="w"><Card title="Backup">
-        <p className="note">Your data lives only on this device, and the phone and web apps do not share it yet. Save a backup now and then, or use one to move between them.</p>
+        <p className="note">{account ? 'Your account keeps your data. A backup file is an extra copy that you hold yourself.' : 'Your data lives only on this device. Save a backup now and then.'}</p>
         <div className="row"><button className="btn small solid" onClick={backup}>Save backup</button><button className="btn small" onClick={() => file.current?.click()}>Restore backup</button></div>
-        {pending && <div className="callout"><p>Restoring replaces everything on this device.</p><div className="row"><button className="btn small danger" onClick={() => { try { importJson(pending); toast('Backup restored') } catch (e) { toast((e as Error).message) } setPending('') }}>Replace my data</button><button className="btn small" onClick={() => setPending('')}>Keep what I have</button></div></div>}
+        {pending && <div className="callout"><p>Restoring replaces everything on this device{account ? ' and in your account' : ''}.</p><div className="row"><button className="btn small danger" onClick={() => { try { importJson(pending); toast('Backup restored') } catch (e) { toast((e as Error).message) } setPending('') }}>Replace my data</button><button className="btn small" onClick={() => setPending('')}>Keep what I have</button></div></div>}
         {s.settings.lastBackup && <p className="note">Last backup {new Date(s.settings.lastBackup).toLocaleDateString()}</p>}
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPending(await f.text()) }} />
       </Card></div>

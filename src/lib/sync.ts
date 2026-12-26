@@ -4,6 +4,8 @@ import { addDays, keyOf, midnight, today } from './dates'
 import { AppUsage, isAndroid } from './native'
 import { flush, get, set } from './store'
 
+/** Tells this phone's workouts apart from another phone's on the same account. */
+const DEV = (() => { try { return (localStorage.habitatDevice ??= crypto.randomUUID().slice(0, 8)) as string } catch { return 'phone' } })()
 const READ: HealthDataType[] = ['workouts', 'steps', 'calories', 'distance', 'weight']
 const GYM = /strength|weightlift|crossTraining|functional|highIntensity|bootCamp|calisthenics|core|press|deadlift|curl|squat|lunge|crunch|plank|raise|extension|pull|burpee|exerciseClass|elliptical|rowingMachine|stairClimbingMachine|gymnastics/i
 const STRETCH = /stretch|flexib|yoga|pilates|barre|mindAndBody|cooldown|preparationAndRecovery/i
@@ -35,14 +37,14 @@ async function syncHealth() {
     for (const x of active) daily[day(x.startDate)] = { ...daily[day(x.startDate)], activeKcal: Math.round(x.value) }
     const synced = sessions?.map((w): Workout => ({
       id: 'hc-' + (w.platformId ?? w.startDate), date: keyOf(new Date(w.startDate)), type: w.workoutType, group: groupOf(w.workoutType),
-      label: title(w.workoutType), minutes: Math.round(w.duration / 60), kcal: Math.round(w.totalEnergyBurned ?? 0), from: 'health', app: w.sourceName ?? w.sourceId
+      label: title(w.workoutType), minutes: Math.round(w.duration / 60), kcal: Math.round(w.totalEnergyBurned ?? 0), from: 'health', app: w.sourceName ?? w.sourceId, dev: DEV
     }))
     const byDay = new Map(weights.map(w => [keyOf(new Date(w.startDate)), Math.round(w.value * 10) / 10]))
     const kept = s.weights.filter(w => w.from === 'manual' || !byDay.has(w.date))
     const added = [...byDay].filter(([d]) => !kept.some(w => w.date === d)).map(([date, kg]) => ({ date, kg, from: 'health' as const }))
     return {
       ...s, daily,
-      workouts: synced ? [...s.workouts.filter(w => w.from === 'manual' || w.date < from), ...synced] : s.workouts,
+      workouts: synced ? [...s.workouts.filter(w => w.from === 'manual' || w.date < from || (w.dev && w.dev !== DEV)), ...synced] : s.workouts,
       weights: [...kept, ...added].sort((a, b) => a.date.localeCompare(b.date))
     }
   })

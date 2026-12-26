@@ -15,6 +15,7 @@ import { Food } from './screens/Food'
 import { Body } from './screens/Body'
 import { openUrl, Settings } from './screens/Settings'
 import { Welcome } from './screens/Welcome'
+import { AccountPrompts } from './screens/Account'
 
 type Tab = 'home' | 'habits' | 'food' | 'body' | 'settings'
 export type Go = (t: Tab, start?: string) => void
@@ -40,7 +41,7 @@ export function App() {
   useEffect(() => { const r = document.documentElement; if (s.settings.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = s.settings.theme
     if (isAndroid) SystemBars.setStyle({ style: s.settings.theme === 'auto' ? SystemBarsStyle.Default : s.settings.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {}) }, [s.settings.theme])
 
-  if (!s.onboarded) return <><Welcome s={s} /><Toasts /></>
+  if (!s.onboarded) return <><Welcome s={s} /><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`
   return <div className="app" key={day}>
     <nav aria-label="Main"><span className="brand">Habitat</span>{TABS.map(([id, label, I]) => <button key={id} className={id === 'settings' ? 'only-wide' : ''} aria-current={at.tab === id ? 'page' : undefined} onClick={() => go(id)}><I size={22} aria-hidden />{label}</button>)}</nav>
@@ -52,6 +53,7 @@ export function App() {
       {at.tab === 'body' && <Body key={k} s={s} start={at.start} />}
       {at.tab === 'settings' && <Settings s={s} />}
     </main>
+    <AccountPrompts />
     <Toasts />
   </div>
 }

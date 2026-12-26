@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { DateKey, Habit, State } from './types'
+import type { Meta } from './engine'
 import { today } from './dates'
 
 export const BEND = 'com.bowerydigital.bend'
@@ -30,10 +31,11 @@ const open = () => new Promise<IDBDatabase>((ok, no) => {
 })
 let dbp: Promise<IDBDatabase> | null = null
 const db = () => (dbp ??= open())
-const read = async () => { const d = await db(); return new Promise<Partial<State> | undefined>((ok, no) => { const r = d.transaction('kv').objectStore('kv').get('state'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) }) }
-const write = async (s: State) => { const d = await db(); return new Promise<void>((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(s, 'state'); t.oncomplete = () => ok(); t.onerror = () => no(t.error); t.onabort = () => no(t.error) }) }
+const read = async () => { const d = await db(); return new Promise<{ s?: Partial<State>; m: Meta | null }>((ok, no) => { const t = d.transaction('kv'), o = t.objectStore('kv'), s = o.get('state'), m = o.get('meta'); t.oncomplete = () => ok({ s: s.result, m: m.result ?? null }); t.onerror = () => no(t.error) }) }
+// Data and sync notes go in one transaction. If they ever disagreed, a sync could mistake missing data for a deletion.
+const write = async (s: State, m: Meta | null) => { const d = await db(); return new Promise<void>((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(s, 'state'); t.objectStore('kv').put(m, 'meta'); t.oncomplete = () => ok(); t.onerror = () => no(t.error); t.onabort = () => no(t.error) }) }
 
-let state = blank()
+let state = blank(), meta: Meta | null = null
 const subs = new Set<() => void>()
 const emit = () => subs.forEach(f => f())
 const chan = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('habitat')
@@ -45,18 +47,27 @@ export async function flush() {
   clearTimeout(timer)
   if (!dirty) return
   dirty = false
-  try { await write(state); chan?.postMessage(1) } catch (e) { dirty = true; onSaveError(e) }
+  try { await write(state, meta); chan?.postMessage(1) } catch (e) { dirty = true; onSaveError(e) }
 }
 export async function load() {
   const raw = await read()
-  if (raw) state = migrate(raw)
+  if (raw.s) state = migrate(raw.s)
+  meta = raw.m
   navigator.storage?.persist?.().catch(() => {})
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush() })
   addEventListener('pagehide', () => flush())
-  if (chan) chan.onmessage = async () => { if (dirty) return; const r = await read(); if (r) { state = migrate(r); emit() } }
+  if (chan) chan.onmessage = async () => { if (dirty) return; const r = await read(); if (r.s) { state = migrate(r.s); meta = r.m; emit() } }
   emit()
 }
 export const get = () => state
+export const getMeta = () => meta
+/** Saves data and sync notes together. */
+export function setBoth(s: State, m: Meta | null) {
+  const changed = s !== state
+  state = s; meta = m; dirty = true; if (changed) emit()
+  clearTimeout(timer); timer = setTimeout(flush, 200)
+}
+export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export function set(f: (s: State) => State) {
   state = f(state); dirty = true; emit()
   clearTimeout(timer); timer = setTimeout(flush, 200)

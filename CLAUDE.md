@@ -19,6 +19,9 @@ Personal habit, streak and calorie app. One React + TypeScript codebase (Vite), 
 - `src/lib/types.ts` the whole data model. `store.ts` keeps it as one object in IndexedDB. `migrate()` must keep old data and backups loading, so give every new field a default in `blank()`.
 - `src/lib/streaks.ts` streak rules. Synced habits are worked out when read (`autoValue`). A hand-entered value in `logs` always wins. `null` clears it.
 - `src/lib/sync.ts` Health Connect and app usage. `android/.../UsageReader.java` turns Android usage events into minutes per day.
+- `src/lib/records.ts` splits the data into records. `engine.ts` syncs them: the newest edit of each record wins, longest app time wins. `cloud.ts` handles sign-in and timing. A new top-level field in `State` must be added to `flatten`, `apply` and `KNOWN`, or it will not sync.
+- Data and sync notes (`Meta`) must always be saved in one write (`setBoth`). If they disagree, missing data looks like a deletion.
+- `supabase/migrations` is the database. Never edit an applied migration, add a new one. Keep row-level security on.
 - `src/lib/ai.ts` Claude and Gemini calls. Keys are the user's own, stay on the device and are left out of backups. Never put a key in the repo.
 - `src/lib/nutrition.ts` targets. Keep the safety limits: calorie floor, healthy-weight floor, adults only, pace cap.
 - `src/screens/Home.tsx` widgets. To add one: name it in `WIDGETS` in `store.ts`, then add it to `W` in `Home`.
@@ -27,4 +30,4 @@ Personal habit, streak and calorie app. One React + TypeScript codebase (Vite), 
 ## Limits worth knowing
 
 - Bend has no API and no listed Health Connect support on Android. Only minutes open are visible, not routines or Bend's own streak number. Android keeps about a week of detail, so history starts at install.
-- Phone and web do not sync. Doing so needs a backend and sign-in.
+- Supabase pauses free projects after a week without use. The app keeps working offline and syncs once the project is resumed.

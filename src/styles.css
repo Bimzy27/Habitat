@@ -141,3 +141,6 @@ input[type='number'] { appearance: textfield; } input[type='number']::-webkit-in
   .board.plain { grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; } .board:not(.plain) .card { height: 100%; } .list { grid-template-columns: 1fr 1fr; } .cell { min-height: 60px; } .rib { height: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+.form { display: grid; gap: 16px; } .row.between { justify-content: space-between; } .link.danger { color: var(--bad); justify-self: start; padding: 4px 0; } .email { font-weight: 600; overflow-wrap: anywhere; } .state { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: .9375rem; }
+/* Older Android WebViews cannot mix colours. */
+@supports not (color: color-mix(in srgb, red, blue)) { .tick { border-color: var(--c); } .meter, .track { background: var(--grid); } .blob { background: var(--sunk); } }

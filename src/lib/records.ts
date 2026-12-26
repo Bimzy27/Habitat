@@ -1,0 +1,62 @@
+import type { Habit, State, Weight, Workout } from './types'
+
+/** Splits the app's data into small records, so that two devices can change different things at once. */
+export function flatten(s: State): Map<string, unknown> {
+  const m = new Map<string, unknown>()
+  for (const h of s.habits) m.set(`habit/${h.id}`, h)
+  if (s.habits.length) m.set('order', s.habits.map(h => h.id))
+  for (const d in s.logs) for (const id in s.logs[d]) m.set(`log/${d}/${id}`, s.logs[d][id])
+  for (const f of s.foods) m.set(`food/${f.id}`, f)
+  for (const w of s.weights) m.set(`weight/${w.date}`, w)
+  for (const w of s.workouts) m.set(`workout/${w.id}`, w)
+  for (const d in s.daily) m.set(`daily/${d}`, s.daily[d])
+  for (const p in s.appUsage) for (const d in s.appUsage[p]) m.set(`usage/${p}/${d}`, s.appUsage[p][d])
+  if (s.onboarded) { m.set('profile', s.profile); m.set('widgets', s.widgets); m.set('onboarded', true) }
+  return m
+}
+export const KNOWN = /^(habit|log|food|weight|workout|daily|usage)\/|^(order|profile|widgets|onboarded)$/
+
+/** Puts records back. A null value removes the record. */
+export function apply(s: State, changes: Map<string, unknown>): State {
+  if (!changes.size) return s
+  const n: State = { ...s, logs: { ...s.logs }, daily: { ...s.daily }, appUsage: { ...s.appUsage } }
+  const habits = new Map(s.habits.map(h => [h.id, h])), foods = new Map(s.foods.map(f => [f.id, f]))
+  const weights = new Map(s.weights.map(w => [w.date, w])), workouts = new Map(s.workouts.map(w => [w.id, w]))
+  let order: string[] | null = null
+  const put = <T,>(m: Map<string, T>, k: string, v: unknown) => { if (v === null) m.delete(k); else m.set(k, v as T) }
+  for (const [key, v] of changes) {
+    const [kind, a, b] = key.split('/')
+    switch (kind) {
+      case 'habit': put(habits, a, v); break
+      case 'food': put(foods, a, v); break
+      case 'weight': put<Weight>(weights, a, v); break
+      case 'workout': put<Workout>(workouts, key.slice(8), v); break
+      case 'log': { const day = { ...n.logs[a] }; if (v === null) delete day[b]; else day[b] = v as number; n.logs[a] = day; break }
+      case 'daily': if (v === null) delete n.daily[a]; else n.daily[a] = v as State['daily'][string]; break
+      case 'usage': { const use = { ...n.appUsage[a] }; if (v === null) delete use[b]; else use[b] = v as number; n.appUsage[a] = use; break }
+      case 'order': order = v as string[] | null; break
+      case 'profile': if (v) n.profile = { ...s.profile, ...(v as State['profile']) }; break
+      case 'widgets': if (v) { const w = v as State['widgets']; n.widgets = [...w, ...s.widgets.filter(x => !w.some(y => y.id === x.id))] } break
+      case 'onboarded': if (v) n.onboarded = true; break
+    }
+  }
+  const at = (h: Habit) => { const i = order!.indexOf(h.id); return i < 0 ? Infinity : i }
+  n.habits = [...habits.values()]
+  if (order) n.habits.sort((x, y) => { const a = at(x), b = at(y); return a === b ? 0 : a - b })
+  n.foods = [...foods.values()]
+  n.weights = [...weights.values()].sort((a, b) => a.date.localeCompare(b.date))
+  n.workouts = [...workouts.values()]
+  return n
+}
+
+const canon = (v: unknown): string => Array.isArray(v) ? `[${v.map(canon).join()}]`
+  : v && typeof v === 'object' ? `{${Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => JSON.stringify(k) + ':' + canon(x)).join()}}`
+    : JSON.stringify(v ?? null)
+/** Short fingerprint that ignores key order, because the database does not keep it. */
+export function print(v: unknown): string {
+  const t = canon(v)
+  let a = 0xdeadbeef, b = 0x41c6ce57
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
+}

@@ -4,4 +4,5 @@
     <color name="colorPrimary">#103A3B</color>
     <color name="colorPrimaryDark">#0A1C1D</color>
     <color name="colorAccent">#0F5A58</color>
+    <color name="page">#E6EDEB</color>
 </resources>

@@ -13,7 +13,7 @@ Habits, streaks and calories on one dashboard. Runs in a browser and as an Andro
 - Food logging by photo, voice, text or exact numbers, with a daily target worked out from your weight goal
 - Habits that tick themselves off from other apps (Bend and any other app on your phone), workouts, steps or food logs
 
-Data stays on the device. There is no account or server, so the phone and web apps do not sync with each other yet. Use Settings, Backup to move data across.
+An account is optional. Without one, data stays on the device. Signed in, the phone and web apps share one profile, work offline, and merge changes when they reconnect. API keys never leave the device.
 
 ## How other apps connect
 
@@ -33,6 +33,12 @@ One-time setup in the repo settings:
 
 1. **Secrets and variables, Actions:** add `SIGNING_PASSWORD`, 20 or more random characters. Keep a copy. The first run uses it to create `android/signing.p12`. Android only installs an update when it is signed with the same key, so do not delete that file or change the password.
 2. **Pages:** set Source to **GitHub Actions** to publish the web version.
+
+## Accounts
+
+Accounts and sync run on a Supabase project. The tables, access rules and functions are in `supabase/migrations`. The app reads the project's address and publishable key from `src/lib/cloudConfig.ts`. Both are public by design: row-level security limits each account to its own records.
+
+In the Supabase dashboard, under Authentication, URL Configuration, set the Site URL to the web address above and add it as a redirect URL, so links in emails open the app. Supabase's built-in email sender only reaches members of your Supabase organization, so add your own SMTP before inviting anyone else.
 
 ## Working on it
 

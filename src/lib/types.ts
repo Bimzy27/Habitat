@@ -42,6 +42,7 @@ export interface Workout {
   kcal: number
   from: 'manual' | 'health'
   app?: string
+  dev?: string // the phone that synced it
 }
 export interface Weight { date: DateKey; kg: number; from: 'manual' | 'health' }
 export interface Profile {

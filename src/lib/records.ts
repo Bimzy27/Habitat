@@ -1,4 +1,5 @@
 import type { Habit, State, Weight, Workout } from './types'
+import type { Game } from '../game/rules/types'
 
 /** Splits the app's data into small records, so that two devices can change different things at once. */
 export function flatten(s: State): Map<string, unknown> {
@@ -13,14 +14,20 @@ export function flatten(s: State): Map<string, unknown> {
   for (const d in s.daily) m.set(`daily/${d}`, s.daily[d])
   for (const p in s.appUsage) for (const d in s.appUsage[p]) m.set(`usage/${p}/${d}`, s.appUsage[p][d])
   if (s.onboarded) { m.set('profile', s.profile); m.set('widgets', s.widgets); m.set('onboarded', true) }
+  const { days, loot, forge, ...hero } = s.game
+  if (hero.start) m.set('hero', hero)
+  for (const d in days) m.set(`gday/${d}`, days[d])
+  for (const r in loot) m.set(`loot/${r}`, loot[r])
+  for (const i in forge) m.set(`forge/${i}`, forge[i])
   return m
 }
-export const KNOWN = /^(habit|log|food|scan|weight|workout|daily|usage)\/|^(order|profile|widgets|onboarded)$/
+export const KNOWN = /^(habit|log|food|scan|weight|workout|daily|usage|gday|loot|forge)\/|^(order|profile|widgets|onboarded|hero)$/
 
 /** Puts records back. A null value removes the record. */
 export function apply(s: State, changes: Map<string, unknown>): State {
   if (!changes.size) return s
-  const n: State = { ...s, logs: { ...s.logs }, daily: { ...s.daily }, appUsage: { ...s.appUsage } }
+  const n: State = { ...s, logs: { ...s.logs }, daily: { ...s.daily }, appUsage: { ...s.appUsage }, game: { ...s.game, days: { ...s.game.days }, loot: { ...s.game.loot }, forge: { ...s.game.forge } } }
+  const slot = <T,>(m: Record<string, T>, k: string, v: unknown) => { if (v === null) delete m[k]; else m[k] = v as T }
   const habits = new Map(s.habits.map(h => [h.id, h])), foods = new Map(s.foods.map(f => [f.id, f])), scans = new Map(s.scans.map(x => [x.id, x]))
   const weights = new Map(s.weights.map(w => [w.date, w])), workouts = new Map(s.workouts.map(w => [w.id, w]))
   let order: string[] | null = null
@@ -38,7 +45,11 @@ export function apply(s: State, changes: Map<string, unknown>): State {
       case 'usage': { const use = { ...n.appUsage[a] }; if (v === null) delete use[b]; else use[b] = v as number; n.appUsage[a] = use; break }
       case 'order': order = v as string[] | null; break
       case 'profile': if (v) n.profile = { ...s.profile, ...(v as State['profile']) }; break
-      case 'widgets': if (v) { const w = v as State['widgets']; n.widgets = [...w, ...s.widgets.filter(x => !w.some(y => y.id === x.id))] } break
+      case 'widgets': if (v) { const w = v as State['widgets']; const miss = s.widgets.filter(x => !w.some(y => y.id === x.id)); n.widgets = [...miss.filter(x => x.id === 'hero'), ...w, ...miss.filter(x => x.id !== 'hero')] } break
+      case 'hero': if (v) { const h = v as Partial<Game>, mine = s.game.start; n.game = { ...n.game, ...h, start: mine && h.start && mine < h.start ? mine : h.start ?? mine } } break
+      case 'gday': slot(n.game.days, a, v); break
+      case 'loot': slot(n.game.loot, a, v); break
+      case 'forge': slot(n.game.forge, a, v); break
       case 'onboarded': if (v) n.onboarded = true; break
     }
   }

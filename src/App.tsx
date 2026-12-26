@@ -15,11 +15,14 @@ import { Food } from './screens/Food'
 import { Body } from './screens/Body'
 import { openUrl, Settings } from './screens/Settings'
 import { Welcome } from './screens/Welcome'
+import { HeroScreen } from './game/ui/HeroScreen'
+import { Safe } from './game/ui/bits'
+import { Keeper } from './game/ui/useGame'
 import { AccountPrompts } from './screens/Account'
 
-type Tab = 'home' | 'habits' | 'food' | 'body' | 'settings'
+type Tab = 'home' | 'habits' | 'hero' | 'food' | 'body' | 'settings'
 export type Go = (t: Tab, start?: string) => void
-const TABS = [['home', 'Today', 'today'], ['habits', 'Habits', 'habits'], ['food', 'Food', 'food'], ['body', 'Body', 'body'], ['settings', 'Settings', 'settings']] as const
+const TABS = [['home', 'Today', 'today'], ['habits', 'Habits', 'habits'], ['hero', 'Hero', 'hero'], ['food', 'Food', 'food'], ['body', 'Body', 'body'], ['settings', 'Settings', 'settings']] as const
 
 export function App() {
   const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today())
@@ -49,10 +52,12 @@ export function App() {
       {up && <div className="update"><span>Habitat {up.version} is ready.</span><button className="btn small solid" onClick={() => openUrl(up.url)}>Download</button><button className="link" onClick={() => setUp(null)}>Later</button></div>}
       {at.tab === 'home' && <Home s={s} go={go} />}
       {at.tab === 'habits' && <Habits s={s} />}
+      {at.tab === 'hero' && <Safe><HeroScreen s={s} /></Safe>}
       {at.tab === 'food' && <Food key={k} s={s} go={go} start={at.start} />}
       {at.tab === 'body' && <Body key={k} s={s} start={at.start} />}
       {at.tab === 'settings' && <Settings s={s} />}
     </main>
+    <Safe><Keeper s={s} /></Safe>
     <AccountPrompts />
     <Toasts />
   </div>

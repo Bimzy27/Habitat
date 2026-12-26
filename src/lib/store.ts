@@ -2,25 +2,27 @@ import { useSyncExternalStore } from 'react'
 import type { DateKey, Habit, State } from './types'
 import type { Meta } from './engine'
 import { today } from './dates'
+import { blankGame, fillGame } from '../game/rules/game'
 
 export const BEND = 'com.bowerydigital.bend'
 export const WIDGETS: Record<string, string> = {
-  today: "Today's habits", calendar: 'Streak calendar', calories: 'Calories today', eaten: 'Calories eaten',
+  hero: 'Your hero', today: "Today's habits", calendar: 'Streak calendar', calories: 'Calories today', eaten: 'Calories eaten',
   streaks: 'Streaks', gym: 'Gym visits', bend: 'Bend', burned: 'Calories burned', weight: 'Weight', steps: 'Steps'
 }
 export const blank = (): State => ({
   version: 1, onboarded: false,
   profile: { sex: null, age: null, heightCm: null, activity: 1.375, goalKg: null, pace: 0.5, manualTarget: null },
   habits: [], logs: {}, foods: [], scans: [], weights: [], workouts: [], daily: {}, appUsage: {},
-  widgets: Object.keys(WIDGETS).map(id => ({ id, on: true })),
-  settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', lastBackup: null, lastSync: null }
+  widgets: Object.keys(WIDGETS).map(id => ({ id, on: true })), game: blankGame(),
+  settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', motion: true, lastBackup: null, lastSync: null }
 })
+/** Adds widgets that a saved list has never heard of. The hero goes on top, anything else at the end. */
+export const allWidgets = (saved: State['widgets'], known: State['widgets']) => { const miss = known.filter(w => !saved.some(x => x.id === w.id)); return [...miss.filter(w => w.id === 'hero'), ...saved, ...miss.filter(w => w.id !== 'hero')] }
 /** Fills in anything a newer app version added, so old data and backups keep working. */
 export function migrate(raw: Partial<State>): State {
   const b = blank()
-  const widgets = (raw.widgets ?? []).filter(w => w.id in WIDGETS)
-  for (const w of b.widgets) if (!widgets.some(x => x.id === w.id)) widgets.push(w)
-  return { ...b, ...raw, version: 1, profile: { ...b.profile, ...raw.profile }, settings: { ...b.settings, ...raw.settings }, widgets }
+  const widgets = allWidgets((raw.widgets ?? []).filter(w => w.id in WIDGETS), b.widgets)
+  return { ...b, ...raw, version: 1, profile: { ...b.profile, ...raw.profile }, settings: { ...b.settings, ...raw.settings }, widgets, game: fillGame(raw.game) }
 }
 
 const open = () => new Promise<IDBDatabase>((ok, no) => {

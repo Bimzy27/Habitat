@@ -1,6 +1,6 @@
 {
   "name": "habitat",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Habit, streak and calorie dashboard for web and Android",
   "scripts": {
     "dev": "vite",
@@ -21,6 +21,7 @@
     "@capgo/capacitor-health": "^9.0.1",
     "@fontsource-variable/figtree": "^6.0.0",
     "@fontsource-variable/gabarito": "^6.0.0",
+    "@fontsource/jersey-15": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",

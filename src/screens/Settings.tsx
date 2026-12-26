@@ -101,6 +101,7 @@ export function Settings({ s }: { s: State }) {
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPending(await f.text()) }} />
       </Card></div>
       <div className="w"><Card title="Appearance"><Pick label="Theme" value={s.settings.theme} options={[{ v: 'auto', label: 'Match phone' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} onChange={theme => patchSettings({ theme })} />
+        <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />Animate the hero</label><p className="note">Turn this off to save battery. Habits still count.</p>
         <button className="link" onClick={() => set(x => ({ ...x, onboarded: false }))}>Run the setup again</button></Card></div>
       <div className="w"><Updates /></div>
     </div>

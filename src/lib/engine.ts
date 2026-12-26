@@ -10,10 +10,13 @@ export interface Meta {
   cursor: number
   base: Record<string, string> // fingerprint of each record as the account last had it
   dirty: Record<string, { at: number; h: string }> // waiting to be sent. An empty h means deleted.
+  v?: number // the FORMAT that read these rows
 }
 export interface Local { get(): State; meta(): Meta | null; save(s: State, m: Meta): void }
 const GONE = ''
-export const freshMeta = (user: string): Meta => ({ user, cursor: 0, base: {}, dirty: {} })
+/** Raise this with KNOWN. An older app skips kinds of record it does not know, so after an update everything is read again once. */
+export const FORMAT = 2
+export const freshMeta = (user: string): Meta => ({ user, cursor: 0, base: {}, dirty: {}, v: FORMAT })
 
 /** Notes what changed here since the account last saw it, with the time of the change. */
 export function stamp(s: State, m: Meta, now = Date.now()): Meta {
@@ -42,7 +45,9 @@ export function merge(s: State, before: Meta, rows: Row[], now = Date.now()): { 
       if (mine.h === h) { delete dirty[r.key]; continue }
       const theirs = +new Date(r.edited_at)
       if (usage && (s.appUsage[p]?.[d] ?? 0) > Number(r.data ?? 0)) { dirty[r.key] = { ...mine, at: Math.max(mine.at, theirs + 1) }; continue }
-      if (!usage && mine.at > theirs) continue
+      // A hero begun on this device a moment ago gives way to the one with a history.
+      const older = r.key === 'hero' && r.data !== null && ((r.data as { start?: string }).start ?? '9') < (s.game.start ?? '9')
+      if (!usage && !older && mine.at > theirs) continue
       delete dirty[r.key]
     }
     take.set(r.key, r.data)
@@ -51,6 +56,7 @@ export function merge(s: State, before: Meta, rows: Row[], now = Date.now()): { 
 }
 
 export async function syncOnce(l: Local, server: Server) {
+  const was = l.meta(); if (was && (was.v ?? 1) < FORMAT) l.save(l.get(), { ...was, cursor: 0, v: FORMAT })
   for (;;) {
     const m = l.meta(); if (!m) return
     const rows = await server.pull(m.cursor)

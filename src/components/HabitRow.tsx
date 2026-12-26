@@ -19,11 +19,11 @@ export const openApp = async (h: Habit) => {
 }
 export const sourceNote = (h: Habit) => h.source.kind === 'app' ? `Seen in ${h.source.appName}` : h.source.kind === 'workout' ? 'From your workouts' : h.source.kind === 'steps' ? 'From your steps' : 'From your food log'
 
-export function HabitRow({ s, h, d, plain }: { s: State; h: Habit; d: DateKey; plain?: boolean }) {
+export function HabitRow({ s, h, d, plain, xp }: { s: State; h: Habit; d: DateKey; plain?: boolean; xp?: number }) {
   const v = valueOn(s, h, d), done = isDone(s, h, d), k = streak(s, h), count = h.target > 1
   const step = h.target >= 1000 ? 500 : h.target >= 100 ? 10 : 1
   const wk = h.schedule.type === 'weekly' ? `${weekCount(s, h, weekStart(d))} of ${h.schedule.times} this week` : ''
-  const sub = [isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? `${k.current} ${k.unit}${k.current > 1 ? 's' : ''} in a row` : ''].filter(Boolean)
+  const sub = [isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? `${k.current} ${k.unit}${k.current > 1 ? 's' : ''} in a row` : '', xp && !done ? `+${xp} XP` : ''].filter(Boolean)
   return (
     <li className={'habit' + (done ? ' done' : '')} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
       <button className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, h, d)}>

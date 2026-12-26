@@ -131,7 +131,7 @@ jobs:
         run: |
           LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
           { echo "**On your phone:** tap \`Habitat.apk\` below to download it, then open it to install or update."; echo; git log ${LAST:+$LAST..}HEAD --no-merges --format='- %s'; } > notes.md
-          gh release create "$TAG" Habitat.apk shots/2-today.png shots/3-settings.png --target "$GITHUB_SHA" --title "Habitat ${TAG#v}" --notes-file notes.md
+          gh release create "$TAG" Habitat.apk shots/6-fight.png shots/5-hero.png --target "$GITHUB_SHA" --title "Habitat ${TAG#v}" --notes-file notes.md
 
   pages:
     needs: web

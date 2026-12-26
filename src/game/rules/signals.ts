@@ -1,0 +1,29 @@
+import type { DateKey, Habit, State } from '../../lib/types'
+import { range, weekStart } from '../../lib/dates'
+import { isDone, isDue, streak, valueOn } from '../../lib/streaks'
+import type { Deed, Kind, Streak } from './types'
+
+/** What a habit feels like in the fight. Only affects which power is cast, never how much it is worth. */
+export function kindOf(h: Habit): Kind {
+  const s = h.source
+  if (s.kind === 'food') return 'food'
+  if (s.kind === 'steps') return 'move'
+  if (s.kind === 'workout') return s.group === 'stretch' ? 'stretch' : s.group === 'cardio' ? 'move' : 'gym'
+  return ({ stretch: 'stretch', gym: 'gym', food: 'food', water: 'water', steps: 'move', bike: 'move', moon: 'rest' } as Record<string, Kind>)[h.icon] ?? 'focus'
+}
+/**
+ * Turns the person's day into deeds. Food counts when it is logged. How much was eaten is never looked at,
+ * and nothing past a goal is reported, so the game cannot reward eating less or training too much.
+ */
+export function deedsOn(s: State, d: DateKey): Deed[] {
+  return s.habits.filter(h => !h.archived && (h.created <= d || s.logs[d]?.[h.id] !== undefined)).flatMap(h => {
+    const deed = (part: number, extra: boolean): Deed => ({ id: h.id, name: h.name, kind: kindOf(h), part, extra })
+    if (h.schedule.type === 'weekly') {
+      const times = h.schedule.times, now = isDone(s, h, d), before = range(weekStart(d), d).filter(x => isDone(s, h, x)).length
+      return now ? before <= times ? [deed(1, true)] : [] : before < times ? [deed(0, true)] : []
+    }
+    if (!isDue(h, d)) return []
+    return [deed(Math.min(1, Math.max(0, valueOn(s, h, d) / (h.target || 1))), false)]
+  })
+}
+export const streaksOf = (s: State): Streak[] => s.habits.filter(h => !h.archived).map(h => { const k = streak(s, h); return { id: h.id, name: h.name, best: k.best, unit: k.unit } })

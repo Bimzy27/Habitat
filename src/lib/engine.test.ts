@@ -91,3 +91,15 @@ describe('joining an account from a device that already has data', () => {
     }
   })
 })
+
+describe('updating the app at different times', () => {
+  it('reads records that the old version skipped, and keeps the hero that started first', async () => {
+    const c = cloud(), phone = device(start()), web = device(blank()); await syncOnce(phone.l, c.server); await syncOnce(web.l, c.server)
+    const hero = (day: string, gold: number) => (s: State): State => ({ ...s, game: { ...s.game, start: day, gold, days: { [day]: { e: 100, p: 100 } }, loot: { 'chest-0': { items: ['runeblade'], gold: 60, at: 1 } } } })
+    phone.edit(hero('2026-12-27', 500), 1000); await syncOnce(phone.l, c.server)
+    // The web app was still old: it moved past those rows without keeping them, then updated and began a hero of its own.
+    web.m = { ...web.m!, cursor: 999, v: undefined }; web.edit(s => ({ ...s, game: { ...s.game, start: '2026-12-29', gold: 80 } }), 9000)
+    await syncOnce(web.l, c.server); await syncOnce(phone.l, c.server)
+    for (const d of [web, phone]) { expect(d.s.game.start).toBe('2026-12-27'); expect(d.s.game.gold).toBe(500); expect(d.s.game.loot['chest-0'].items).toEqual(['runeblade']) }
+  })
+})

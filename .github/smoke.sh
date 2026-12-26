@@ -36,6 +36,11 @@ screen | grep -qF "On" || { echo "::error::Usage access was not detected"; exit 
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
+tap "Stretch with Bend"; wait_for "Open chest"; tap "Open chest"; wait_for "Runeblade"; tap "Wear it"; tap "Done"
+tap "Hero"; wait_for "Your hero"; sleep 2; shot 5-hero
+# The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
+adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
+adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 20; shot 6-fight
 # Java crashes name the process, native ones wrap it in arrows. Other apps and the test tools may crash without failing this.
 adb logcat -d -b all > crash.log
 if grep -E "AndroidRuntime: Process: $APP|>>> $APP <<<|ANR in $APP" crash.log; then echo "::error::The app crashed"; grep -E "AndroidRuntime|DEBUG  " crash.log | tail -80; exit 1; fi

@@ -7,6 +7,7 @@ Habits, streaks and calories on one dashboard. Runs in a browser and as an Andro
 
 ## What it does
 
+- An idle pixel RPG on top of your habits: every habit you finish fires a power, earns XP and wears down the boss, and chests and streaks bring swords, armour and wings
 - Streak calendar where every habit is a ribbon that stays joined for as long as the streak lasts
 - Widgets for calories eaten and burned, gym visits, Bend minutes, weight, steps and streaks, which you can hide and reorder
 - Habits every day, on set days, or a number of times a week, with amounts and reminders

@@ -1,0 +1,53 @@
+import { Component, useEffect, useRef, type ReactNode } from 'react'
+import type { Look, Rarity, Slot } from '../rules/types'
+import { type Art, useArt } from './useGame'
+
+/** Keeps a fault in the game from ever getting in the way of the habits around it. */
+export class Safe extends Component<{ children: ReactNode }, { bad: boolean }> {
+  state = { bad: false }
+  static getDerivedStateFromError() { return { bad: true } }
+  render() { return this.state.bad ? <p className="callout">The game hit a problem and stepped aside. Your habits are safe and still count. Open the app again to bring it back.</p> : this.props.children }
+}
+/** Text and colour for each rarity. The word always comes with the colour. */
+export const RARITY: Record<Rarity, { name: string; color: string }> = { common: { name: 'Common', color: '#cdd6e8' }, rare: { name: 'Rare', color: '#6fbcff' }, epic: { name: 'Epic', color: '#cf9bff' }, legendary: { name: 'Legendary', color: '#ffc04a' } }
+const cache = new Map<string, HTMLCanvasElement>()
+export function ItemIcon({ id, size = 64, hidden }: { id: string; size?: number; hidden?: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null), art = useArt()
+  useEffect(() => {
+    const c = ref.current; if (!c || !art) return
+    const n = Math.round(size * Math.min(3, devicePixelRatio || 1)), k = `${id}/${n}`; c.width = c.height = n
+    let p = cache.get(k); if (!p) { p = document.createElement('canvas'); p.width = p.height = n; art.drawItem(p, id); cache.set(k, p) }
+    c.getContext('2d')!.drawImage(p, 0, 0)
+  }, [id, size, art])
+  return <canvas ref={ref} className={'item' + (hidden ? ' shade' : '')} style={{ width: size, height: size }} aria-hidden />
+}
+/** The hero standing, breathing, cape moving. */
+export function Portrait({ look, worn, realm, tier, shot, motion, label, className }: { look: Look; worn: Partial<Record<Slot, string>>; realm: number; tier: number; shot?: [number, number, number]; motion: boolean; label: string; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null), art = useArt()
+  useEffect(() => {
+    const c = ref.current; if (!c || !art) return
+    const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches; let f: ReturnType<Art['stand']> | null = null, id = 0, last = 0
+    // A sheet has no size until it has opened, so wait for one.
+    const size = new ResizeObserver(() => { const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f = art.stand(c, { look, worn, realm, tier, shot }) }); size.observe(c)
+    if (still) return () => size.disconnect()
+    const tick = (t: number) => { id = requestAnimationFrame(tick); if (!f || t - last < 55 || document.hidden) return; f.idle(Math.min(.08, (t - last) / 1000)); last = t; f.draw() }
+    id = requestAnimationFrame(tick); return () => { cancelAnimationFrame(id); size.disconnect() }
+  }, [art, look, worn, realm, tier, motion, shot?.join()])
+  return <canvas ref={ref} className={className} role="img" aria-label={label} />
+}
+export function RealmArt({ i }: { i: number }) {
+  const ref = useRef<HTMLCanvasElement>(null), art = useArt()
+  useEffect(() => { const c = ref.current; if (!c || !art) return; const d = Math.min(2, devicePixelRatio || 1); c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d); art.drawRealm(c, i) }, [art, i])
+  return <canvas ref={ref} aria-hidden />
+}
+export const tint = (art: Art | null, realm: number) => { const p = art?.palette[realm] ?? { dark: '#0c2423', panel: '#1a4740', rim: '#f4ffb4', hot: '#a4ee6c' }; return { '--g-dark': p.dark, '--g-panel': p.panel, '--g-rim': p.rim, '--g-hot': p.hot } as React.CSSProperties }
+
+const CHEST = ['..11111111111111..', '.1a33333333333a21.', '1a3444444444443a21', '1a3444444444443a21', '1a2333366663332a21', '1a2222267762222a21', '111111168861111111', '1a3333367763333a21', '1a3444446644443a21', '1a3444444444443a21', '1a3333333333333a21', '1a2222222222222a21', '.1111111111111111.']
+const WOOD = { chest: ['#5b3320', '#8a5330', '#b9773f'], streak: ['#233a78', '#3560b8', '#5b91ea'], boss: ['#5a1a4a', '#8e2a72', '#c94c9c'] }
+export const Chest = ({ grade, size = 40 }: { grade: keyof typeof WOOD; size?: number }) => {
+  const c: Record<string, string> = { 1: '#150d1a', 2: WOOD[grade][0], 3: WOOD[grade][1], 4: WOOD[grade][2], a: '#e0a63a', 6: '#ffd96c', 7: '#fff4c4', 8: '#150d1a' }
+  return <svg className="chest" width={size} height={size * 13 / 18} viewBox="0 0 18 13" shapeRendering="crispEdges" aria-hidden>{CHEST.flatMap((r, y) => [...r].map((k, x) => k !== '.' && <rect key={`${x} ${y}`} x={x} y={y} width="1" height="1" fill={c[k]} />))}</svg>
+}
+export const Coin = ({ size = 16 }: { size?: number }) => <svg className="coin" width={size} height={size} viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden><path fill="#7a4a10" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z" /><path fill="#ffc83c" d="M2 1h4v1h1v4H6v1H2V6H1V2h1z" /><path fill="#fff0a8" d="M2 2h1v3H2zM3 1h2v1H3z" /><path fill="#c98a1c" d="M4 3h1v2H4z" /></svg>
+export const Bar = ({ value, max, label, kind }: { value: number; max: number; label: string; kind: 'xp' | 'boss' }) => <div className={'gbar ' + kind} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}><i style={{ transform: `scaleX(${max ? Math.min(1, value / max) : 0})` }} /></div>
+export const PixelButton = ({ children, onClick, main, disabled, label }: { children: ReactNode; onClick: () => void; main?: boolean; disabled?: boolean; label?: string }) => <button aria-label={label} className={'pbtn' + (main ? ' main' : '')} onClick={onClick} disabled={disabled}>{children}</button>

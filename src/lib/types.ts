@@ -1,3 +1,4 @@
+import type { Game } from '../game/rules/types'
 export type DateKey = string // YYYY-MM-DD, always the phone's local date
 export type Schedule =
   | { type: 'daily' }
@@ -76,6 +77,7 @@ export interface Settings {
   aiUse: AiUse
   health: boolean
   theme: 'auto' | 'light' | 'dark'
+  motion: boolean // whether the hero moves
   lastBackup: string | null
   lastSync: string | null
 }
@@ -93,5 +95,6 @@ export interface State {
   daily: Record<DateKey, { steps?: number; activeKcal?: number }>
   appUsage: Record<string, Record<DateKey, number>>
   widgets: WidgetPref[]
+  game: Game
   settings: Settings
 }

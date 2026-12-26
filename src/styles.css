@@ -36,7 +36,7 @@ main { max-width: 1240px; margin: 0 auto; padding: calc(var(--top) + 18px) 16px 
 nav { position: fixed; z-index: 5; inset: auto 0 0; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 8px calc(var(--bottom) + 6px); }
 nav button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .75rem; font-weight: 500; color: var(--ink-2); border-radius: 14px; }
 nav [aria-current] { color: var(--ink); font-weight: 700; background: var(--sunk); }
-.glyph { --g: color-mix(in srgb, var(--tint, var(--s-3)) 30%, transparent); } nav [aria-current] .glyph { --g: var(--tint); } .t-home { --tint: var(--s-3); } .t-habits { --tint: var(--s-7); } .t-food { --tint: var(--s-4); } .t-body { --tint: var(--s-8); } .t-settings, .top { --tint: var(--s-1); }
+.glyph { --g: color-mix(in srgb, var(--tint, var(--s-3)) 30%, transparent); } nav [aria-current] .glyph { --g: var(--tint); } .t-home { --tint: var(--s-3); } .t-habits { --tint: var(--s-7); } .t-hero { --tint: var(--s-2); } .t-food { --tint: var(--s-4); } .t-body { --tint: var(--s-8); } .t-settings, .top { --tint: var(--s-1); }
 .brand, .only-wide { display: none !important; }
 .top { display: flex; align-items: center; gap: 4px; margin-bottom: 14px; } .top > div { flex: 1; min-width: 0; } .top p { color: var(--ink-2); }
 .top .btn { margin-left: 8px; }
@@ -151,3 +151,4 @@ input[type='number'] { appearance: textfield; } input[type='number']::-webkit-in
 .card h2 { display: flex; align-items: center; gap: 9px; } .empty.art { justify-items: center; text-align: center; margin: 0 auto; } .btn .critter { margin: -4px 0 -4px -6px; } .cal-key button { padding: 0 11px 0 8px; min-height: 40px; border-radius: 20px; } .cal-key i { display: none; } .cal-key button { box-shadow: inset 0 0 0 2px var(--c); }
 /* The one loud card: calories today, always sunny. */
 .w-calories .card { --ink: #12303a; --ink-2: #4d4a1c; --surface: #fff8dc; --accent: #12303a; --on-accent: #ffffff; color: var(--ink); background: var(--card-sun); } .w-calories .meter { background: #fff3bd; } .w-calories .meter i { background: #d9331f; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; }

@@ -11,6 +11,9 @@ import { HabitRow, openApp } from '../components/HabitRow'
 import { Bars, Line, type Point } from '../components/Charts'
 import { Glyph } from '../components/Glyph'
 import { HabitIcon, Sheet } from '../components/ui'
+import { Stage } from '../game/ui/Stage'
+import { Safe } from '../game/ui/bits'
+import { useToday } from '../game/ui/useGame'
 import type { Go } from '../App'
 
 const pts = (n: number, f: (d: DateKey) => number | null): Point[] =>
@@ -20,10 +23,11 @@ export const Card = ({ title, big, children, action, wide, art }: { title: strin
 )
 
 function Today({ s, go }: { s: State; go: Go }) {
+  const { deeds } = useToday(s), xp = (id: string) => deeds.find(d => d.id === id)?.xp
   const t = today(), all = s.habits.filter(h => !h.archived), due = all.filter(h => isDue(h, t)), off = all.filter(h => !isDue(h, t))
   return (
     <section className="today">
-      {due.length ? <ul className="habits">{due.map(h => <HabitRow key={h.id} s={s} h={h} d={t} />)}</ul>
+      {due.length ? <ul className="habits">{due.map(h => <HabitRow key={h.id} s={s} h={h} d={t} xp={xp(h.id)} />)}</ul>
         : <div className="empty art"><HabitIcon name="star" size={84} /><p>{off.length ? 'Nothing is planned for today.' : 'Add your first habit to start a streak.'}</p><button className="btn" onClick={() => go('habits')}><Plus size={17} />Add a habit</button></div>}
     </section>
   )
@@ -124,7 +128,7 @@ export function Home({ s, go }: { s: State; go: Go }) {
   const [day, setDay] = useState<DateKey | null>(null), [arrange, setArrange] = useState(false)
   const t = today(), due = s.habits.filter(h => !h.archived && isDue(h, t)), done = due.filter(h => isDone(s, h, t)).length
   const W: Record<string, () => ReactNode> = {
-    today: () => <Today s={s} go={go} />, calendar: () => <StreakCalendar s={s} onDay={setDay} />, calories: () => <CaloriesToday s={s} go={go} />, eaten: () => <Eaten s={s} />,
+    hero: () => <Safe><Stage s={s} go={go} /></Safe>, today: () => <Today s={s} go={go} />, calendar: () => <StreakCalendar s={s} onDay={setDay} />, calories: () => <CaloriesToday s={s} go={go} />, eaten: () => <Eaten s={s} />,
     burned: () => <Burned s={s} go={go} />, streaks: () => <Streaks s={s} />, gym: () => <Gym s={s} go={go} />, bend: () => <Bend s={s} go={go} />, weight: () => <WeightCard s={s} go={go} />, steps: () => <Steps s={s} go={go} />
   }
   return <>

@@ -4,8 +4,7 @@ export interface FightOptions { app?: boolean; fixed?: number; realm?: number; t
 export class Fight {
   constructor(cv: HTMLCanvasElement, o?: FightOptions)
   realm: number; tier: number; might: number; moves: string[] | null; style: Look; gear: Worn; shot?: [number, number, number]
-  maxDpr?: number; lite?: boolean; fighting?: boolean; card: number; word: unknown; wipe: unknown
-  onwin?: () => void
+  maxDpr?: number; lite?: boolean; won?: number; card: number; word: unknown; wipe: unknown
   step(dt: number): void
   idle(dt: number): void
   draw(): void
@@ -15,9 +14,9 @@ export class Fight {
   /** Fires a habit's power. The label is shown on screen. */
   cast(kind: Kind, label?: string): void
   shout(text: string): void
+  /** Tells the fight which wave he is on. A boss stays on stage until its wave is over. */
+  on(wave: number, part: number, boss: boolean): void
   talk(line: string, wait?: number): void
-  /** Starts the fight with the realm's boss. onwin runs when it falls. */
-  duel(): void
 }
 export const ART: Record<string, { slot: string; x?: string | null }>
 export function drawItem(cv: HTMLCanvasElement, id: string): void

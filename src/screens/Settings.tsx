@@ -9,9 +9,11 @@ import { AppUsage, isAndroid } from '../lib/native'
 import { exportJson, importJson, patchSettings, set } from '../lib/store'
 import { checkForUpdate, REPO, VERSION, type Update } from '../lib/update'
 import { today } from '../lib/dates'
-import { Field, Pick, toast } from '../components/ui'
 import { cloudReady, useAccount } from '../lib/cloud'
 import { AccountCard } from './Account'
+import { checkClaudeKey } from '../lib/ai'
+import { forgetMeals, useNow } from '../lib/memory'
+import { Field, Num, Pick, toast } from '../components/ui'
 import { Card } from './Home'
 
 export const openUrl = (url: string) => isAndroid ? Browser.open({ url }) : window.open(url, '_blank', 'noopener')
@@ -35,17 +37,28 @@ function Connections({ s }: { s: State }) {
 }
 
 function Ai({ s }: { s: State }) {
-  const x = s.settings
+  const x = s.settings, u = useNow(s), [state, setState] = useState<'idle' | 'busy' | 'ok'>('idle'), [err, setErr] = useState('')
+  const check = async () => { setState('busy'); setErr(''); const e = await checkClaudeKey(x.claudeKey); setErr(e ?? ''); setState(e ? 'idle' : 'ok') }
+  const money = u.usd === 0 ? 'nothing' : u.usd < 0.01 ? 'less than US$0.01' : `about US$${u.usd.toFixed(2)}`
   return <Card title="AI food estimates">
-    <p className="note">Needed for photos. Also makes spoken and typed meals more accurate. You use your own key, which stays on this device and is sent only to the service you pick.</p>
+    <p className="note">Reads your food photos, and works out anything you say or type that Habitat does not know yet.</p>
     <Pick label="Service" value={x.provider} options={[{ v: 'none', label: 'Off' }, { v: 'claude', label: 'Claude' }, { v: 'gemini', label: 'Gemini' }]} onChange={provider => patchSettings({ provider })} />
     {x.provider === 'claude' && <>
-      <Field label="Claude API key"><input type="password" autoComplete="off" value={x.claudeKey} placeholder="sk-ant-…" onChange={e => patchSettings({ claudeKey: e.target.value.trim() })} /></Field>
-      <Field label="Model"><select value={x.claudeModel} onChange={e => patchSettings({ claudeModel: e.target.value })}><option value="claude-haiku-5-5">Haiku 5.5, cheapest and quick</option><option value="claude-sonnet-5-6">Sonnet 5.6, more careful, costs more</option></select></Field>
-      <p className="note">Pay-as-you-go, billed separately from a Claude subscription.</p><button className="btn small" onClick={() => openUrl('https://platform.claude.com/settings/keys')}>Get a Claude key</button></>}
+      {!x.claudeKey && <ol className="steps">
+        <li>On a Max or Ultra plan? Claim your monthly API credits in a browser: Claude settings, Billing, API credits, Link organization. <button className="link" onClick={() => openUrl('https://claude.ai/settings/billing')}>Open Billing</button></li>
+        <li>Create a key in that same organization and copy it. On other plans, buy a small amount of API credit there first. <button className="link" onClick={() => openUrl('https://platform.claude.com/settings/keys')}>Create a key</button></li>
+        <li>Paste it below.</li>
+      </ol>}
+      <Field label="Claude API key" hint="Stays on this device and is sent only to Claude."><input type="password" autoComplete="off" value={x.claudeKey} placeholder="sk-ant-…" onChange={e => { patchSettings({ claudeKey: e.target.value.trim() }); setState('idle'); setErr('') }} /></Field>
+      {x.claudeKey && <div className="row"><button className="btn small" disabled={state === 'busy'} onClick={check}>{state === 'busy' ? 'Checking…' : 'Check key'}</button>{state === 'ok' && <span className="ok" role="status"><Check size={16} />Connected</span>}</div>}
+      {err && <p className="callout" role="alert">{err}</p>}
+      <Field label="Model" hint={x.claudeModel === 'claude-haiku-5-5' ? 'Roughly 2,000 photos for US$1.' : 'Roughly 100 to 150 photos for US$1.'}><select value={x.claudeModel} onChange={e => patchSettings({ claudeModel: e.target.value })}><option value="claude-haiku-5-5">Haiku 5.5, cheapest</option><option value="claude-sonnet-5-6">Sonnet 5.6, more careful</option></select></Field>
+      <Field label="Stop at this much a month (US$)" hint="Leave empty for no limit."><Num value={x.aiCap} max={1000} onChange={aiCap => patchSettings({ aiCap })} /></Field></>}
     {x.provider === 'gemini' && <>
       <Field label="Gemini API key"><input type="password" autoComplete="off" value={x.geminiKey} onChange={e => patchSettings({ geminiKey: e.target.value.trim() })} /></Field>
       <p className="note">Has a free tier. Google says it uses free-tier content to improve its products.</p><button className="btn small" onClick={() => openUrl('https://aistudio.google.com/apikey')}>Get a Gemini key</button></>}
+    {x.provider !== 'none' && <><dl className="facts"><div><dt>Asked AI this month</dt><dd>{u.calls}</dd></div><div><dt>Free from memory</dt><dd>{u.free}</dd></div>{x.provider === 'claude' && <div><dt>Spent</dt><dd className="plain">{money}</dd></div>}</dl>
+      {s.scans.length > 0 && <div className="row between"><span className="note">{s.scans.length} meal{s.scans.length === 1 ? '' : 's'} remembered</span><button className="link" onClick={() => { const old = s.scans; forgetMeals(); toast('Meals forgotten', () => set(y => ({ ...y, scans: old }))) }}>Forget them</button></div>}</>}
   </Card>
 }
 

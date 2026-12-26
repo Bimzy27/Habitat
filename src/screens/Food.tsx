@@ -1,22 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, ChevronLeft, ChevronRight, Image, Keyboard, Mic, Plus, Square, Trash2 } from 'lucide-react'
-import type { DateKey, FoodEntry, Meal, State } from '../lib/types'
+import type { DateKey, FoodEntry, Meal, Scan, State } from '../lib/types'
 import { addDays, friendly, today } from '../lib/dates'
 import { activeOn, latestWeight, plan, sum } from '../lib/nutrition'
 import { set, uid } from '../lib/store'
 import { parseFood, searchFoods, type Parsed } from '../lib/parseFood'
-import { aiReady, estimate } from '../lib/ai'
-import { preparePhoto } from '../lib/image'
+import { aiReady, estimate, type Estimate } from '../lib/ai'
+import { countUse, lookAlikes, recall, remember, reused, textKey } from '../lib/memory'
+import { preparePhoto, type Prepared } from '../lib/image'
 import { canListen, listen } from '../lib/speech'
 import { Field, Num, Pick, Sheet, toast } from '../components/ui'
 import type { Go } from '../App'
 
 const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks']
 const mealNow = (): Meal => { const h = new Date().getHours(); return h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 17 ? 'Snacks' : h < 22 ? 'Dinner' : 'Snacks' }
-type Draft = { items: Parsed[]; note: string; via: FoodEntry['via']; preview?: string; thumb?: string; meal: Meal }
+type Draft = {
+  items: Parsed[]; note: string; via: FoodEntry['via']; preview?: string; thumb?: string; meal: Meal
+  scan?: { id?: string; key?: string; sig?: string } // where the checked numbers are kept for next time
+  from?: Scan // came from an earlier meal
+  ask?: () => Promise<Estimate> // get a fresh estimate instead
+}
+const describe = (x: Scan) => x.items.map(i => i.name).join(', ')
+const kcalOf = (x: Scan) => sum(x.items).kcal
 
 function Review({ draft, date, onClose }: { draft: Draft; date: DateKey; onClose: () => void }) {
-  const [items, setItems] = useState(draft.items), [meal, setMeal] = useState(draft.meal)
+  const [items, setItems] = useState(draft.items), [meal, setMeal] = useState(draft.meal), [note, setNote] = useState(draft.note), [fresh, setFresh] = useState(!draft.ask), [busy, setBusy] = useState(false)
+  const ask = async () => {
+    setBusy(true)
+    try { const r = await draft.ask!(); if (r.items.length) { setItems(r.items); setNote(r.note); setFresh(true) } else toast(r.note || 'No food found. Your list is unchanged.') } catch (e) { toast((e as Error).message) }
+    setBusy(false)
+  }
   const up = (i: number, p: Partial<Parsed>) => setItems(x => x.map((y, n) => n === i ? { ...y, ...p } : y))
   /** Changing the weight scales everything else with it. */
   const weigh = (i: number, g: number | null) => {
@@ -29,12 +42,15 @@ function Review({ draft, date, onClose }: { draft: Draft; date: DateKey; onClose
   const save = () => {
     const rows: FoodEntry[] = items.filter(x => x.name.trim()).map(({ known: _, ...x }, i) => ({ ...x, name: x.name.trim(), id: uid() + i, date, meal, via: draft.via, thumb: i === 0 ? draft.thumb : undefined }))
     if (!rows.length) return toast('Add at least one food first.')
+    if (draft.from && !fresh) reused(draft.from.id)
+    else if (draft.scan) remember({ ...draft.scan, thumb: draft.thumb, items: rows, saved: true })
     set(s => ({ ...s, foods: [...s.foods, ...rows] })); toast(`${total.kcal.toLocaleString()} kcal added to ${meal.toLowerCase()}`); onClose()
   }
   return <Sheet title="Check and save" onClose={onClose} foot={<button className="btn solid full" onClick={save}>Save {total.kcal.toLocaleString()} kcal</button>}>
     {draft.preview && <img className="preview" src={draft.preview} alt="Your meal" />}
     <Pick label="Meal" value={meal} options={MEALS.map(v => ({ v, label: v }))} onChange={setMeal} />
-    {draft.note && <p className="note">{draft.note}</p>}
+    {note && <p className="note">{note}</p>}
+    {!fresh && <p className="note free">{draft.from ? 'From a meal you logged before.' : 'From foods Habitat already knows.'} No credits used. <button className="link" disabled={busy} onClick={ask}>{busy ? 'Asking…' : 'Ask AI instead'}</button></p>}
     {missing && <p className="callout">Some foods were not recognised. Type their calories, or remove them.</p>}
     <ul className="review">{items.map((x, i) => <li key={i} className={!x.known && !x.kcal ? 'todo' : ''}>
       <input aria-label="Food" value={x.name} onChange={e => up(i, { name: e.target.value })} />
@@ -62,10 +78,13 @@ function Describe({ s, voice, onDone, onClose }: { s: State; voice: boolean; onD
   const go = async () => {
     stop.current?.(); setOn(false)
     if (!text.trim()) return setErr('Say or type what you ate first.')
-    const via = spoke ? 'voice' as const : 'text' as const, offline = () => onDone({ items: parseFood(text), note: '', via })
+    const via = spoke ? 'voice' as const : 'text' as const, scan = { key: textKey(text) }, offline = () => onDone({ items: parseFood(text), note: '', via, scan })
+    const ask = async (second = false) => { const r = await estimate(s, { text }, second); if (r.items.length) remember({ ...scan, items: r.items, saved: false }); return r }
+    const known = recall(s, text)
+    if (known) { if (aiReady(s)) countUse({ free: true }); return onDone({ items: known.items, note: '', via, scan, from: known.scan, ask: aiReady(s) ? () => ask(true) : undefined }) }
     if (!aiReady(s)) return offline()
     setBusy(true); setErr('')
-    try { const r = await estimate(s, { text }); if (alive.current) r.items.length ? onDone({ ...r, via }) : setErr(r.note || 'No food found in that. Try naming each item.') }
+    try { const r = await ask(); if (alive.current) r.items.length ? onDone({ ...r, via, scan }) : setErr(r.note || 'No food found in that. Try naming each item.') }
     catch (e) { if (alive.current) { toast((e as Error).message + ' Used the built-in food list instead.'); offline() } }
     finally { if (alive.current) setBusy(false) }
   }
@@ -75,26 +94,40 @@ function Describe({ s, voice, onDone, onClose }: { s: State; voice: boolean; onD
     {canListen() && <button className={'mic' + (on ? ' on' : '')} onClick={() => on ? (stop.current?.(), setOn(false)) : start()}>{on ? <><Square size={18} />Listening, tap when done</> : <><Mic size={18} />{text ? 'Say more' : 'Speak'}</>}</button>}
     {err && <p className="callout" role="alert">{err}</p>}
     {!on && hints.length > 0 && !aiReady(s) && <div className="chips">{hints.map(h => <button key={h.name} onClick={() => setText(text.replace(/[^,]*$/, m => m.replace(/(.*(?: and | with )|^\s*)?.*$/, (_, a) => (a ?? '') + h.name.toLowerCase())))}>{h.name}</button>)}</div>}
-    <p className="note">{aiReady(s) ? 'Your words are sent to your chosen AI for an estimate.' : 'Works offline with about 150 common foods. For anything else, turn on AI estimates in Settings.'}</p>
+    <p className="note">{aiReady(s) ? 'Foods and meals Habitat already knows are free. Anything new goes to your AI for an estimate.' : 'Works offline with about 150 common foods. For anything else, turn on AI estimates in Settings.'}</p>
   </Sheet>
 }
 
 export function Food({ s, go, start }: { s: State; go: Go; start?: string }) {
   const [date, setDate] = useState(today()), [mode, setMode] = useState<'photo' | 'voice' | 'text' | null>(start === 'photo' ? 'photo' : null)
-  const [draft, setDraft] = useState<Draft | null>(null), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [edit, setEdit] = useState<FoodEntry | null>(null), [hint, setHint] = useState('')
+  const [draft, setDraft] = useState<Draft | null>(null), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [edit, setEdit] = useState<FoodEntry | null>(null), [hint, setHint] = useState(''), [like, setLike] = useState<{ pre: Prepared; found: Scan[] } | null>(null)
   const cam = useRef<HTMLInputElement>(null), pics = useRef<HTMLInputElement>(null)
   const day = s.foods.filter(f => f.date === date), t = sum(day), p = plan(s.profile, latestWeight(s))
   const recent = [...new Map([...s.foods].reverse().map(f => [f.name.toLowerCase(), f])).values()].slice(0, 8)
+  const scan = async (pre: Prepared, second = false) => {
+    const r = await estimate(s, { photo: pre.photo, text: hint }, second)
+    return { r, id: r.items.length ? remember({ sig: pre.sig, thumb: pre.thumb, items: r.items, saved: false }) : undefined }
+  }
+  const send = async (pre: Prepared) => {
+    setLike(null); setErr(''); setBusy(pre.preview)
+    try {
+      const { r, id } = await scan(pre)
+      if (!r.items.length) throw new Error(r.note || 'No food was found in that photo.')
+      setMode(null); setHint(''); setDraft({ ...r, via: 'photo', preview: pre.preview, thumb: pre.thumb, meal: mealNow(), scan: { id, sig: pre.sig } })
+    } catch (e) { setErr((e as Error).message) } finally { setBusy('') }
+  }
   const photo = async (file?: File) => {
     if (!file) return
     setErr('')
-    try {
-      const pre = await preparePhoto(file).catch(() => { throw new Error('That picture could not be opened. Try taking a new one.') })
-      setBusy(pre.preview)
-      const r = await estimate(s, { photo: pre.photo, text: hint })
-      if (!r.items.length) throw new Error(r.note || 'No food was found in that photo.')
-      setMode(null); setHint(''); setDraft({ ...r, via: 'photo', preview: pre.preview, thumb: pre.thumb, meal: mealNow() })
-    } catch (e) { setErr((e as Error).message) } finally { setBusy('') }
+    const pre = await preparePhoto(file).catch(() => null)
+    if (!pre) return setErr('That picture could not be opened. Try taking a new one.')
+    const found = lookAlikes(s, pre.sig)
+    if (found.length) setLike({ pre, found }); else await send(pre)
+  }
+  const reuse = (x: Scan) => {
+    const { pre } = like!
+    countUse({ free: true }); setLike(null); setMode(null); setHint('')
+    setDraft({ items: x.items.map(i => ({ ...i, known: true })), note: '', via: 'photo', preview: pre.preview, thumb: pre.thumb, meal: mealNow(), from: x, scan: { sig: pre.sig }, ask: async () => (await scan(pre, true)).r })
   }
   const again = (f: FoodEntry) => { const row = { ...f, id: uid(), date, meal: mealNow(), thumb: undefined }; set(x => ({ ...x, foods: [...x.foods, row] })); toast(`${f.name} added`, () => set(x => ({ ...x, foods: x.foods.filter(y => y.id !== row.id) }))) }
   return <>
@@ -117,13 +150,19 @@ export function Food({ s, go, start }: { s: State; go: Go; start?: string }) {
       <li key={f.id}><button onClick={() => setEdit(f)}>{f.thumb && <img src={f.thumb} alt="" />}<span><strong>{f.name}</strong><small>{f.grams ? `${f.grams} g` : ''}</small></span><b>{f.kcal.toLocaleString()}</b></button></li>)}</ul></section> })}
     {!day.length && <div className="empty"><p>Nothing logged {date === today() ? 'yet today' : 'on this day'}. Snap a photo, or just say what you ate.</p></div>}
 
-    {mode === 'photo' && <Sheet title="Photo of your food" onClose={() => { setMode(null); setErr('') }}>
-      {aiReady(s) ? busy ? <div className="scanning"><img className="preview" src={busy} alt="Your meal" /><p role="status">Working out what is on the plate…</p></div> : <>
+    {mode === 'photo' && <Sheet title="Photo of your food" onClose={() => { setMode(null); setErr(''); setLike(null) }}>
+      {aiReady(s) ? like ? <>
+        <img className="preview" src={like.pre.preview} alt="Your meal" />
+        <h3>Had this before?</h3>
+        <ul className="alike">{like.found.map(x => <li key={x.id}><button onClick={() => reuse(x)}>{x.thumb && <img src={x.thumb} alt="" />}<span><strong>{describe(x)}</strong><small>{new Date(x.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small></span><b>{kcalOf(x).toLocaleString()}</b></button></li>)}</ul>
+        <p className="note">Picking one is free. You can adjust the portion next.</p>
+        <button className="btn full" onClick={() => send(like.pre)}>No, scan this photo</button>
+      </> : busy ? <div className="scanning"><img className="preview" src={busy} alt="Your meal" /><p role="status">Working out what is on the plate…</p></div> : <>
         <Field label="Anything the photo can't show?" hint="Optional. Such as cooked in butter, or I ate half."><input value={hint} maxLength={200} onChange={e => setHint(e.target.value)} /></Field>
         <div className="two"><button className="btn solid" onClick={() => cam.current?.click()}><Camera size={18} />Take photo</button><button className="btn" onClick={() => pics.current?.click()}><Image size={18} />Choose photo</button></div>
         {err && <p className="callout" role="alert">{err}</p>}
-        <p className="note">The photo goes to your chosen AI for an estimate. Habitat keeps only a small thumbnail on this device.</p>
-      </> : <div className="empty"><p>Reading photos needs an AI service. Add your own key once and it is ready.</p><button className="btn solid" onClick={() => go('settings', 'ai')}>Set up AI estimates</button><button className="link" onClick={() => setMode(canListen() ? 'voice' : 'text')}>{canListen() ? 'Speak it instead, no key needed' : 'Type it instead, no key needed'}</button></div>}
+        <p className="note">Habitat first looks for a meal like it in your log. If there is none, the photo goes to your AI for an estimate.</p>
+      </> : <div className="empty"><p>Reading photos needs an AI service. Connect Claude once and it is ready.</p><button className="btn solid" onClick={() => go('settings', 'ai')}>Connect Claude</button><button className="link" onClick={() => setMode(canListen() ? 'voice' : 'text')}>{canListen() ? 'Speak it instead, no key needed' : 'Type it instead, no key needed'}</button></div>}
       <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={e => { photo(e.target.files?.[0]); e.target.value = '' }} />
       <input ref={pics} type="file" accept="image/*" hidden onChange={e => { photo(e.target.files?.[0]); e.target.value = '' }} />
     </Sheet>}

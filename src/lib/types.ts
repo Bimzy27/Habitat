@@ -44,6 +44,19 @@ export interface Workout {
   app?: string
   dev?: string // the phone that synced it
 }
+/** An estimate worth reusing, so the same meal never has to be paid for twice. */
+export interface Scan {
+  id: string
+  key: string // tidied description, empty for photos
+  sig: string // look of the photo, empty for text
+  thumb?: string
+  items: FoodItem[]
+  at: number
+  uses: number
+  saved: boolean // logged by the person, so its numbers were checked
+}
+/** What AI estimates cost on this device in one calendar month. */
+export interface AiUse { month: string; calls: number; usd: number; free: number }
 export interface Weight { date: DateKey; kg: number; from: 'manual' | 'health' }
 export interface Profile {
   sex: 'male' | 'female' | null
@@ -59,6 +72,8 @@ export interface Settings {
   claudeKey: string
   claudeModel: string
   geminiKey: string
+  aiCap: number | null // US dollars a month
+  aiUse: AiUse
   health: boolean
   theme: 'auto' | 'light' | 'dark'
   lastBackup: string | null
@@ -72,6 +87,7 @@ export interface State {
   habits: Habit[]
   logs: Record<DateKey, Record<string, number>> // hand-entered values, which win over synced ones
   foods: FoodEntry[]
+  scans: Scan[]
   weights: Weight[]
   workouts: Workout[]
   daily: Record<DateKey, { steps?: number; activeKcal?: number }>

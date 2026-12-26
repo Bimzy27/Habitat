@@ -24,7 +24,7 @@ function device(s: State, m: Meta | null = freshMeta('u')) {
 }
 const habit = (id: string, name: string) => ({ id, name, icon: 'star', color: 1, schedule: { type: 'daily' as const }, target: 1, source: { kind: 'manual' as const }, created: '2026-12-01' })
 const food = (id: string, kcal = 100): FoodEntry => ({ id, date: '2026-12-26', meal: 'Lunch', name: id, grams: 1, kcal, protein: 0, carbs: 0, fat: 0, via: 'text' })
-const start = (): State => ({ ...blank(), onboarded: true, habits: [habit('a', 'Read'), habit('b', 'Gym')], logs: { '2026-12-25': { a: 1 } }, foods: [food('f1')], weights: [{ date: '2026-12-25', kg: 85, from: 'manual' }], appUsage: { 'com.x': { '2026-12-25': 4 } } })
+const start = (): State => ({ ...blank(), onboarded: true, habits: [habit('a', 'Read'), habit('b', 'Gym')], logs: { '2026-12-25': { a: 1 } }, foods: [food('f1')], scans: [{ id: 's1', key: 'pho', sig: '', items: [], at: 1, uses: 0, saved: true }], weights: [{ date: '2026-12-25', kg: 85, from: 'manual' }], appUsage: { 'com.x': { '2026-12-25': 4 } } })
 const log = (d: string, id: string, v: number) => (s: State): State => ({ ...s, logs: { ...s.logs, [d]: { ...s.logs[d], [id]: v } } })
 
 describe('records', () => {
@@ -36,6 +36,7 @@ describe('two devices, one account', () => {
   it('shows the same profile on a new device', async () => {
     const { phone, web } = await pair()
     expect(web.s.onboarded).toBe(true)
+    expect(web.s.scans.map(x => x.key)).toEqual(['pho'])
     expect(print([...flatten(web.s)])).toBe(print([...flatten(phone.s)]))
   })
   it('keeps edits made on both sides while offline', async () => {

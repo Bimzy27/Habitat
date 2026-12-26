@@ -7,6 +7,7 @@ export function flatten(s: State): Map<string, unknown> {
   if (s.habits.length) m.set('order', s.habits.map(h => h.id))
   for (const d in s.logs) for (const id in s.logs[d]) m.set(`log/${d}/${id}`, s.logs[d][id])
   for (const f of s.foods) m.set(`food/${f.id}`, f)
+  for (const x of s.scans) m.set(`scan/${x.id}`, x)
   for (const w of s.weights) m.set(`weight/${w.date}`, w)
   for (const w of s.workouts) m.set(`workout/${w.id}`, w)
   for (const d in s.daily) m.set(`daily/${d}`, s.daily[d])
@@ -14,13 +15,13 @@ export function flatten(s: State): Map<string, unknown> {
   if (s.onboarded) { m.set('profile', s.profile); m.set('widgets', s.widgets); m.set('onboarded', true) }
   return m
 }
-export const KNOWN = /^(habit|log|food|weight|workout|daily|usage)\/|^(order|profile|widgets|onboarded)$/
+export const KNOWN = /^(habit|log|food|scan|weight|workout|daily|usage)\/|^(order|profile|widgets|onboarded)$/
 
 /** Puts records back. A null value removes the record. */
 export function apply(s: State, changes: Map<string, unknown>): State {
   if (!changes.size) return s
   const n: State = { ...s, logs: { ...s.logs }, daily: { ...s.daily }, appUsage: { ...s.appUsage } }
-  const habits = new Map(s.habits.map(h => [h.id, h])), foods = new Map(s.foods.map(f => [f.id, f]))
+  const habits = new Map(s.habits.map(h => [h.id, h])), foods = new Map(s.foods.map(f => [f.id, f])), scans = new Map(s.scans.map(x => [x.id, x]))
   const weights = new Map(s.weights.map(w => [w.date, w])), workouts = new Map(s.workouts.map(w => [w.id, w]))
   let order: string[] | null = null
   const put = <T,>(m: Map<string, T>, k: string, v: unknown) => { if (v === null) m.delete(k); else m.set(k, v as T) }
@@ -29,6 +30,7 @@ export function apply(s: State, changes: Map<string, unknown>): State {
     switch (kind) {
       case 'habit': put(habits, a, v); break
       case 'food': put(foods, a, v); break
+      case 'scan': put(scans, a, v); break
       case 'weight': put<Weight>(weights, a, v); break
       case 'workout': put<Workout>(workouts, key.slice(8), v); break
       case 'log': { const day = { ...n.logs[a] }; if (v === null) delete day[b]; else day[b] = v as number; n.logs[a] = day; break }
@@ -44,6 +46,7 @@ export function apply(s: State, changes: Map<string, unknown>): State {
   n.habits = [...habits.values()]
   if (order) n.habits.sort((x, y) => { const a = at(x), b = at(y); return a === b ? 0 : a - b })
   n.foods = [...foods.values()]
+  n.scans = [...scans.values()]
   n.weights = [...weights.values()].sort((a, b) => a.date.localeCompare(b.date))
   n.workouts = [...workouts.values()]
   return n

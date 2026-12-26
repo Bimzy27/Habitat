@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { App as Native } from '@capacitor/app'
+import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { House, ListChecks, Scale, Settings2, Utensils } from 'lucide-react'
 import { setSaveErrorHandler, useStore } from './lib/store'
 import { isAndroid } from './lib/native'
@@ -36,7 +37,8 @@ export function App() {
     return () => { l.then(x => x.remove()) }
   }, [at.tab])
   useEffect(() => { const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
-  useEffect(() => { const r = document.documentElement; if (s.settings.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = s.settings.theme }, [s.settings.theme])
+  useEffect(() => { const r = document.documentElement; if (s.settings.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = s.settings.theme
+    if (isAndroid) SystemBars.setStyle({ style: s.settings.theme === 'auto' ? SystemBarsStyle.Default : s.settings.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {}) }, [s.settings.theme])
 
   if (!s.onboarded) return <><Welcome s={s} /><Toasts /></>
   const k = `${at.tab}${at.n}`

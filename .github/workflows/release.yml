@@ -123,13 +123,15 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/download-artifact@v5
         with: { name: apk }
+      - uses: actions/download-artifact@v5
+        with: { name: screenshots, path: shots }
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ needs.web.outputs.version }}
         run: |
           LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
           { echo "**On your phone:** tap \`Habitat.apk\` below to download it, then open it to install or update."; echo; git log ${LAST:+$LAST..}HEAD --no-merges --format='- %s'; } > notes.md
-          gh release create "$TAG" Habitat.apk --target "$GITHUB_SHA" --title "Habitat ${TAG#v}" --notes-file notes.md
+          gh release create "$TAG" Habitat.apk shots/2-today.png shots/3-settings.png --target "$GITHUB_SHA" --title "Habitat ${TAG#v}" --notes-file notes.md
 
   pages:
     needs: web

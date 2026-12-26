@@ -93,7 +93,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ needs.signing-key.result == 'success' && secrets.SIGNING_PASSWORD || '' }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease assembleDebug assembleDebugAndroidTest
+          ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
           mkdir -p ../out && cp app/build/outputs/apk/release/app-release.apk ../out/Habitat.apk
       - name: Allow the emulator to use hardware speed-up
         run: |

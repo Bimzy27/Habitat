@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, type ReactNode } from 'react'
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Look, Rarity, Slot } from '../rules/types'
 import { type Art, useArt } from './useGame'
 
@@ -49,5 +49,13 @@ export const Chest = ({ grade, size = 40 }: { grade: keyof typeof WOOD; size?: n
   return <svg className="chest" width={size} height={size * 13 / 18} viewBox="0 0 18 13" shapeRendering="crispEdges" aria-hidden>{CHEST.flatMap((r, y) => [...r].map((k, x) => k !== '.' && <rect key={`${x} ${y}`} x={x} y={y} width="1" height="1" fill={c[k]} />))}</svg>
 }
 export const Coin = ({ size = 16 }: { size?: number }) => <svg className="coin" width={size} height={size} viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden><path fill="#7a4a10" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z" /><path fill="#ffc83c" d="M2 1h4v1h1v4H6v1H2V6H1V2h1z" /><path fill="#fff0a8" d="M2 2h1v3H2zM3 1h2v1H3z" /><path fill="#c98a1c" d="M4 3h1v2H4z" /></svg>
-export const Bar = ({ value, max, label, kind }: { value: number; max: number; label: string; kind: 'xp' | 'boss' }) => <div className={'gbar ' + kind} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}><i style={{ transform: `scaleX(${max ? Math.min(1, value / max) : 0})` }} /></div>
+export const Bar = ({ value, max, label, kind }: { value: number; max: number; label: string; kind: 'xp' | 'boss' | 'wave' }) => <div className={'gbar ' + kind} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}><i style={{ transform: `scaleX(${max ? Math.min(1, value / max) : 0})` }} /></div>
 export const PixelButton = ({ children, onClick, main, disabled, label }: { children: ReactNode; onClick: () => void; main?: boolean; disabled?: boolean; label?: string }) => <button aria-label={label} className={'pbtn' + (main ? ' main' : '')} onClick={onClick} disabled={disabled}>{children}</button>
+
+/** A number that runs up to its new value, so a jump is seen. */
+export function Count({ to }: { to: number }) {
+  const [n, setN] = useState(to)
+  useEffect(() => { if (n === to) return; if (to < n || matchMedia('(prefers-reduced-motion: reduce)').matches) return setN(to); const h = setTimeout(() => setN(Math.min(to, n + Math.max(1, Math.ceil((to - n) / 7)))), 55); return () => clearTimeout(h) }, [n, to])
+  return <>{n.toLocaleString()}</>
+}
+export const span = (secs: number) => { const m = Math.round(secs / 60), h = Math.floor(m / 60); return secs < 90 ? `${Math.max(1, Math.round(secs))} s` : m < 90 ? `${m} min` : h < 48 ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.round(h / 24)} days` }

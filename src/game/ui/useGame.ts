@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import type { State } from '../../lib/types'
 import { get, set } from '../../lib/store'
 import { today } from '../../lib/dates'
-import { begin, settle, view, worth } from '../rules/game'
+import { bank, begin, settle, view, worth } from '../rules/game'
 import { deedsOn, streaksOf } from '../rules/signals'
-import type { Game, View } from '../rules/types'
+import type { Game, Report, View } from '../rules/types'
 
 export type Art = typeof import('../art/index.js')
 let loaded: Art | null = null, loading: Promise<Art> | null = null
@@ -14,22 +14,41 @@ export function useArt(): Art | null {
   useEffect(() => { if (!a) (loading ??= Promise.all([import('../art/index.js'), document.fonts?.load('20px "Jersey 15"').catch(() => {})]).then(([m]) => (loaded = m))).then(setA, () => { loading = null }) }, [a])
   return a
 }
-export const play = (f: (g: Game) => Game) => { const game = f(get().game); if (game !== get().game) set(s => ({ ...s, game })) }
+/** Something the person chose. The fight is worked out up to now first, so it is never re-fought with the new strength. */
+export const play = (f: (g: Game) => Game) => { const now = Date.now(), g = bank(get().game, now).game, n = f(g); if (n !== g) set(s => ({ ...s, game: { ...n, acted: now } })) }
 
-export interface Today { v: View; deeds: { id: string; name: string; kind: import('../rules/types').Kind; done: boolean; extra: boolean; xp: number }[] }
-export function useToday(s: State): Today {
-  const d = today()
+export interface Today { g: Game; v: View; now: number; deeds: { id: string; name: string; kind: import('../rules/types').Kind; done: boolean; extra: boolean; xp: number }[] }
+/** The hero as he is right now. With live on, it follows the fight every second. */
+export function useToday(s: State, live = false): Today {
+  const [tick, setTick] = useState(Date.now), d = today(), now = Math.max(tick, s.game.at), streaks = useMemo(() => streaksOf(s), [s])
+  useEffect(() => { if (!live) return; const next = () => { if (!document.hidden) setTick(Date.now()) }, h = setInterval(next, 1000); document.addEventListener('visibilitychange', next); return () => { clearInterval(h); document.removeEventListener('visibilitychange', next) } }, [live])
   return useMemo(() => {
-    const deeds = deedsOn(s, d), v = view(s.game, streaksOf(s), d), w = worth(deeds)
-    return { v, deeds: deeds.map(x => ({ id: x.id, name: x.name, kind: x.kind, extra: x.extra, done: x.part >= 1, xp: Math.round(w.get(x.id)! * (1 + v.boost)) })) }
-  }, [s, d])
+    const g = bank(s.game, now).game, deeds = deedsOn(s, d), v = view(g, streaks, d), w = worth(deeds)
+    return { g, v, now, deeds: deeds.map(x => ({ id: x.id, name: x.name, kind: x.kind, extra: x.extra, done: x.part >= 1, xp: Math.round(w.get(x.id)! * (1 + v.boost)) })) }
+  }, [s, d, now])
 }
-/** Writes each day's effort down as it happens. The only place where habits flow into the game. */
+
+// When this device last showed the fight. Only used to tell what happened since.
+const SEEN = 'habitat-seen'
+export const markSeen = () => { try { localStorage.setItem(SEEN, String(Date.now())) } catch { /* only costs the report */ } }
+export function whileAway(g: Game): Report | null {
+  let last = 0; try { last = Number(localStorage.getItem(SEEN)) } catch { /* no report */ }
+  const now = Date.now(); if (!g.start || !last || now - last < 30 * 60_000) return null
+  const r = bank(last > g.at ? bank(g, last).game : g, now).report; return r.hours >= .5 && (r.waves || r.gold) ? r : null
+}
+
+/** Writes each day's effort down as it happens, and saves the fight now and then. The only place where habits flow into the game. */
 export function Keeper({ s }: { s: State }) {
   useEffect(() => {
     if (!s.onboarded) return
-    const d = today(), g = begin(s.game, d, Date.now())
-    play(() => settle(g, k => deedsOn(s, k), d, view(g, streaksOf(s), d).power))
+    const d = today(), now = Date.now(), n = settle(begin(s.game, d, now), k => deedsOn(s, k), d, now)
+    if (n !== s.game) set(x => ({ ...x, game: n }))
   }, [s])
+  useEffect(() => {
+    // Time away is only paid for a day at a go, so every visit has to be noted, but not every second.
+    const save = () => { const g = get().game, now = Date.now(); if (g.start && now - g.at > 10 * 60_000) set(s => ({ ...s, game: bank(g, now).game })) }
+    let soon = setTimeout(save, 3000); const each = setInterval(save, 60_000), flip = () => { clearTimeout(soon); if (document.hidden) save(); else soon = setTimeout(save, 3000) }
+    document.addEventListener('visibilitychange', flip); return () => { clearTimeout(soon); clearInterval(each); document.removeEventListener('visibilitychange', flip) }
+  }, [])
   return null
 }

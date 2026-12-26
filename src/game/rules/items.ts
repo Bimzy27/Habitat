@@ -1,10 +1,23 @@
-import type { Item, Rarity, Slot } from './types'
+import type { Item, Kind, Rarity, Slot } from './types'
 
 // Ids match the drawings in ../art/gear.js and are saved in people's data, so never rename one.
 export const REALMS = [
-  { name: 'Dawnwood', boss: 'Old Mossback', set: 'Woodwarden' }, { name: 'Tidefall', boss: 'The Undertow', set: 'Deepdiver' }, { name: 'Dustreach', boss: 'Bonepicker', set: 'Sunbleached' }, { name: 'Gloamhollow', boss: 'Mother Morel', set: 'Sporekeeper' },
-  { name: 'Frostspire', boss: 'The Long Winter', set: 'Longwinter' }, { name: 'Cinder', boss: 'The Kiln King', set: 'Kilnforged' }, { name: 'Last Eclipse', boss: 'Your Shadow', set: 'Eclipsed' }
+  { name: 'Dawnwood', bosses: ['Bramble', 'The Tusked One', 'Old Mossback'], set: 'Woodwarden' }, { name: 'Tidefall', bosses: ['Saltjaw', 'The Pale Diver', 'The Undertow'], set: 'Deepdiver' }, { name: 'Dustreach', bosses: ['Rattlebones', 'The Sun Eater', 'Bonepicker'], set: 'Sunbleached' }, { name: 'Gloamhollow', bosses: ['Sporeling King', 'The Damp', 'Mother Morel'], set: 'Sporekeeper' },
+  { name: 'Frostspire', bosses: ['Icemaw', 'The White Hush', 'The Long Winter'], set: 'Longwinter' }, { name: 'Cinder', bosses: ['Slagfist', 'The Bellows', 'The Kiln King'], set: 'Kilnforged' }, { name: 'Last Eclipse', bosses: ['The Hollow Star', 'Dusk', 'Your Shadow'], set: 'Eclipsed' }
 ]
+/** Relics fall from bosses. A second one of the same kind raises its level. */
+export const RELICS = [
+  { id: 'heart', name: 'Ember Heart', effect: (n: number) => `+${n * 8}% power` }, { id: 'stone', name: 'Whetstone', effect: (n: number) => `+${n * 10}% power from gear` }, { id: 'tooth', name: "Giant's Tooth", effect: (n: number) => `+${n * 10}% power against bosses` },
+  { id: 'horn', name: 'War Horn', effect: (n: number) => `+${n * 5}% power on a full day` }, { id: 'glass', name: 'Hourglass', effect: (n: number) => `Habits surge ${n * 10}% further` }, { id: 'quill', name: 'Owl Quill', effect: (n: number) => `+${n * 4}% XP` },
+  { id: 'coin', name: "Miser's Coin", effect: (n: number) => `+${n * 10}% gold` }, { id: 'lantern', name: 'Camp Lantern', effect: (n: number) => `Fights alone ${Math.min(24, n * 2)} hours longer` }, { id: 'clover', name: 'Iron Clover', effect: (n: number) => `Better odds in chests, step ${n}` }
+]
+export const TRACKS = [{ id: 'might', name: 'Might' }, { id: 'vigour', name: 'Vigour' }, { id: 'speed', name: 'Speed' }, { id: 'focus', name: 'Precision' }]
+export const TOPICS = [
+  { id: 'blade', name: 'Swordplay', effect: (n: number) => `+${n * 8}% power` }, { id: 'smith', name: 'Smithing', effect: (n: number) => `+${n * 8}% power from gear` }, { id: 'lore', name: 'Boss lore', effect: (n: number) => `+${n * 10}% power against bosses` },
+  { id: 'breath', name: 'Breathing', effect: (n: number) => `Habits surge ${n * 10}% further` }, { id: 'trade', name: 'Haggling', effect: (n: number) => `+${n * 10}% gold` }
+]
+export const KINDS: Record<Kind, string> = { stretch: 'Suppleness', gym: 'Strength', move: 'Stamina', food: 'Nourishment', water: 'Clarity', rest: 'Rest', focus: 'Discipline' }
+export const FROM: Record<Kind, string> = { stretch: 'Stretching', gym: 'Gym days', move: 'Steps and cardio', food: 'Logging meals', water: 'Drinking water', rest: 'Sleep and rest', focus: 'All other habits' }
 export const SLOTS: Record<Slot, string> = { weapon: 'Weapon', head: 'Head', body: 'Body', back: 'Back' }
 export const NOUN: Record<Slot, string> = { weapon: 'weapon', head: 'helmet', body: 'armour', back: 'back piece' }
 export const RARITIES: Rarity[] = ['common', 'rare', 'epic', 'legendary']

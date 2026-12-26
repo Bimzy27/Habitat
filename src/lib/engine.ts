@@ -1,5 +1,6 @@
 import type { State } from './types'
 import { apply, flatten, KNOWN, print } from './records'
+import { reconcile } from '../game/rules/game'
 
 export interface Row { key: string; data: unknown; edited_at: string; seq: number }
 export interface Change { key: string; data: unknown; edited_at: string }
@@ -45,9 +46,13 @@ export function merge(s: State, before: Meta, rows: Row[], now = Date.now()): { 
       if (mine.h === h) { delete dirty[r.key]; continue }
       const theirs = +new Date(r.edited_at)
       if (usage && (s.appUsage[p]?.[d] ?? 0) > Number(r.data ?? 0)) { dirty[r.key] = { ...mine, at: Math.max(mine.at, theirs + 1) }; continue }
-      // A hero begun on this device a moment ago gives way to the one with a history.
-      const older = r.key === 'hero' && r.data !== null && ((r.data as { start?: string }).start ?? '9') < (s.game.start ?? '9')
-      if (!usage && !older && mine.at > theirs) continue
+      // The fight moves on by itself on every device, so the two are always joined instead of one replacing the other.
+      if (r.key === 'hero' && r.data !== null) {
+        const both = reconcile(s.game, r.data as Partial<State['game']>), hb = print(both); take.set(r.key, both)
+        if (hb === h) delete dirty[r.key]; else dirty[r.key] = { at: Math.max(mine.at, theirs + 1), h: hb }
+        continue
+      }
+      if (!usage && mine.at > theirs) continue
       delete dirty[r.key]
     }
     take.set(r.key, r.data)

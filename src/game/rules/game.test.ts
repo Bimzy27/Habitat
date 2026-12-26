@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, State } from '../../lib/types'
-import { addDays } from '../../lib/dates'
+import { addDays, midnight } from '../../lib/dates'
 import { blank, migrate } from '../../lib/store'
 import { apply, flatten, print } from '../../lib/records'
 import { ART } from '../art/gear.js'
-import { begin, blankGame, bossReward, effortOf, forgeCost, idleGold, open, ownedItems, roll, settle, upgrade, view, wear, wearBest, worth } from './game'
-import { ITEM, ITEMS } from './items'
+import { ascend, bank, begin, blankGame, bossAt, capOf, effortOf, fillGame, forgeCost, open, ownedItems, realmAt, reconcile, roll, settle, study, studyHours, train, trainAll, upgrade, view, wear, wearBest, worth } from './game'
+import { ITEM, ITEMS, REALMS } from './items'
+import { LAYERS } from './layers'
+import { fight, isBoss, seconds } from './waves'
 import { deedsOn, kindOf } from './signals'
 import { TUNING } from './tuning'
 import type { Deed, Game } from './types'
@@ -14,7 +16,8 @@ const D = '2027-01-04' // a Monday
 const deed = (id: string, part = 1, extra = false): Deed => ({ id, name: id, kind: 'focus', part, extra })
 const habit = (id: string, p: Partial<Habit> = {}): Habit => ({ id, name: id, icon: 'star', color: 1, schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' }, created: D, ...p })
 const app = (habits: Habit[], logs: State['logs'] = {}): State => ({ ...blank(), onboarded: true, habits, logs })
-const game = () => begin(blankGame(), D, 0)
+const HOUR = 3600_000, T0 = midnight(D).getTime() + 8 * HOUR // eight in the morning
+const game = () => begin(blankGame(), D, T0), at = (wave: number, p: Partial<Game> = {}): Game => ({ ...game(), run: { wave, part: 0 }, ...p })
 
 describe('effort', () => {
   it('makes a full day worth the same with two habits or eight', () => { for (const n of [1, 2, 8]) expect(effortOf(Array.from({ length: n }, (_, i) => deed(`${i}`)))).toBe(TUNING.fullDay) })
@@ -36,18 +39,71 @@ describe('what the game is told', () => {
   it('knows what kind of habit it is', () => { expect(kindOf(habit('a', { icon: 'water' }))).toBe('water'); expect(kindOf(habit('a', { source: { kind: 'steps' } }))).toBe('move'); expect(kindOf(habit('a', { icon: 'music' }))).toBe('focus') })
 })
 describe('keeping score', () => {
+  const on = (g: Game, by: () => Deed[], d = D, t = T0) => settle(g, by, d, t)
   it('follows today both ways and never lowers an earlier day', () => {
     let done = 1; const by = () => [deed('a', done)]
-    let g = settle(game(), by, D, 100); expect(g.days[D].e).toBe(100)
-    done = 0; g = settle(g, by, D, 100); expect(g.days[D].e).toBe(0)
-    done = 1; g = settle(g, by, D, 100); done = 0; g = settle(g, by, addDays(D, 1), 100); expect(g.days[D].e).toBe(100)
+    let g = on(game(), by); expect(g.days[D].e).toBe(100)
+    done = 0; g = on(g, by); expect(g.days[D].e).toBe(0)
+    done = 1; g = on(g, by); done = 0; g = on(g, by, addDays(D, 1), T0 + 24 * HOUR); expect(g.days[D].e).toBe(100)
   })
-  it('does nothing when nothing changed, so devices do not ping-pong', () => { const g = settle(game(), () => [deed('a')], D, 100); expect(settle(g, () => [deed('a')], D, 900)).toBe(g) })
+  it('does nothing when nothing changed, so devices do not ping-pong', () => { const g = on(game(), () => [deed('a')]); expect(on(g, () => [deed('a')], D, T0 + HOUR)).toBe(g) })
+  it('pushes him ahead for a habit, once, however often it is ticked and unticked', () => {
+    let done = 1; const by = () => [deed('a', done)]
+    const g = on(game(), by); expect(g.run.wave).toBeGreaterThan(5)
+    done = 0; const off = on(g, by); done = 1; const again = on(off, by); expect(again.run).toEqual(g.run); expect(again.gold).toBe(g.gold)
+  })
+  it('gets further on a day with more done', () => { const wave = (part: number) => on(game(), () => [deed('a', part)]).run.wave; expect(wave(1)).toBeGreaterThan(wave(.5)); expect(wave(.5)).toBeGreaterThan(wave(.1)) })
   it('slows momentum after a missed day instead of ending it', () => {
     let g = game(); for (let i = 0; i < 6; i++) g = { ...g, days: { ...g.days, [addDays(D, i)]: { e: 100, p: 100 } } }
     expect(view(g, [], addDays(D, 6)).flame).toBe(6); expect(view(g, [], addDays(D, 7)).flame).toBe(4); expect(view(g, [], addDays(D, 30)).flame).toBe(0)
   })
   it('never takes a level away for being away', () => { const g = { ...game(), days: { [D]: { e: 100, p: 100 } } }, v = view(g, [], D); expect(v.level).toBe(2); expect(view(g, [], addDays(D, 60)).level).toBe(2) })
+})
+describe('waves', () => {
+  it('has a boss every tenth wave, and three that fall in each realm', () => {
+    expect([1, 9, 10, 11, 20, 30].map(isBoss)).toEqual([false, false, true, false, true, true])
+    expect([10, 150, 151, 1050].map(w => realmAt(Math.ceil(w / 50)))).toEqual([0, 0, 1, 6]); expect(bossAt(4)).toBe(REALMS[1].bosses[0])
+  })
+  it('clears faster with more power, and never stops for good', () => { expect(seconds(200, 2000)).toBeLessThan(seconds(200, 1000)); expect(seconds(40, 1e9)).toBe(TUNING.wave.least * TUNING.wave.boss); expect(Number.isFinite(seconds(500, 100))).toBe(true) })
+  it('fights the same in one go as in many', () => { const a = fight({ wave: 1, part: 0 }, 5000, 300); let b = { wave: 1, part: 0 }; for (let i = 0; i < 500; i++) b = fight(b, 10, 300); expect(b.wave).toBe(a.wave); expect(b.part).toBeCloseTo(a.part, 5) })
+})
+describe('the clock', () => {
+  it('gives the same answer whenever it is asked', () => {
+    const g: Game = { ...at(20), days: { [D]: { e: 80, p: 0 } } }, end = T0 + 20 * HOUR, once = bank(g, end).game; let steps = g; for (let t = T0; t < end; t += HOUR / 2) steps = bank(steps, t).game; steps = bank(steps, end).game
+    expect(steps.run.wave).toBe(once.run.wave); expect(steps.run.part).toBeCloseTo(once.run.part, 4); expect(steps.gold).toBeCloseTo(once.gold, 4)
+    expect(bank(once, end).game).toBe(once); expect(bank(once, T0).game).toBe(once)
+  })
+  it('stops after a day away, and says what happened', () => { const a = bank(game(), T0 + 24 * HOUR), b = bank(game(), T0 + 900 * HOUR); expect(b.game.run).toEqual(a.game.run); expect(b.report.hours).toBe(24); expect(b.report.waves).toBe(b.game.run.wave - 1); expect(b.report.gold).toBeGreaterThan(100) })
+  it('finishes study on time, also while away', () => {
+    const g = study(at(151, { gold: 500 }), 'blade', T0); expect(g.lab?.until).toBe(T0 + studyHours(0) * HOUR); expect(study({ ...g, gold: 500 }, 'lore', T0).lab).toEqual(g.lab)
+    expect(bank(g, T0 + .4 * HOUR).game.study).toEqual({}); const d = bank(g, T0 + 5 * HOUR).game; expect(d.study).toEqual({ blade: 1 }); expect(d.lab).toBeNull()
+  })
+  it('shortens study when a habit is finished', () => { const g = settle({ ...at(151, { lab: { id: 'blade', until: T0 + 10 * HOUR } }) }, () => [deed('a')], D, T0); expect(g.lab?.until).toBe(T0 + (10 - TUNING.study.habitHours) * HOUR) })
+})
+describe('layers', () => {
+  it('multiplies everything into one power', () => {
+    const v = view({ ...at(600, { feathers: 10, train: { might: 2 }, study: { blade: 1 } }), days: { [D]: { e: 100, p: 0, k: { focus: 100 } } } }, [], D)
+    expect(v.power).toBe(Math.round(v.layers.reduce((a, l) => a + l.add, 0) * v.layers.reduce((a, l) => a * l.mult, 1))); expect(v.layers.every(l => l.open)).toBe(true)
+  })
+  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 51, 101, 151, 501].map(open)).toEqual([4, 5, 6, 7, 8]); expect(LAYERS).toHaveLength(8) })
+  it('ties upgrades to his level, which only habits raise', () => {
+    const rich = trainAll({ ...game(), gold: 1e12 }), cap = capOf(rich, 'train'); expect(Object.values(rich.train)).toEqual([cap, cap, cap, cap]); expect(train(rich, 'might')).toBe(rich)
+    const g = { ...rich, days: { [D]: { e: 100, p: 0 } } }; expect(train(g, 'might').train.might).toBe(cap + 1)
+  })
+  it('sets out again with feathers and keeps everything but the wave and training', () => {
+    const g: Game = { ...at(550, { train: { might: 3 }, study: { blade: 2 }, forge: { knight: 1 } }), days: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [addDays(D, i), { e: 100, p: 0 }])) }, d = addDays(D, 19), n = view(g, [], d).ascend; expect(n).toBe(22)
+    const a = ascend(g, d), v = view(a, [], d); expect(a.run).toEqual({ wave: 1, part: 0 }); expect(a.train).toEqual({}); expect([a.feathers, a.study, a.forge, v.best, v.level, v.ascend]).toEqual([22, g.study, g.forge, 550, view(g, [], d).level, 0])
+    expect(v.rewards.filter(r => r.grade === 'boss')).toHaveLength(10); expect(ascend(at(50), D).climb).toBe(0)
+  })
+})
+describe('two devices', () => {
+  const hero = (g: Game) => { const { days: _, loot: _l, forge: _f, ...h } = g; return h }
+  it('come to the same answer and lose nothing', () => {
+    const a = { ...at(40, { gold: 10, acted: T0 + 5, train: { might: 4 }, worn: { weapon: 'knight' } }) }, b = { ...at(38, { gold: 900, acted: T0 + 1, train: { speed: 2 }, study: { lore: 1 }, at: T0 + 3 * HOUR }) }, x = reconcile(a, hero(b)), y = reconcile(b, hero(a))
+    expect(print(x)).toBe(print(y)); expect(x.run!.wave).toBeGreaterThanOrEqual(40); expect(x.train).toEqual({ might: 4, speed: 2 }); expect(x.study).toEqual({ lore: 1 }); expect(x.worn).toEqual({ weapon: 'knight' }); expect(x.gold).toBeLessThan(900)
+    expect(print(reconcile({ ...a, ...x } as Game, x))).toBe(print(x))
+  })
+  it('does not finish the same study twice', () => { const a = at(40, { acted: 2, lab: { id: 'lore', until: T0 + 9 * HOUR } }), b = at(40, { acted: 1, study: { lore: 1 } }); expect(reconcile(a, hero(b)).lab).toBeNull() })
 })
 describe('rewards', () => {
   it('starts with a chest for the first habit', () => { expect(view(game(), [], D).rewards).toEqual([]); const g = { ...game(), days: { [D]: { e: 20, p: 100 } } }; expect(view(g, [], D).rewards.map(r => r.id)).toEqual(['chest-0']) })
@@ -61,14 +117,13 @@ describe('rewards', () => {
     expect(ownedItems(g).size).toBe(n); const more = roll({ id: 'chest-99', title: '', why: '', grade: 'chest' }, g, 1); expect(more.items).toEqual([]); expect(more.gold).toBeGreaterThan(TUNING.chestGold)
   })
   it('rewards streaks', () => expect(view(game(), [{ id: 'a', name: 'Read', best: 7, unit: 'day' }], D).rewards.map(r => r.why)).toEqual(['Read: 3 days in a row', 'Read: 7 days in a row']))
-  it('hands over the whole set and opens the next realm when a boss falls', () => {
-    let g: Game = { ...game(), days: { [D]: { e: 100, p: 1000 } } }; expect(view(g, [], D).boss.ready).toBe(true)
-    g = open(g, bossReward(0), 1); const v = view(g, [], D); expect(v.realm).toBe(1); expect(v.boss.hp).toBe(v.boss.max - (1000 - TUNING.bosses[0])); expect(g.loot['boss-0'].items).toHaveLength(4)
-    const all = wearBest(g); expect(view(all, [], D).setBonus).toBe('Woodwarden'); expect(view(all, [], D).power).toBeGreaterThan(v.power)
+  it('hands over a set piece by piece, with a relic from every boss', () => {
+    let g: Game = at(151); const bosses = view(g, [], D).rewards.filter(r => r.grade === 'boss'); expect(bosses.map(r => r.id)).toEqual(['b0-1', 'b0-2', 'b0-3']); expect(view(at(150), [], D).rewards.filter(r => r.grade === 'boss')).toHaveLength(2)
+    for (const r of bosses) g = open(g, r, 1); expect(bosses.map(r => g.loot[r.id].items.length)).toEqual([1, 1, 2]); expect(bosses.every(r => g.loot[r.id].relic)).toBe(true); expect(g.loot['b0-1'].relic).toBe('heart')
+    const all = wearBest(g); expect(view(all, [], D).setBonus).toBe('Woodwarden'); expect(view(all, [], D).power).toBeGreaterThan(view(g, [], D).power); expect(view(all, [], D).realm).toBe(1)
   })
 })
 describe('gold', () => {
-  it('builds up for a day at most', () => { const g = game(), v = view(g, [], D); expect(idleGold(g, v, 0)).toBe(0); expect(idleGold({ ...g, at: 1 }, v, 400 * 3600_000)).toBe(v.rate * 24) })
   it('pays for upgrades only when there is enough', () => {
     const g = open(game(), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1), id = TUNING.firstItem, cost = forgeCost(ITEM[id], 0)
     expect(upgrade({ ...g, gold: cost - 1 }, id).forge[id]).toBeUndefined(); const u = upgrade({ ...g, gold: cost }, id); expect(u.gold).toBe(0); expect(u.forge[id]).toBe(1)
@@ -78,5 +133,10 @@ describe('gold', () => {
 describe('fits the rest of the app', () => {
   it('has a drawing for every item and an item for every drawing', () => expect(Object.keys(ART).filter(k => k !== 'own').sort()).toEqual(ITEMS.map(i => i.id).sort()))
   it('loads data saved before the game existed, with the hero on top', () => { const { game: _, ...old } = app([]), s = migrate({ ...old, widgets: [{ id: 'calendar', on: true }, { id: 'today', on: false }] }); expect(s.game).toEqual(blankGame()); expect(s.widgets.slice(0, 3)).toEqual([{ id: 'hero', on: true }, { id: 'calendar', on: true }, { id: 'today', on: false }]) })
+  it('carries over a hero from before there were waves', () => {
+    const old = { start: D, gold: 300, at: T0, worn: { weapon: 'thorn' }, look: { hair: 'mane', skin: 2, lock: 0 }, days: { [D]: { e: 100, p: 120 } }, loot: { 'boss-0': { items: ['thorn', 'antler', 'bark', 'leaf'], gold: 200, at: 1 } }, forge: { thorn: 1 } }
+    const g = settle(fillGame(old), () => [deed('a')], D, T0); expect(g.look).toEqual({ hair: 'mane', skin: 2, lock: 4 }); expect(g.run.wave).toBeGreaterThan(5); expect(ownedItems(g).size).toBe(4); expect(g.gold).toBeGreaterThanOrEqual(300); expect(g.days[D].k).toEqual({ focus: 100 })
+    expect(fillGame({ ...g, look: { ...g.look, lock: 0 } }).look.lock).toBe(0)
+  })
   it('syncs', () => { let g = open({ ...game(), days: { [D]: { e: 20, p: 100 } } }, { id: 'streak-a-3', title: '', why: '', grade: 'streak' }, 1); g = { ...wear(g, 'weapon', 'dawn'), forge: { dawn: 2 } }; const s = { ...app([habit('a')]), game: g }; expect(print(apply(blank(), flatten(s)).game)).toBe(print(g)) })
 })

@@ -1,5 +1,6 @@
 import type { Habit, State, Weight, Workout } from './types'
 import type { Game } from '../game/rules/types'
+import { modern } from '../game/rules/game'
 
 /** Splits the app's data into small records, so that two devices can change different things at once. */
 export function flatten(s: State): Map<string, unknown> {
@@ -46,7 +47,7 @@ export function apply(s: State, changes: Map<string, unknown>): State {
       case 'order': order = v as string[] | null; break
       case 'profile': if (v) n.profile = { ...s.profile, ...(v as State['profile']) }; break
       case 'widgets': if (v) { const w = v as State['widgets']; const miss = s.widgets.filter(x => !w.some(y => y.id === x.id)); n.widgets = [...miss.filter(x => x.id === 'hero'), ...w, ...miss.filter(x => x.id !== 'hero')] } break
-      case 'hero': if (v) { const h = v as Partial<Game>, mine = s.game.start; n.game = { ...n.game, ...h, start: mine && h.start && mine < h.start ? mine : h.start ?? mine } } break
+      case 'hero': if (v) { const h = modern(v as Partial<Game>), mine = s.game.start; n.game = { ...n.game, ...h, start: mine && h.start && mine < h.start ? mine : h.start ?? mine } } break
       case 'gday': slot(n.game.days, a, v); break
       case 'loot': slot(n.game.loot, a, v); break
       case 'forge': slot(n.game.forge, a, v); break

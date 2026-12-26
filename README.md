@@ -1,13 +1,15 @@
-# Habitat
+# Streakblade
 
-Habits, streaks and calories on one dashboard. Runs in a browser and as an Android app, from the same code.
+![Streakblade](public/logo.png)
 
-**Android:** [download the latest APK](https://github.com/Bimzy27/Habitat/releases/latest/download/Habitat.apk) on your phone and open it.
+Every day sharpens the blade. An idle hack-and-slash game driven by your daily habits, with streaks, food and workouts on one dashboard. Runs in a browser and as an Android app, from the same code.
+
+**Android:** [download the latest APK](https://github.com/Bimzy27/Habitat/releases/latest/download/Streakblade.apk) on your phone and open it.
 **Web:** https://bimzy27.github.io/Habitat/
 
 ## What it does
 
-- An idle pixel RPG on top of your habits: every habit you finish fires a power, earns XP and wears down the boss, and chests and streaks bring swords, armour and wings
+- An idle pixel RPG on top of your habits: your hero clears wave after wave, every tenth is a boss, and every habit you finish pushes him ahead. Level, gear, spirit, training, relics, mastery, study and feathers all feed one Power number, which sets how fast waves fall
 - Streak calendar where every habit is a ribbon that stays joined for as long as the streak lasts
 - Widgets for calories eaten and burned, gym visits, Bend minutes, weight, steps and streaks, which you can hide and reorder
 - Habits every day, on set days, or a number of times a week, with amounts and reminders
@@ -18,7 +20,7 @@ An account is optional. Without one, data stays on the device. Signed in, the ph
 
 ## Keeping AI cheap
 
-Habitat only asks AI when it has to:
+Streakblade only asks AI when it has to:
 
 1. Meals you described before, and foods it already knows, are answered on the device for free. It learns your own foods and corrected numbers.
 2. A new photo is compared with meals you logged earlier. If one looks alike, you can reuse it with a tap. This compares colours and layout, so you confirm every match.
@@ -32,9 +34,11 @@ Habitat only asks AI when it has to:
 | Workouts, steps, active calories, weight | Health Connect (read only) | Tap Connect in Settings |
 | Food photos | Claude or Gemini, called directly from the device | Your own API key in Settings. Claude Max and Ultra plans include monthly API credits that cover it |
 
-Bend has no public API and does not list Health Connect support on Android, which is why Habitat uses screen time for it.
+Bend has no public API and does not list Health Connect support on Android, which is why Streakblade uses screen time for it.
 
 ## Releases
+
+The app was called Habitat until version 1.2. The repo, web address and Android app id keep that name so that installs and data carry over.
 
 Every push to `main` is tested, tried on an Android emulator, signed and published as a release. The app tells you when a new one is out.
 

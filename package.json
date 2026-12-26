@@ -1,7 +1,7 @@
 {
-  "name": "habitat",
-  "version": "1.1.0",
-  "description": "Habit, streak and calorie dashboard for web and Android",
+  "name": "streakblade",
+  "version": "1.2.0",
+  "description": "Idle hack-and-slash game driven by your daily habits, for web and Android",
   "scripts": {
     "dev": "vite",
     "test": "vitest run",

@@ -7,7 +7,7 @@ import { BEND, fromTemplate, nextColor, saveHabit, set, TEMPLATES, uid } from '.
 import { AppUsage, isAndroid, type PhoneApp } from '../lib/native'
 import { allowReminders } from '../lib/reminders'
 import { syncAll } from '../lib/sync'
-import { CRITTERS } from '../components/critters'
+import { TOKENS } from '../components/tokens'
 import { Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
 
 const describe = (x: Schedule) => x.type === 'daily' ? 'Every day' : x.type === 'weekly' ? `${x.times} time${x.times > 1 ? 's' : ''} a week` : x.days.length === 7 ? 'Every day' : x.days.map(d => DAY_NAMES[d]).join(', ')
@@ -34,7 +34,7 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
     <Field label="Name"><input value={h.name} maxLength={40} onChange={e => up({ name: e.target.value })} placeholder="Such as Practise guitar" /></Field>
     <div className="field"><span>Look</span>
       <div className="swatches" role="radiogroup" aria-label="Colour">{[1, 2, 3, 4, 5, 6, 7, 8].map(c => <button key={c} role="radio" aria-checked={h.color === c} aria-label={`Colour ${c}`} style={{ background: `var(--s-${c})` }} onClick={() => up({ color: c })} />)}</div>
-      <div className="icons" role="radiogroup" aria-label="Animal">{Object.entries(CRITTERS).map(([i, c]) => <button key={i} role="radio" aria-checked={h.icon === i} aria-label={c.name} onClick={() => up({ icon: i })}><HabitIcon name={i} size={38} /></button>)}</div>
+      <div className="icons" role="radiogroup" aria-label="Icon">{Object.entries(TOKENS).map(([i, c]) => <button key={i} role="radio" aria-checked={h.icon === i} aria-label={c} onClick={() => up({ icon: i })}><HabitIcon name={i} size={38} /></button>)}</div>
     </div>
     <div className="field"><span>How often</span>
       <Pick label="How often" value={sch.type} options={[{ v: 'daily', label: 'Every day' }, { v: 'days', label: 'Set days' }, { v: 'weekly', label: 'Times a week' }]}

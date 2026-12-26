@@ -1,1 +1,1 @@
-{"appId":"com.bimzy27.habitat","appName":"Habitat","webDir":"dist","android":{"backgroundColor":"#e2f7e4"},"plugins":{"LocalNotifications":{"smallIcon":"ic_stat_habitat","iconColor":"#00745A"}}}
+{"appId":"com.bimzy27.habitat","appName":"Streakblade","webDir":"dist","android":{"backgroundColor":"#0c1733"},"plugins":{"LocalNotifications":{"smallIcon":"ic_stat_habitat","iconColor":"#00745A"}}}

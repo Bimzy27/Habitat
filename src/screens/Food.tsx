@@ -51,7 +51,7 @@ function Review({ draft, date, onClose }: { draft: Draft; date: DateKey; onClose
     {draft.preview && <img className="preview" src={draft.preview} alt="Your meal" />}
     <Pick label="Meal" value={meal} options={MEALS.map(v => ({ v, label: v }))} onChange={setMeal} />
     {note && <p className="note">{note}</p>}
-    {!fresh && <p className="note free">{draft.from ? 'From a meal you logged before.' : 'From foods Habitat already knows.'} No credits used. <button className="link" disabled={busy} onClick={ask}>{busy ? 'Asking…' : 'Ask AI instead'}</button></p>}
+    {!fresh && <p className="note free">{draft.from ? 'From a meal you logged before.' : 'From foods Streakblade already knows.'} No credits used. <button className="link" disabled={busy} onClick={ask}>{busy ? 'Asking…' : 'Ask AI instead'}</button></p>}
     {missing && <p className="callout">Some foods were not recognised. Type their calories, or remove them.</p>}
     <ul className="review">{items.map((x, i) => <li key={i} className={!x.known && !x.kcal ? 'todo' : ''}>
       <input aria-label="Food" value={x.name} onChange={e => up(i, { name: e.target.value })} />
@@ -95,7 +95,7 @@ function Describe({ s, voice, onDone, onClose }: { s: State; voice: boolean; onD
     {canListen() && <button className={'mic' + (on ? ' on' : '')} onClick={() => on ? (stop.current?.(), setOn(false)) : start()}>{on ? <><Square size={18} />Listening, tap when done</> : <><Mic size={18} />{text ? 'Say more' : 'Speak'}</>}</button>}
     {err && <p className="callout" role="alert">{err}</p>}
     {!on && hints.length > 0 && !aiReady(s) && <div className="chips">{hints.map(h => <button key={h.name} onClick={() => setText(text.replace(/[^,]*$/, m => m.replace(/(.*(?: and | with )|^\s*)?.*$/, (_, a) => (a ?? '') + h.name.toLowerCase())))}>{h.name}</button>)}</div>}
-    <p className="note">{aiReady(s) ? 'Foods and meals Habitat already knows are free. Anything new goes to your AI for an estimate.' : 'Works offline with about 150 common foods. For anything else, turn on AI estimates in Settings.'}</p>
+    <p className="note">{aiReady(s) ? 'Foods and meals Streakblade already knows are free. Anything new goes to your AI for an estimate.' : 'Works offline with about 150 common foods. For anything else, turn on AI estimates in Settings.'}</p>
   </Sheet>
 }
 
@@ -162,7 +162,7 @@ export function Food({ s, go, start }: { s: State; go: Go; start?: string }) {
         <Field label="Anything the photo can't show?" hint="Optional. Such as cooked in butter, or I ate half."><input value={hint} maxLength={200} onChange={e => setHint(e.target.value)} /></Field>
         <div className="two"><button className="btn solid" onClick={() => cam.current?.click()}><Camera size={18} />Take photo</button><button className="btn" onClick={() => pics.current?.click()}><Image size={18} />Choose photo</button></div>
         {err && <p className="callout" role="alert">{err}</p>}
-        <p className="note">Habitat first looks for a meal like it in your log. If there is none, the photo goes to your AI for an estimate.</p>
+        <p className="note">Streakblade first looks for a meal like it in your log. If there is none, the photo goes to your AI for an estimate.</p>
       </> : <div className="empty art"><HabitIcon name="food" size={84} /><p>Reading photos needs an AI service. Connect Claude once and it is ready.</p><button className="btn solid" onClick={() => go('settings', 'ai')}>Connect Claude</button><button className="link" onClick={() => setMode(canListen() ? 'voice' : 'text')}>{canListen() ? 'Speak it instead, no key needed' : 'Type it instead, no key needed'}</button></div>}
       <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={e => { photo(e.target.files?.[0]); e.target.value = '' }} />
       <input ref={pics} type="file" accept="image/*" hidden onChange={e => { photo(e.target.files?.[0]); e.target.value = '' }} />

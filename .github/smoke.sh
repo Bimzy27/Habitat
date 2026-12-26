@@ -24,7 +24,7 @@ grep -q "OK (" test.log
 adb uninstall "$APP.test"; adb uninstall "$APP"
 
 echo "== Release APK"
-adb install out/Habitat.apk
+adb install out/Streakblade.apk
 adb shell appops set "$APP" GET_USAGE_STATS allow
 adb logcat -c
 adb shell am start -W -n "$APP/.MainActivity"
@@ -36,8 +36,10 @@ screen | grep -qF "On" || { echo "::error::Usage access was not detected"; exit 
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
-tap "Stretch with Bend"; wait_for "Open chest"; tap "Open chest"; wait_for "Runeblade"; tap "Wear it"; tap "Done"
-tap "Hero"; wait_for "Your hero"; sleep 2; shot 5-hero
+# The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
+tap "Stretch with Bend"; wait_for "Open 2 chests"; sleep 5; shot 5-surge
+tap "Open 2 chests"; wait_for "Ember Heart"; tap "Open next \(1\)"; wait_for "Runeblade"; tap "Wear it"; tap "Done"
+tap "Hero"; wait_for "What makes his power"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 20; shot 6-fight

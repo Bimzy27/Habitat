@@ -7,7 +7,7 @@ import { syncAll } from './lib/sync'
 import { scheduleReminders } from './lib/reminders'
 import { checkForUpdate, type Update } from './lib/update'
 import { today } from './lib/dates'
-import { Glyph } from './components/Glyph'
+import { Token } from './components/tokens'
 import { closeTopSheet, toast, Toasts } from './components/ui'
 import { Home } from './screens/Home'
 import { Habits } from './screens/Habits'
@@ -22,7 +22,7 @@ import { AccountPrompts } from './screens/Account'
 
 type Tab = 'home' | 'habits' | 'hero' | 'food' | 'body' | 'settings'
 export type Go = (t: Tab, start?: string) => void
-const TABS = [['home', 'Today', 'today'], ['habits', 'Habits', 'habits'], ['hero', 'Hero', 'hero'], ['food', 'Food', 'food'], ['body', 'Body', 'body'], ['settings', 'Settings', 'settings']] as const
+const TABS = [['home', 'Today', 'tab-today'], ['habits', 'Habits', 'tab-habits'], ['hero', 'Hero', 'tab-hero'], ['food', 'Food', 'food'], ['body', 'Body', 'gym'], ['settings', 'Settings', 'tab-settings']] as const
 
 export function App() {
   const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today())
@@ -47,9 +47,9 @@ export function App() {
   if (!s.onboarded) return <><Welcome s={s} /><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`
   return <div className="app" key={day}>
-    <nav aria-label="Main"><span className="brand">Habitat</span>{TABS.map(([id, label, g]) => <button key={id} className={`t-${id}${id === 'settings' ? ' only-wide' : ''}`} aria-current={at.tab === id ? 'page' : undefined} onClick={() => go(id)}><Glyph name={g} />{label}</button>)}</nav>
+    <nav aria-label="Main"><img className="brand" src="./logo.png" alt="Streakblade" />{TABS.map(([id, label, g]) => <button key={id} className={`t-${id}${id === 'settings' ? ' only-wide' : ''}`} aria-current={at.tab === id ? 'page' : undefined} onClick={() => go(id)}><Token name={g} />{label}</button>)}</nav>
     <main>
-      {up && <div className="update"><span>Habitat {up.version} is ready.</span><button className="btn small solid" onClick={() => openUrl(up.url)}>Download</button><button className="link" onClick={() => setUp(null)}>Later</button></div>}
+      {up && <div className="update"><span>Streakblade {up.version} is ready.</span><button className="btn small solid" onClick={() => openUrl(up.url)}>Download</button><button className="link" onClick={() => setUp(null)}>Later</button></div>}
       {at.tab === 'home' && <Home s={s} go={go} />}
       {at.tab === 'habits' && <Habits s={s} />}
       {at.tab === 'hero' && <Safe><HeroScreen s={s} /></Safe>}

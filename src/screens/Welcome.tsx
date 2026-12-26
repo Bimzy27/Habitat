@@ -8,6 +8,7 @@ import { Field, HabitIcon, Num } from '../components/ui'
 import { cloudReady, useAccount } from '../lib/cloud'
 import { GoalForm } from './Body'
 import { SignIn } from './Account'
+import key from '../assets/brand/key.webp'
 
 export function Welcome({ s }: { s: State }) {
   const account = useAccount(), [enter, setEnter] = useState(false)
@@ -21,7 +22,8 @@ export function Welcome({ s }: { s: State }) {
   const p = plan(s.profile, kg), finish = () => set(x => ({ ...x, onboarded: true }))
   return <main className="welcome">
     {step === 0 ? <>
-      <div className="demo" aria-hidden>{([[1, 'stretch', 84], [2, 'gym', 60], [3, 'food', 36]] as const).map(([c, a, w]) => <i key={c} style={{ ['--c' as string]: `var(--deep-${c})`, width: `${w}%` }}><HabitIcon name={a} size={46} /></i>)}</div>
+      <div className="key"><img src={key} alt="" /><img src="./logo.png" alt="Streakblade" /></div>
+      <p>Keep your habits and your hero fights on. Every one you finish pushes him further.</p>
       <h1>What do you want to keep up?</h1><p>Pick a few to start. You can add your own and change these later.</p>
       <ul className="choose">{TEMPLATES.map((t, i) => <li key={t.name}><button role="checkbox" aria-checked={on.includes(t.name)} style={{ ['--c' as string]: `var(--s-${i + 1})` }} onClick={() => setOn(on.includes(t.name) ? on.filter(n => n !== t.name) : [...on, t.name])}><HabitIcon name={t.icon} size={38} />{t.name}{on.includes(t.name) && <Check size={18} strokeWidth={3} />}</button></li>)}</ul>
       <button className="btn solid full" onClick={next}>Continue</button>

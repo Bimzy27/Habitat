@@ -92,7 +92,7 @@ const Bend = ({ s, go }: { s: State; go: Go }) => {
   return <Card art="stretch" title="Bend" action={open} big={k && <>{k.current}<span> day{k.current === 1 ? '' : 's'} in a row, best {k.best}</span></>}>
     {!h ? <div className="empty"><p>Add the "Stretch with Bend" habit to follow your streak here.</p><button className="btn small" onClick={() => go('habits')}>Add it</button></div>
       : <Bars title="Minutes in Bend, last 14 days" points={pts(14, d => use?.[d] ?? null)} unit="min" color={`var(--s-${h.color})`} height={130}
-        empty={isAndroid ? <><p>Let Habitat see how long Bend is open and your stretches will tick themselves off.</p><button className="btn small" onClick={() => go('settings')}>Set up</button></> : 'Your phone counts the minutes. Sign in with the same account there and here to see them.'} />}
+        empty={isAndroid ? <><p>Let Streakblade see how long Bend is open and your stretches will tick themselves off.</p><button className="btn small" onClick={() => go('settings')}>Set up</button></> : 'Your phone counts the minutes. Sign in with the same account there and here to see them.'} />}
   </Card>
 }
 const WeightCard = ({ s, go }: { s: State; go: Go }) => {
@@ -133,7 +133,7 @@ export function Home({ s, go }: { s: State; go: Go }) {
   }
   return <>
     <header className="top">
-      <div><h1>{fmt(t, { weekday: 'long', day: 'numeric', month: 'long' })}</h1><p>{due.length ? done === due.length ? 'Everything is done for today.' : `${done} of ${due.length} habits done` : 'Welcome to Habitat'}</p></div>
+      <div><h1>{fmt(t, { weekday: 'long', day: 'numeric', month: 'long' })}</h1><p>{due.length ? done === due.length ? 'Everything is done for today.' : `${done} of ${due.length} habits done` : 'Welcome to Streakblade'}</p></div>
       <button className="icon-btn" aria-label="Arrange dashboard" onClick={() => setArrange(true)}><LayoutGrid size={21} /></button>
       <button className="icon-btn only-phone" aria-label="Settings" onClick={() => go('settings')}><Glyph name="settings" /></button>
     </header>

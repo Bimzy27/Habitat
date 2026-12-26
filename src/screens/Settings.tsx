@@ -25,14 +25,14 @@ function Connections({ s }: { s: State }) {
   const apps = [...new Set(s.habits.flatMap(h => !h.archived && h.source.kind === 'app' ? [h.source.appName] : []))]
   if (!isAndroid) return <Card title="Connections"><p className="note">Bend and Health Connect are read by the Android app. Sign in with the same account on both and what your phone reads shows up here too.</p></Card>
   return <Card title="Connections">
-    <div className="conn"><div><strong>{apps.length ? apps.join(', ') : 'Bend and other apps'}</strong><p>Android tells Habitat how many minutes each app you follow was open. Past your minimum, the habit ticks itself.</p></div>
+    <div className="conn"><div><strong>{apps.length ? apps.join(', ') : 'Bend and other apps'}</strong><p>Android tells Streakblade how many minutes each app you follow was open. Past your minimum, the habit ticks itself.</p></div>
       {access ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" onClick={() => AppUsage.openAccessSettings()}>Turn on</button>}</div>
-    {!access && <details><summary>Habitat is greyed out or says "Restricted setting"</summary><p className="note">Android does this for apps installed outside the Play Store. Open App info, tap the three dots at the top right, choose "Allow restricted settings", then come back and tap Turn on.</p><button className="btn small" onClick={() => AppUsage.openAppInfo()}>Open App info</button></details>}
+    {!access && <details><summary>Streakblade is greyed out or says "Restricted setting"</summary><p className="note">Android does this for apps installed outside the Play Store. Open App info, tap the three dots at the top right, choose "Allow restricted settings", then come back and tap Turn on.</p><button className="btn small" onClick={() => AppUsage.openAppInfo()}>Open App info</button></details>}
     <div className="conn"><div><strong>Health Connect</strong><p>Workouts, steps, active calories and weight from Samsung Health, Fitbit, Google Fit, Strava and others that share with it.</p></div>
       {s.settings.health ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" disabled={busy} onClick={async () => { setBusy(true); setMsg(''); try { setMsg((await connectHealth()) ?? '') } catch (e) { setMsg((e as Error).message) } setBusy(false) }}>Connect</button>}</div>
     {msg && <p className="callout" role="alert">{msg}</p>}
     <button className="btn small" onClick={async () => { const e = await syncAll(); toast(e.length ? e.join('. ') : 'Up to date') }}>Sync now</button>
-    {s.settings.lastSync && <p className="note">Last synced {new Date(s.settings.lastSync).toLocaleString()}. Habitat also syncs each time you open it.</p>}
+    {s.settings.lastSync && <p className="note">Last synced {new Date(s.settings.lastSync).toLocaleString()}. Streakblade also syncs each time you open it.</p>}
   </Card>
 }
 
@@ -41,7 +41,7 @@ function Ai({ s }: { s: State }) {
   const check = async () => { setState('busy'); setErr(''); const e = await checkClaudeKey(x.claudeKey); setErr(e ?? ''); setState(e ? 'idle' : 'ok') }
   const money = u.usd === 0 ? 'nothing' : u.usd < 0.01 ? 'less than US$0.01' : `about US$${u.usd.toFixed(2)}`
   return <Card title="AI food estimates">
-    <p className="note">Reads your food photos, and works out anything you say or type that Habitat does not know yet.</p>
+    <p className="note">Reads your food photos, and works out anything you say or type that Streakblade does not know yet.</p>
     <Pick label="Service" value={x.provider} options={[{ v: 'none', label: 'Off' }, { v: 'claude', label: 'Claude' }, { v: 'gemini', label: 'Gemini' }]} onChange={provider => patchSettings({ provider })} />
     {x.provider === 'claude' && <>
       {!x.claudeKey && <ol className="steps">
@@ -67,7 +67,7 @@ function Updates() {
   const look = () => { setErr(''); setU(undefined); checkForUpdate().then(setU).catch(e => setErr((e as Error).message)) }
   useEffect(() => { if (isAndroid) look() }, [])
   return <Card title="About">
-    <p>Habitat {VERSION}</p>
+    <p>Streakblade {VERSION}</p>
     {isAndroid && (u ? <button className="btn solid" onClick={() => openUrl(u.url)}>Download {u.version}</button> : <div className="row"><button className="btn small" onClick={look}>Check for update</button><span className="note">{err || (u === null ? 'You have the latest version.' : 'Checking…')}</span></div>)}
     {REPO && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>All releases</button>}
   </Card>
@@ -76,11 +76,11 @@ function Updates() {
 export function Settings({ s }: { s: State }) {
   const account = useAccount().user, file = useRef<HTMLInputElement>(null), [pending, setPending] = useState('')
   const backup = async () => {
-    const name = `habitat-backup-${today()}.json`, data = exportJson()
+    const name = `streakblade-backup-${today()}.json`, data = exportJson()
     try {
       if (isAndroid) {
         const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache, encoding: Encoding.UTF8 })
-        await Share.share({ title: 'Habitat backup', files: [uri] })
+        await Share.share({ title: 'Streakblade backup', files: [uri] })
       } else {
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
       }

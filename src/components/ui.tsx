@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
-import { CRITTERS } from './critters'
+import { Token } from './tokens'
 
-export const HabitIcon = ({ name, size = 30 }: { name: string; size?: number }) => (
-  <svg className="critter" width={size} height={size} viewBox="0 0 48 48" aria-hidden dangerouslySetInnerHTML={{ __html: (CRITTERS[name] ?? CRITTERS.star).art }} />
-)
+export const HabitIcon = Token
 
 const stack: (() => void)[] = []
 /** Used by the Android back button. */

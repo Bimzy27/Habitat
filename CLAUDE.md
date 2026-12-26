@@ -1,0 +1,30 @@
+# Habitat: notes for Claude
+
+Personal habit, streak and calorie app. One React + TypeScript codebase (Vite), wrapped for Android with Capacitor 9. The owner mostly works from an Android phone, so keep summaries short and finish changes end to end.
+
+## Shipping
+
+- Pushing to `main` releases: tests, emulator check, signed APK on GitHub Releases, web version on Pages. There is no separate release step. For anything risky, open a pull request instead: it runs the same checks without publishing.
+- The version is `major.minor` from `package.json` plus the workflow run number. Bump `minor` for notable features.
+- Commit subjects become the release notes, so write them for the person using the app.
+- CI adds `android/signing.p12` on the first run. Never delete or regenerate it: existing installs could no longer update.
+- The Android SDK is often not reachable from a Claude session. Let CI compile Android changes and read the run's result.
+
+## Before pushing
+
+`npm test && npm run build` (Node 24 for the `cap` command). For visible changes, look at 393 px wide in light and dark.
+
+## Where things are
+
+- `src/lib/types.ts` the whole data model. `store.ts` keeps it as one object in IndexedDB. `migrate()` must keep old data and backups loading, so give every new field a default in `blank()`.
+- `src/lib/streaks.ts` streak rules. Synced habits are worked out when read (`autoValue`). A hand-entered value in `logs` always wins. `null` clears it.
+- `src/lib/sync.ts` Health Connect and app usage. `android/.../UsageReader.java` turns Android usage events into minutes per day.
+- `src/lib/ai.ts` Claude and Gemini calls. Keys are the user's own, stay on the device and are left out of backups. Never put a key in the repo.
+- `src/lib/nutrition.ts` targets. Keep the safety limits: calorie floor, healthy-weight floor, adults only, pace cap.
+- `src/screens/Home.tsx` widgets. To add one: name it in `WIDGETS` in `store.ts`, then add it to `W` in `Home`.
+- `src/styles.css` colours `--s-1..8` (on cards) and `--deep-1..8` (on the dark calendar panel) are colour-blind checked in this order. Do not reorder them.
+
+## Limits worth knowing
+
+- Bend has no API and no listed Health Connect support on Android. Only minutes open are visible, not routines or Bend's own streak number. Android keeps about a week of detail, so history starts at install.
+- Phone and web do not sync. Doing so needs a backend and sign-in.

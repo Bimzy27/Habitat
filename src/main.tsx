@@ -1,0 +1,12 @@
+import { createRoot } from 'react-dom/client'
+import { Capacitor } from '@capacitor/core'
+import '@fontsource-variable/gabarito'
+import '@fontsource-variable/figtree'
+import './styles.css'
+import { load } from './lib/store'
+import { App } from './App'
+
+const root = createRoot(document.getElementById('root')!)
+load().then(() => root.render(<App />)).catch(() =>
+  root.render(<main className="welcome"><h1>Habitat could not open its storage</h1><p>Private browsing windows and full disks can cause this. Your data has not been changed. Close this and open it again, or try a normal window.</p></main>))
+if (!Capacitor.isNativePlatform() && import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')

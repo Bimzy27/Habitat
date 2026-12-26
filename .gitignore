@@ -1,0 +1,12 @@
+node_modules
+dist
+*.log
+.DS_Store
+*.keystore
+*.jks
+*.apk
+android/app/src/main/assets/public
+
+out
+shots
+test.log

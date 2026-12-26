@@ -1,0 +1,40 @@
+{
+  "name": "habitat",
+  "version": "1.0.0",
+  "description": "Habit, streak and calorie dashboard for web and Android",
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "android": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "^9.0.0",
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/browser": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3",
+    "@capgo/capacitor-health": "^9.0.1",
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource-variable/gabarito": "^6.0.0",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
+}

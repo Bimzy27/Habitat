@@ -1,0 +1,12 @@
+// Pages: network first, so updates arrive straight away. Hashed assets: cache first.
+const C = 'habitat-1'
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url)
+  if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return
+  const save = r => { if (r.ok) { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)) } return r }
+  e.respondWith(u.pathname.includes('/assets/')
+    ? caches.match(e.request).then(h => h || fetch(e.request).then(save))
+    : fetch(e.request).then(save).catch(() => caches.match(e.request).then(h => h || caches.match('./'))))
+})

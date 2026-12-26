@@ -1,0 +1,15 @@
+package com.bimzy27.habitat;
+
+import android.os.Bundle;
+import androidx.activity.EdgeToEdge;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(AppUsagePlugin.class);
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+    }
+}

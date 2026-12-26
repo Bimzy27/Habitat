@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react'
+import { App as Native } from '@capacitor/app'
+import { House, ListChecks, Scale, Settings2, Utensils } from 'lucide-react'
+import { setSaveErrorHandler, useStore } from './lib/store'
+import { isAndroid } from './lib/native'
+import { syncAll } from './lib/sync'
+import { scheduleReminders } from './lib/reminders'
+import { checkForUpdate, type Update } from './lib/update'
+import { today } from './lib/dates'
+import { closeTopSheet, toast, Toasts } from './components/ui'
+import { Home } from './screens/Home'
+import { Habits } from './screens/Habits'
+import { Food } from './screens/Food'
+import { Body } from './screens/Body'
+import { openUrl, Settings } from './screens/Settings'
+import { Welcome } from './screens/Welcome'
+
+type Tab = 'home' | 'habits' | 'food' | 'body' | 'settings'
+export type Go = (t: Tab, start?: string) => void
+const TABS = [['home', 'Today', House], ['habits', 'Habits', ListChecks], ['food', 'Food', Utensils], ['body', 'Body', Scale], ['settings', 'Settings', Settings2]] as const
+
+export function App() {
+  const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today())
+  const go: Go = (tab, start) => { setAt(a => ({ tab, start, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
+  useEffect(() => {
+    setSaveErrorHandler(() => toast('This device would not save your last change. Free up some space and try again.'))
+    const wake = () => { if (document.hidden) return; setDay(today()); syncAll() }
+    wake(); document.addEventListener('visibilitychange', wake)
+    const tick = setInterval(() => setDay(today()), 60_000)
+    if (isAndroid) checkForUpdate().then(setUp).catch(() => {})
+    return () => { document.removeEventListener('visibilitychange', wake); clearInterval(tick) }
+  }, [])
+  useEffect(() => {
+    if (!isAndroid) return
+    const l = Native.addListener('backButton', () => { if (closeTopSheet()) return; if (at.tab !== 'home') go('home'); else Native.exitApp() })
+    return () => { l.then(x => x.remove()) }
+  }, [at.tab])
+  useEffect(() => { const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
+  useEffect(() => { const r = document.documentElement; if (s.settings.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = s.settings.theme }, [s.settings.theme])
+
+  if (!s.onboarded) return <><Welcome s={s} /><Toasts /></>
+  const k = `${at.tab}${at.n}`
+  return <div className="app" key={day}>
+    <nav aria-label="Main"><span className="brand">Habitat</span>{TABS.map(([id, label, I]) => <button key={id} className={id === 'settings' ? 'only-wide' : ''} aria-current={at.tab === id ? 'page' : undefined} onClick={() => go(id)}><I size={22} aria-hidden />{label}</button>)}</nav>
+    <main>
+      {up && <div className="update"><span>Habitat {up.version} is ready.</span><button className="btn small solid" onClick={() => openUrl(up.url)}>Download</button><button className="link" onClick={() => setUp(null)}>Later</button></div>}
+      {at.tab === 'home' && <Home s={s} go={go} />}
+      {at.tab === 'habits' && <Habits s={s} />}
+      {at.tab === 'food' && <Food key={k} s={s} go={go} start={at.start} />}
+      {at.tab === 'body' && <Body key={k} s={s} start={at.start} />}
+      {at.tab === 'settings' && <Settings s={s} />}
+    </main>
+    <Toasts />
+  </div>
+}

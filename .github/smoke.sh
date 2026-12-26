@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Runs on an emulator: checks that app-usage tracking works, then that the real release APK opens and shows its screens.
+set -euo pipefail
+APP=com.bimzy27.habitat
+A=android/app/build/outputs/apk
+mkdir -p shots
+shot() { adb exec-out screencap -p > "shots/$1.png"; }
+screen() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml 2>/dev/null || true; }
+wait_for() {
+  for _ in $(seq 40); do if screen | grep -qF "$1"; then echo "Found: $1"; return 0; fi; sleep 2; done
+  echo "::error::Never saw \"$1\" on screen"; shot failed; screen | grep -oE 'text="[^"]+"' | head -40; adb logcat -d | grep -E "AndroidRuntime|Capacitor|chromium" | tail -60; exit 1
+}
+tap() {
+  local b; b=$(screen | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ')
+  [ -n "$b" ] || { echo "::error::Nothing called \"$1\" to tap"; shot failed; exit 1; }
+  read -r x1 y1 x2 y2 <<< "$b"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 1
+}
+
+echo "== App usage tracking"
+adb install -r "$A/debug/app-debug.apk"
+adb install -r "$A/androidTest/debug/app-debug-androidTest.apk"
+adb shell am instrument -w "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee test.log
+grep -q "OK (" test.log
+adb uninstall "$APP.test"; adb uninstall "$APP"
+
+echo "== Release APK"
+adb install out/Habitat.apk
+adb shell appops set "$APP" GET_USAGE_STATS allow
+adb logcat -c
+adb shell am start -W -n "$APP/.MainActivity"
+wait_for "What do you want to keep up?"; shot 1-welcome
+tap "Continue"; wait_for "Want a calorie target?"
+tap "Skip for now"; wait_for "Stretch with Bend"; shot 2-today
+tap "Settings"; wait_for "Health Connect"; sleep 3; shot 3-settings
+screen | grep -qF "On" || { echo "::error::Usage access was not detected"; exit 1; }
+adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
+adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
+wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
+if adb logcat -d | grep -E "FATAL EXCEPTION"; then echo "::error::The app crashed"; adb logcat -d -b crash; exit 1; fi
+adb logcat -d | grep -E "Capacitor/Console.*(Error|error)" || true

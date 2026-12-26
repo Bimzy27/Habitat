@@ -1,0 +1,34 @@
+import { useState } from 'react'
+import { Check } from 'lucide-react'
+import type { State } from '../lib/types'
+import { fromTemplate, nextColor, set, TEMPLATES } from '../lib/store'
+import { today } from '../lib/dates'
+import { latestWeight, plan } from '../lib/nutrition'
+import { Field, HabitIcon, Num } from '../components/ui'
+import { GoalForm } from './Body'
+
+export function Welcome({ s }: { s: State }) {
+  const have = s.habits.filter(h => !h.archived)
+  const [step, setStep] = useState(0), [on, setOn] = useState<string[]>(have.length ? have.map(h => h.name) : TEMPLATES.slice(0, 3).map(t => t.name)), [kg, setKg] = useState<number | null>(latestWeight(s))
+  const weigh = (n: number | null) => { setKg(n); set(x => ({ ...x, weights: [...x.weights.filter(w => w.date !== today()), ...(n && n >= 20 ? [{ date: today(), kg: n, from: 'manual' as const }] : [])] })) }
+  const next = () => {
+    set(x => { let hs = x.habits; for (const t of TEMPLATES) if (on.includes(t.name) && !hs.some(h => h.name === t.name && !h.archived)) hs = [...hs, fromTemplate(t, nextColor(hs))]; return { ...x, habits: hs } })
+    setStep(1)
+  }
+  const p = plan(s.profile, kg), finish = () => set(x => ({ ...x, onboarded: true }))
+  return <main className="welcome">
+    {step === 0 ? <>
+      <div className="demo" aria-hidden>{[1, 3, 2].map((c, i) => <i key={c} style={{ ['--c' as string]: `var(--deep-${c})`, width: `${[92, 64, 41][i]}%` }} />)}</div>
+      <h1>What do you want to keep up?</h1><p>Pick a few to start. You can add your own and change these later.</p>
+      <ul className="choose">{TEMPLATES.map((t, i) => <li key={t.name}><button role="checkbox" aria-checked={on.includes(t.name)} style={{ ['--c' as string]: `var(--s-${i + 1})` }} onClick={() => setOn(on.includes(t.name) ? on.filter(n => n !== t.name) : [...on, t.name])}><HabitIcon name={t.icon} />{t.name}{on.includes(t.name) && <Check size={18} strokeWidth={3} />}</button></li>)}</ul>
+      <button className="btn solid full" onClick={next}>Continue</button>
+    </> : <>
+      <h1>Want a calorie target?</h1><p>These details stay on this device. Skip it if you only want to track habits.</p>
+      <Field label="Weight now (kg)"><Num value={kg} max={400} onChange={weigh} /></Field>
+      <GoalForm s={s} />
+      {p.target && <p className="big">{p.target.toLocaleString()}<span> kcal a day{p.weeks ? `, about ${p.weeks} weeks to your goal` : ''}</span></p>}
+      {p.notes.map(n => <p className="callout" key={n}>{n}</p>)}
+      <button className="btn solid full" onClick={finish}>{p.target ? 'Use this target' : 'Finish'}</button>{!p.target && <button className="link" onClick={finish}>Skip for now</button>}
+    </>}
+  </main>
+}

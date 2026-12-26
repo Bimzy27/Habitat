@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState } from 'react'
+import { Browser } from '@capacitor/browser'
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { Share } from '@capacitor/share'
+import { Check } from 'lucide-react'
+import type { State } from '../lib/types'
+import { connectHealth, syncAll } from '../lib/sync'
+import { AppUsage, isAndroid } from '../lib/native'
+import { exportJson, importJson, patchSettings, set } from '../lib/store'
+import { checkForUpdate, REPO, VERSION, type Update } from '../lib/update'
+import { today } from '../lib/dates'
+import { Field, Pick, toast } from '../components/ui'
+import { Card } from './Home'
+
+export const openUrl = (url: string) => isAndroid ? Browser.open({ url }) : window.open(url, '_blank', 'noopener')
+
+function Connections({ s }: { s: State }) {
+  const [access, setAccess] = useState(false), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
+  const check = () => AppUsage.hasAccess().then(r => { setAccess(r.granted); if (r.granted) syncAll() }).catch(() => {})
+  useEffect(() => { if (!isAndroid) return; check(); const f = () => { if (!document.hidden) check() }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
+  const apps = [...new Set(s.habits.flatMap(h => !h.archived && h.source.kind === 'app' ? [h.source.appName] : []))]
+  if (!isAndroid) return <Card title="Connections"><p className="note">Bend and Health Connect are read by the Android app. Here on the web, tick habits off and log workouts by hand.</p></Card>
+  return <Card title="Connections">
+    <div className="conn"><div><strong>{apps.length ? apps.join(', ') : 'Bend and other apps'}</strong><p>Android tells Habitat how many minutes each app you follow was open. Past your minimum, the habit ticks itself.</p></div>
+      {access ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" onClick={() => AppUsage.openAccessSettings()}>Turn on</button>}</div>
+    {!access && <details><summary>Habitat is greyed out or says "Restricted setting"</summary><p className="note">Android does this for apps installed outside the Play Store. Open App info, tap the three dots at the top right, choose "Allow restricted settings", then come back and tap Turn on.</p><button className="btn small" onClick={() => AppUsage.openAppInfo()}>Open App info</button></details>}
+    <div className="conn"><div><strong>Health Connect</strong><p>Workouts, steps, active calories and weight from Samsung Health, Fitbit, Google Fit, Strava and others that share with it.</p></div>
+      {s.settings.health ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" disabled={busy} onClick={async () => { setBusy(true); setMsg(''); try { setMsg((await connectHealth()) ?? '') } catch (e) { setMsg((e as Error).message) } setBusy(false) }}>Connect</button>}</div>
+    {msg && <p className="callout" role="alert">{msg}</p>}
+    <button className="btn small" onClick={async () => { const e = await syncAll(); toast(e.length ? e.join('. ') : 'Up to date') }}>Sync now</button>
+    {s.settings.lastSync && <p className="note">Last synced {new Date(s.settings.lastSync).toLocaleString()}. Habitat also syncs each time you open it.</p>}
+  </Card>
+}
+
+function Ai({ s }: { s: State }) {
+  const x = s.settings
+  return <Card title="AI food estimates">
+    <p className="note">Needed for photos. Also makes spoken and typed meals more accurate. You use your own key, which stays on this device and is sent only to the service you pick.</p>
+    <Pick label="Service" value={x.provider} options={[{ v: 'none', label: 'Off' }, { v: 'claude', label: 'Claude' }, { v: 'gemini', label: 'Gemini' }]} onChange={provider => patchSettings({ provider })} />
+    {x.provider === 'claude' && <>
+      <Field label="Claude API key"><input type="password" autoComplete="off" value={x.claudeKey} placeholder="sk-ant-…" onChange={e => patchSettings({ claudeKey: e.target.value.trim() })} /></Field>
+      <Field label="Model"><select value={x.claudeModel} onChange={e => patchSettings({ claudeModel: e.target.value })}><option value="claude-haiku-5-5">Haiku 5.5, cheapest and quick</option><option value="claude-sonnet-5-6">Sonnet 5.6, more careful, costs more</option></select></Field>
+      <p className="note">Pay-as-you-go, billed separately from a Claude subscription.</p><button className="btn small" onClick={() => openUrl('https://platform.claude.com/settings/keys')}>Get a Claude key</button></>}
+    {x.provider === 'gemini' && <>
+      <Field label="Gemini API key"><input type="password" autoComplete="off" value={x.geminiKey} onChange={e => patchSettings({ geminiKey: e.target.value.trim() })} /></Field>
+      <p className="note">Has a free tier. Google says it uses free-tier content to improve its products.</p><button className="btn small" onClick={() => openUrl('https://aistudio.google.com/apikey')}>Get a Gemini key</button></>}
+  </Card>
+}
+
+function Updates() {
+  const [u, setU] = useState<Update | null | undefined>(), [err, setErr] = useState('')
+  const look = () => { setErr(''); setU(undefined); checkForUpdate().then(setU).catch(e => setErr((e as Error).message)) }
+  useEffect(() => { if (isAndroid) look() }, [])
+  return <Card title="About">
+    <p>Habitat {VERSION}</p>
+    {isAndroid && (u ? <button className="btn solid" onClick={() => openUrl(u.url)}>Download {u.version}</button> : <div className="row"><button className="btn small" onClick={look}>Check for update</button><span className="note">{err || (u === null ? 'You have the latest version.' : 'Checking…')}</span></div>)}
+    {REPO && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>All releases</button>}
+  </Card>
+}
+
+export function Settings({ s }: { s: State }) {
+  const file = useRef<HTMLInputElement>(null), [pending, setPending] = useState('')
+  const backup = async () => {
+    const name = `habitat-backup-${today()}.json`, data = exportJson()
+    try {
+      if (isAndroid) {
+        const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache, encoding: Encoding.UTF8 })
+        await Share.share({ title: 'Habitat backup', files: [uri] })
+      } else {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+      }
+      patchSettings({ lastBackup: new Date().toISOString() })
+    } catch (e) { if (!/cancel/i.test(String(e))) toast('The backup could not be shared. Try again.') }
+  }
+  return <>
+    <header className="top"><div><h1>Settings</h1><p>Everything is stored on this device</p></div></header>
+    <div className="board plain">
+      <div className="w"><Connections s={s} /></div>
+      <div className="w" id="ai"><Ai s={s} /></div>
+      <div className="w"><Card title="Backup">
+        <p className="note">Your data lives only on this device, and the phone and web apps do not share it yet. Save a backup now and then, or use one to move between them.</p>
+        <div className="row"><button className="btn small solid" onClick={backup}>Save backup</button><button className="btn small" onClick={() => file.current?.click()}>Restore backup</button></div>
+        {pending && <div className="callout"><p>Restoring replaces everything on this device.</p><div className="row"><button className="btn small danger" onClick={() => { try { importJson(pending); toast('Backup restored') } catch (e) { toast((e as Error).message) } setPending('') }}>Replace my data</button><button className="btn small" onClick={() => setPending('')}>Keep what I have</button></div></div>}
+        {s.settings.lastBackup && <p className="note">Last backup {new Date(s.settings.lastBackup).toLocaleDateString()}</p>}
+        <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPending(await f.text()) }} />
+      </Card></div>
+      <div className="w"><Card title="Appearance"><Pick label="Theme" value={s.settings.theme} options={[{ v: 'auto', label: 'Match phone' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} onChange={theme => patchSettings({ theme })} />
+        <button className="link" onClick={() => set(x => ({ ...x, onboarded: false }))}>Run the setup again</button></Card></div>
+      <div className="w"><Updates /></div>
+    </div>
+  </>
+}

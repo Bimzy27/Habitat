@@ -1,0 +1,99 @@
+import { useSyncExternalStore } from 'react'
+import type { DateKey, Habit, State } from './types'
+import { today } from './dates'
+
+export const BEND = 'com.bowerydigital.bend'
+export const WIDGETS: Record<string, string> = {
+  today: "Today's habits", calendar: 'Streak calendar', calories: 'Calories today', eaten: 'Calories eaten',
+  streaks: 'Streaks', gym: 'Gym visits', bend: 'Bend', burned: 'Calories burned', weight: 'Weight', steps: 'Steps'
+}
+export const blank = (): State => ({
+  version: 1, onboarded: false,
+  profile: { sex: null, age: null, heightCm: null, activity: 1.375, goalKg: null, pace: 0.5, manualTarget: null },
+  habits: [], logs: {}, foods: [], weights: [], workouts: [], daily: {}, appUsage: {},
+  widgets: Object.keys(WIDGETS).map(id => ({ id, on: true })),
+  settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', health: false, theme: 'auto', lastBackup: null, lastSync: null }
+})
+/** Fills in anything a newer app version added, so old data and backups keep working. */
+export function migrate(raw: Partial<State>): State {
+  const b = blank()
+  const widgets = (raw.widgets ?? []).filter(w => w.id in WIDGETS)
+  for (const w of b.widgets) if (!widgets.some(x => x.id === w.id)) widgets.push(w)
+  return { ...b, ...raw, version: 1, profile: { ...b.profile, ...raw.profile }, settings: { ...b.settings, ...raw.settings }, widgets }
+}
+
+const open = () => new Promise<IDBDatabase>((ok, no) => {
+  const r = indexedDB.open('habitat', 1)
+  r.onupgradeneeded = () => r.result.createObjectStore('kv')
+  r.onsuccess = () => ok(r.result)
+  r.onerror = () => no(r.error)
+})
+let dbp: Promise<IDBDatabase> | null = null
+const db = () => (dbp ??= open())
+const read = async () => { const d = await db(); return new Promise<Partial<State> | undefined>((ok, no) => { const r = d.transaction('kv').objectStore('kv').get('state'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) }) }
+const write = async (s: State) => { const d = await db(); return new Promise<void>((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(s, 'state'); t.oncomplete = () => ok(); t.onerror = () => no(t.error); t.onabort = () => no(t.error) }) }
+
+let state = blank()
+const subs = new Set<() => void>()
+const emit = () => subs.forEach(f => f())
+const chan = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('habitat')
+let timer: ReturnType<typeof setTimeout> | undefined, dirty = false
+let onSaveError: (e: unknown) => void = () => {}
+export const setSaveErrorHandler = (f: typeof onSaveError) => { onSaveError = f }
+
+export async function flush() {
+  clearTimeout(timer)
+  if (!dirty) return
+  dirty = false
+  try { await write(state); chan?.postMessage(1) } catch (e) { dirty = true; onSaveError(e) }
+}
+export async function load() {
+  const raw = await read()
+  if (raw) state = migrate(raw)
+  navigator.storage?.persist?.().catch(() => {})
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush() })
+  addEventListener('pagehide', () => flush())
+  if (chan) chan.onmessage = async () => { if (dirty) return; const r = await read(); if (r) { state = migrate(r); emit() } }
+  emit()
+}
+export const get = () => state
+export function set(f: (s: State) => State) {
+  state = f(state); dirty = true; emit()
+  clearTimeout(timer); timer = setTimeout(flush, 200)
+}
+export const useStore = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, get, get)
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+
+/** null clears the hand-entered value so synced data decides again. */
+export const setLog = (d: DateKey, id: string, v: number | null) => set(s => {
+  const day = { ...s.logs[d] }
+  if (v === null) delete day[id]; else day[id] = v
+  return { ...s, logs: { ...s.logs, [d]: day } }
+})
+export const saveHabit = (h: Habit) => set(s => ({ ...s, habits: s.habits.some(x => x.id === h.id) ? s.habits.map(x => x.id === h.id ? h : x) : [...s.habits, h] }))
+export const nextColor = (hs: Habit[]) => { for (let i = 1; i <= 8; i++) if (!hs.some(h => !h.archived && h.color === i)) return i; return (hs.length % 8) + 1 }
+export const patchSettings = (p: Partial<State['settings']>) => set(s => ({ ...s, settings: { ...s.settings, ...p } }))
+
+type T = Omit<Habit, 'id' | 'created' | 'color'>
+export const TEMPLATES: T[] = [
+  { name: 'Stretch with Bend', icon: 'stretch', schedule: { type: 'daily' }, target: 1, source: { kind: 'app', packageName: BEND, appName: 'Bend', minMinutes: 3 } },
+  { name: 'Gym', icon: 'gym', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'workout', group: 'gym' } },
+  { name: 'Log my food', icon: 'food', schedule: { type: 'daily' }, target: 1, source: { kind: 'food' } },
+  { name: 'Drink water', icon: 'water', schedule: { type: 'daily' }, target: 8, unit: 'glasses', source: { kind: 'manual' } },
+  { name: 'Walk', icon: 'steps', schedule: { type: 'daily' }, target: 8000, unit: 'steps', source: { kind: 'steps' } },
+  { name: 'Read', icon: 'book', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: 'Sleep by 11', icon: 'moon', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: 'Meditate', icon: 'calm', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } }
+]
+export const fromTemplate = (t: T, color: number): Habit => ({ ...t, id: uid(), color, created: today() })
+
+export function exportJson() {
+  const s = get()
+  // API keys stay on this device.
+  return JSON.stringify({ app: 'habitat', exported: new Date().toISOString(), state: { ...s, settings: { ...s.settings, claudeKey: '', geminiKey: '' } } })
+}
+export function importJson(text: string) {
+  const j = JSON.parse(text)
+  if (j?.app !== 'habitat' || !Array.isArray(j.state?.habits)) throw new Error('That file is not a Habitat backup.')
+  set(s => { const n = migrate(j.state); return { ...n, settings: { ...n.settings, claudeKey: s.settings.claudeKey, geminiKey: s.settings.geminiKey, health: false } } })
+}

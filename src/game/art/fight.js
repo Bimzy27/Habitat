@@ -276,8 +276,8 @@ class Fight {
   }
   motes() { const g = this.g, z = this.ps, q = this.q, B = this.R.blade; for (const p of this.P) if (p.k === 'amb') { const u = p.t / p.life; if (u < .06 || u > .94) continue; g.fillStyle = { leaf: '#e4f08a', drop: '#c8fbff', sand: '#ffdca0', spore: '#ff9cf0', snow: '#ffffff', ember: B[2], star: '#fff3c8' }[p.a]; const n = p.s > 1.7 ? 2 : 1, x = Math.round(p.x * q) + this.jx, y = Math.round(p.y * q) + this.jy; if (p.a === 'sand') g.fillRect(x * z, y * z, Math.round(p.s * q * .6) * z, z); else { g.fillRect(x * z, y * z, n * z, (p.a === 'leaf' ? 1 : n) * z); if (p.a === 'leaf') g.fillRect((x + 1) * z, (y + 1) * z, z, z) } } }
   // One item on its own, for bags and rewards.
-  icon(cv, id, room = .9) {
-    const it = ART[id]; if (!it) return; const k = it.slot, oq = this.q, old = this.gear, o = {}; this.q = .48; this.gear = { [k]: id }
+  icon(cv, id, room = .9, fine = .48) {
+    const it = ART[id]; if (!it) return; const k = it.slot, oq = this.q, old = this.gear, o = {}; this.q = fine; this.gear = { [k]: id }
     this.bake(o, [-60, -60, 220, 220], () => { const g = this.g; this.emit = 0
       if (k === 'weapon') { const a = -.785, c = Math.cos(a), s = Math.sin(a); it.draw(this.kit(k, { at: (u, v) => [23 + c * u - s * v, 73 + s * u + c * v], L: 66, w: 8 })) }
       else if (k === 'head') it.draw(this.kit(k, { H: (u, v) => [48 + u * 23, 68 + v * 23], r: 23, f: this }))
@@ -286,7 +286,10 @@ class Fight {
     }); this.gear = old; this.q = oq
     // centre it by its own outline, at the largest whole-pixel size that fits
     const W = o.c.width, H = o.c.height, d = o.g.getImageData(0, 0, W, H).data; let a = W, b = H, c = 0, e = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { a = Math.min(a, x); c = Math.max(c, x + 1); b = Math.min(b, y); e = Math.max(e, y + 1) }
-    const w = c - a, h = e - b, z = Math.max(1, Math.min(Math.round(cv.width / (cv.width > 200 ? 46 : 62)), Math.floor(Math.min(cv.width / w, cv.height / h) * room + .1))), m = cv.getContext('2d'); m.imageSmoothingEnabled = false; m.clearRect(0, 0, cv.width, cv.height); m.drawImage(o.c, a, b, w, h, Math.round((cv.width - w * z) / 2), Math.round((cv.height - h * z) / 2), w * z, h * z)
+    const w = c - a, h = e - b, want = Math.max(1, Math.round(cv.width / (cv.width > 200 ? 46 : 62))), fit = Math.min(cv.width / w, cv.height / h) * room + .1
+    // Too big at the shared pixel size: draw it smaller rather than with smaller pixels, so a bag of items matches.
+    if (fit < want && fine === .48) return this.icon(cv, id, room, .48 * (fit - .1) / want)
+    const z = Math.max(1, Math.min(want, Math.floor(fit + .06))), m = cv.getContext('2d'); m.imageSmoothingEnabled = false; m.clearRect(0, 0, cv.width, cv.height); m.drawImage(o.c, a, b, w, h, Math.round((cv.width - w * z) / 2), Math.round((cv.height - h * z) / 2), w * z, h * z)
   }
   // one creature on a plain backdrop
   beast(cv, k, boss, z) { const m = cv.getContext('2d'), D = DETAIL[this.detail], e = { k, boss, s: z, x: 0, z: 0, id: 1, hit: 0, sq: 0 }, span = 235, ps = Math.max(1, Math.round(cv.height / span / D)), oq = this.q; this.q = cv.height / span / ps; const o = this.bake({}, [-86 * z, -140 * z, 164 * z, 146 * z], () => { this.emit = 0; this.g.scale(z, z); this.beastie(e, 1.9, 0, 0) }); this.q = oq; m.imageSmoothingEnabled = false; m.clearRect(0, 0, cv.width, cv.height); const cx = Math.round(cv.width / 2 / ps + 6 * z * .4), y = Math.round(cv.height / ps) - 10 - (k === 'bat' ? 26 : 0); m.fillStyle = 'rgba(0,0,0,.35)'; for (let i = -2; i <= 2; i++) { const w = Math.round(FOE[k].r * z * 1.3 * D * Math.sqrt(1 - (i / 2.6) ** 2)); m.fillRect((cx - w) * ps, (Math.round(cv.height / ps) - 9 + i) * ps, w * 2 * ps, ps) } m.drawImage(o.c, (cx + o.x) * ps, (y + o.y) * ps, o.c.width * ps, o.c.height * ps) }

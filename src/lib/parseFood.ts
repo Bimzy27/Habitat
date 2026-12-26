@@ -3,7 +3,7 @@ import { FOODS, type FoodRow } from './foods'
 
 export interface Parsed extends FoodItem { known: boolean }
 
-const stem = (w: string) =>
+export const stem = (w: string) =>
   w.length <= 3 ? w.replace(/^(\w\w)s$/, '$1')
     : /(ss|us)$/.test(w) ? w
       : /ies$/.test(w) ? w.slice(0, -3) + 'y'
@@ -15,12 +15,15 @@ const norm = (t: string) => t.toLowerCase().replace(/[’']/g, '').replace(/-/g,
   .replace(/([,;\n])/g, ' $1 ').replace(/\.(?!\d)/g, ' , ')
 const words = (t: string) => norm(t).split(/\s+/).filter(Boolean)
 
-const INDEX = new Map<string, { label: string; row: FoodRow }>()
+export type Index = Map<string, { label: string; row: FoodRow }>
+/** The form that names are compared in: no capitals, plurals or punctuation. */
+export const nameKey = (t: string) => words(t).map(stem).join(' ')
+const INDEX: Index = new Map()
 let LONGEST = 1
-for (const row of FOODS) for (const [i, name] of row[0].split('|').entries()) {
+for (const row of FOODS) for (const name of row[0].split('|')) {
   const w = words(name).map(stem)
   LONGEST = Math.max(LONGEST, w.length)
-  INDEX.set(w.join(' '), { label: i === 0 ? name : name, row })
+  INDEX.set(w.join(' '), { label: name, row })
 }
 
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, dozen: 12, half: 0.5, quarter: 0.25, couple: 2, few: 3, some: 1, double: 2 }
@@ -32,8 +35,8 @@ const BREAK = new Set([',', ';', '\n', 'and', 'with', 'plus', 'then'])
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** Works offline: finds known foods in a sentence and reads the amounts in front of them. */
-export function parseFood(text: string): Parsed[] {
+/** Works offline: finds known foods in a sentence and reads the amounts in front of them. `mine` holds foods from the person's own log, which come first. */
+export function parseFood(text: string, mine?: Index): Parsed[] {
   const raw = words(text), w = raw.map(stem), out: Parsed[] = []
   let qty: number | null = null, unit: string | null = null, size = 1, unknown: string[] = []
   const reset = () => { qty = null; unit = null; size = 1 }
@@ -42,10 +45,20 @@ export function parseFood(text: string): Parsed[] {
     unknown = []
   }
   for (let i = 0; i < w.length; i++) {
-    let hit: { label: string; row: FoodRow } | undefined, n = Math.min(LONGEST, w.length - i)
-    for (; n > 0; n--) if ((hit = INDEX.get(w.slice(i, i + n).join(' ')))) break
+    let hit: { label: string; row: FoodRow } | undefined, n = Math.min(mine?.size ? 8 : LONGEST, w.length - i)
+    for (; n > 0; n--) { const k = w.slice(i, i + n).join(' '); if ((hit = mine?.get(k) ?? INDEX.get(k))) break }
     if (hit) {
       unknown = [] // an odd word right before a known food is a description of it
+      // "Rice 150 g" or "eggs 2": an amount after the food, with nothing else before the next comma.
+      if (qty === null && unit === null) {
+        let j = i + n
+        const num = (x?: string) => x === undefined ? null : /^\d*\.?\d+$/.test(x) ? +x : NUM[x] ?? null
+        const q = num(w[j])
+        if (q !== null) {
+          const u = w[j + 1] in GRAMS ? w[++j] : null
+          if (j + 1 >= w.length || BREAK.has(w[j + 1])) { qty = q; unit = u; w.splice(i + n, j + 1 - i - n); raw.splice(i + n, j + 1 - i - n) }
+        }
+      }
       const [, serve, kcal, p, c, f] = hit.row
       const cup = kcal < 100 && serve >= 230 ? 250 : Math.min(serve, 180)
       const grams = (unit && unit in GRAMS ? (qty ?? 1) * (unit === 'cup' ? cup : GRAMS[unit]) : (qty ?? 1) * serve) * size

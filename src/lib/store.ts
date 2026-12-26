@@ -10,9 +10,9 @@ export const WIDGETS: Record<string, string> = {
 export const blank = (): State => ({
   version: 1, onboarded: false,
   profile: { sex: null, age: null, heightCm: null, activity: 1.375, goalKg: null, pace: 0.5, manualTarget: null },
-  habits: [], logs: {}, foods: [], weights: [], workouts: [], daily: {}, appUsage: {},
+  habits: [], logs: {}, foods: [], scans: [], weights: [], workouts: [], daily: {}, appUsage: {},
   widgets: Object.keys(WIDGETS).map(id => ({ id, on: true })),
-  settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', health: false, theme: 'auto', lastBackup: null, lastSync: null }
+  settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', lastBackup: null, lastSync: null }
 })
 /** Fills in anything a newer app version added, so old data and backups keep working. */
 export function migrate(raw: Partial<State>): State {
@@ -95,5 +95,5 @@ export function exportJson() {
 export function importJson(text: string) {
   const j = JSON.parse(text)
   if (j?.app !== 'habitat' || !Array.isArray(j.state?.habits)) throw new Error('That file is not a Habitat backup.')
-  set(s => { const n = migrate(j.state); return { ...n, settings: { ...n.settings, claudeKey: s.settings.claudeKey, geminiKey: s.settings.geminiKey, health: false } } })
+  set(s => { const n = migrate(j.state); return { ...n, settings: { ...n.settings, claudeKey: s.settings.claudeKey, geminiKey: s.settings.geminiKey, aiUse: s.settings.aiUse, health: false } } })
 }

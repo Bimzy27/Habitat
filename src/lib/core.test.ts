@@ -64,6 +64,10 @@ describe('food sentences', () => {
     expect(g('3 slices of pizza, a beer')).toEqual([['Pizza', 321, true], ['Beer', 375, true]])
     expect(g('half an avocado')).toEqual([['Avocado', 35, true]])
   })
+  it('reads amounts that come after the food', () => {
+    expect(g('chicken breast 200g, rice 150 g and eggs 2').map(x => x[1])).toEqual([200, 150, 100])
+    expect(g('toast 2 eggs')).toEqual([['Toast', 38, true], ['Egg', 100, true]])
+  })
   it('keeps names that contain "and" together', () => expect(g('fish and chips')).toEqual([['Fish and chips', 400, true]]))
   it('flags what it does not know instead of guessing', () => {
     const r = parseFood('a banana and some okonomiyaki')

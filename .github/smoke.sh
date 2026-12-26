@@ -31,10 +31,13 @@ adb shell am start -W -n "$APP/.MainActivity"
 wait_for "What do you want to keep up?"; shot 1-welcome
 tap "Continue"; wait_for "Want a calorie target?"
 tap "Skip for now"; wait_for "Stretch with Bend"; shot 2-today
-tap "Settings"; wait_for "Health Connect"; sleep 3; shot 3-settings
+tap "Settings"; wait_for "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
 screen | grep -qF "On" || { echo "::error::Usage access was not detected"; exit 1; }
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
-if adb logcat -d | grep -E "FATAL EXCEPTION"; then echo "::error::The app crashed"; adb logcat -d -b crash; exit 1; fi
+# Java crashes name the process, native ones wrap it in arrows. Other apps and the test tools may crash without failing this.
+adb logcat -d -b all > crash.log
+if grep -E "AndroidRuntime: Process: $APP|>>> $APP <<<|ANR in $APP" crash.log; then echo "::error::The app crashed"; grep -E "AndroidRuntime|DEBUG  " crash.log | tail -80; exit 1; fi
+adb shell pidof "$APP" > /dev/null || { echo "::error::The app is no longer running"; exit 1; }
 adb logcat -d | grep -E "Capacitor/Console.*(Error|error)" || true

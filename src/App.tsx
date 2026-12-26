@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { App as Native } from '@capacitor/app'
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
-import { House, ListChecks, Scale, Settings2, Utensils } from 'lucide-react'
 import { setSaveErrorHandler, useStore } from './lib/store'
 import { isAndroid } from './lib/native'
 import { syncAll } from './lib/sync'
 import { scheduleReminders } from './lib/reminders'
 import { checkForUpdate, type Update } from './lib/update'
 import { today } from './lib/dates'
+import { Glyph } from './components/Glyph'
 import { closeTopSheet, toast, Toasts } from './components/ui'
 import { Home } from './screens/Home'
 import { Habits } from './screens/Habits'
@@ -19,7 +19,7 @@ import { AccountPrompts } from './screens/Account'
 
 type Tab = 'home' | 'habits' | 'food' | 'body' | 'settings'
 export type Go = (t: Tab, start?: string) => void
-const TABS = [['home', 'Today', House], ['habits', 'Habits', ListChecks], ['food', 'Food', Utensils], ['body', 'Body', Scale], ['settings', 'Settings', Settings2]] as const
+const TABS = [['home', 'Today', 'today'], ['habits', 'Habits', 'habits'], ['food', 'Food', 'food'], ['body', 'Body', 'body'], ['settings', 'Settings', 'settings']] as const
 
 export function App() {
   const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today())
@@ -44,7 +44,7 @@ export function App() {
   if (!s.onboarded) return <><Welcome s={s} /><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`
   return <div className="app" key={day}>
-    <nav aria-label="Main"><span className="brand">Habitat</span>{TABS.map(([id, label, I]) => <button key={id} className={id === 'settings' ? 'only-wide' : ''} aria-current={at.tab === id ? 'page' : undefined} onClick={() => go(id)}><I size={22} aria-hidden />{label}</button>)}</nav>
+    <nav aria-label="Main"><span className="brand">Habitat</span>{TABS.map(([id, label, g]) => <button key={id} className={`t-${id}${id === 'settings' ? ' only-wide' : ''}`} aria-current={at.tab === id ? 'page' : undefined} onClick={() => go(id)}><Glyph name={g} />{label}</button>)}</nav>
     <main>
       {up && <div className="update"><span>Habitat {up.version} is ready.</span><button className="btn small solid" onClick={() => openUrl(up.url)}>Download</button><button className="link" onClick={() => setUp(null)}>Later</button></div>}
       {at.tab === 'home' && <Home s={s} go={go} />}

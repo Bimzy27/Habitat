@@ -27,8 +27,9 @@ export function HabitRow({ s, h, d, plain }: { s: State; h: Habit; d: DateKey; p
   return (
     <li className={'habit' + (done ? ' done' : '')} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
       <button className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, h, d)}>
-        {count && !done && <svg viewBox="0 0 44 44" aria-hidden><circle cx="22" cy="22" r="20.5" pathLength="100" strokeDasharray={`${Math.min(100, (v / h.target) * 100)} 100`} /></svg>}
-        {done ? <Check size={22} strokeWidth={3} /> : <HabitIcon name={h.icon} />}
+        {count && !done && <svg className="ring" viewBox="0 0 52 52" aria-hidden><circle cx="26" cy="26" r="24.5" pathLength="100" strokeDasharray={`${Math.min(100, (v / h.target) * 100)} 100`} /></svg>}
+        <HabitIcon name={h.icon} size={36} />
+        {done && <span className="badge"><Check size={13} strokeWidth={4} /></span>}
       </button>
       <div className="habit-t"><strong>{h.name}</strong>{sub.length > 0 && <small>{sub.map(x => <span key={x}>{x}</span>)}</small>}</div>
       {count ? (

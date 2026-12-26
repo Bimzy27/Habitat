@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, Bike, Brush, Code, Droplets, Dumbbell, Flower2, Footprints, Heart, Leaf, Moon, Music, PenLine, PersonStanding, Pill, Star, Sun, Utensils, X, type LucideIcon } from 'lucide-react'
+import { X } from 'lucide-react'
+import { CRITTERS } from './critters'
 
-export const ICONS: Record<string, LucideIcon> = {
-  star: Star, stretch: PersonStanding, gym: Dumbbell, food: Utensils, water: Droplets, steps: Footprints, book: BookOpen, moon: Moon, calm: Flower2,
-  heart: Heart, pill: Pill, sun: Sun, pen: PenLine, music: Music, code: Code, leaf: Leaf, bike: Bike, brush: Brush
-}
-export const HabitIcon = ({ name, size = 20 }: { name: string; size?: number }) => { const I = ICONS[name] ?? Star; return <I size={size} aria-hidden /> }
+export const HabitIcon = ({ name, size = 30 }: { name: string; size?: number }) => (
+  <svg className="critter" width={size} height={size} viewBox="0 0 48 48" aria-hidden dangerouslySetInnerHTML={{ __html: (CRITTERS[name] ?? CRITTERS.star).art }} />
+)
 
 const stack: (() => void)[] = []
 /** Used by the Android back button. */

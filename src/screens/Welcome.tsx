@@ -21,9 +21,9 @@ export function Welcome({ s }: { s: State }) {
   const p = plan(s.profile, kg), finish = () => set(x => ({ ...x, onboarded: true }))
   return <main className="welcome">
     {step === 0 ? <>
-      <div className="demo" aria-hidden>{[1, 3, 2].map((c, i) => <i key={c} style={{ ['--c' as string]: `var(--deep-${c})`, width: `${[92, 64, 41][i]}%` }} />)}</div>
+      <div className="demo" aria-hidden>{([[1, 'stretch', 84], [2, 'gym', 60], [3, 'food', 36]] as const).map(([c, a, w]) => <i key={c} style={{ ['--c' as string]: `var(--deep-${c})`, width: `${w}%` }}><HabitIcon name={a} size={46} /></i>)}</div>
       <h1>What do you want to keep up?</h1><p>Pick a few to start. You can add your own and change these later.</p>
-      <ul className="choose">{TEMPLATES.map((t, i) => <li key={t.name}><button role="checkbox" aria-checked={on.includes(t.name)} style={{ ['--c' as string]: `var(--s-${i + 1})` }} onClick={() => setOn(on.includes(t.name) ? on.filter(n => n !== t.name) : [...on, t.name])}><HabitIcon name={t.icon} />{t.name}{on.includes(t.name) && <Check size={18} strokeWidth={3} />}</button></li>)}</ul>
+      <ul className="choose">{TEMPLATES.map((t, i) => <li key={t.name}><button role="checkbox" aria-checked={on.includes(t.name)} style={{ ['--c' as string]: `var(--s-${i + 1})` }} onClick={() => setOn(on.includes(t.name) ? on.filter(n => n !== t.name) : [...on, t.name])}><HabitIcon name={t.icon} size={38} />{t.name}{on.includes(t.name) && <Check size={18} strokeWidth={3} />}</button></li>)}</ul>
       <button className="btn solid full" onClick={next}>Continue</button>
       {cloudReady && !account.user && <button className="link" onClick={() => setEnter(true)}>I already have an account</button>}
       {account.user && <p className="note" role="status">{account.phase === 'syncing' ? 'Getting your profile…' : account.phase === 'offline' ? 'Signed in, but offline. Your profile will load once you reconnect.' : `Signed in as ${account.user.email}`}</p>}

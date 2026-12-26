@@ -7,7 +7,8 @@ import { BEND, fromTemplate, nextColor, saveHabit, set, TEMPLATES, uid } from '.
 import { AppUsage, isAndroid, type PhoneApp } from '../lib/native'
 import { allowReminders } from '../lib/reminders'
 import { syncAll } from '../lib/sync'
-import { Field, HabitIcon, ICONS, Num, Pick, Sheet, toast } from '../components/ui'
+import { CRITTERS } from '../components/critters'
+import { Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
 
 const describe = (x: Schedule) => x.type === 'daily' ? 'Every day' : x.type === 'weekly' ? `${x.times} time${x.times > 1 ? 's' : ''} a week` : x.days.length === 7 ? 'Every day' : x.days.map(d => DAY_NAMES[d]).join(', ')
 const from = (h: Habit) => h.source.kind === 'app' ? `Ticks itself after ${h.source.minMinutes} min in ${h.source.appName}` : h.source.kind === 'workout' ? 'Ticks itself from workouts' : h.source.kind === 'steps' ? 'Counts your steps' : h.source.kind === 'food' ? 'Ticks itself when you log food' : ''
@@ -33,7 +34,7 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
     <Field label="Name"><input value={h.name} maxLength={40} onChange={e => up({ name: e.target.value })} placeholder="Such as Practise guitar" /></Field>
     <div className="field"><span>Look</span>
       <div className="swatches" role="radiogroup" aria-label="Colour">{[1, 2, 3, 4, 5, 6, 7, 8].map(c => <button key={c} role="radio" aria-checked={h.color === c} aria-label={`Colour ${c}`} style={{ background: `var(--s-${c})` }} onClick={() => up({ color: c })} />)}</div>
-      <div className="icons" role="radiogroup" aria-label="Icon">{Object.keys(ICONS).map(i => <button key={i} role="radio" aria-checked={h.icon === i} aria-label={i} onClick={() => up({ icon: i })}><HabitIcon name={i} /></button>)}</div>
+      <div className="icons" role="radiogroup" aria-label="Animal">{Object.entries(CRITTERS).map(([i, c]) => <button key={i} role="radio" aria-checked={h.icon === i} aria-label={c.name} onClick={() => up({ icon: i })}><HabitIcon name={i} size={38} /></button>)}</div>
     </div>
     <div className="field"><span>How often</span>
       <Pick label="How often" value={sch.type} options={[{ v: 'daily', label: 'Every day' }, { v: 'days', label: 'Set days' }, { v: 'weekly', label: 'Times a week' }]}
@@ -76,7 +77,7 @@ export function Habits({ s }: { s: State }) {
     <div className="list">{live.map((h, i) => {
       const k = streak(s, h), days = lastDays(28).filter(d => d >= h.created || isDone(s, h, d)), due = days.filter(d => isDue(h, d)), hit = due.filter(d => isDone(s, h, d)).length
       return <article key={h.id} className="hcard" style={{ ['--c' as string]: `var(--s-${h.color})` }}>
-        <span className="blob"><HabitIcon name={h.icon} size={22} /></span>
+        <span className="blob"><HabitIcon name={h.icon} size={42} /></span>
         <div className="hinfo"><h2>{h.name}</h2><p>{describe(h.schedule)}{from(h) && <><br />{from(h)}</>}</p>
           <div className="strip" role="img" aria-label={`Done on ${hit} of the last ${due.length} planned days`}>{lastDays(28).map(d => <i key={d} className={isDone(s, h, d) ? 'on' : ''} />)}</div></div>
         <dl><div><dt>Now</dt><dd>{k.current}</dd></div><div><dt>Best</dt><dd>{k.best}</dd></div><small>{k.unit}s</small></dl>
@@ -87,8 +88,8 @@ export function Habits({ s }: { s: State }) {
         </div>
       </article>
     })}</div>
-    {ideas.length > 0 && <section className="ideas"><h2>Ideas to add</h2><div>{ideas.map(t => <button key={t.name} className="btn" onClick={() => { saveHabit(fromTemplate(t, nextColor(s.habits))); toast(`${t.name} added`); syncAll() }}><HabitIcon name={t.icon} size={17} />{t.name}</button>)}</div></section>}
-    {old.length > 0 && <section className="ideas"><h2>Archived</h2><div>{old.map(h => <button key={h.id} className="btn" onClick={() => setEdit(h)}><HabitIcon name={h.icon} size={17} />{h.name}</button>)}</div></section>}
+    {ideas.length > 0 && <section className="ideas"><h2>Ideas to add</h2><div>{ideas.map(t => <button key={t.name} className="btn" onClick={() => { saveHabit(fromTemplate(t, nextColor(s.habits))); toast(`${t.name} added`); syncAll() }}><HabitIcon name={t.icon} size={28} />{t.name}</button>)}</div></section>}
+    {old.length > 0 && <section className="ideas"><h2>Archived</h2><div>{old.map(h => <button key={h.id} className="btn" onClick={() => setEdit(h)}><HabitIcon name={h.icon} size={28} />{h.name}</button>)}</div></section>}
     {edit && <HabitEditor key={edit.id} s={s} habit={edit} onClose={() => setEdit(null)} />}
   </>
 }

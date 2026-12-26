@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, ChevronLeft, ChevronRight, Image, Keyboard, Mic, Plus, Square, Trash2 } from 'lucide-react'
+import { Camera, ChevronLeft, ChevronRight, Image, Mic, Plus, Square, Trash2 } from 'lucide-react'
 import type { DateKey, FoodEntry, Meal, Scan, State } from '../lib/types'
 import { addDays, friendly, today } from '../lib/dates'
 import { activeOn, latestWeight, plan, sum } from '../lib/nutrition'
@@ -9,7 +9,8 @@ import { aiReady, estimate, type Estimate } from '../lib/ai'
 import { countUse, lookAlikes, recall, remember, reused, textKey } from '../lib/memory'
 import { preparePhoto, type Prepared } from '../lib/image'
 import { canListen, listen } from '../lib/speech'
-import { Field, Num, Pick, Sheet, toast } from '../components/ui'
+import { Glyph } from '../components/Glyph'
+import { Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
 import type { Go } from '../App'
 
 const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks']
@@ -135,10 +136,10 @@ export function Food({ s, go, start }: { s: State; go: Go; start?: string }) {
       <button className="icon-btn" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}><ChevronLeft size={22} /></button>
       <button className="icon-btn" aria-label="Next day" disabled={date >= today()} onClick={() => setDate(addDays(date, 1))}><ChevronRight size={22} /></button></header>
     <div className="addbar">
-      <button className="main" onClick={() => setMode('photo')}><Camera size={24} />Photo</button>
-      <button onClick={() => setMode('voice')}><Mic size={22} />Speak</button>
-      <button onClick={() => setMode('text')}><Keyboard size={22} />Type</button>
-      <button onClick={() => setDraft({ items: [{ name: '', grams: 0, kcal: 0, protein: 0, carbs: 0, fat: 0, known: true }], note: '', via: 'manual', meal: mealNow() })}><Plus size={22} />Exact</button>
+      <button className="main" onClick={() => setMode('photo')}><Glyph name="photo" size={34} />Photo</button>
+      <button onClick={() => setMode('voice')}><Glyph name="speak" size={29} />Speak</button>
+      <button onClick={() => setMode('text')}><Glyph name="type" size={29} />Type</button>
+      <button onClick={() => setDraft({ items: [{ name: '', grams: 0, kcal: 0, protein: 0, carbs: 0, fat: 0, known: true }], note: '', via: 'manual', meal: mealNow() })}><Glyph name="exact" size={29} />Exact</button>
     </div>
     <div className="macros">
       {([['Protein', t.protein], ['Carbs', t.carbs], ['Fat', t.fat]] as const).map(([n, v]) => <div key={n}><span>{n}</span><b>{Math.round(v)} g</b></div>)}
@@ -148,7 +149,7 @@ export function Food({ s, go, start }: { s: State; go: Go; start?: string }) {
     {recent.length > 0 && <section className="again"><h2>Eat again</h2><div className="chips">{recent.map(f => <button key={f.id} onClick={() => again(f)}><Plus size={14} />{f.name} <small>{f.kcal}</small></button>)}</div></section>}
     {MEALS.map(m => { const fs = day.filter(f => f.meal === m); return fs.length > 0 && <section key={m} className="meal"><h2>{m}<span>{sum(fs).kcal.toLocaleString()} kcal</span></h2><ul>{fs.map(f =>
       <li key={f.id}><button onClick={() => setEdit(f)}>{f.thumb && <img src={f.thumb} alt="" />}<span><strong>{f.name}</strong><small>{f.grams ? `${f.grams} g` : ''}</small></span><b>{f.kcal.toLocaleString()}</b></button></li>)}</ul></section> })}
-    {!day.length && <div className="empty"><p>Nothing logged {date === today() ? 'yet today' : 'on this day'}. Snap a photo, or just say what you ate.</p></div>}
+    {!day.length && <div className="empty art"><HabitIcon name="food" size={84} /><p>Nothing logged {date === today() ? 'yet today' : 'on this day'}. Snap a photo, or just say what you ate.</p></div>}
 
     {mode === 'photo' && <Sheet title="Photo of your food" onClose={() => { setMode(null); setErr(''); setLike(null) }}>
       {aiReady(s) ? like ? <>
@@ -162,7 +163,7 @@ export function Food({ s, go, start }: { s: State; go: Go; start?: string }) {
         <div className="two"><button className="btn solid" onClick={() => cam.current?.click()}><Camera size={18} />Take photo</button><button className="btn" onClick={() => pics.current?.click()}><Image size={18} />Choose photo</button></div>
         {err && <p className="callout" role="alert">{err}</p>}
         <p className="note">Habitat first looks for a meal like it in your log. If there is none, the photo goes to your AI for an estimate.</p>
-      </> : <div className="empty"><p>Reading photos needs an AI service. Connect Claude once and it is ready.</p><button className="btn solid" onClick={() => go('settings', 'ai')}>Connect Claude</button><button className="link" onClick={() => setMode(canListen() ? 'voice' : 'text')}>{canListen() ? 'Speak it instead, no key needed' : 'Type it instead, no key needed'}</button></div>}
+      </> : <div className="empty art"><HabitIcon name="food" size={84} /><p>Reading photos needs an AI service. Connect Claude once and it is ready.</p><button className="btn solid" onClick={() => go('settings', 'ai')}>Connect Claude</button><button className="link" onClick={() => setMode(canListen() ? 'voice' : 'text')}>{canListen() ? 'Speak it instead, no key needed' : 'Type it instead, no key needed'}</button></div>}
       <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={e => { photo(e.target.files?.[0]); e.target.value = '' }} />
       <input ref={pics} type="file" accept="image/*" hidden onChange={e => { photo(e.target.files?.[0]); e.target.value = '' }} />
     </Sheet>}

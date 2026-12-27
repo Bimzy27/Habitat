@@ -5,11 +5,25 @@ APP=com.bimzy27.habitat
 A=android/app/build/outputs/apk
 mkdir -p shots
 python3 -c "import PIL" 2>/dev/null || pip install --quiet --break-system-packages pillow
-# The emulator sometimes drops its connection for a moment. Only that is tried once more, any other failure counts.
+# The emulator sometimes drops its connection, and a call can then wait forever. So every call has a time limit, and only a dropped or stuck
+# connection is tried again, any other failure counts. When the phone stays away, the walk stops at once and leaves shots/lost behind,
+# which tells phone.yml that the phone broke and not the app. It ends a frozen phone itself, or shutting it down would wait forever as well.
+rm -f shots/lost; trap 'exit 75' TERM
 adb() {
-  local code=0; command adb "$@" 2> adb.err || code=$?
-  if [ $code != 0 ] && grep -q "error: closed" adb.err; then echo "The connection dropped, trying again" >&2; sleep 3; command adb wait-for-device; command adb "$@"; return; fi
-  cat adb.err >&2; return $code
+  local out err code try limit=60; case "$1 ${2:-} ${3:-}" in install*|"shell am instrument") limit=240;; esac
+  out=$(mktemp); err=$(mktemp)
+  for try in 1 2 3; do
+    code=0; timeout -k 5 $limit adb "$@" > "$out" 2> "$err" || code=$?
+    if [ $code != 124 ] && [ $code != 137 ] && { [ $code = 0 ] || ! grep -qE "error: closed|device offline|no devices/emulators|device '.*' not found" "$err"; }; then
+      cat "$out" || true; cat "$err" >&2; rm -f "$out" "$err"; return $code
+    fi
+    echo "The connection dropped at \"adb $*\" (try $try)" >&2; sleep 3
+    if ! pgrep -f qemu-system > /dev/null; then echo "The simulator itself has crashed" >&2; break; fi
+    if ! timeout -k 5 20 adb wait-for-device; then timeout -k 5 10 adb kill-server || true; timeout -k 5 20 adb wait-for-device || true; fi
+  done
+  rm -f "$out" "$err"
+  if [ ! -f shots/lost ]; then touch shots/lost; echo "The simulated phone is gone" >&2; pkill -9 -f qemu-system || true; kill -TERM $$; fi
+  return 75
 }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 # Throws the last reading away first. Reading fails while the screen keeps changing, and the old one would then pass for what is on it now.
@@ -23,24 +37,38 @@ picture() { python3 -c "
 import base64, io, sys
 from PIL import Image
 i = Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((360, 800)); b = io.BytesIO(); i.save(b, 'WEBP', quality=45); print('PICTURE', base64.b64encode(b.getvalue()).decode())" "shots/$1.png" | fold -w 4000; }
+# When Android started a screen again by itself, and which settings had changed.
+restarts() { adb shell "logcat -d -b events | grep -E 'wm_relaunch|configuration_changed' | tail -8" || true; }
 # Everything that could explain a missing screen, without the noise the test tools make.
 why() {
   set +e; shot failed; picture failed; screen | grep -oE 'text="[^"]+"' | head -40
   echo "-- windows"; adb shell dumpsys window windows | grep -E "Window #|isVisible=true|touchable region" | head -60; adb shell dumpsys notification --noredact | grep -E "pkg=|android.title=" | head -20
+  echo "-- screens started again by Android"; restarts
   echo "-- reading the screen: $(adb shell cat /sdcard/ui.log)"; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"
   echo "-- running: $(adb shell pidof "$APP" || echo no)"; echo "-- crashes"; adb logcat -d -b crash | tail -60
   echo "-- app"; adb logcat -d -b all | grep -E "Capacitor|chromium|cr_|$APP|lowmemorykiller|am_(proc|crash|kill|anr)|wm_(finish|destroy|relaunch|on_create|on_destroy)" | grep -v uiautomator | tail -120
+  echo "-- widget"; adb logcat -d -s StreakWidget | tail -10
+  stuck
 }
-# Looks a few times, because the screen cannot be read while it is changing.
-tap() {
+# Android itself can get stuck: then the clock at the top stands still, and new widgets and other news never reach the apps. That is the phone, not the app.
+stuck() {
+  shot clock1; sleep 65; shot clock2
+  python3 -c "
+import sys
+from PIL import Image, ImageChops
+a, b = (Image.open(f'shots/clock{n}.png').convert('L').crop((30, 40, 140, 95)) for n in (1, 2)); sys.exit(1 if ImageChops.difference(a, b).getbbox() else 0)" && { echo "The clock of the simulated phone has stopped"; touch shots/lost; }
+}
+# Taps something if it is there. Looks a few times, because the screen cannot be read while it is changing.
+tap_if() {
   local b=""
-  for _ in $(seq 10); do
+  for _ in $(seq "$2"); do
     b=$(screen | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ' || true)
     if [ -n "$b" ]; then break; fi; sleep 2
   done
-  [ -n "$b" ] || { echo "::error::Nothing called \"$1\" to tap"; why; exit 1; }
+  [ -n "$b" ] || return 1
   read -r x1 y1 x2 y2 <<< "$b"; echo "Tap: $1 at $b"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 1
 }
+tap() { tap_if "$1" 10 || { echo "::error::Nothing called \"$1\" to tap"; why; exit 1; }; }
 
 # Taps something and makes sure the next screen came; a slow emulator can swallow a tap.
 go() {
@@ -63,6 +91,8 @@ fighting() {
 }
 
 echo "== App usage tracking"
+# "Started" comes before the home screen does, and until then the phone ignores what is opened on it.
+for _ in $(seq 30); do if adb shell dumpsys window | grep mCurrentFocus | grep -qi launcher; then echo "The home screen is up"; break; fi; sleep 2; done
 adb install -r "$A/debug/app-debug.apk"
 adb install -r "$A/androidTest/debug/app-debug-androidTest.apk"
 adb shell am instrument -w "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee test.log
@@ -74,16 +104,25 @@ echo "== Release APK"
 # Without them, other Google apps keep asking for them in notifications that drop over the top of the screen and catch the taps there.
 adb shell settings put global heads_up_notifications_enabled 0
 adb shell pm disable-user --user 0 com.google.android.gms || true; sleep 5
+adb logcat -c
 adb install out/Streakblade.apk
 adb shell appops set "$APP" GET_USAGE_STATS allow
-adb logcat -c
+# Android tells every part of itself about a new app, a slow phone up to a minute later, and then starts the app again if it is already open.
+# That throws the walk back to the first screen, so wait until the news is out.
+for _ in $(seq 40); do if adb shell "logcat -d | grep -q 'onPackageAdded: $APP\$' && echo out" | grep -q out; then echo "Everyone knows the new app"; break; fi; sleep 2; done
+sleep 5
 adb shell am start -W -n "$APP/.MainActivity"
 wait_for "What do you want to keep up?"; shot 1-welcome
-go "Continue" "Want a calorie target?"
+# Android starts the app again once it has told everyone that a new app is there, and the welcome then begins anew. So it goes by what is on screen.
+for _ in $(seq 20); do
+  now=$(screen)
+  if grep -qF "0 of 3 habits done" <<< "$now"; then break; elif grep -qF "Want a calorie target?" <<< "$now"; then tap_if "Skip for now" 1 || true; elif grep -qF '"Continue"' <<< "$now"; then tap_if "Continue" 1 || true; else sleep 2; fi
+done
+restarts
 # Not a habit name: the welcome screen lists those too, so it would pass without ever leaving it.
-go "Skip for now" "0 of 3 habits done"; shot 2-today
+wait_for "0 of 3 habits done"; shot 2-today
 go "Settings" "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
-screen | grep -qF "On" || { echo "::error::Usage access was not detected"; exit 1; }
+wait_for 'text="On"' # access to app usage was seen. Health Connect has the same word, but is not connected here
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
@@ -93,9 +132,11 @@ echo "== Home screen widget"
 onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+\]"$' | tr -d ']"' || true; }
 go "Settings" "Create account"
 for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -gt 300 ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
-tap "Add to home screen"; sleep 4; shot 7-asked; tap "Add to home screen"; sleep 3
+# The home screen asks where to put it, with a button of the same name. Only once its question is there can that one be tapped.
+go "Add to home screen" "com.google.android.apps.nexuslauncher"; shot 7-asked; tap "Add to home screen"; sleep 3
 # Android may have put it on the second page. It shows that page once, then goes back to the first.
-page=1; adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3; screen | grep -qF "Log food by voice" || page=2
+adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3
+page=2; for _ in 1 2 3 4; do if screen | grep -qF "Log food by voice"; then page=1; break; fi; sleep 1; done # several looks, because a single one can fail
 home() { adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 2 ]; then adb shell input swipe 900 1300 150 1300 200; sleep 2; fi; }
 home
 wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget
@@ -110,9 +151,10 @@ tap 'Game[^"]*'; wait_for "Fed by your habits"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 5; shot 6-start; fighting
-# The app draws the moving pictures for the widget a few seconds after it starts, and this emulator is slow at it.
-n=0; for i in 1 2 3 4; do
-  adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep 20; home; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next 230); echo "Home screen: $n% moved, try $i"
+# The app draws the moving pictures for the widget a few seconds after it starts, and only while it is open. This emulator needs anything from
+# 20 seconds to over a minute for that, so each visit is longer than the last. It goes on as soon as something moves.
+n=0; for i in 20 20 30 45 60; do
+  adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep $i; home; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next 230); echo "Home screen: $n% moved after $i s in the app"
   if [ "$n" -ge 1 ]; then break; fi
 done; rm shots/next.png
 [ "$n" -ge 1 ] || { echo "::error::The fight on the home screen widget does not move"; why; exit 1; }

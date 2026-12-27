@@ -18,6 +18,8 @@ concurrency:
 permissions:
   contents: read
 
+# A run that a newer push has cancelled has to stop, so conditions say !cancelled() and never always(): with always() the walk on the phone
+# went on for minutes and kept the newer run waiting.
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -96,7 +98,7 @@ jobs:
 
   android:
     needs: [web, signing-key]
-    if: always() && needs.web.result == 'success'
+    if: ${{ !cancelled() && needs.web.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -137,18 +139,18 @@ jobs:
 
   phone:
     needs: [web, android]
-    if: always() && needs.android.result == 'success' && needs.web.outputs.android == 'yes'
+    if: ${{ !cancelled() && needs.android.result == 'success' && needs.web.outputs.android == 'yes' }}
     uses: ./.github/workflows/phone.yml
 
   phone-alongside:
     needs: [web, android]
-    if: always() && needs.android.result == 'success' && needs.web.outputs.android != 'yes' && github.event_name != 'pull_request'
+    if: ${{ !cancelled() && needs.android.result == 'success' && needs.web.outputs.android != 'yes' && github.event_name != 'pull_request' }}
     concurrency: { group: phone-alongside, cancel-in-progress: true }
     uses: ./.github/workflows/phone.yml
 
   publish:
     needs: [web, screens, signing-key, android, phone]
-    if: always() && needs.web.result == 'success' && needs.screens.result == 'success' && needs.signing-key.result == 'success' && needs.android.result == 'success' && (needs.phone.result == 'success' || needs.phone.result == 'skipped')
+    if: ${{ !cancelled() && needs.web.result == 'success' && needs.screens.result == 'success' && needs.signing-key.result == 'success' && needs.android.result == 'success' && (needs.phone.result == 'success' || needs.phone.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     concurrency: { group: publish }

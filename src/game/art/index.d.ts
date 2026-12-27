@@ -9,6 +9,8 @@ export class Fight {
   idle(dt: number): void
   draw(): void
   resize(): void
+  /** Gives its drawing surfaces back at once. Call when the screen goes away. */
+  dispose(): void
   /** Moves to another realm with a wipe. */
   go(realm: number): void
   /** Fires a habit's power. The label is shown on screen. */

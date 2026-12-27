@@ -36,7 +36,7 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
     const f = fight.current = new art.Fight(cv.current, { app: true, realm: v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn }); f.on(v.wave, v.part, v.boss); (window as unknown as { hero?: Fight }).hero = import.meta.env.DEV ? f : undefined
     for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw()
     const size = new ResizeObserver(() => { f.resize(); f.draw() }), eye = new IntersectionObserver(e => { seen.current = e[e.length - 1].isIntersecting }); size.observe(cv.current); eye.observe(cv.current)
-    if (still) return () => { size.disconnect(); eye.disconnect(); fight.current = null }
+    if (still) return () => { size.disconnect(); eye.disconnect(); fight.current = null; f.dispose() }
     let id = 0, last = performance.now(), slow = 12, eased = last, wait = 0, busy = 0, rest = 30
     const tick = (t: number) => {
       id = requestAnimationFrame(tick); if (document.hidden || !seen.current) { last = t; return }
@@ -47,7 +47,7 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
       // Too slow: first drop the glow, then a little sharpness, then the frame rate. Never so coarse that edges look blocky.
       if (slow > 18 && t - eased > 2500) { if (!f.lite) f.lite = true; else if ((f.maxDpr ?? 2) > 1.5 && devicePixelRatio > 1.5) { f.maxDpr = 1.5; f.resize() } else if (slow > 24) rest = 62; eased = t; slow = 12 }
     }
-    id = requestAnimationFrame(tick); return () => { cancelAnimationFrame(id); size.disconnect(); eye.disconnect(); fight.current = null }
+    id = requestAnimationFrame(tick); return () => { cancelAnimationFrame(id); size.disconnect(); eye.disconnect(); fight.current = null; f.dispose() }
   }, [art, still])
   useEffect(() => { const f = fight.current; if (!f) return; f.tier = v.tier; f.might = v.power; f.moves = v.combos; f.gear = s.game.worn; if (still) f.draw() }, [v.tier, v.power, v.combos.length, s.game.worn])
   // The fight on screen follows the waves. A jump is announced: by a habit, or by a boss that falls.

@@ -1,8 +1,8 @@
 /* Pictures for relics and progression systems, in the same hand as the gear. Drawn in a box of about 90 by 90.
    P = shaded solid part, F = flat plane on top, G = gives off light, X = its glow [core, light, main, deep]. */
-import { poly, spin } from './brush.js'
+import { oval, poly, spin } from './brush.js'
 
-const oct = (x, y, r, ry = r) => poly([[-.42, -1], [.42, -1], [1, -.42], [1, .42], [.42, 1], [-.42, 1], [-1, .42], [-1, -.42]].map(([u, v]) => [x + u * r, y + v * ry]))
+const oct = (x, y, r, ry = r) => oval(x, y, r, ry)
 const dia = (x, y, r, ry = r) => poly([[x, y - ry], [x + r, y], [x, y + ry], [x - r, y]])
 const box = (x, y, w, h) => poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]])
 const star = (x, y, r, k = .46, n = 5) => poly(Array.from({ length: n * 2 }, (_, i) => { const a = -Math.PI / 2 + i / n * Math.PI, d = i % 2 ? r * k : r; return [x + Math.cos(a) * d, y + Math.sin(a) * d] }))

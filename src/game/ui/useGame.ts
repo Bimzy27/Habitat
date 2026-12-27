@@ -11,7 +11,7 @@ let loaded: Art | null = null, loading: Promise<Art> | null = null
 /** The art engine arrives on its own, after the rest of the app. */
 export function useArt(): Art | null {
   const [a, setA] = useState(loaded)
-  useEffect(() => { if (!a) (loading ??= Promise.all([import('../art/index.js'), document.fonts?.load('20px "Jersey 15"').catch(() => {})]).then(([m]) => (loaded = m))).then(setA, () => { loading = null }) }, [a])
+  useEffect(() => { if (!a) (loading ??= Promise.all([import('../art/index.js'), document.fonts?.load('20px "Lilita One"').catch(() => {})]).then(([m]) => (loaded = m))).then(setA, () => { loading = null }) }, [a])
   return a
 }
 /** Something the person chose. The fight is worked out up to now first, so it is never re-fought with the new strength. */

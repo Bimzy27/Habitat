@@ -1,13 +1,12 @@
 // The only door into the art. Screens load this file on demand, so the rest of the app starts without it.
-import { DETAIL } from './pixel.js'
 import { REALMS } from './realms.js'
-import { paintScene } from './scenes.js'
+import { paintScene, TW } from './scenes.js'
 import { HAIR, LOCKS, SKINS } from './heroes.js'
 import { ART } from './gear.js'
 import { Fight } from './fight.js'
 
 let shared = null
-/** One item on its own, centred, in whole pixels. */
+/** One item on its own, centred. */
 const drawItem = (cv, id) => { shared ??= new Fight(document.createElement('canvas'), { fixed: 1, app: true }); shared.t = 1; shared.icon(cv, id) }
 /** The hero standing still. Returns the figure, so it can be animated with idle() and draw(). */
 const stand = (cv, { realm = 0, tier = 1, look, worn, shot = [1.62, -22, -72] }) => {
@@ -15,8 +14,8 @@ const stand = (cv, { realm = 0, tier = 1, look, worn, shot = [1.62, -22, -72] })
 }
 /** A small painting of a realm. */
 const drawRealm = (cv, i) => {
-  const g = cv.getContext('2d'), q = DETAIL.mid, S = paintScene(REALMS[i], q), z = Math.max(1, Math.round(cv.height / 60)), D = (c, x, y) => g.drawImage(c, x * z, y * z, c.width * z, c.height * z), w = Math.ceil(cv.width / z), oy = Math.round(cv.height / z) - Math.round(286 * q); g.imageSmoothingEnabled = false
-  for (let x = -40; x < w; x += S.sky.width) D(S.sky, x, Math.min(0, oy + 24)); if (S.sun) D(S.sun, Math.round(w * .66 - S.sun.width / 2), Math.max(-8, Math.round(oy + REALMS[i].sun[1] * q - S.sun.height / 2))); for (const c of [...S.layers.slice(0, 3), S.ground]) for (let x = -132; x < w; x += c.width) D(c, x, oy)
+  const g = cv.getContext('2d'), R = REALMS[i], S = paintScene(R, 1), k = cv.height / 190, W = cv.width / k, D = (c, x, y, w = TW, h = 320) => g.drawImage(c, x, y, w, h); g.setTransform(k, 0, 0, k, 0, -88 * k)
+  D(S.sky, 0, 0); if (S.sun) D(S.sun, W * .66 - S.D / 2, Math.max(104, R.sun[1]) - S.D / 2, S.D, S.D); for (const c of [...S.layers.slice(0, 3), S.ground]) for (let x = -130; x < W; x += TW) D(c, x, 0); g.setTransform(1, 0, 0, 1, 0, 0)
 }
 const looks = { hair: Object.entries(HAIR).map(([id, h]) => ({ id, name: h.n })), skins: SKINS, locks: LOCKS }
 const palette = REALMS.map(r => ({ dark: r.body, panel: r.body2, rim: r.rim, hot: r.blade[2] }))

@@ -24,7 +24,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 16px/1.45 'Figtree Variable', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 h1, h2, p, ul, dl, dd { margin: 0; padding: 0; } ul { list-style: none; }
-h1 { font: 400 2.125rem/1 'Jersey 15', var(--head); text-wrap: balance; }
+h1 { font: 400 1.6875rem/1.1 'Lilita One', var(--head); letter-spacing: .01em; text-wrap: balance; }
 h2 { font: 600 1.0625rem/1.25 var(--head); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; } button:disabled { opacity: .4; cursor: default; }
@@ -71,7 +71,7 @@ nav [aria-current] { color: var(--ink); font-weight: 700; background: var(--sunk
 
 /* streak calendar */
 .cal { background: var(--deep); color: var(--deep-ink); border-radius: 26px; padding: 16px 12px 14px; }
-.cal header { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px 8px; } .cal h2 { font: 400 1.75rem/1 'Jersey 15', var(--head); } .cal header div { display: flex; } .cal .icon-btn { color: var(--deep-ink); }
+.cal header { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px 8px; } .cal h2 { font: 400 1.375rem/1.1 'Lilita One', var(--head); letter-spacing: .01em; } .cal header div { display: flex; } .cal .icon-btn { color: var(--deep-ink); }
 .cal-names, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .cal-names span { text-align: center; font-size: .75rem; color: var(--deep-ink-2); }
 .cell { display: flex; flex-direction: column; align-items: stretch; padding: 5px 0 7px; min-height: 48px; border-radius: 8px; } .cell:disabled { opacity: 1; } .cell:disabled .num { opacity: .45; }
 .num { align-self: center; min-width: 24px; line-height: 24px; text-align: center; font-size: .8125rem; font-weight: 500; font-variant-numeric: tabular-nums; } .out .num { opacity: .45; }

@@ -1,10 +1,10 @@
 /* Equipment art, keyed by item id. Art only: names, rarity and power live in ../rules/items.ts, so either side can change alone.
-   House rules: one bold silhouette, two or three materials, light and dark planes instead of texture, nothing thinner than two art pixels, one glow.
+   House rules: one bold silhouette, two or three materials, light and dark planes instead of texture, smooth outlines, one glow.
    weapon: at(u, v) runs along the grip, L long and w wide, +v is the leading edge.   head: H(u, v), 1 = head size, 0,0 = middle of the brow.
    body: B(u, v) in px from the hip, up is positive. over() is the near shoulder.   back: c is the cloth chain, s the shoulder.
    P(colour, shapes) solid shaded part. F(colour, shapes) flat plane on top of it. G(colour, shapes) gives off light. X = the item's glow [core, light, main, deep]. */
 import { TAU, mix } from './util.js'
-import { ST, bone, chis, form, limb, nz, poly, spin, stroke } from './brush.js'
+import { ST, bone, chis, form, limb, nz, oval, poly, spin, stroke } from './brush.js'
 
 const GLOW = {
   wood: ['#ffffff', '#ecffd6', '#a4ee6c', '#2f9a4a'], tide: ['#ffffff', '#cdfbff', '#38d6ff', '#1266d6'], dust: ['#ffffff', '#dafff5', '#3cf0d0', '#0f8f9a'], gloam: ['#ffffff', '#ffdcff', '#ff5fe0', '#8a1fd0'],
@@ -14,7 +14,7 @@ const GLOW = {
 }
 const leafAt = (x, y, a, l, w) => { const q = spin(x, y, a); return chis([q(0, 0), q(l * .3, -w), q(l * 1.15, 0), q(l * .3, w)], .6) }
 const gem = (x, y, r, ry = r) => { const k = (ST.seed += 7), n = r < 3 ? 5 : 7; return form(Array.from({ length: n }, (_, i) => { const a = i / n * 6.283 + nz(k + i) * .35, d = 1 + nz(k + i * 3) * .26; return [x + Math.cos(a) * r * d, y + Math.sin(a) * ry * d, nz(k + i * 5) > .1 ? 1 : 0] }), 1.2) }
-const oct = (x, y, r, ry = r) => poly([[-.42, -1], [.42, -1], [1, -.42], [1, .42], [.42, 1], [-.42, 1], [-1, .42], [-1, -.42]].map(([u, v]) => [x + u * r, y + v * ry]))
+const oct = (x, y, r, ry = r) => oval(x, y, r, ry)
 const dia = (x, y, r, ry = r) => poly([[x, y - ry], [x + r, y], [x, y + ry], [x - r, y]])
 const ragged = (c, a, b, t, off = 0) => { const l = [], r = [], n = c.length - 1; for (let i = 0; i <= n; i++) { const q = c[Math.min(i + 1, n)], o = c[Math.max(0, i - 1)], h = Math.atan2(q.y - o.y, q.x - o.x) + Math.PI / 2, u = i / n, w = mix(a, b, u) + (i > 3 && i % 2 ? 2.6 : 0), y = off * u + Math.sin(t * 8 - i) * u * 1.6; l.push([c[i].x + Math.cos(h) * w, c[i].y + Math.sin(h) * w + y]); r.unshift([c[i].x - Math.cos(h) * w, c[i].y - Math.sin(h) * w + y]) } const e = c[n], d = c[n - 1], q = spin(e.x, e.y + off, Math.atan2(e.y - d.y, e.x - d.x)), z = b / 14; return form([...l, q(12, 11 * z), q(3, 7 * z), q(17, 3 * z), q(5, -1), q(13, -6 * z), q(2, -8 * z), q(9, -12 * z), ...r]) }
 

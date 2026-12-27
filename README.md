@@ -9,7 +9,7 @@ Every day sharpens the blade. An idle hack-and-slash game driven by your daily h
 
 ## What it does
 
-- An idle pixel RPG on top of your habits: your hero clears wave after wave, every tenth is a boss, and every habit you finish pushes him ahead. Level, gear, spirit, training, relics, mastery, study and feathers all feed one Power number, which sets how fast waves fall
+- An idle RPG on top of your habits: your hero clears wave after wave, every tenth is a boss, and every habit you finish pushes him ahead. Level, gear, spirit, training, relics, mastery, study and feathers all feed one Power number, which sets how fast waves fall
 - Streak calendar where every habit is a ribbon that stays joined for as long as the streak lasts
 - Widgets for calories eaten and burned, gym visits, Bend minutes, weight, steps and streaks, which you can hide and reorder
 - Habits every day, on set days, or a number of times a week, with amounts and reminders

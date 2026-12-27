@@ -1,4 +1,4 @@
-/* The picture for each habit and tab. Drawn like the gear, then saved as small images in src/assets/icons by lab tooling, so the
+/* The picture for each habit and tab. Drawn like the gear, then saved as small images in src/assets/icons, so the
    app can show them at once without loading the art engine. Same box and helpers as icons.js. */
 import { poly, spin } from './brush.js'
 import { box, dia, oct, star } from './icons.js'

@@ -1,5 +1,5 @@
-const files = import.meta.glob('../assets/icons/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
-const url = (name: string) => files[`../assets/icons/${name}.png`]
+const files = import.meta.glob('../assets/icons/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
+const url = (name: string) => files[`../assets/icons/${name}.webp`]
 
 /** The picture for each habit. Habits store the key, so never rename one. Drawn in game/art/tokens.js. */
 export const TOKENS: Record<string, string> = {

@@ -43,7 +43,7 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
       // Half speed drawing while nothing special happens saves battery.
       const gap = t - last; if (busy <= 0 && gap < rest || gap < rest - 30) return
       last = t; wait -= gap / 1000; busy -= gap / 1000; const from = performance.now(); f.step(Math.min(1 / 20, gap / 1000)); f.draw(); slow = slow * .95 + (performance.now() - from) * .05
-      if (slow > 18 && (f.maxDpr ?? 3) > 1 && t - eased > 2500) { f.maxDpr = Math.max(1, Math.min(f.maxDpr ?? 3, devicePixelRatio || 1) - .5); f.lite = f.maxDpr < 1.5; f.resize(); eased = t; slow = 12 } else if (slow > 24 && t - eased > 2500) { rest = 62; eased = t }
+      if (slow > 18 && (f.maxDpr ?? 2) > 1 && t - eased > 2500) { f.maxDpr = Math.max(1, Math.min(f.maxDpr ?? 2, devicePixelRatio || 1) - .5); f.lite = f.maxDpr < 1.5; f.resize(); eased = t; slow = 12 } else if (slow > 24 && t - eased > 2500) { rest = 62; eased = t }
     }
     id = requestAnimationFrame(tick); return () => { cancelAnimationFrame(id); size.disconnect(); eye.disconnect(); fight.current = null }
   }, [art, still])

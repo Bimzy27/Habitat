@@ -1,5 +1,5 @@
 // Pages: network first, so updates arrive straight away. Hashed assets: cache first.
-const C = 'streakblade-1'
+const C = 'streakbound-1'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', e => {

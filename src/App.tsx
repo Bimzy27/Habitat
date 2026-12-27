@@ -61,13 +61,13 @@ export function App() {
   if (!s.onboarded) return <><Welcome s={s} /><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`
   return <div className="app" key={day}>
-    <nav aria-label="Main"><img className="brand" src="./logo.png" alt="Streakblade" />
+    <nav aria-label="Main"><img className="brand" src="./logo.png" alt="Streakbound" />
       <button className="side" aria-current={!game && at.tab !== 'settings' ? 'page' : undefined} onClick={() => go('home')}><Token name="tab-habits" />Habits</button>
       <button className="plus" aria-label="Log" onClick={() => setLog(true)}><Plus size={30} strokeWidth={2.8} /></button>
       <button className="side" aria-current={game ? 'page' : undefined} onClick={() => go('hero')}><Token name="tab-hero" />Game<Safe quiet><GameDot s={s} /></Safe></button>
       <button className="side only-wide" aria-current={at.tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}><Token name="tab-settings" />Settings</button></nav>
     <main>
-      {up && !game && <div className="update"><span>Streakblade {up.version} is ready.</span><button className="btn small solid" onClick={() => openUrl(up.url)}>Download</button><button className="link" onClick={() => setUp(null)}>Later</button></div>}
+      {up && !game && <div className="update"><span>Streakbound {up.version} is ready.</span><button className="btn small solid" onClick={() => openUrl(up.url)}>Download</button><button className="link" onClick={() => setUp(null)}>Later</button></div>}
       {at.tab === 'home' && <Home s={s} go={go} />}
       {at.tab === 'habits' && <Habits key={k} s={s} go={go} start={at.start} />}
       {at.tab === 'calendar' && <Calendar s={s} go={go} />}

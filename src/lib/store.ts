@@ -107,6 +107,6 @@ export function exportJson() {
 }
 export function importJson(text: string) {
   const j = JSON.parse(text)
-  if (j?.app !== 'habitat' || !Array.isArray(j.state?.habits)) throw new Error('That file is not a Streakblade backup.')
+  if (j?.app !== 'habitat' || !Array.isArray(j.state?.habits)) throw new Error('That file is not a Streakbound backup.')
   set(s => { const n = migrate(j.state); return { ...n, settings: { ...n.settings, claudeKey: s.settings.claudeKey, geminiKey: s.settings.geminiKey, aiUse: s.settings.aiUse, health: false } } })
 }

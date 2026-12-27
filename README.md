@@ -1,10 +1,10 @@
-# Streakblade
+# Streakbound
 
-![Streakblade](public/logo.png)
+![Streakbound](public/logo.png)
 
-Every day sharpens the blade. An idle hack-and-slash game driven by your daily habits, with streaks, food and workouts on one dashboard. Runs in a browser and as an Android app, from the same code.
+Your habits hold the line. An idle hack-and-slash game driven by your daily habits, with streaks, food and workouts on one dashboard. Runs in a browser and as an Android app, from the same code.
 
-**Android:** [download the latest APK](https://github.com/Bimzy27/Habitat/releases/latest/download/Streakblade.apk) on your phone and open it. Then add the home screen widget from Settings, or by holding an empty spot on your home screen.
+**Android:** [download the latest APK](https://github.com/Bimzy27/Habitat/releases/latest/download/Streakbound.apk) on your phone and open it. Then add the home screen widget from Settings, or by holding an empty spot on your home screen.
 **Web:** https://bimzy27.github.io/Habitat/
 
 ## What it does
@@ -21,7 +21,7 @@ An account is optional. Without one, data stays on the device. Signed in, the ph
 
 ## Keeping AI cheap
 
-Streakblade only asks AI when it has to:
+Streakbound only asks AI when it has to:
 
 1. Meals you described before, and foods it already knows, are answered on the device for free. It learns your own foods and corrected numbers.
 2. A new photo is compared with meals you logged earlier. If one looks alike, you can reuse it with a tap. This compares colours and layout, so you confirm every match.
@@ -35,11 +35,11 @@ Streakblade only asks AI when it has to:
 | Workouts, steps, active calories, weight | Health Connect (read only) | Tap Connect in Settings |
 | Food photos | Claude or Gemini, called directly from the device | Your own API key in Settings. Claude Max and Ultra plans include monthly API credits that cover it |
 
-Bend has no public API and does not list Health Connect support on Android, which is why Streakblade uses screen time for it.
+Bend has no public API and does not list Health Connect support on Android, which is why Streakbound uses screen time for it.
 
 ## Releases
 
-The app was called Habitat until version 1.2. The repo, web address and Android app id keep that name so that installs and data carry over.
+The app was called Habitat until version 1.2 and Streakblade until 1.10. The repo, web address and Android app id keep the first name so that installs and data carry over.
 
 Every push to `main` is tested, walked through in a browser, signed and published as a release, and tried on a simulated Android phone. The app tells you when a new one is out.
 

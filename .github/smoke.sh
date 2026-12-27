@@ -42,6 +42,11 @@ screen | grep -qF "On" || { echo "::error::Usage access was not detected"; exit 
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
+for i in $(seq 15); do
+  adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep 7
+  if adb shell pidof "$APP" > /dev/null && adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | grep -q "$APP"; then echo "Restart $i ok"; else echo "::error::Restart $i lost the app"; why; exit 1; fi
+done
+wait_for "Stretch with Bend"
 # The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
 tap "Stretch with Bend"; wait_for "Open 2 chests"; sleep 5; shot 5-surge
 tap "Open 2 chests"; wait_for "Ember Heart"; tap "Open next \(1\)"; wait_for "Runeblade"; tap "Wear it"; tap "Done"

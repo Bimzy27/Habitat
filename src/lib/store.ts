@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { DateKey, Habit, State } from './types'
 import type { Meta } from './engine'
 import { today } from './dates'
+import { labelled } from './lab'
 import { blankGame, fillGame } from '../game/rules/game'
 
 export const BEND = 'com.bowerydigital.bend'
@@ -25,8 +26,8 @@ export function migrate(raw: Partial<State>): State {
   return { ...b, ...raw, version: 1, profile: { ...b.profile, ...raw.profile }, settings: { ...b.settings, ...raw.settings }, widgets, game: fillGame(raw.game) }
 }
 
-const open = () => new Promise<IDBDatabase>((ok, no) => {
-  const r = indexedDB.open('habitat', 1)
+const open = (name = labelled('habitat')) => new Promise<IDBDatabase>((ok, no) => {
+  const r = indexedDB.open(name, 1)
   r.onupgradeneeded = () => r.result.createObjectStore('kv')
   r.onsuccess = () => ok(r.result)
   r.onerror = () => no(r.error)
@@ -40,7 +41,7 @@ const write = async (s: State, m: Meta | null) => { const d = await db(); return
 let state = blank(), meta: Meta | null = null
 const subs = new Set<() => void>()
 const emit = () => subs.forEach(f => f())
-const chan = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('habitat')
+const chan = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(labelled('habitat'))
 let timer: ReturnType<typeof setTimeout> | undefined, dirty = false
 let onSaveError: (e: unknown) => void = () => {}
 export const setSaveErrorHandler = (f: typeof onSaveError) => { onSaveError = f }
@@ -62,6 +63,12 @@ export async function load() {
   emit()
 }
 export const get = () => state
+/** For the test lab: a copy of the real data, which is only read. Keys, sync and phone data stay behind. */
+export async function readReal(): Promise<State | null> {
+  const d = await open('habitat'), raw = await new Promise<Partial<State> | undefined>((ok, no) => { const r = d.transaction('kv').objectStore('kv').get('state'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) }); d.close()
+  if (!raw?.onboarded) return null
+  const s = migrate(raw); return { ...s, settings: { ...blank().settings, theme: s.settings.theme, motion: s.settings.motion } }
+}
 export const getMeta = () => meta
 /** Saves data and sync notes together. */
 export function setBoth(s: State, m: Meta | null) {

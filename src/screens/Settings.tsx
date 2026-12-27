@@ -6,9 +6,10 @@ import { Check } from 'lucide-react'
 import type { State } from '../lib/types'
 import { connectHealth, syncAll } from '../lib/sync'
 import { AppUsage, isAndroid } from '../lib/native'
-import { exportJson, importJson, patchSettings, set } from '../lib/store'
+import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
 import { checkForUpdate, REPO, VERSION, type Update } from '../lib/update'
 import { today } from '../lib/dates'
+import { enterLab, LAB, leaveLab } from '../lib/lab'
 import { cloudReady, useAccount } from '../lib/cloud'
 import { AccountCard } from './Account'
 import { checkClaudeKey } from '../lib/ai'
@@ -74,6 +75,10 @@ function Updates() {
   </Card>
 }
 
+/** A place to try every stage of the game without touching the real hero. See lib/lab.ts. */
+const LabCard = () => <Card title="Test lab"><p className="note">{LAB ? 'You are in the test lab. Your real hero, habits and streaks are untouched and wait outside.' : 'Try any stage of the game on a separate hero: ready-made profiles, any item, any wave, and a clock you can move. Your real hero is not touched.'}</p>
+  <button className={'btn small' + (LAB ? ' solid' : '')} onClick={async () => { await flush(); if (LAB) leaveLab(); else enterLab() }}>{LAB ? 'Back to my real hero' : 'Open the test lab'}</button></Card>
+
 export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
   const account = useAccount().user, file = useRef<HTMLInputElement>(null), [pending, setPending] = useState('')
   const backup = async () => {
@@ -89,22 +94,24 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
     } catch (e) { if (!/cancel/i.test(String(e))) toast('The backup could not be shared. Try again.') }
   }
   return <>
-    <header className="top"><Back onClick={onBack} /><div><h1>Settings</h1><p>{account ? 'Synced with your account' : 'Everything is stored on this device'}</p></div></header>
+    <header className="top"><Back onClick={onBack} /><div><h1>Settings</h1><p>{LAB ? 'Test lab' : account ? 'Synced with your account' : 'Everything is stored on this device'}</p></div></header>
     <div className="board plain">
       {cloudReady && <div className="w"><AccountCard s={s} /></div>}
-      <div className="w"><Connections s={s} /></div>
-      {isAndroid && <div className="w"><Card title="Home screen widget"><WidgetCard /></Card></div>}
+      {LAB && <div className="w"><LabCard /></div>}
+      {!LAB && <div className="w"><Connections s={s} /></div>}
+      {isAndroid && !LAB && <div className="w"><Card title="Home screen widget"><WidgetCard /></Card></div>}
       <div className="w" id="ai"><Ai s={s} /></div>
-      <div className="w"><Card title="Backup">
+      {!LAB && <div className="w"><Card title="Backup">
         <p className="note">{account ? 'Your account keeps your data. A backup file is an extra copy that you hold yourself.' : 'Your data lives only on this device. Save a backup now and then.'}</p>
         <div className="row"><button className="btn small solid" onClick={backup}>Save backup</button><button className="btn small" onClick={() => file.current?.click()}>Restore backup</button></div>
         {pending && <div className="callout"><p>Restoring replaces everything on this device{account ? ' and in your account' : ''}.</p><div className="row"><button className="btn small danger" onClick={() => { try { importJson(pending); toast('Backup restored') } catch (e) { toast((e as Error).message) } setPending('') }}>Replace my data</button><button className="btn small" onClick={() => setPending('')}>Keep what I have</button></div></div>}
         {s.settings.lastBackup && <p className="note">Last backup {new Date(s.settings.lastBackup).toLocaleDateString()}</p>}
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPending(await f.text()) }} />
-      </Card></div>
+      </Card></div>}
       <div className="w"><Card title="Appearance"><Pick label="Theme" value={s.settings.theme} options={[{ v: 'auto', label: 'Match phone' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} onChange={theme => patchSettings({ theme })} />
         <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />Animate the hero</label><p className="note">Turn this off to save battery. Habits still count.</p>
         <button className="link" onClick={() => set(x => ({ ...x, onboarded: false }))}>Run the setup again</button></Card></div>
+      {!LAB && <div className="w"><LabCard /></div>}
       <div className="w"><Updates /></div>
     </div>
   </>

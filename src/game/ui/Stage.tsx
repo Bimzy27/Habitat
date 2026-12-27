@@ -14,12 +14,13 @@ import { Rewards } from './Rewards'
 import { markSeen, useArt, useToday, whileAway } from './useGame'
 import { start, type Live, type Look, type Moment, type Size } from './live'
 import { get } from '../../lib/store'
+import { labelled } from '../../lib/lab'
 
 // A still of each realm, shown until the live fight has started, so the stage is never an empty box.
 const STILLS = import.meta.glob<string>('../../assets/realms/*.webp', { eager: true, import: 'default', query: '?url' }), picture = (realm: number) => STILLS[`../../assets/realms/${realm}.webp`]
 
 // Which of today's habits have already had their moment on stage. Kept per device, so a gym session that synced while the app was shut still plays.
-const SEEN = 'habitat-cast'
+const SEEN = labelled('habitat-cast')
 const readSeen = (): string[] => { try { const x = JSON.parse(localStorage.getItem(SEEN) ?? ''); return x.d === today() ? x.ids : [] } catch { return [] } }
 const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stringify({ d: today(), ids })) } catch { /* only costs a repeat */ } }
 

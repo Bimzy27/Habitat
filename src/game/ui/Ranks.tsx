@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { get } from '../../lib/store'
+import { LAB } from '../../lib/lab'
 import { claimName, clearBoard, loadBoard, nameOk, nameRule, nextSend, report, sendHero, sendNow, showMe, type Sort, useAccount, useBoard } from '../../lib/ranks'
 import { Ask, Gives } from '../../components/Hint'
 import { Field, HabitIcon, Sheet, toast } from '../../components/ui'
@@ -73,6 +74,7 @@ export function RanksScreen({ s }: { s: State }) {
     load(); const h = setInterval(load, 60_000); document.addEventListener('visibilitychange', load); return () => { clearInterval(h); document.removeEventListener('visibilitychange', load) }
   }, [user])
   const see = (p: { sort?: Sort; side?: Side | null }) => { if (user) loadBoard(user, p) }, shown = open && (b.me?.name === open ? b.me : b.rows.find(p => p.name === open)), below = b.me?.place && !b.rows.some(p => p.me)
+  if (LAB) return <div className="game ranks"><p className="callout">The leaderboard is off in the test lab, so nothing from here can reach other players.</p></div>
   return <div className="game ranks">
     <header className="rankline"><p>{b.me?.place ? `You are ${b.me.place === 1 ? 'in first place' : `number ${b.me.place}`}${b.side ? ` for ${SIDES[b.side].name.replace('The', 'the')}` : ''}` : 'The Unbroken against the Relentless'}</p><Ask say="What renown is" title="Renown" tip={<Gives list={[{ art: <HabitIcon name="tab-hero" size={44} />, big: 'Power', small: 'how strong you are' }, { art: <HabitIcon name="tab-today" size={44} />, big: '+1% a day', small: 'longest running streak, up to 100' }]} />} />{b.me && <button className="btn small" onClick={() => setOpen(b.me!.name)}>Your profile</button>}</header>
     {!user ? <section className="join"><Sides sides={b.sides} quiet /><p>See how your hero stands against other players. Your power and your streaks decide your place, and your side gives your plate its colors.</p><div className="prow"><PixelButton main onClick={() => setEnter('up')}>Create account</PixelButton><PixelButton onClick={() => setEnter('in')}>Sign in</PixelButton></div></section> : <>

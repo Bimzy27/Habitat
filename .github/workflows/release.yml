@@ -169,7 +169,7 @@ jobs:
           LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
           for old in Streakbound Habitat; do cp Streakblade.apk $old.apk; done # Streakblade and Habitat are the old names, kept so links and installs from before keep working
           { echo "**On your phone:** tap \`Streakbound.apk\` below to download it, then open it to install or update."; echo; git log ${LAST:+$LAST..}HEAD --no-merges --format='- %s'; } > notes.md
-          gh release create "$TAG" Streakbound.apk Streakblade.apk Habitat.apk shots/old-fight.png shots/old-darkelf.png shots/widget.png --target "$GITHUB_SHA" --title "Streakbound ${TAG#v}" --notes-file notes.md
+          gh release create "$TAG" --latest Streakbound.apk Streakblade.apk Habitat.apk shots/old-fight.png shots/old-darkelf.png shots/widget.png --target "$GITHUB_SHA" --title "Streakbound ${TAG#v}" --notes-file notes.md
 
   pages:
     needs: [web, screens]

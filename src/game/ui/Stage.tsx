@@ -37,13 +37,15 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
     for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw()
     const size = new ResizeObserver(() => { f.resize(); f.draw() }), eye = new IntersectionObserver(e => { seen.current = e[e.length - 1].isIntersecting }); size.observe(cv.current); eye.observe(cv.current)
     if (still) return () => { size.disconnect(); eye.disconnect(); fight.current = null; f.dispose() }
+    const cvs = cv.current; for (const n of ['contextlost', 'contextrestored']) cvs.addEventListener(n, () => console.log('DIAG ' + n + ' ' + Math.round(performance.now())))
+    let shown = 0; const peek = setInterval(() => { try { const t = document.createElement('canvas'); t.width = t.height = 8; const q = t.getContext('2d', { willReadFrequently: true })!; q.drawImage(cvs, 0, 0, 8, 8); const d = q.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < 256; i += 4) s += d[i] + d[i + 1] + d[i + 2]; console.log('DIAG peek ' + JSON.stringify({ t: Math.round(performance.now()), s, a: d[3], w: cvs.width, h: cvs.height, lite: f.lite, dpr: f.maxDpr, slow: Math.round(slow), frames: shown, ft: Math.round((f as unknown as { t: number }).t * 10) / 10, seen: seen.current, hid: document.hidden })) } catch (x) { console.log('DIAG peek failed ' + x) } }, 3000); setTimeout(() => clearInterval(peek), 90000)
     let id = 0, last = performance.now(), slow = 12, eased = last, wait = 0, busy = 0, rest = 30
     const tick = (t: number) => {
       id = requestAnimationFrame(tick); if (document.hidden || !seen.current) { last = t; return }
       if (wait <= 0 && queue.current.length && !f.wipe) { queue.current.shift()!(); wait = 1.25; busy = 3 }
       // Half speed drawing while nothing special happens saves battery.
       const gap = t - last; if (busy <= 0 && gap < rest || gap < rest - 30) return
-      last = t; wait -= gap / 1000; busy -= gap / 1000; const from = performance.now(); f.step(Math.min(1 / 20, gap / 1000)); f.draw(); slow = slow * .95 + (performance.now() - from) * .05
+      shown++; last = t; wait -= gap / 1000; busy -= gap / 1000; const from = performance.now(); f.step(Math.min(1 / 20, gap / 1000)); f.draw(); slow = slow * .95 + (performance.now() - from) * .05
       // Too slow: first drop the glow, then a little sharpness, then the frame rate. Never so coarse that edges look blocky.
       if (slow > 18 && t - eased > 2500) { if (!f.lite) f.lite = true; else if ((f.maxDpr ?? 2) > 1.5 && devicePixelRatio > 1.5) { f.maxDpr = 1.5; f.resize() } else if (slow > 24) rest = 62; eased = t; slow = 12 }
     }

@@ -13,3 +13,6 @@ const root = createRoot(document.getElementById('root')!)
 load().then(() => { startCloud(); root.render(<App />) }).catch(() =>
   root.render(<main className="welcome"><h1>Streakblade could not open its storage</h1><p>Private browsing windows and full disks can cause this. Your data has not been changed. Close this and open it again, or try a normal window.</p></main>))
 if (!Capacitor.isNativePlatform() && import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')
+
+for (const n of ['error', 'unhandledrejection']) addEventListener(n, e => console.log('DIAG ' + n + ' ' + ((e as ErrorEvent).message ?? '') + ' ' + String(((e as ErrorEvent).error ?? (e as PromiseRejectionEvent).reason)?.stack).slice(0, 500)))
+console.log('DIAG ua ' + navigator.userAgent)

@@ -15,7 +15,7 @@ const FOE = {
   wolf: { r: 27, h: 22, hp: 2.4, v: 74, box: [-84, -114, 164, 124] }, spider: { r: 27, h: 20, hp: 2.4, v: 52, box: [-66, -74, 142, 84] }, skeleton: { r: 22, h: 40, hp: 3, v: 34, box: [-92, -124, 136, 134] }, elemental: { r: 28, h: 44, hp: 5, v: 24, box: [-89, -133, 148, 141] },
   bat: { r: 15, h: 16, hp: 2, v: 56, fly: 88 }, ghost: { r: 24, h: 46, hp: 3.4, v: 34, fly: 8 }, golem: { r: 32, h: 60, hp: 6, v: 22, box: [-72, -152, 128, 159], big: [-130, -165, 200, 178] },
   treant: { r: 40, h: 66, hp: 8, v: 18, box: [-104, -190, 200, 200] }, demon: { r: 38, h: 66, hp: 8, v: 20, box: [-132, -174, 252, 184] }, dragon: { r: 46, h: 54, hp: 9, v: 18, box: [-130, -187, 262, 197] },
-  scout: { r: 20, h: 30, hp: 2.4, v: 46, box: [-162, -178, 292, 188] }, warrior: { r: 25, h: 40, hp: 4, v: 32, box: [-203, -217, 374, 227] }, caster: { r: 20, h: 38, hp: 2.6, v: 30, box: [-162, -200, 220, 210] }
+  scout: { r: 20, h: 30, hp: 2.4, v: 46, box: [-162, -178, 292, 188] }, warrior: { r: 25, h: 40, hp: 4, v: 32, box: [-203, -217, 374, 227] }, caster: { r: 20, h: 38, hp: 2.6, v: 30, box: [-162, -200, 220, 222] }
 }
 // Who lives where. scout, warrior and caster are soldiers of the other side. The last wave is the realm's boss.
 const LAIR = [

@@ -81,11 +81,11 @@ describe('the clock', () => {
   it('shortens study when a habit is finished', () => { const g = settle({ ...at(151, { lab: { id: 'blade', until: T0 + 10 * HOUR } }) }, () => [deed('a')], D, T0); expect(g.lab?.until).toBe(T0 + (10 - TUNING.study.habitHours) * HOUR) })
 })
 describe('layers', () => {
-  it('multiplies everything into one power', () => {
+  it('brings everything together in one power', () => {
     const v = view({ ...at(600, { feathers: 10, train: { might: 2 }, study: { blade: 1 } }), days: { [D]: { e: 100, p: 0, k: { focus: 100 } } } }, [], D)
-    expect(v.power).toBe(Math.round(v.layers.reduce((a, l) => a + l.add, 0) * v.layers.reduce((a, l) => a * l.mult, 1))); expect(v.layers.every(l => l.open)).toBe(true)
+expect(v.layers.every(l => l.open && l.mult >= 1)).toBe(true); expect(v.layers.find(l => l.id === 'feathers')!.mult).toBeCloseTo(1.3, 1); expect(v.power).toBeGreaterThan(view(at(600), [], D).power)
   })
-  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 51, 101, 151, 501].map(open)).toEqual([4, 5, 6, 7, 8]); expect(LAYERS).toHaveLength(8) })
+  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 51, 101, 151, 501].map(open)).toEqual([6, 7, 7, 8, 9]); expect(LAYERS).toHaveLength(9) })
   it('ties upgrades to his level, which only habits raise', () => {
     const rich = trainAll({ ...game(), gold: 1e12 }), cap = capOf(rich, 'train'); expect(Object.values(rich.train)).toEqual([cap, cap, cap, cap]); expect(train(rich, 'might')).toBe(rich)
     const g = { ...rich, days: { [D]: { e: 100, p: 0 } } }; expect(train(g, 'might').train.might).toBe(cap + 1)
@@ -119,13 +119,13 @@ describe('rewards', () => {
   it('rewards streaks', () => expect(view(game(), [{ id: 'a', name: 'Read', best: 7, unit: 'day' }], D).rewards.map(r => r.why)).toEqual(['Read: 3 days in a row', 'Read: 7 days in a row']))
   it('hands over a set piece by piece, with a relic from every boss', () => {
     let g: Game = at(151); const bosses = view(g, [], D).rewards.filter(r => r.grade === 'boss'); expect(bosses.map(r => r.id)).toEqual(['b0-1', 'b0-2', 'b0-3']); expect(view(at(150), [], D).rewards.filter(r => r.grade === 'boss')).toHaveLength(2)
-    for (const r of bosses) g = open(g, r, 1); expect(bosses.map(r => g.loot[r.id].items.length)).toEqual([1, 1, 2]); expect(bosses.every(r => g.loot[r.id].relic)).toBe(true); expect(g.loot['b0-1'].relic).toBe('heart')
-    const all = wearBest(g); expect(view(all, [], D).setBonus).toBe('Woodwarden'); expect(view(all, [], D).power).toBeGreaterThan(view(g, [], D).power); expect(view(all, [], D).realm).toBe(1)
+    for (const r of bosses) g = open(g, r, 1); expect(bosses.map(r => g.loot[r.id].items.length)).toEqual([3, 3, 4]); expect(bosses.every(r => g.loot[r.id].relic)).toBe(true); expect(g.loot['b0-1'].relic).toBe('heart')
+    const all = wearBest(g, D); expect(view(all, [], D).sets).toEqual([{ name: 'Woodwarden', worn: 10, bonus: .1 }]); expect(wearBest(all, D)).toBe(all); expect(view(all, [], D).power).toBeGreaterThan(view(g, [], D).power); expect(view(all, [], D).realm).toBe(1)
   })
 })
 describe('gold', () => {
   it('pays for upgrades only when there is enough', () => {
-    const g = open(game(), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1), id = TUNING.firstItem, cost = forgeCost(ITEM[id], 0)
+    const g = open(game(), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1), id = 'runeblade', cost = forgeCost(ITEM[id], 0)
     expect(upgrade({ ...g, gold: cost - 1 }, id).forge[id]).toBeUndefined(); const u = upgrade({ ...g, gold: cost }, id); expect(u.gold).toBe(0); expect(u.forge[id]).toBe(1)
     expect(upgrade({ ...g, gold: 1e6 }, 'dawn').gold).toBe(1e6)
   })
@@ -135,7 +135,7 @@ describe('fits the rest of the app', () => {
   it('loads data saved before the game existed, with the hero on top', () => { const { game: _, ...old } = app([]), s = migrate({ ...old, widgets: [{ id: 'calendar', on: true }, { id: 'today', on: false }] }); expect(s.game).toEqual(blankGame()); expect(s.widgets.slice(0, 3)).toEqual([{ id: 'hero', on: true }, { id: 'calendar', on: true }, { id: 'today', on: false }]) })
   it('carries over a hero from before there were waves', () => {
     const old = { start: D, gold: 300, at: T0, worn: { weapon: 'thorn' }, look: { hair: 'braid', skin: 2, lock: 0 }, days: { [D]: { e: 100, p: 120 } }, loot: { 'boss-0': { items: ['thorn', 'antler', 'bark', 'leaf'], gold: 200, at: 1 } }, forge: { thorn: 1 } }
-    const g = settle(fillGame(old), () => [deed('a')], D, T0); expect('look' in g).toBe(false); expect(g.run.wave).toBeGreaterThan(5); expect(ownedItems(g).size).toBe(4); expect(g.gold).toBeGreaterThanOrEqual(300); expect(g.days[D].k).toEqual({ focus: 100 })
+    const g = settle(fillGame(old), () => [deed('a')], D, T0); expect('look' in g).toBe(false); expect(g.run.wave).toBeGreaterThan(5); expect(ownedItems(g).size).toBe(4); expect(begin(g, D, T0)).toMatchObject({ rules: 2, worn: { weapon: 'thorn', head: 'antler', body: 'bark', back: 'leaf' } }); expect(g.gold).toBeGreaterThanOrEqual(300); expect(g.days[D].k).toEqual({ focus: 100 })
   })
-  it('syncs', () => { let g = open({ ...game(), days: { [D]: { e: 20, p: 100 } } }, { id: 'streak-a-3', title: '', why: '', grade: 'streak' }, 1); g = { ...wear(g, 'weapon', 'dawn'), forge: { dawn: 2 } }; const s = { ...app([habit('a')]), game: g }; expect(print(apply(blank(), flatten(s)).game)).toBe(print(g)) })
+  it('syncs', () => { let g = open({ ...game(), days: { [D]: { e: 20, p: 100 } } }, { id: 'streak-a-3', title: '', why: '', grade: 'streak' }, 1); g = { ...wear(g, 'dawn'), forge: { dawn: 2 } }; const s = { ...app([habit('a')]), game: g }; expect(print(apply(blank(), flatten(s)).game)).toBe(print(g)) })
 })

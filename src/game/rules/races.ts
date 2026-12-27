@@ -1,0 +1,37 @@
+import type { Mods } from './stats'
+import type { Item } from './types'
+
+/** Two sides, three peoples each. All names and looks are our own. Ids are saved, so never rename one. */
+export type Side = 'dawn' | 'maw'
+export type RaceId = 'human' | 'dwarf' | 'elf' | 'orc' | 'goblin' | 'ogre'
+export const SIDES: Record<Side, { name: string; motto: string; about: string }> = {
+  dawn: { name: 'The Dawnsworn', motto: 'We keep our word.', about: 'Humans, dwarves and elves who swore to hold the light, one day at a time.' },
+  maw: { name: 'The Ashmaw', motto: 'We take what is ours.', about: 'Orcs, goblins and ogres of the burnt lands. Loud, proud and very hard to stop.' }
+}
+export interface Race { id: RaceId; side: Side; name: string; about: string; trait: string; does: (m: Mods & { surge: number; gold: number }) => void }
+/** Traits are small and worth about the same, so the choice is about taste. */
+export const RACES: Race[] = [
+  { id: 'human', side: 'dawn', name: 'Human', about: 'Stubborn, hopeful, always moving.', trait: '+1% all attributes', does: m => { m.all *= 1.01 } },
+  { id: 'dwarf', side: 'dawn', name: 'Dwarf', about: 'Built like a door. Harder to open.', trait: '+5% Stamina', does: m => { m.attr.sta *= 1.05 } },
+  { id: 'elf', side: 'dawn', name: 'Elf', about: 'Quiet feet, long memory.', trait: '+5% Agility', does: m => { m.attr.agi *= 1.05 } },
+  { id: 'orc', side: 'maw', name: 'Orc', about: 'Honour first. Then lunch.', trait: '+5% Strength', does: m => { m.attr.str *= 1.05 } },
+  { id: 'goblin', side: 'maw', name: 'Goblin', about: 'Small hands, big plans.', trait: '+3% Intellect and +5% gold', does: m => { m.attr.int *= 1.03; m.gold *= 1.05 } },
+  { id: 'ogre', side: 'maw', name: 'Ogre', about: 'Two moods: hungry and fighting.', trait: '+3% Strength and Stamina', does: m => { m.attr.str *= 1.025; m.attr.sta *= 1.025 } }
+]
+export const raceOf = (id?: string): Race => RACES.find(r => r.id === id) ?? RACES[0]
+
+/** How he fights. The weapon in his hand decides, and each way leans on other attributes. The five weights always add up to five. */
+export type StyleId = 'heavy' | 'shield' | 'swift' | 'bow' | 'staff'
+export interface Style { id: StyleId; name: string; about: string; lean: Record<'str' | 'agi' | 'sta' | 'int' | 'spi', number>; ap: number; sp: number; loves: string; first: string[] }
+export const STYLES: Style[] = [
+  { id: 'heavy', name: 'Vanguard', about: 'Two hands, one enormous weapon.', loves: 'Strength', lean: { str: 1.5, agi: .9, sta: 1, int: .7, spi: .9 }, ap: 1.2, sp: .5, first: ['runeblade'] },
+  { id: 'shield', name: 'Sentinel', about: 'Weapon and shield. Nothing gets past.', loves: 'Stamina', lean: { str: 1.2, agi: .8, sta: 1.5, int: .6, spi: .9 }, ap: 1, sp: .5, first: ['knight', 'of-plank'] },
+  { id: 'swift', name: 'Duelist', about: 'Light blades, quick hands.', loves: 'Agility', lean: { str: 1, agi: 1.5, sta: .9, int: .7, spi: .9 }, ap: 1.2, sp: .5, first: ['petal', 'of-dirk'] },
+  { id: 'bow', name: 'Ranger', about: 'Strikes first, from far away.', loves: 'Agility', lean: { str: .8, agi: 1.5, sta: .9, int: .8, spi: 1 }, ap: 1.2, sp: .5, first: ['bo-long'] },
+  { id: 'staff', name: 'Arcanist', about: 'Fire, frost and falling stars.', loves: 'Intellect', lean: { str: .6, agi: .75, sta: 1, int: 1.5, spi: 1.15 }, ap: .4, sp: 1.2, first: ['st-moon'] }
+]
+export const styleById = (id?: string) => STYLES.find(s => s.id === id) ?? STYLES[0]
+export function styleOf(weapon?: Item, off?: Item): Style {
+  const t = weapon?.type
+  return styleById(t === 'Bow' || t === 'Crossbow' ? 'bow' : t === 'Staff' || t === 'Wand' ? 'staff' : off?.type === 'Shield' ? 'shield' : weapon && !weapon.two ? 'swift' : 'heavy')
+}

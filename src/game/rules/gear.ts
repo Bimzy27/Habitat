@@ -1,0 +1,67 @@
+import { ITEM, ITEMS, POSITIONS, REALMS, slotsFor, WEIGHT } from './items'
+import { BUILDS, spread, type School, type Stats } from './stats'
+import { styleOf, type Style } from './races'
+import { TUNING as T } from './tuning'
+import type { Game, Item, ItemSlot, Loot, Slot } from './types'
+
+/** How much armor each material gives, for a full-weight slot, per item level. */
+const ARMOR: Record<string, number> = { Cloth: 1, Leather: 2.1, Mail: 4.2, Plate: 7.6, Shield: 22, Cloak: 1.1 }
+const DPS = .35 // the part of a weapon's points that is plain damage
+/** Gear grows with him, as it does in the big games: only habits raise his level, so only habits bring out the best in a sword. */
+const grown = (level: number) => T.power.gear * (1 + T.power.gearGrows * (level - 1))
+export const itemLevel = (i: Item, forge = 0, level = 1) => level + T.itemLevel[i.rarity] + (i.realm ?? 0) + forge * 2
+/** All the points an item brings. A two-handed weapon also carries those of the empty other hand. */
+export const itemPoints = (i: Item, forge = 0, level = 1) => grown(level) * T.itemPoints[i.rarity] * (WEIGHT[i.slot] + (i.two ? WEIGHT.off : 0)) * (1 + (i.realm ?? 0) * .03) * (1 + T.power.perForge * forge)
+export function itemStats(i: Item, forge = 0, level = 1): Stats {
+  const p = itemPoints(i, forge, level), weapon = i.slot === 'weapon' || i.type === 'Dagger', s = spread(p * (weapon ? 1 - DPS : 1), BUILDS[i.build]), out: Stats = weapon ? { ...s, dps: p * DPS } : s
+  const a = ARMOR[i.type]; if (a) out.armor = Math.round(a * itemLevel(i, forge, level) * WEIGHT[i.slot])
+  if (i.realm !== undefined) out[REALMS[i.realm].school] = Math.round(itemLevel(i, forge, level) * .22 * WEIGHT[i.slot])
+  return out
+}
+/** What stands on the tooltip of a weapon. */
+export const weaponLine = (i: Item, forge = 0, level = 1) => { const dps = itemLevel(i, forge, level) * .72 * (i.two ? 1.25 : 1) + 4, speed = i.type === 'Dagger' ? 1.7 : i.type === 'Wand' ? 1.9 : i.type === 'Bow' ? 2.8 : i.type === 'Staff' ? 3.1 : i.two ? 3.4 : 2.4, mid = dps * speed; return { dps, speed, low: Math.round(mid * .8), high: Math.round(mid * 1.2) } }
+
+// ---- what has been found
+const hash = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); return (h ^ h >>> 13) >>> 0 }
+const LATER: ItemSlot[] = ['shoulder', 'hands', 'wrist', 'waist', 'legs', 'feet', 'neck', 'ring', 'trinket', 'off']
+const EXTRA = ITEMS.filter(i => i.realm === undefined && LATER.includes(i.slot) && i.rarity !== 'legendary')
+/** What each of a realm's three bosses carries. Between them they hold the whole set. */
+export const PIECES: ItemSlot[][] = [['head', 'shoulder', 'hands'], ['body', 'legs', 'wrist'], ['weapon', 'back', 'waist', 'feet']]
+export const piecesOf = (n: number, realm: number) => ITEMS.filter(i => i.realm === realm && PIECES[(n - 1) % PIECES.length].includes(i.slot)).map(i => i.id)
+/** Chests opened before there were seventeen slots turn out to hold more: the rest of a boss's set, or one more piece. The same on every device. */
+function more(id: string, l: Loot, start: string | null): string[] {
+  if (l.v) return []
+  if (id[0] === 'b') { const n = +id.split('-')[1]; return n <= REALMS.length * T.wave.fallsPerRealm ? piecesOf(n, Math.floor((n - 1) / T.wave.fallsPerRealm) % REALMS.length) : [] }
+  return [EXTRA[hash(`${id}+${start}`) % EXTRA.length].id]
+}
+export const ownedItems = (g: Game) => { const o = new Set<string>(); for (const [id, l] of Object.entries(g.loot)) for (const i of [...l.items, ...more(id, l, g.start)]) if (i in ITEM) o.add(i); return o }
+
+// ---- what he wears
+/** Puts an item on. Both hands are busy with a two-handed weapon, so it and an off-hand item push each other out. */
+export function wear(g: Game, id: string, at?: Slot): Game {
+  const i = ITEM[id]; if (!i) return g
+  const places = slotsFor(i), pos = at && places.includes(at) ? at : places.find(p => g.worn[p] === id) ?? places.find(p => !g.worn[p]) ?? places[0], worn = { ...g.worn }
+  for (const p of places) if (worn[p] === id) { if (places.length > 1 && worn[pos] && p !== pos) worn[p] = worn[pos]; else delete worn[p] }
+  worn[pos] = id
+  if (i.two) delete worn.off
+  if (i.slot === 'off' && worn.weapon && ITEM[worn.weapon]?.two) delete worn.weapon
+  return { ...g, worn }
+}
+export const takeOff = (g: Game, at: Slot): Game => { const worn = { ...g.worn }; delete worn[at]; return { ...g, worn } }
+export const wornItems = (worn: Game['worn']) => POSITIONS.flatMap(p => ITEM[worn[p] ?? ''] ? [ITEM[worn[p]!]] : [])
+
+export interface Worn { stats: Stats; all: number; proc: number; shield: boolean; style: Style; sets: { name: string; worn: number; bonus: number }[]; points: number }
+/** Reads outfits quickly: what each item gives, and the whole bag, are worked out once. The bag counts a little too, so nothing found is ever useless. */
+export function reader(g: Game, owned: Set<string>, level: number, boost: number): (worn: Game['worn']) => Worn {
+  const each = new Map<string, { i: Item; s: [string, number][]; p: number }>(); let all = 0
+  for (const id of owned) { const i = ITEM[id], n = g.forge[id] ?? 0, p = itemPoints(i, n, level) * boost; all += p; each.set(id, { i, p, s: Object.entries(itemStats(i, n, level)).map(([k, v]) => [k, v * boost]) }) }
+  return worn => {
+    const stats: Record<string, number> = {}, count: Record<number, number> = {}; let points = 0, proc = 0, shield = false
+    for (const pos of POSITIONS) { const x = each.get(worn[pos] ?? ''); if (!x) continue; points += x.p; proc += x.i.proc?.[1] ?? 0; if (x.i.type === 'Shield') shield = true; if (x.i.realm !== undefined) count[x.i.realm] = (count[x.i.realm] ?? 0) + 1; for (const [k, v] of x.s) stats[k] = (stats[k] ?? 0) + v }
+    const bag = (all - points) * T.power.unworn, sets = Object.entries(count).filter(([, n]) => n > 1).map(([r, n]) => ({ name: REALMS[+r].set, worn: n, bonus: T.sets.reduce((a, [k, v]) => n >= k ? v : a, 0) }))
+    for (const k in BUILDS.balanced) stats[k] = (stats[k] ?? 0) + bag * BUILDS.balanced[k as 'str']!
+    return { stats, all: 1 + sets.reduce((a, s) => a + s.bonus, 0), proc, shield, style: styleOf(each.get(worn.weapon ?? '')?.i, each.get(worn.off ?? '')?.i), sets, points: points + bag }
+  }
+}
+export const gearOf = (g: Game, owned: Set<string>, level: number, boost: number): Worn => reader(g, owned, level, boost)(g.worn)
+export type { School }

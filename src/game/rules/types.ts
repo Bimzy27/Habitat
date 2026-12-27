@@ -1,9 +1,13 @@
 import type { DateKey } from '../../lib/types'
+import type { Build, Sheet } from './stats'
+import type { Style } from './races'
 
 /**
  * How the game is put together, so that any one part can change without the others:
  *   signals.ts  habits, meals and steps    ->  Deed[]        the only file that knows about habits
- *   layers.ts   everything earned          ->  Power         one entry per progression system. Add an entry to add a system.
+ *   layers.ts   everything earned          ->  Stats, Mods   one entry per progression system. Add an entry to add a system.
+ *   stats.ts    Stats + Mods               ->  Sheet, Power  attributes, chances to hit and dodge, and one number for all of it
+ *   gear.ts     items worn and in the bag  ->  Stats         what an item is worth, sets, and what is better to wear
  *   waves.ts    Power + time               ->  waves, gold   knows nothing about where Power came from
  *   game.ts     ties them together         ->  View, rewards and what the person can do
  *   ../ui       View                       ->  screens       never works out a rule itself
@@ -22,10 +26,14 @@ export interface Deed {
 }
 export interface Streak { id: string; name: string; best: number; unit: 'day' | 'week' }
 
-export type Slot = 'weapon' | 'head' | 'body' | 'back'
-export type Rarity = 'common' | 'rare' | 'epic' | 'legendary'
-export interface Item { id: string; slot: Slot; name: string; rarity: Rarity; realm?: number }
-export interface Loot { items: string[]; gold: number; at: number; relic?: string }
+/** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Bows, staves and wands go in the main hand. */
+export type ItemSlot = 'weapon' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
+export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
+/** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */
+export interface Item { id: string; slot: ItemSlot; name: string; rarity: Rarity; build: Build; type: string; realm?: number; two?: boolean; proc?: [string, number]; note?: string }
+/** v: which rules filled it. Chests from before there were this many slots are read as holding a little more. */
+export interface Loot { items: string[]; gold: number; at: number; relic?: string; v?: number }
 export interface Run { wave: number; part: number } // part: 0 to 1 through this wave
 export interface Lab { id: string; until: number }
 
@@ -47,15 +55,19 @@ export interface Game {
   feathers: number
   train: Record<string, number>
   study: Record<string, number>
+  talents: Record<string, number>
   lab: Lab | null
+  rules?: number // which rules dressed him last
+  race?: string // who he is. Not chosen yet: the human everyone starts as
+  path?: string // the way of fighting picked at the start, which decides the first weapon
 }
 export interface Reward { id: string; title: string; why: string; grade: 'chest' | 'streak' | 'boss' }
-/** One progression system and what it adds to Power right now. */
-export interface LayerView { id: string; name: string; open: boolean; opens: number; add: number; mult: number }
+/** One progression system. mult: how much stronger he is with it than without. */
+export interface LayerView { id: string; name: string; open: boolean; opens: number; mult: number }
 export interface View {
   level: number; into: number; need: number // progress inside this level
-  power: number; layers: LayerView[]
-  gear: number; setBonus: string | null
+  power: number; bossPower: number; layers: LayerView[]; sheet: Sheet
+  gear: number; sets: { name: string; worn: number; bonus: number }[]; style: Style; points: number // stat points from gear, sets started, talent points to spend
   flame: number; boost: number // days of momentum, and the XP it adds as a fraction
   effort: number; active: number // today's effort, and days with any effort
   tier: number; nextTier: number | null // size of his own sword, and the active day it next grows

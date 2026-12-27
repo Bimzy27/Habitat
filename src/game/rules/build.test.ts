@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { addDays, midnight } from '../../lib/dates'
+import { bank, become, begin, blankGame, fillGame, open, ownedItems, reconcile, settle, takeOff, trainAll, trying, view, wear, wearBest } from './game'
+import { itemStats } from './gear'
+import { DOLL, ITEM, ITEMS, POSITIONS, slotsFor } from './items'
+import { RACES, STYLES, styleOf } from './races'
+import { BUILDS, derive, noMods, type Stats } from './stats'
+import { canLearn, forget, inPath, learn, learnAll, PATHS, pointsLeft, spent } from './talents'
+import type { Deed, Game, Kind } from './types'
+
+const D = '2027-01-04', HOUR = 3600_000, T0 = midnight(D).getTime() + 8 * HOUR
+const game = (p: Partial<Game> = {}): Game => ({ ...begin(blankGame(), D, T0), ...p })
+const having = (ids: string[], p: Partial<Game> = {}) => game({ loot: { 'chest-0': { items: ids, gold: 0, at: 1, v: 2 } }, ...p })
+const even = (n: number): Stats => ({ str: n, agi: n, sta: n, int: n, spi: n }), flat = { lean: { str: 1, agi: 1, sta: 1, int: 1, spi: 1 }, ap: 1, sp: 1 }
+const sheet = (x: Stats, shield = false, style = flat) => derive(x, noMods(), 1, { shield, school: 'fire', style })
+
+describe('stats', () => {
+  it('follow the classic sums', () => {
+    const { sheet: s } = sheet({ ...even(20), str: 50, sta: 60 }); expect(s.ap).toBe(120); expect(s.health).toBe(60 + 20 + 40 * 15 + 12); expect(s.mana).toBe(60 + 300); expect(s.armor).toBe(40)
+    expect(sheet({ ...even(20), agi: 80 }).sheet.dodge).toBeGreaterThan(sheet(even(20)).sheet.dodge); expect(sheet({ ...even(20), agi: 80 }).sheet.crit).toBeGreaterThan(sheet(even(20)).sheet.crit)
+  })
+  it('keep every chance within bounds, however much there is', () => {
+    const s = sheet({ ...even(1e6), crit: 1e6, hit: 1e6, exp: 1e6, dodge: 1e6, parry: 1e6, block: 1e6, def: 1e6, armor: 1e9, fire: 1e6 }, true).sheet
+    expect(s.crit).toBeLessThan(.5); expect(s.miss).toBe(0); expect(s.dodge).toBeLessThan(.31); expect(s.parry).toBeLessThan(.21); expect(s.block).toBeLessThan(.31); expect(s.absorb).toBe(.75); expect(s.resisted.fire).toBeLessThanOrEqual(.75); expect(sheet(even(20)).sheet.block).toBe(0)
+  })
+  it('make no attribute, and so no kind of habit, the wrong one', () => {
+    const gain = (['str', 'agi', 'sta', 'int', 'spi'] as const).map(a => sheet({ ...even(40), [a]: 60 }).power); expect(Math.max(...gain) / Math.min(...gain)).toBeLessThan(1.12)
+    for (const s of STYLES) expect(Object.values(s.lean).reduce((a, b) => a + b, 0)).toBeCloseTo(5)
+  })
+  it('are never negative for more of anything', () => { for (const k of Object.keys(BUILDS.balanced)) expect(sheet({ ...even(20), [k]: 30 }).power).toBeGreaterThan(sheet(even(20)).power) })
+})
+describe('gear', () => {
+  it('gives every slot something to find and every item a place', () => { for (const p of POSITIONS) expect(ITEMS.some(i => slotsFor(i).includes(p))).toBe(true); expect(DOLL.left.length).toBe(DOLL.right.length); for (const i of ITEMS) { expect(Object.values(itemStats(i, 3, 20)).every(v => v! > 0), i.id).toBe(true); expect(Object.values(BUILDS[i.build]).reduce((a, b) => a! + b!, 0)).toBeCloseTo(1) } })
+  it('gives each realm a set of ten', () => { for (let r = 0; r < 7; r++) expect(ITEMS.filter(i => i.realm === r)).toHaveLength(10) })
+  it('keeps both hands honest', () => {
+    const g = having(['dawn', 'knight', 'of-kite']); let x = wear(wear(g, 'knight'), 'of-kite'); expect(x.worn).toEqual({ weapon: 'knight', off: 'of-kite' }); x = wear(x, 'dawn'); expect(x.worn).toEqual({ weapon: 'dawn' }); x = wear(x, 'of-kite'); expect(x.worn).toEqual({ off: 'of-kite' }); expect(takeOff(x, 'off').worn).toEqual({})
+  })
+  it('fills both fingers and never wears one ring twice', () => { let g = having(['ri-jade', 'ri-bone']); g = wear(wear(g, 'ri-jade'), 'ri-bone'); expect(g.worn).toEqual({ ring1: 'ri-jade', ring2: 'ri-bone' }); expect(wear(g, 'ri-jade', 'ring2').worn).toEqual({ ring1: 'ri-bone', ring2: 'ri-jade' }) })
+  it('finds an outfit nothing can improve by swapping one piece', () => {
+    const g = having(ITEMS.filter((_, i) => i % 3 === 0).map(i => i.id)), best = wearBest(g, D), score = trying(best, D), top = score(best.worn)
+    for (const id of ownedItems(best)) for (const p of slotsFor(ITEM[id])) if (ITEM[id].slot !== 'weapon' && ITEM[id].slot !== 'off') expect(score(wear(best, id, p).worn)).toBeLessThanOrEqual(top)
+  })
+  it('makes old chests hold more, the same every time', () => { const g = game({ loot: { 'b0-1': { items: ['antler'], gold: 0, at: 1 }, 'chest-3': { items: ['knight'], gold: 0, at: 1 } } }), o = ownedItems(g); expect([...o].filter(i => ITEM[i].realm === 0).sort()).toEqual(['antler', 'ha-wood', 'sh-wood']); expect(o.size).toBe(5); expect([...ownedItems(g)]).toEqual([...o]) })
+  it('starts him with the weapon he asked for', () => { for (const s of STYLES) { const g = open(become(game(), 'elf', s.id), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1); expect(s.first.every(i => g.loot['chest-0'].items.includes(i))).toBe(true); const w = s.first.reduce((x, i) => wear(x, i), g); expect(styleOf(ITEM[w.worn.weapon!], ITEM[w.worn.off ?? '']).id).toBe(s.id) } })
+})
+describe('talents', () => {
+  const lv = 40
+  it('open row by row, stop at their limit and come back for free', () => {
+    let g = game(); expect(canLearn(g, 'giant', lv)).toBe(false); expect(learn(g, 'heavy', 1)).toBe(g); for (let i = 0; i < 9; i++) g = learn(g, 'heavy', lv); expect(g.talents.heavy).toBe(5); expect(canLearn(g, 'nimble', lv)).toBe(true); expect(canLearn(g, 'giant', lv)).toBe(false); expect(pointsLeft(g, lv)).toBe(34); expect(spent(forget(g))).toBe(0)
+  })
+  it('can spend themselves', () => { const g = learnAll(game(), lv); expect(pointsLeft(g, lv)).toBe(0); expect(PATHS.map(p => inPath(g, p))).toEqual([13, 13, 13]) })
+})
+describe('two devices', () => { it('keep a side that only one of them knows about', () => { const a = game({ race: 'orc', acted: 1 }), b = game({ acted: 2 }), { days: _d, loot: _l, forge: _f, ...ra } = a, { days: _e, loot: _m, forge: _g, ...rb } = b; expect(reconcile(b, ra).race).toBe('orc'); expect(reconcile(a, rb).race).toBe('orc') }) })
+describe('peoples', () => { it('are worth about the same', () => { const p = RACES.map(r => view(game({ race: r.id }), [], D).power); expect(Math.max(...p) / Math.min(...p)).toBeLessThan(1.05) }) })
+
+// The guard rail for every change to a number: a month of play has to stay inside these bounds. Look at the values before moving them.
+describe('balance', () => {
+  function month(keep: number, kinds: Kind[], days = 30) {
+    const done: Record<string, Deed[]> = {}; let g = game(), n = 0
+    for (let i = 0; i < days; i++) {
+      const d = addDays(D, i), t = midnight(d).getTime() + 20 * HOUR; done[d] = kinds.map((k, j) => ({ id: `${k}${j}`, name: k, kind: k, part: (n += keep) >= 1 ? (n--, 1) : 0, extra: false }))
+      g = settle(bank(g, t).game, x => done[x] ?? [], d, t); for (const r of view(g, [], d).rewards) g = open(g, r, t); g = trainAll(wearBest(learnAll(g, view(g, [], d).level), d))
+    }
+    return view(g, [], addDays(D, days - 1))
+  }
+  const all: Kind[] = ['gym', 'stretch', 'move', 'food', 'focus', 'water', 'rest']
+  it('rewards habits far more than time', () => { const full = month(1, all), half = month(.5, all), none = month(0, all); expect(full.wave).toBeGreaterThan(550); expect(full.wave).toBeLessThan(1000); expect(half.wave / full.wave).toBeGreaterThan(.55); expect(half.wave / full.wave).toBeLessThan(.9); expect(none.wave).toBeLessThan(170) })
+  it('treats a reader and a lifter alike', () => { const a = month(1, ['focus']), b = month(1, ['gym']), c = month(1, ['rest', 'water']); const w = [a.wave, b.wave, c.wave]; expect(Math.max(...w) / Math.min(...w)).toBeLessThan(1.2) })
+  it('keeps the sheet readable', () => { const s = month(1, all).sheet; for (const a of Object.values(s.attr)) { expect(a).toBeGreaterThan(60); expect(a).toBeLessThan(900) } })
+  it('carries an old hero over without a step back', () => {
+    const days = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [addDays(D, i), { e: 100, p: 1, k: { focus: 100 } }])), d = addDays(D, 5), old = fillGame({ start: D, at: T0, days, gold: 200, run: { wave: 150, part: 0 }, worn: { weapon: 'runeblade', head: 'antler' }, loot: { 'chest-0': { items: ['runeblade'], gold: 1, at: 1 }, 'chest-1': { items: ['knight'], gold: 1, at: 1 }, 'chest-2': { items: ['shadow'], gold: 1, at: 1 }, 'b0-1': { items: ['antler'], gold: 1, at: 1 }, 'b0-2': { items: ['bark'], gold: 1, at: 1 } } })
+    const n = begin(old, d, T0); expect(n.run).toEqual(old.run); expect(n.gold).toBe(200); expect(n.worn.weapon).toBe('runeblade'); expect(Object.keys(n.worn).length).toBeGreaterThan(5); expect(view(n, [], d).power).toBeGreaterThan(view(old, [], d).power); expect(begin(n, d, T0)).toBe(n)
+  })
+})

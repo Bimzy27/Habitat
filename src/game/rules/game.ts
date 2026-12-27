@@ -1,18 +1,27 @@
 import type { DateKey } from '../../lib/types'
 import { addDays, keyOf, range } from '../../lib/dates'
-import type { Deed, Game, Kind, Loot, Rarity, Report, Reward, Slot, Streak, View } from './types'
-import { ITEM, ITEMS, RARITIES, REALMS, RELICS, TOPICS, TRACKS } from './items'
-import { type Facts, gather, gearOf, itemPower, ownedItems, powerOf } from './layers'
+import type { Deed, Game, Kind, Loot, Rarity, Report, Reward, Streak, View } from './types'
+import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, TOPICS, TRACKS } from './items'
+import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
+import { gearOf, ownedItems, piecesOf } from './gear'
+import { type RaceId, type StyleId, styleById, styleOf } from './races'
+import { canLearn, pointsLeft, TALENT } from './talents'
 import { TUNING as T } from './tuning'
 import { bossesBefore, fallsBefore, fight, isBoss, seconds } from './waves'
-export { itemPower, ownedItems } from './layers'
+export { ownedItems, takeOff, wear } from './gear'
 
-export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, lab: null })
+export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null })
 /** Fills in what a newer version added, and leaves out what is gone. */
 export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noLook(g)) })
 /** The hero's hair and skin could once be changed. Old saves and older apps still send that field: it is ignored everywhere. */
 export const noLook = <T extends object>(g: T): Omit<T, 'look'> => { const { look: _, ...rest } = g as T & { look?: unknown }; return rest }
-export const begin = (g: Game, today: DateKey, now: number): Game => g.start ? g : { ...g, start: today, at: now, gold: T.gold.startWith }
+export const begin = (g: Game, today: DateKey, now: number): Game => !g.start ? { ...g, start: today, at: now, gold: T.gold.startWith, rules: 2 } : (g.rules ?? 1) >= 2 ? g : { ...fillBare(g, today), rules: 2 }
+/** Old heroes come with four slots filled. The first time the new rules see one, the empty slots are filled from his bag. What he chose stays on. */
+function fillBare(g: Game, today: DateKey): Game {
+  const f = gather(g, today), score = fitting(f); let worn = g.worn
+  for (const p of POSITIONS) { if (worn[p] || p === 'off' && ITEM[worn.weapon ?? '']?.two) continue; let top = score(worn), best = worn; for (const id of f.owned) if (slotsFor(ITEM[id]).includes(p) && !Object.values(worn).includes(id)) { const w = { ...worn, [p]: id }, n = score(w); if (n > top) { top = n; best = w } } worn = best }
+  return { ...g, worn }
+}
 
 // ---- effort
 /** What each deed is worth today, in effort. */
@@ -47,16 +56,16 @@ export function settle(g: Game, deedsOn: (d: DateKey) => Deed[], today: DateKey,
   if (!Object.keys(change).length) return g
   let n: Game = { ...bank(g, now).game }
   n = { ...n, days: { ...n.days, ...change }, lab: n.lab && fresh ? { ...n.lab, until: n.lab.until - fresh / T.fullDay * T.study.habitHours * HOUR } : n.lab }
-  const f = gather(n, today), { power, boss } = powerOf(f)
+  const f = gather(n, today), p = powerOf(f), { power, boss } = p
   if (change[today]) n.days[today] = { ...n.days[today], p: power }
-  return finishLab(fresh ? { ...n, ...push(n, surgeOf(f) * fresh / T.fullDay * 3600, power, boss, rateOf(f, power)) } : n, now)
+  return finishLab(fresh ? { ...n, ...push(n, surgeOf(f, p.surge) * fresh / T.fullDay * 3600, power, boss, rateOf(f, power, p.gold)) } : n, now)
 }
 
 // ---- the clock
 const HOUR = 3600_000
-const surgeOf = (f: Facts) => T.surgeHours * (1 + (f.relics.glass ?? 0) * .1 + (f.g.study.breath ?? 0) * .1)
+const surgeOf = (f: Facts, by: number) => T.surgeHours * by * (1 + (f.relics.glass ?? 0) * .1 + (f.g.study.breath ?? 0) * .1)
 const awayOf = (f: Facts) => T.gold.away + Math.min(24, (f.relics.lantern ?? 0) * 2)
-const rateOf = (f: Facts, power: number) => T.gold.base * (power / 100) ** T.gold.power * (1 + (f.relics.coin ?? 0) * .1 + (f.g.study.trade ?? 0) * .1)
+const rateOf = (f: Facts, power: number, by: number) => T.gold.base * by * (power / 100) ** T.gold.power * (1 + (f.relics.coin ?? 0) * .1 + (f.g.study.trade ?? 0) * .1)
 function push(g: Game, secs: number, power: number, boss: number, rate: number) {
   const r = fight(g.run, secs, power, boss)
   return { run: { wave: r.wave, part: r.part }, gold: g.gold + rate * (secs / 3600 + (r.waves - r.bosses) * T.gold.perWave + r.bosses * T.gold.perBoss) }
@@ -73,8 +82,8 @@ export function bank(g: Game, now: number): { game: Game; report: Report } {
   const end = Math.min(now, g.at + awayOf(gather(g, keyOf(new Date(g.at)))) * HOUR)
   while (t < end) {
     const day = new Date(t), midnight = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime(), stop = Math.min(end, midnight, n.lab && n.lab.until > t ? n.lab.until : Infinity)
-    const f = gather(n, keyOf(day)), { power, boss } = powerOf(f)
-    n = finishLab({ ...n, ...push(n, (stop - t) / 1000, power, boss, rateOf(f, power)) }, stop); t = stop
+    const f = gather(n, keyOf(day)), { power, boss, gold } = powerOf(f)
+    n = finishLab({ ...n, ...push(n, (stop - t) / 1000, power, boss, rateOf(f, power, gold)) }, stop); t = stop
   }
   n = finishLab({ ...n, at: now }, now)
   return { game: n, report: { hours: (end - g.at) / HOUR, waves: n.run.wave - g.run.wave, bosses: bossesBefore(n.run.wave) - bossesBefore(g.run.wave), gold: Math.floor(n.gold - g.gold) } }
@@ -100,49 +109,62 @@ export const SOURCES: Source[] = [bossChests, effortChests, streakChests]
 const PER = T.wave.fallsPerRealm
 export const realmAt = (n: number) => Math.floor((n - 1) / PER) % REALMS.length
 export const bossAt = (n: number) => REALMS[realmAt(n)].bosses[(n - 1) % PER]
-const PIECES: Slot[][] = [['head'], ['body'], ['weapon', 'back']]
 
 const seed = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
 /** Decides what is inside. The same reward gives the same thing on every device. Always something new until everything is found. */
 export function roll(r: Reward, g: Game, now: number): Loot {
   const owned = ownedItems(g), rnd = seed(`${r.id}/${g.start}`)
   if (r.grade === 'boss') {
-    const n = +r.id.split('-')[1], items = n > REALMS.length * PER ? [] : ITEMS.filter(i => i.realm === realmAt(n) && PIECES[(n - 1) % PER].includes(i.slot) && !owned.has(i.id)).map(i => i.id)
-    return { items, relic: RELICS[r.id === 'b0-1' ? 0 : Math.floor(rnd() * RELICS.length)].id, gold: Math.round(T.bossGold * T.bossGoldGrows ** n), at: now }
+    const n = +r.id.split('-')[1], items = n > REALMS.length * PER ? [] : piecesOf(n, realmAt(n)).filter(id => !owned.has(id))
+    return { items, relic: RELICS[r.id === 'b0-1' ? 0 : Math.floor(rnd() * RELICS.length)].id, gold: Math.round(T.bossGold * T.bossGoldGrows ** n), at: now, v: 2 }
   }
-  const pool = ITEMS.filter(i => i.realm === undefined && !owned.has(i.id)), gold = r.grade === 'streak' ? T.streakGold : T.chestGold
-  if (!pool.length) return { items: [], gold: gold * T.nothingNew, at: now }
-  if (r.id === 'chest-0' && !owned.has(T.firstItem)) return { items: [T.firstItem], gold, at: now }
-  const luck = Object.values(g.loot).filter(l => l.relic === 'clover').length
-  const odds = RARITIES.map((k, i) => pool.some(x => x.rarity === k) ? T.odds[r.grade as 'chest' | 'streak'][k] * (1 + luck * .08 * i) : 0), total = odds.reduce((a, b) => a + b, 0)
-  let x = rnd() * total, pick: Rarity | null = null
-  RARITIES.forEach((k, i) => { if (!pick && odds[i] && (x -= odds[i]) < 0) pick = k })
-  const from = pick ? pool.filter(i => i.rarity === pick) : pool
-  return { items: [from[Math.floor(rnd() * from.length)].id], gold, at: now }
+  const gold = r.grade === 'streak' ? T.streakGold : T.chestGold, luck = Object.values(g.loot).filter(l => l.relic === 'clover').length, items: string[] = []
+  // Two finds a chest. The first is for a slot that is still bare, so he is fully dressed soon.
+  const bare = (i: { slot: string }) => ![...owned, ...items].some(id => ITEM[id].slot === i.slot)
+  const draw = (from: typeof ITEMS) => {
+    const odds = RARITIES.map((k, i) => from.some(x => x.rarity === k) ? T.odds[r.grade as 'chest' | 'streak'][k] * (1 + luck * .08 * i) : 0), total = odds.reduce((a, b) => a + b, 0)
+    let x = rnd() * total, pick: Rarity | null = null
+    RARITIES.forEach((k, i) => { if (!pick && odds[i] && (x -= odds[i]) < 0) pick = k })
+    const last = pick ? from.filter(i => i.rarity === pick) : from; if (last.length) items.push(last[Math.floor(rnd() * last.length)].id)
+  }
+  const pool = () => ITEMS.filter(i => i.realm === undefined && !owned.has(i.id) && !items.includes(i.id))
+  const first = r.id === 'chest-0' ? styleById(g.path).first.filter(id => !owned.has(id)) : []
+  if (first.length) items.push(...first); else { const some = pool().filter(bare); draw(some.length ? some : pool()) }
+  if (items.length < 2) draw(pool().filter(i => i.slot !== ITEM[items[0]]?.slot))
+  return { items, gold: items.length ? gold : gold * T.nothingNew, at: now, v: 2 }
 }
 
 // ---- everything the screens need
+// The best outfit is only looked for when something about it changed, not every second.
+let last: { key: string; worn: Game['worn'] } | null = null
+function bestOutfit(f: Facts): Game['worn'] {
+  const { worn, forge, loot, talents, train, study, feathers } = f.g, key = JSON.stringify([worn, forge, Object.keys(loot).length, talents, train, study, feathers, f.level])
+  return (last?.key === key ? last : last = { key, worn: strongest(f) }).worn
+}
+const sameOutfit = (a: Game['worn'], b: Game['worn']) => { const list = (w: Game['worn']) => Object.values(w).filter(Boolean).sort().join(); return list(a) === list(b) }
 function readyOf(g: Game, f: Facts, ascend: number): Record<string, boolean> {
-  const best = wearBest(g)
   return {
-    gear: (Object.keys(best.worn) as Slot[]).some(k => best.worn[k] !== g.worn[k]) || Object.values(g.worn).some(id => id && upgrade(g, id) !== g),
+    gear: !sameOutfit(bestOutfit(f), g.worn) || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
     train: TRACKS.some(t => train(g, t.id) !== g), study: f.best >= T.opens.study && TOPICS.some(t => study(g, t.id, 0) !== g), feathers: ascend >= T.feathers.worthIt
   }
 }
 export function view(g: Game, streaks: Streak[], today: DateKey): View {
-  const f = gather(g, today), { power, boss, layers } = powerOf(f), { gear, set } = gearOf(f), { wave, part } = g.run, next = Math.ceil(wave / T.wave.perFall), tier = T.swordDays.filter(n => f.active >= n).length
+  const f = gather(g, today), p = powerOf(f), { power, boss, sheet } = p, gear = gearOf(g, f.owned, f.level, 1), { wave, part } = g.run, next = Math.ceil(wave / T.wave.perFall), tier = T.swordDays.filter(n => f.active >= n).length
   const ascend = f.best >= T.opens.feathers ? Math.floor((f.effort - g.from) / T.fullDay * wave / T.feathers.per) : 0
   return {
-    level: f.level, into: f.into, need: T.xpToNext(f.level), power, layers, gear, setBonus: set, flame: f.flame, boost: f.flame * T.flame.perDay + (f.relics.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
+    level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(boss), layers: layersOf(f, power), sheet, gear: Math.round(gear.points), sets: gear.sets, style: styleOf(ITEM[g.worn.weapon ?? ''], ITEM[g.worn.off ?? '']), points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.relics.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
     wave, part, best: f.best, boss: isBoss(wave), secs: seconds(wave, isBoss(wave) ? boss : power), realm: realmAt(next), lap: Math.floor((next - 1) / (PER * REALMS.length)), foe: bossAt(next),
-    rewards: SOURCES.flatMap(x => x(f, streaks)).filter(r => !g.loot[r.id]), toChest: T.effortPerChest - f.effort % T.effortPerChest, rate: Math.round(rateOf(f, power)), away: awayOf(f), surge: surgeOf(f),
+    rewards: SOURCES.flatMap(x => x(f, streaks)).filter(r => !g.loot[r.id]), toChest: T.effortPerChest - f.effort % T.effortPerChest, rate: Math.round(rateOf(f, power, p.gold)), away: awayOf(f), surge: surgeOf(f, p.surge),
     combos: T.combos.filter(([, l]) => f.level >= l).map(([n]) => n), owned: f.owned, relics: f.relics, mastery: f.mastery, ascend, ready: readyOf(g, f, ascend)
   }
 }
 
 // ---- what the person can do. Call bank() first, so time already fought is not paid at the new strength.
 export const open = (g: Game, r: Reward, now: number): Game => { if (g.loot[r.id]) return g; const l = roll(r, g, now); return { ...g, gold: g.gold + l.gold, loot: { ...g.loot, [r.id]: l } } }
-export const wear = (g: Game, slot: Slot, id: string | null): Game => { const worn = { ...g.worn }; if (id) worn[slot] = id; else delete worn[slot]; return { ...g, worn } }
+/** Who he is, and how he would like to fight. The style only decides the first weapon: after that it follows the weapon in his hand. */
+export const become = (g: Game, race: RaceId, path?: StyleId): Game => ({ ...g, race, path: path ?? g.path })
+/** His power in another outfit, for comparing before putting something on. */
+export function trying(g: Game, today: DateKey): (worn: Game['worn']) => number { return fitting(gather(g, today)) }
 export function upgrade(g: Game, id: string): Game {
   const n = g.forge[id] ?? 0, cost = forgeCost(ITEM[id], n)
   return n >= capOf(g, 'forge') || g.gold < cost || !ownedItems(g).has(id) ? g : { ...g, gold: g.gold - cost, forge: { ...g.forge, [id]: n + 1 } }
@@ -162,12 +184,8 @@ export function ascend(g: Game, today: DateKey): Game {
   const n = view(g, [], today).ascend
   return n < 1 ? g : { ...g, feathers: g.feathers + n, tops: [...g.tops, g.run.wave], climb: g.climb + 1, run: { wave: 1, part: 0 }, train: {}, from: gather(g, today).effort }
 }
-/** Puts on the strongest item in every slot. */
-export function wearBest(g: Game): Game {
-  const worn: Game['worn'] = {}
-  for (const id of ownedItems(g)) { const i = ITEM[id], at = worn[i.slot]; if (!at || itemPower(i, g.forge[id]) > itemPower(ITEM[at], g.forge[at])) worn[i.slot] = id }
-  return { ...g, worn }
-}
+/** Puts on the strongest outfit he has. */
+export const wearBest = (g: Game, today: DateKey): Game => { const f = gather(g, today), worn = bestOutfit(f); return sameOutfit(worn, g.worn) ? g : { ...g, worn } }
 
 // ---- two devices
 type Hero = Partial<Omit<Game, 'days' | 'loot' | 'forge'>>
@@ -182,5 +200,5 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const further = (x: Game, y: Game) => y.climb - x.climb || y.run.wave - x.run.wave || y.run.part - x.run.part
   const [own, other] = order(a, b) <= 0 ? [a, b] : [b, a], far = further(own, other) <= 0 ? own : other, study = most(own.study, other.study)
   const { days: _d, loot: _l, forge: _f, ...hero } = own
-  return { ...hero, gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
+  return { ...hero, ...(own.race || !other.race ? {} : { race: other.race, path: own.path ?? other.path }), ...(own.rules || !other.rules ? {} : { rules: other.rules }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
 }

@@ -1,8 +1,12 @@
 import type { DateKey } from '../../lib/types'
 import { range } from '../../lib/dates'
-import { ITEM, KINDS, REALMS, TRACKS } from './items'
+import { BUILDS_UP, ITEM, KINDS, POSITIONS, REALMS, slotsFor, TRACKS } from './items'
+import { gearOf, ownedItems, reader, wear } from './gear'
+import { add, ATTRS, derive, noMods, type Mods, type School, type Sheet, type Stats } from './stats'
+import { raceOf, STYLES, type Style } from './races'
+import { applyTalents } from './talents'
 import { TUNING as T } from './tuning'
-import type { Game, Item, Kind, LayerView, Slot } from './types'
+import type { Game, Kind, LayerView, Slot } from './types'
 
 /** Everything the layers read, worked out once from the saved facts. */
 export interface Facts {
@@ -12,8 +16,6 @@ export interface Facts {
   owned: Set<string>; relics: Record<string, number>
   mastery: Record<Kind, { level: number; into: number; need: number }>
 }
-export const ownedItems = (g: Game) => new Set(Object.values(g.loot).flatMap(l => l.items).filter(id => id in ITEM))
-export const itemPower = (i: Item, forge = 0) => Math.round(T.itemPower[i.rarity] * (1 + T.power.perForge * forge))
 export const bestWave = (g: Game) => Math.max(g.run.wave, ...g.tops)
 
 export function gather(g: Game, day: DateKey): Facts {
@@ -35,31 +37,70 @@ export function gather(g: Game, day: DateKey): Facts {
   return { g, day, level, into, effort, active, flame, best: bestWave(g), owned: ownedItems(g), relics, mastery }
 }
 
-export function gearOf(f: Facts) {
-  let sum = 0
-  for (const id of f.owned) { const i = ITEM[id], p = itemPower(i, f.g.forge[id]); sum += f.g.worn[i.slot] === id ? p : p * T.power.unworn }
-  const w = (['weapon', 'head', 'body', 'back'] as Slot[]).map(k => ITEM[f.g.worn[k] ?? '']?.realm)
-  return { gear: Math.round(sum * (1 + (f.relics.stone ?? 0) * .1 + (f.g.study.smith ?? 0) * T.study.each)), set: w[0] !== undefined && w.every(r => r === w[0]) ? REALMS[w[0]].set : null }
-}
-
+/** What all layers add up to, before it becomes a character sheet. */
+export interface Total { stats: Stats; mods: Mods & { surge: number; gold: number }; shield: boolean; style: Style }
 /**
- * The progression systems. Power = everything added together x every multiplier.
- * To layer in a new system, add an entry: when it opens (as the best wave reached) and what it is worth.
+ * The progression systems. Each one gives stats, or makes the ones he has count for more.
+ * To layer in a new system, add an entry: when it opens (as the best wave reached) and what it does.
  */
-interface Layer { id: string; name: string; opens: number; worth: (f: Facts) => { add?: number; mult?: number } }
+interface Layer { id: string; name: string; opens: number; does: (t: Total, f: Facts) => void }
+const every = (n: number): Stats => Object.fromEntries(ATTRS.map(a => [a, n]))
 export const LAYERS: Layer[] = [
-  { id: 'level', name: 'Level', opens: 1, worth: f => ({ add: T.power.base + T.power.perLevel * (f.level - 1) }) },
-  { id: 'gear', name: 'Gear', opens: 1, worth: f => { const x = gearOf(f); return { add: x.gear, mult: x.set ? 1 + T.power.setBonus : 1 } } },
-  { id: 'spirit', name: 'Spirit', opens: 1, worth: f => ({ mult: 1 + (T.spirit.today + (f.relics.horn ?? 0) * .05) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame }) },
-  { id: 'train', name: 'Training', opens: 1, worth: f => ({ mult: TRACKS.reduce((a, t) => a * (1 + (f.g.train[t.id] ?? 0) * T.train.each), 1) }) },
-  { id: 'relics', name: 'Relics', opens: T.opens.relics, worth: f => ({ mult: 1 + (f.relics.heart ?? 0) * .08 }) },
-  { id: 'mastery', name: 'Mastery', opens: T.opens.mastery, worth: f => ({ mult: 1 + Object.values(f.mastery).reduce((a, m) => a + m.level, 0) * T.mastery.each }) },
-  { id: 'study', name: 'Study', opens: T.opens.study, worth: f => ({ mult: 1 + (f.g.study.blade ?? 0) * T.study.each }) },
-  { id: 'feathers', name: 'Feathers', opens: T.opens.feathers, worth: f => ({ mult: 1 + f.g.feathers * T.feathers.each }) }
+  { id: 'level', name: 'Level', opens: 1, does: (t, f) => { t.stats = add(t.stats, every(T.power.attribute + T.power.perLevel * (f.level - 1))) } },
+  { id: 'gear', name: 'Gear', opens: 1, does: (t, f) => wearing(t, gearFor(f)) },
+  { id: 'talents', name: 'Talents', opens: 1, does: (t, f) => { const m = { ...noMods(), surge: 1, gold: 1 }; applyTalents(f.g, m); for (const a of ATTRS) t.mods.attr[a] *= m.attr[a]; for (const k of ['all', 'off', 'tough', 'rec', 'boss', 'surge', 'gold'] as const) t.mods[k] *= m[k]; for (const k of ['crit', 'hit', 'dodge', 'guard'] as const) t.mods[k] += m[k] } },
+  { id: 'mastery', name: 'Habits', opens: 1, does: (t, f) => { for (const a of ATTRS) t.mods.attr[a] *= habitBoost(f, a) } },
+  { id: 'spirit', name: 'Rested', opens: 1, does: (t, f) => { t.mods.all *= 1 + (T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame } },
+  { id: 'train', name: 'Trainer', opens: 1, does: (t, f) => { for (const x of TRACKS) for (const a of x.attrs) t.mods.attr[a] *= trained(f.g.train[x.id] ?? 0) } },
+  { id: 'relics', name: 'Relics', opens: T.opens.relics, does: (t, f) => { t.mods.all *= 1 + (f.relics.heart ?? 0) * T.heart; t.mods.boss *= 1 + (f.relics.tooth ?? 0) * .1 } },
+  { id: 'study', name: 'Professions', opens: T.opens.study, does: (t, f) => { t.mods.all *= 1 + (f.g.study.blade ?? 0) * T.study.enchant; t.mods.boss *= 1 + (f.g.study.lore ?? 0) * .1 } },
+  { id: 'feathers', name: 'Feathers', opens: T.opens.feathers, does: (t, f) => { t.mods.all *= feathered(f.g.feathers) } }
 ]
-export function powerOf(f: Facts): { power: number; boss: number; layers: LayerView[] } {
-  let add = 0, mult = 1
-  const layers = LAYERS.map(l => { const open = f.best >= l.opens, w = open ? l.worth(f) : {}, v = { id: l.id, name: l.name, open, opens: l.opens, add: Math.round(w.add ?? 0), mult: w.mult ?? 1 }; add += v.add; mult *= v.mult; return v })
-  const power = Math.round(add * mult)
-  return { power, boss: power * (1 + (f.relics.tooth ?? 0) * .1 + (f.g.study.lore ?? 0) * .1), layers }
+const gearBoost = (f: Facts) => 1 + (f.relics.stone ?? 0) * T.stone + (f.g.study.smith ?? 0) * T.study.each
+export const trained = (n: number) => 1 + n * T.train.each
+/** Each feather is worth the same step in Power, which is a smaller one in attributes. */
+export const feathered = (n: number) => (1 + n * T.feathers.each) ** (1 / 3)
+/** The habits that build an attribute add up. */
+export const habitBoost = (f: Pick<Facts, 'mastery'>, a: string) => 1 + (Object.keys(BUILDS_UP) as Kind[]).reduce((n, k) => n + (BUILDS_UP[k] === a ? f.mastery[k].level : 0), 0) * T.mastery.each
+const wearing = (t: Total, w: ReturnType<typeof gearOf>) => { t.stats = add(t.stats, w.stats); t.mods.all *= w.all; t.mods.off *= 1 + w.proc; t.shield = w.shield; t.style = w.style }
+// One look at the bag serves every question about the same moment.
+const seen = new WeakMap<Facts, ReturnType<typeof gearOf>>(), gearFor = (f: Facts) => { let w = seen.get(f); if (!w) seen.set(f, w = gearOf(f.g, f.owned, f.level, gearBoost(f))); return w }
+/** The magic of the realm he is in: that is the resistance that counts. */
+const schoolAt = (g: Game): School => REALMS[Math.floor((Math.ceil(g.run.wave / T.wave.perFall) - 1) / T.wave.fallsPerRealm) % REALMS.length].school
+
+export function totalOf(f: Facts, skip?: string): Total {
+  const t: Total = { stats: {}, mods: { ...noMods(), surge: 1, gold: 1 }, shield: false, style: STYLES[0] }
+  raceOf(f.g.race).does(t.mods)
+  for (const l of LAYERS) if (l.id !== skip && f.best >= l.opens) l.does(t, f)
+  return t
 }
+const sum = (f: Facts, t: Total) => derive(t.stats, t.mods, f.level, { shield: t.shield, style: t.style, school: schoolAt(f.g) })
+export function powerOf(f: Facts): { power: number; boss: number; surge: number; gold: number; sheet: Sheet } { const t = totalOf(f), d = sum(f, t); return { ...d, surge: t.mods.surge, gold: t.mods.gold } }
+/** Each system with how much stronger it makes him, for the board. */
+export const layersOf = (f: Facts, power: number): LayerView[] => LAYERS.map(l => ({ id: l.id, name: l.name, open: f.best >= l.opens, opens: l.opens, mult: f.best >= l.opens && l.id !== 'level' ? power / Math.max(1, sum(f, totalOf(f, l.id)).power) : 1 }))
+
+/** Power in any outfit, quickly: everything but the gear is only worked out once. */
+export function fitting(f: Facts): (worn: Game['worn']) => number {
+  const rest = totalOf(f, 'gear'), read = reader(f.g, f.owned, f.level, gearBoost(f))
+  return worn => { const t: Total = { stats: rest.stats, mods: { ...rest.mods }, shield: false, style: STYLES[0] }; wearing(t, read(worn)); return sum(f, t).power }
+}
+/** The strongest outfit from what he has found. Tries what he wears now, and each set he has begun, and improves it piece by piece. */
+export function strongest(f: Facts): Game['worn'] {
+  const score = fitting(f), have = [...f.owned].map(id => ITEM[id]), hands = have.filter(i => i.slot === 'weapon'), offs = have.filter(i => i.slot === 'off'), begun = [...new Set(have.flatMap(i => i.realm ?? []))].filter(r => have.filter(i => i.realm === r).length > 3)
+  const from = [f.g.worn, ...begun.map(r => have.filter(i => i.realm === r).reduce((g, i) => wear(g, i.id), f.g).worn).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)]
+  let best = f.g.worn, top = score(best)
+  for (let worn of from) {
+    let at = score(worn)
+    const take = (w: Game['worn']) => { const n = score(w); if (n > at) { at = n; worn = w } }
+    for (let round = 0; round < 2; round++) {
+      const was = at
+      for (const pos of POSITIONS) if (pos !== 'weapon' && pos !== 'off') for (const i of have) if (slotsFor(i).includes(pos) && worn[pos] !== i.id) take(wear({ ...f.g, worn }, i.id, pos).worn)
+      for (const w of hands) { const { off: _, ...bare } = worn, one = { ...bare, weapon: w.id }; if (w.two || !offs.length) take(one); else for (const o of offs) take({ ...one, off: o.id }) }
+      if (!hands.length) for (const o of offs) take({ ...worn, off: o.id })
+      if (at === was) break
+    }
+    if (at > top) { top = at; best = worn }
+  }
+  return best
+}
+export type { Slot }

@@ -15,7 +15,7 @@ export interface Tap { n: string; id: string; d: DateKey; add?: number }
 const COLORS = [0xff2f86ff, 0xfff2682a, 0xff00ad8a, 0xffd48c00, 0xfff0559b, 0xff22ad38, 0xff9a7dff, 0xfff2565c] // --s-1..8 in the dark theme
 const DAYS = 8, EVERY = 15 * 60_000
 
-/** Other apps only tick a habit when Streakblade can see them, so without that a tap is a plain tick. */
+/** Other apps only tick a habit when Streakbound can see them, so without that a tap is a plain tick. */
 function actOf(h: Habit, seen: (pkg: string) => boolean): [Act, string] {
   switch (h.source.kind) {
     case 'app': return seen(h.source.packageName) ? ['launch', h.source.packageName] : ['tick', '']

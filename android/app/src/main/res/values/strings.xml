@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Streakblade</string>
-    <string name="title_activity_main">Streakblade</string>
+    <string name="app_name">Streakbound</string>
+    <string name="title_activity_main">Streakbound</string>
     <string name="package_name">com.bimzy27.habitat</string>
     <string name="custom_url_scheme">com.bimzy27.habitat</string>
     <string name="widget_about">Your hero, your habits, and food logging by photo or voice.</string>

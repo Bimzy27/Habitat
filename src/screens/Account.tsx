@@ -22,7 +22,7 @@ export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 
     } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
   }
   const title = { in: 'Sign in', up: 'Create account', forgot: 'Reset password', confirm: 'Check your email', sent: 'Check your email' }[mode]
-  if (mode === 'sent') return <Sheet title={title} onClose={onClose}><p>If {email} has an account, a reset link is on its way. It opens the Streakblade website, where you can choose a new password.</p><button className="btn full" onClick={() => go('in')}>Back to sign in</button></Sheet>
+  if (mode === 'sent') return <Sheet title={title} onClose={onClose}><p>If {email} has an account, a reset link is on its way. It opens the Streakbound website, where you can choose a new password.</p><button className="btn full" onClick={() => go('in')}>Back to sign in</button></Sheet>
   if (mode === 'confirm') return <Sheet title={title} onClose={onClose} foot={<button className="btn solid full" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await signIn(email.trim(), pw); onClose() } catch (x) { setErr((x as Error).message) } setBusy(false) }}>{busy ? 'Signing in…' : 'I opened the link'}</button>}>
     <p>We sent a link to {email}. Open it, then come back here.</p>{err && <p className="callout" role="alert">{err}</p>}</Sheet>
   return <Sheet title={title} onClose={onClose}>

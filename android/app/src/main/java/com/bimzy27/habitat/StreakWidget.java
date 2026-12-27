@@ -222,7 +222,7 @@ public class StreakWidget extends AppWidgetProvider {
         }
         boolean numbers = all || !old.get(1).equals(now.get(1)), waiting = all || !old.get(2).equals(now.get(2));
         if (numbers) b.picture(R.id.hud, art.hud(wide, s.level, s.wave, s.part, s.streak));
-        if (numbers || waiting) v.setContentDescription(R.id.scene, "Streakblade, level " + s.level + ", wave " + s.wave + (s.streak > 0 ? ", " + s.streak + " days in a row" : "") + (s.note() == null ? "" : ". " + s.note()));
+        if (numbers || waiting) v.setContentDescription(R.id.scene, "Streakbound, level " + s.level + ", wave " + s.wave + (s.streak > 0 ? ", " + s.streak + " days in a row" : "") + (s.note() == null ? "" : ". " + s.note()));
         if (waiting) {
             Bitmap note = s.note() == null || sceneHigh(h, rows) <= 84 ? null : art.note(s.note(), wide);
             v.setViewVisibility(R.id.note, note == null ? View.GONE : View.VISIBLE);

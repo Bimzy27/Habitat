@@ -18,9 +18,15 @@ wait_for() {
   for _ in $(seq 40); do if screen | grep -qF "$1"; then echo "Found: $1"; return 0; fi; sleep 2; done
   echo "::error::Never saw \"$1\" on screen"; why; exit 1
 }
+# A small picture in the log itself, because the attached files cannot be opened from everywhere.
+picture() { python3 -c "
+import base64, io, sys
+from PIL import Image
+i = Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((360, 800)); b = io.BytesIO(); i.save(b, 'WEBP', quality=45); print('PICTURE', base64.b64encode(b.getvalue()).decode())" "shots/$1.png" | fold -w 4000; }
 # Everything that could explain a missing screen, without the noise the test tools make.
 why() {
-  set +e; shot failed; screen | grep -oE 'text="[^"]+"' | head -40
+  set +e; shot failed; picture failed; screen | grep -oE 'text="[^"]+"' | head -40
+  echo "-- windows"; adb shell dumpsys window windows | grep -E "Window #|isVisible=true|touchable region" | head -60; adb shell dumpsys notification --noredact | grep -E "pkg=|android.title=" | head -20
   echo "-- reading the screen: $(adb shell cat /sdcard/ui.log)"; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"
   echo "-- running: $(adb shell pidof "$APP" || echo no)"; echo "-- crashes"; adb logcat -d -b crash | tail -60
   echo "-- app"; adb logcat -d -b all | grep -E "Capacitor|chromium|cr_|$APP|lowmemorykiller|am_(proc|crash|kill|anr)|wm_(finish|destroy|relaunch|on_create|on_destroy)" | grep -v uiautomator | tail -120
@@ -33,7 +39,7 @@ tap() {
     if [ -n "$b" ]; then break; fi; sleep 2
   done
   [ -n "$b" ] || { echo "::error::Nothing called \"$1\" to tap"; why; exit 1; }
-  read -r x1 y1 x2 y2 <<< "$b"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 1
+  read -r x1 y1 x2 y2 <<< "$b"; echo "Tap: $1 at $b"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 1
 }
 
 # Taps something and makes sure the next screen came; a slow emulator can swallow a tap.

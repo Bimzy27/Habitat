@@ -102,7 +102,7 @@ final class WidgetState {
     }
 
     String note() {
-        if (!ready) return "Open Streakblade to start";
+        if (!ready) return "Open Streakbound to start";
         if (stored > 0) return "Tap to unleash " + stored + (stored == 1 ? " habit" : " habits");
         return chests > 0 ? chests + (chests == 1 ? " chest" : " chests") + " to open" : null;
     }

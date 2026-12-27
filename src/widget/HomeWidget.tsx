@@ -24,7 +24,7 @@ const Widget = registerPlugin<{
 }>('Widget')
 
 const apps = new Set<string>()
-/** Which of the followed apps can be opened from the widget: installed, and seen by Streakblade afterwards. */
+/** Which of the followed apps can be opened from the widget: installed, and seen by Streakbound afterwards. */
 async function lookAtApps(s: State) {
   apps.clear(); const names = [...new Set(s.habits.flatMap(h => h.source.kind === 'app' ? [h.source.packageName] : []))]
   if (!names.length || !(await AppUsage.hasAccess()).granted) return
@@ -78,6 +78,6 @@ export function WidgetCard() {
   return <>
     <p className="note">See your hero fight, tick off habits, and log food by photo or voice without opening the app first.</p>
     {info?.canAdd && <button className="btn small solid" onClick={() => Widget.add()}>{info.placed ? 'Add another' : 'Add to home screen'}</button>}
-    <p className="note">{info && !info.canAdd ? 'Hold an empty spot on your home screen, tap Widgets, and look for Streakblade.' : 'You can also hold an empty spot on your home screen and tap Widgets. Hold the widget to resize it: a bigger one has room for more habits.'}</p>
+    <p className="note">{info && !info.canAdd ? 'Hold an empty spot on your home screen, tap Widgets, and look for Streakbound.' : 'You can also hold an empty spot on your home screen and tap Widgets. Hold the widget to resize it: a bigger one has room for more habits.'}</p>
   </>
 }

@@ -1,6 +1,6 @@
-# Streakblade: notes for Claude
+# Streakbound: notes for Claude
 
-Called Habitat until 1.2. The repo, web address, app id `com.bimzy27.habitat`, storage names and the `app: 'habitat'` mark in backups keep the old name on purpose: changing any of them would cut people off from their data or updates.
+Called Habitat until 1.2 and Streakblade until 1.10. The repo, web address, app id `com.bimzy27.habitat`, storage names and the `app: 'habitat'` mark in backups keep the old name on purpose: changing any of them would cut people off from their data or updates.
 
 Idle hack-and-slash game driven by daily habits, with streaks and calories. One React + TypeScript codebase (Vite), wrapped for Android with Capacitor 9. The owner mostly works from an Android phone, so keep summaries short and finish changes end to end.
 

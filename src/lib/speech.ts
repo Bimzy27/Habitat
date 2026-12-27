@@ -8,7 +8,7 @@ export const canListen = () => isAndroid || !!Web()
 export async function listen(on: { text: (t: string) => void; end: () => void; error: (m: string) => void }): Promise<() => void> {
   if (isAndroid) {
     if (!(await Native.available()).available) throw new Error('This phone has no speech recognition service. You can type instead.')
-    if ((await Native.requestPermissions()).speechRecognition !== 'granted') throw new Error('Streakblade needs microphone access to listen. You can allow it in Android settings.')
+    if ((await Native.requestPermissions()).speechRecognition !== 'granted') throw new Error('Streakbound needs microphone access to listen. You can allow it in Android settings.')
     await Native.removeAllListeners()
     await Native.addListener('partialResults', d => { if (d.matches?.[0]) on.text(d.matches[0]) })
     await Native.addListener('listeningState', d => { if (d.status === 'stopped') on.end() })

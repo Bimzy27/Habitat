@@ -71,6 +71,14 @@ mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TO
 mem start
 echo "== Home screen widget"
 onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+\]"$' | tr -d ']"' || true; }
+pic() { python3 - "$1" <<'PY'
+import sys,io,base64
+from PIL import Image
+x=Image.open(f'shots/{sys.argv[1]}.png').convert('RGB'); x.thumbnail((432,960)); b=io.BytesIO(); x.save(b,'JPEG',quality=62); s=base64.b64encode(b.getvalue()).decode()
+for i in range(0,len(s),200): print('PIC',sys.argv[1],s[i:i+200])
+PY
+}
+trap 'for p in shots/failed.png shots/7-asked.png shots/7-widget.png shots/7-ticked.png shots/7-voice.png shots/7-camera.png shots/7-photo.png shots/8-widget.png; do [ -f $p ] && pic $(basename $p .png); done; adb logcat -d | grep -iE "StreakWidget|Widget|RemoteViews|QuickActivity" | grep -v "cr_\|nativeloader" | cut -c1-300 | tail -60' EXIT
 go "Settings" "Create account"
 for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
 tap "Add to home screen"; sleep 4; shot 7-asked; tap "Add to home screen"; sleep 3
@@ -79,7 +87,8 @@ wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget
 # A habit ticked here, with the app closed, has to be waiting for it when it opens.
 adb shell am kill "$APP"; sleep 1; echo "running: $(adb shell pidof "$APP" || echo no)"
 tap "Stretch with Bend, not done yet"; wait_for "Stretch with Bend, done"; shot 7-ticked
-#PR
+tap "Log food by voice"; sleep 6; shot 7-voice; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell dumpsys appwidget | grep -A12 "com.bimzy27.habitat" | head -30
 adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"
 # The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
 wait_for "Open 2 chests"; sleep 5; shot 5-surge

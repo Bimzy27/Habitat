@@ -7,7 +7,7 @@ mkdir -p shots
 python3 -c "import PIL" 2>/dev/null || pip install --quiet --break-system-packages pillow
 # The emulator sometimes drops its connection, and a call can then wait forever. So every call has a time limit, and only a dropped or stuck
 # connection is tried again, any other failure counts. When the phone stays away, the walk stops at once and leaves shots/lost behind,
-# which tells phone.yml that the phone broke and not the app.
+# which tells phone.yml that the phone broke and not the app. It ends a frozen phone itself, or shutting it down would wait forever as well.
 rm -f shots/lost; trap 'exit 75' TERM
 adb() {
   local out err code try limit=60; case "$1 ${2:-} ${3:-}" in install*|"shell am instrument") limit=240;; esac
@@ -21,7 +21,7 @@ adb() {
     if ! timeout -k 5 20 adb wait-for-device; then timeout -k 5 10 adb kill-server || true; timeout -k 5 20 adb wait-for-device || true; fi
   done
   rm -f "$out" "$err"
-  if [ ! -f shots/lost ]; then touch shots/lost; echo "The simulated phone is gone" >&2; kill -TERM $$; fi
+  if [ ! -f shots/lost ]; then touch shots/lost; echo "The simulated phone is gone" >&2; pkill -9 -f qemu-system || true; kill -TERM $$; fi
   return 75
 }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }

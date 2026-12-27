@@ -39,7 +39,7 @@ jobs:
         if: steps.first.outcome == 'failure'
         run: |
           if [ ! -f shots/lost ]; then echo "::error::The walk on the phone failed, see the step before this one"; exit 1; fi
-          pkill -9 -f qemu-system || true; timeout 20 adb kill-server || true
+          pkill -9 -f qemu-system || true; timeout 20 adb kill-server || true # in case the first one is still there
           echo "::warning::The simulated phone broke down, trying a new one"; echo "again=yes" >> "$GITHUB_OUTPUT"
       - name: Try it on a new phone
         if: steps.lost.outputs.again == 'yes'

@@ -4,9 +4,14 @@ import { nz, ST, begin, form, oval, poly, stroke, dry } from './brush.js'
    upper right, no outlines, so the characters in front always stand out. */
 const TW = 960, SCENES = new Map()
 const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), tint = (a, b, t) => { const x = hx(a), y = hx(b); return '#' + x.map((v, i) => Math.max(0, Math.min(255, Math.round(v + (y[i] - v) * t))).toString(16).padStart(2, '0')).join('') }
+// Most of a layer is empty sky, and empty pixels cost as much to move as painted ones. Cuts a sheet down to the rows that hold something.
+const trim = (c, s) => {
+  const t = document.createElement('canvas'), g = t.getContext('2d', { willReadFrequently: true }), n = 80, w = 240; t.width = w; t.height = n; g.drawImage(c, 0, 0, w, n); const d = g.getImageData(0, 0, w, n).data; let a = 0, b = n; const bare = y => { for (let i = y * w * 4 + 3; i < (y + 1) * w * 4; i += 4) if (d[i] > 0) return false; return true }
+  while (a < n - 1 && bare(a)) a++; while (b > a + 1 && bare(b - 1)) b--; const y = Math.max(0, Math.floor((a - 1) / n * c.height)), h = Math.min(c.height, Math.ceil((b + 1) / n * c.height)) - y, o = document.createElement('canvas'); o.width = c.width; o.height = h; o.getContext('2d').drawImage(c, 0, -y); o.y = y / s; o.h = h / s; c.width = c.height = 0; return o
+}
 const drop = S => { for (const c of [S.sky, S.sun, S.glow, S.ground, ...S.layers]) if (c) c.width = c.height = 0 }
 const paintScene = (R, s, once) => {
-  const key = R.id + '@' + s.toFixed(3); if (!once && SCENES.has(key)) return SCENES.get(key); if (!once) while (SCENES.size > 1) { const k = SCENES.keys().next().value; drop(SCENES.get(k)); SCENES.delete(k) }
+  const key = R.id + '@' + s.toFixed(3); if (!once && SCENES.has(key)) return SCENES.get(key); if (!once) while (SCENES.size) { const k = SCENES.keys().next().value; drop(SCENES.get(k)); SCENES.delete(k) }
   let z = R.id.length * 977 + R.id.charCodeAt(1) * 31; const rnd = (a = 1, b) => { z = (z * 16807 + 11) % 2147483647; const u = z / 2147483647; return b === undefined ? u * a : a + u * (b - a) }, keep = ST.boil; ST.boil = 0; begin(z % 3000)
   const sheet = (w = TW) => { const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(H * s); const g = c.getContext('2d'); g.scale(s, s); g.px = s; g.lineJoin = 'round'; return g }, id = R.id, L = R.layers, W0 = '#fff3d6', DK = tint(R.body, '#05030a', .4)
   // paint a shape: base colour, dark strokes on the left, light strokes on the right, all kept inside its edge
@@ -61,6 +66,6 @@ const paintScene = (R, s, once) => {
   // Haze: everything far away fades towards the sky colour near the ground. A layer is veiled by its own haze and by all in front of it.
   const veil = (g, from) => { g.save(); g.globalCompositeOperation = 'source-atop'; for (let i = from; i < 3; i++) { const q = g.createLinearGradient(0, 120, 0, GY); q.addColorStop(0, R.sky[2] + '00'); q.addColorStop(1, R.sky[2] + ['8c', '5a', '2a'][i]); g.fillStyle = q; g.fillRect(0, 120, TW, GY - 120) } g.restore() }; veil(sky, 0); out.forEach((g, i) => veil(g, i))
   let glow = null; if (R.sun) { glow = document.createElement('canvas'); glow.width = glow.height = 256; const g = glow.getContext('2d'), q = g.createRadialGradient(128, 128, 15, 128, 128, 128); q.addColorStop(0, `rgba(${R.sun[4]},.75)`); q.addColorStop(.3, `rgba(${R.sun[4]},.26)`); q.addColorStop(1, `rgba(${R.sun[4]},0)`); g.fillStyle = q; g.fillRect(0, 0, 256, 256) }
-  ST.boil = keep; const S = { s, sky: sky.canvas, sun, glow, D: R.sun ? R.sun[2] * 6 : 0, layers: out.map(g => g.canvas), ground: gr.canvas }; if (!once) SCENES.set(key, S); return S
+  ST.boil = keep; const S = { s, sky: sky.canvas, sun, glow, D: R.sun ? R.sun[2] * 6 : 0, layers: out.map(g => trim(g.canvas, s)), ground: trim(gr.canvas, s) }; if (!once) SCENES.set(key, S); return S
 }
 export { TW, drop, paintScene }

@@ -7,26 +7,30 @@ import { FIGURE } from './heroes.js'
 import { Fx } from './fx.js'
 import { ART, GLOW } from './gear.js'
 import { ICONS } from './icons.js'
+import { REEL } from './reel.js'
 import { TIERS, FOE, LAIR, RIVALS, REST, RUN, STANCE } from './figure.js'
 /* The live fight in the app: what happens, when, and with how much sparkle. */
+// How often a figure takes a new pose, a second. In between his picture moves along smoothly.
+const POSES = 24, STEPS = 10, BEAST_POSES = 16
+const ROOM = [-225, GY - 300, 470, 320], LAIR_ROOM = [-215, -235, 430, 250] // the most room a hero and a monster can take, checked by `npm run art -- foes`
+const DRESS = new WeakMap() // what he wears, as a word for his pictures
+
 class Fight extends Fx {
   constructor(cv, o = {}) {
-    super(); if (o.race) o.hero = FIGURE[o.race] || 'wanderer'; Object.assign(this, { cv, realm: 0, hero: 'wanderer', gear: {}, tier: 1, journey: true, app: false, might: 100, moves: null, next: null }, o); this.g = cv.getContext('2d'); this.t = this.cam = this.stop = this.shake = this.flash = this.slow = this.run = this.pace = this.zoom = this.hits = this.hitT = 0; this.wave = -1
-    this.E = []; this.P = []; this.F = []; this.spare = []; this.echoes = []; this.trail = []; this.arcs = []; this.shots = []; this.ghosts = []; this.dead = []; this.c = { ...REST }; this.atk = null; this.queue = []; this.past = []; this.buff = { swift: 0, fuel: 0 }; this.card = 0; this.blink = 2; this.carry = 0; this.low = 1
-    this.cloak = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })); this.em = document.createElement('canvas'); this.em2 = document.createElement('canvas'); this.resize(); this.spawn(this.hx + 150)
+    super(); if (o.race) o.hero = FIGURE[o.race] || 'wanderer'; Object.assign(this, { cv, realm: 0, hero: 'wanderer', gear: {}, tier: 1, journey: true, app: false, might: 100, moves: null, next: null }, o); this.g = cv.getContext('2d', { alpha: !!o.shot }); this.t = this.cam = this.stop = this.shake = this.flash = this.slow = this.run = this.pace = this.zoom = this.hits = this.hitT = 0; this.wave = -1
+    this.E = []; this.P = []; this.F = []; this.echoes = []; this.trail = []; this.arcs = []; this.shots = []; this.ghosts = []; this.dead = []; this.c = { ...REST }; this.atk = null; this.queue = []; this.past = []; this.buff = { swift: 0, fuel: 0 }; this.card = 0; this.blink = 2; this.carry = 0; this.low = 1; this.since = 9; this.last = ''
+    this.cloak = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })); this.em = document.createElement('canvas'); this.em2 = document.createElement('canvas'); REEL.open(); this.resize(); this.spawn(this.hx + 150)
   }
   // Setting a size wipes the canvas, so it only happens when the size really changed. Says whether it did.
-  resize() { const c = this.cv, was = [c.width, c.height].join(), d = Math.min(this.maxDpr || 2, window.devicePixelRatio || 1); if (c.clientWidth && !this.fixed) { const w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } } this.k = Math.max(1, c.height) / H; this.sharp = this.k > 1.3 ? 1.6 : 1; this.W = c.width / this.k; this.hx = clamp(this.W * .27, 74, 200); return was !== [c.width, c.height].join() }
+  resize() { const c = this.cv, was = [c.width, c.height].join(), d = Math.min(this.maxDpr || 2, this.room?.d || 1); if (this.room?.w) { const w = Math.round(this.room.w * d), h = Math.round(this.room.h * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } } this.k = Math.max(1, c.height) / H; this.sharp = this.k > 1.3 ? 1.6 : 1; this.W = c.width / this.k; this.hx = clamp(this.W * .27, 74, 200); return was !== [c.width, c.height].join() }
   get lair() { return LAIR[this.realm] } get bossKind() { const b = this.lair.boss; return b === 'golem' ? RIVALS[this.side].boss : b }
   talk(k, wait = 0) { const s = this.Z.lines[k]; if (s) this.word = { s, t: -wait } }
   go(i) { if (i !== this.realm && !this.wipe) this.wipe = { t: 0, to: i } }
-  // Drawing surfaces are reused, never made anew for each monster: phones hold on to old ones for a long time.
-  reuse(l) { for (const e of l) if (e.pic) { if (this.spare.length < 8 && !this.spare.includes(e.pic)) this.spare.push(e.pic); else e.pic.c && (e.pic.c.width = 0); e.pic = null } }
-  dispose() { for (const o of [...this.E, ...this.dead.map(d => d.e)].map(e => e.pic).concat(this.spare, this.me, this.bg)) if (o?.c) o.c.width = o.c.height = 0; for (const c of [this.em, this.em2, ...this.echoes, ...this.ghosts.map(o => o.c)]) c.width = c.height = 0; this.spare = []; this.E = []; this.dead = []; this.ghosts = []; this.me = this.bg = null }
-  enter(i) { this.realm = i; this.reuse([...this.E, ...this.dead.map(d => d.e)]); this.E = []; this.dead = []; this.P = []; this.F = []; this.arcs = []; this.shots = []; this.wave = -1; this.card = 2.6; this.spawn(); this.onrealm?.(i) }
+  dispose() { if (this.gone) return; this.gone = true; REEL.close(); for (const o of [this.bg, this.sky]) if (o?.c) o.c.width = o.c.height = 0; for (const c of [this.em, this.em2, ...this.echoes, ...this.ghosts.map(o => o.c)]) c.width = c.height = 0; this.E = []; this.dead = []; this.ghosts = []; this.bg = this.sky = null }
+  enter(i) { this.realm = i; this.E = []; this.dead = []; this.P = []; this.F = []; this.arcs = []; this.shots = []; this.wave = -1; this.card = 2.6; this.spawn(); this.onrealm?.(i) }
   spawn(at, boss = this.app && !!this.stage?.boss) {
     const W = this.lair.waves; do this.wave = (this.wave + 1) % W.length; while (this.app && (W[this.wave][0] === 'boss') !== !!boss); if (W[this.wave][0] === 'boss') this.talk('boss'); let x = at || this.W + 24
-    for (const w of W[this.wave]) { const b = w === 'boss', k = b ? this.bossKind : w, f = FOE[k], s = b ? { treant: 1.12, dragon: 1.05, demon: 1.1, elemental: 1.75 }[k] || 1.5 : $r(.96, 1.08) * (k === 'bat' ? 1.15 : k === 'wolf' ? 1.12 : 1); this.E.push({ k, boss: b, s, x: x + (b ? 40 : 0), y: 0, z: 0, vz: 0, vx: 0, hp: b ? 24 : f.hp, max: b ? 24 : f.hp, id: $r(99), hit: 0, sq: 0 }); x += f.r * $r(1.8, 2.5) }
+    for (const w of W[this.wave]) { const b = w === 'boss', k = b ? this.bossKind : w, f = FOE[k], s = b ? { treant: 1.12, dragon: 1.05, demon: 1.1, elemental: 1.75 }[k] || 1.5 : $r(.96, 1.08) * (k === 'bat' ? 1.15 : k === 'wolf' ? 1.12 : 1); this.E.push({ k, boss: b, s, x: x + (b ? 40 : 0), y: 0, z: 0, vz: 0, vx: 0, hp: b ? 24 : f.hp, max: b ? 24 : f.hp, id: $r(99), age: $r(.6), from: 0, hit: 0, sq: 0 }); x += f.r * $r(1.8, 2.5) }
   }
   p(o) { if (this.P.length < (this.lite ? 170 : 460)) this.P.push({ t: 0, vx: 0, vy: 0, g: 0, s: 2, rot: $r(TAU), vr: 0, life: .5, ...o }) }
 
@@ -43,11 +47,13 @@ class Fight extends Fx {
     this.comboName = ''; if (!label) this.talk(h, h === 'focus' ? 1.5 : 1.1); this.spell(h, label || { stretch: 'Swift', food: 'Fuelled', gym: 'Heavy blow', move: 'Fleet', rest: 'Rested', water: 'Renewed', focus: 'Focus' }[h])
     if (h === 'stretch') this.buff.swift = 5; else if (h === 'food') this.buff.fuel = 7; else if (h === 'gym') this.play(['slam'], 1); else if (h === 'move') { this.buff.swift = 2.5; this.play(['dash', 'spin']) } else if (h === 'focus') { this.slow = 1.1; this.ult = { t: 0 } } else this.play(['launch', 'flip', 'slam'], 1)
   }
-  play(list, big) { const swap = INSTEAD[this.way]; this.queue = swap ? list.map(m => swap[m] || m) : [...list]; this.big = big; this.atk = null; this.nextMove() }
+  play(list, big) { const swap = INSTEAD[this.way]; this.queue = swap ? list.map(m => swap[m] || m) : [...list]; this.big = big; if (this.atk) { this.last = 'cut'; this.since = 0 } this.atk = null; this.nextMove() }
   combo(name) { this.comboName = name; this.play((WAYS[this.way] || COMBOS)[name] || COMBOS[name]) }
-  nextMove() { const n = this.queue.shift(); if (!n) return; const m = MOVES[n]; this.atk = { n, m, t: 0, from: { ...this.c }, ei: new Set(), sw0: null }; if (this.atk.from.rot) this.atk.from.rot = 0 }
-  choose() { const own = WAYS[this.way], can = own ? Object.keys(own).slice(0, this.moves ? 1 + Math.ceil(this.moves.length / 2) : 9) : Object.keys(COMBOS).filter(k => this.moves ? this.moves.includes(k) : k !== 'Tempest' || this.tier > 1), fresh = can.filter(k => !this.past.includes(k)), all = fresh.length ? fresh : can, k = all[(Math.random() * all.length) | 0]; this.past = [k, ...this.past].slice(0, 3); this.combo(k) }
+  nextMove() { const n = this.queue.shift(); if (!n) return; const m = MOVES[n]; this.atk = { n, m, t: 0, from: { ...this.c }, ei: new Set(), after: this.since < .08 ? this.last : this.pace > .3 ? 'run' : 'idle' }; if (this.atk.from.rot) this.atk.from.rot = 0 }
+  choose() { const own = WAYS[this.way], known = own ? Object.keys(own).slice(0, this.moves ? 1 + Math.ceil(this.moves.length / 2) : 9) : Object.keys(COMBOS).filter(k => this.moves ? this.moves.includes(k) : k !== 'Tempest' || this.tier > 1), can = this.hand(known), fresh = can.filter(k => !this.past.includes(k)), all = fresh.length ? fresh : can, k = all[(Math.random() * all.length) | 0]; this.past = [k]; this.combo(k) }
 
+  /** The three chains he favours just now. Others take their turn after a while, so their pictures get used more than once. */
+  hand(all) { if (!this.deck || this.deck.of !== all.join() || this.t > this.deck.till) { const mixed = [...all].sort(() => Math.random() - .5); this.deck = { of: all.join(), till: this.t + 45, list: mixed.slice(0, 3) } } return this.deck.list }
   hurt(e, d, o = {}) {
     if (e.hp <= 0) return; if (this.sheet && !e.boss && Math.random() < this.sheet.miss) return this.say2(e.x, GY - e.z - FOE[e.k].h * e.s * 1.8, 'Miss', '#dfe6f5'); const f = FOE[e.k], y = GY - e.z - f.h * e.s, B = this.R.blade; if (!(e.boss && this.stage)) e.hp -= d; e.hit = .13; e.sq = 1; if (!e.boss) { e.vx += (o.push ?? 95) * (FOE[e.k].hp > 4 ? .5 : 1); if (o.up) e.vz = Math.max(e.vz, o.up * (FOE[e.k].hp > 4 ? .4 : 1)) } else e.vx += 14
     this.hits++; this.hitT = 1.6; const n = Math.round(d * (this.sheet ? this.sheet.dps * 1.9 : this.app ? this.might * .3 : 31 * (1 + this.tier * 1.4)) * $r(.85, 1.2)), crit = d > 1.5 || Math.random() < .16
@@ -110,24 +116,24 @@ class Fight extends Fx {
     this.shake *= Math.exp(-raw * 9); this.flash *= Math.exp(-raw * 9); this.zoom *= Math.exp(-raw * 3); this.card = Math.max(0, this.card - raw); this.hitT -= raw; if (this.hitT <= 0) this.hits = 0; for (const b in this.buff) this.buff[b] = Math.max(0, this.buff[b] - dt); this.blink -= dt; if (this.blink < -.12) this.blink = $r(1.6, 4)
     if (this.wipe) { const w = this.wipe, b = w.t; w.t += raw / .75; if (b < .5 && w.t >= .5) this.enter(w.to); if (w.t >= 1) this.wipe = null } if (this.won > 0) { this.won -= raw; if (this.won <= 0) { this.fighting = false; this.onwin?.(); if (this.app) this.spawn(); else if (this.journey) this.go((this.realm + 1) % REALMS.length); else this.spawn() } }
     const live = this.E.filter(e => e.hp > 0), gap = Math.min(...live.map(e => e.x - FOE[e.k].r * e.s * .6), 9e9) - this.hx, inReach = gap < (this.far ? Math.min(230, this.W - this.hx - 60) : 74 + this.Q.L * .22), moving = !this.atk && !inReach && !(this.won > 0), top = 215 * (this.rush > 0 ? 2.6 : 1)
-    this.pace = damp(this.pace, moving ? 1 : 0, 14, dt); if (!moving && this.pace < .012) this.pace = 0; const sc = this.sc = top * this.pace; this.cam += sc * dt; this.run += sc * dt * STANCE / (2 * RUN); if (moving && !this.was) this.carry ^= 1; this.was = moving
+    this.pace = damp(this.pace, moving ? 1 : 0, 14, dt); if (!moving && this.pace < .012) this.pace = 0; if (moving && !this.was && this.pace < .3) this.run = 0; const sc = this.sc = top * this.pace; this.cam += sc * dt; this.run += sc * dt * STANCE / (2 * RUN); if (moving && !this.was) this.carry ^= 1; this.was = moving
     for (const l of [this.P, this.trail, this.dead, this.ghosts, this.F]) for (const p of l) { p.x -= sc * dt; if (p.bx !== undefined) p.bx -= sc * dt } for (const a of this.arcs) a.x -= sc * dt; for (const s of this.shots) s.x -= sc * dt
     if (!this.atk && inReach && !this.wipe) { if (!this.queue.length) this.choose(); else this.nextMove() }
     if (this.atk) {
       const a = this.atk, rate = (this.buff.swift > 0 ? 1.8 : 1) / a.m.dur, n = 9, d = dt * rate / n
       for (let i = 0; i < n; i++) { a.t += d; this.c = this.keys(a, Math.min(1, a.t)); this.ink(raw * (i + 1 - n) / n) } for (const e of a.m.ev) if (a.t >= e[0] && !a.ei.has(e)) { a.ei.add(e); this.event(a, e) }
       if (a.m.ghost || this.buff.swift > 0 || (this.tier > 2 && a.t < .6)) { this.gt = (this.gt || 0) + dt; if (this.gt > .045) { this.gt = 0; this.echo() } }
-      if (a.t >= 1) { this.atk = null; this.c.rot = 0; const close = this.E.some(e => e.hp > 0 && e.x - this.hx < 175); if (this.queue.length && (close || a.m.air || this.forced)) this.nextMove(); else this.queue = [] }
+      if (a.t >= 1) { this.atk = null; this.last = a.n; this.since = 0; this.c.rot = 0; const close = this.E.some(e => e.hp > 0 && e.x - this.hx < 175); if (this.queue.length && (close || a.m.air || this.forced)) this.nextMove(); else this.queue = [] }
     } else {
-      const drag = this.carry && this.pace > .5 && !this.far, way = this.way, tgt = { ...REST, sw: near(this.c.sw, way === 'bow' ? .5 : way === 'staff' ? -1.32 : drag ? 2.74 : -2.45), re: way === 'bow' ? 14 : way === 'staff' ? 15 : drag ? 13 : 9, lean: .2 * this.pace }; for (const q in REST) this.c[q] = damp(this.c[q], tgt[q], q === 'sw' ? 13 : 16, dt)
+      this.since += dt; const drag = this.carry && this.pace > .5 && !this.far, way = this.way, tgt = { ...REST, sw: near(this.c.sw, way === 'bow' ? .5 : way === 'staff' ? -1.32 : drag ? 2.74 : -2.45), re: way === 'bow' ? 14 : way === 'staff' ? 15 : drag ? 13 : 9, lean: .2 * this.pace }; for (const q in REST) this.c[q] = damp(this.c[q], tgt[q], q === 'sw' ? 13 : 16, dt)
       if (drag && Math.random() < dt * 34) { const p = this.look(this.pose()); this.p({ k: 'spark', x: p.tip[0], y: GY - 1, vx: $r(-190, -40), vy: $r(-130, -20), g: 460, s: $r(.8, 1.8), life: $r(.15, .4) }) }
       const st = Math.floor(this.run * 2); if (moving && st !== this.st) { this.st = st; for (let i = 0; i < 3; i++) this.p({ k: 'dust', x: this.hx - 4, y: GY, vx: $r(-70, -10), vy: $r(-46, -8), s: $r(2, 4), life: $r(.2, .4) }) }
     }
     this.struck(dt); this.low = damp(this.low, this.atk ? 0 : 1, 18, dt); for (const p of this.trail) p.t += dt; this.trail = this.trail.filter(p => p.t < .17)
     if (this.ult) { const u = this.ult; u.t += raw / .5; if (!u.d && u.t > 1) { u.d = 1; this.flash = .45; this.shake = 12; for (let i = 0; i < 15; i++) this.p({ k: 'cut', x: this.W * .58 + $r(-this.W * .28, this.W * .32), y: GY - $r(5, 160), rot: $r(TAU), s: $r(200, 380), life: .4, wait: i * .014 }); for (const e of live) if (e.x < this.W + 60) this.hurt(e, 7, { push: 140, up: 120 }) } if (u.t > 2) this.ult = null }
-    for (const e of this.E) { const f = FOE[e.k]; if (e.boss && this.stage && e.hp > 0) e.hp = Math.max(.01, e.max * (1 - this.stage.part)); e.hit = Math.max(0, e.hit - dt); e.sq *= Math.exp(-dt * 11); e.vx *= Math.exp(-dt * 6); const hold = e.x - this.hx > (e.boss ? 112 : 60); e.x += (e.vx - (hold ? f.v * (e.boss ? .9 : 1) : 0) - sc) * dt; if (f.fly) { e.off = damp(e.off ?? 0, 0, 3, dt) + e.vz * dt * .5; e.vz *= Math.exp(-dt * 5); e.z = f.fly + Math.sin(this.t * 3.4 + e.id) * 6 + e.off } else { e.vz -= 900 * dt; e.z = Math.max(0, e.z + e.vz * dt); if (!e.z) { if (e.vz < -120) e.sq = .7; e.vz = 0 } } if (e.x < 10) e.x = 10 }
+    for (const e of this.E) { const f = FOE[e.k]; e.age += dt; if (e.boss && this.stage && e.hp > 0) e.hp = Math.max(.01, e.max * (1 - this.stage.part)); e.hit = Math.max(0, e.hit - dt); e.sq *= Math.exp(-dt * 11); e.vx *= Math.exp(-dt * 6); const hold = e.x - this.hx > (e.boss ? 112 : 60); e.x += (e.vx - (hold ? f.v * (e.boss ? .9 : 1) : 0) - sc) * dt; if (f.fly) { e.off = damp(e.off ?? 0, 0, 3, dt) + e.vz * dt * .5; e.vz *= Math.exp(-dt * 5); e.z = f.fly + Math.sin(this.t * 3.4 + e.id) * 6 + e.off } else { e.vz -= 900 * dt; e.z = Math.max(0, e.z + e.vz * dt); if (!e.z) { if (e.vz < -120) e.sq = .7; e.vz = 0 } } if (e.x < 10) e.x = 10 }
     { const S = this.E.filter(e => !FOE[e.k].fly).sort((a, b) => a.x - b.x); for (let i = 1; i < S.length; i++) { const m = (FOE[S[i].k].r * S[i].s + FOE[S[i - 1].k].r * S[i - 1].s) * .82, d = S[i].x - S[i - 1].x; if (d < m) S[i].x += (m - d) * Math.min(1, dt * 10) } } this.E = this.E.filter(e => e.hp > 0); if (!this.E.length && !(this.won > 0) && !this.wipe) this.spawn()
-    for (const w of this.arcs) { w.t += dt; if (w.fly) { w.x += w.vx * dt; for (const e of this.E) if (!w.h.has(e) && Math.abs(e.x - w.x - w.r * .7) < 26) { w.h.add(e); this.hurt(e, 1.2, { push: 120 }) } } } this.arcs = this.arcs.filter(a => a.t < a.life); this.flying(dt); for (const o of this.dead) o.t += dt; this.reuse(this.dead.filter(o => o.t >= o.life).map(o => o.e)); this.dead = this.dead.filter(o => o.t < o.life); for (const o of this.ghosts) o.t += dt; for (const o of this.ghosts) if (o.t >= .2) this.echoes.push(o.c); this.ghosts = this.ghosts.filter(o => o.t < .2); for (const o of this.F) { o.t += raw; o.x += o.vx * raw; o.y += o.vy * raw; o.vy += 330 * raw } this.F = this.F.filter(o => o.t < .8); if (this.say && (this.say.t += raw) > 1.6) this.say = null; if (this.word && (this.word.t += raw) > 3) this.word = null
+    for (const w of this.arcs) { w.t += dt; if (w.fly) { w.x += w.vx * dt; for (const e of this.E) if (!w.h.has(e) && Math.abs(e.x - w.x - w.r * .7) < 26) { w.h.add(e); this.hurt(e, 1.2, { push: 120 }) } } } this.arcs = this.arcs.filter(a => a.t < a.life); this.flying(dt); for (const o of this.dead) o.t += dt; this.dead = this.dead.filter(o => o.t < o.life); for (const o of this.ghosts) o.t += dt; for (const o of this.ghosts) if (o.t >= .2) this.echoes.push(o.c); this.ghosts = this.ghosts.filter(o => o.t < .2); for (const o of this.F) { o.t += raw; o.x += o.vx * raw; o.y += o.vy * raw; o.vy += 330 * raw } this.F = this.F.filter(o => o.t < .8); if (this.say && (this.say.t += raw) > 1.6) this.say = null; if (this.word && (this.word.t += raw) > 3) this.word = null
     for (const p of this.P) { if (p.wait > 0) { p.wait -= dt; continue } p.t += dt; p.vy += p.g * dt; if (p.d) { const q = Math.exp(-p.d * dt); p.vx *= q; p.vy *= q } p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; if (p.k === 'coin') this.pay(p, dt); else if (p.k === 'orb') { if (p.y > GY - 3 && p.vy > 0) { p.y = GY - 3; p.vy *= -.45; p.vx *= .6 } if (p.t > .5) { const q = 1 - Math.exp(-dt * 9); p.x = mix(p.x, this.hx, q); p.y = mix(p.y, GY - 36, q); p.g = 0; p.vy = 0; if (Math.abs(p.x - this.hx) < 9) p.t = p.life } } else if (p.y > GY && p.vy > 0 && (p.k === 'spark' || p.k === 'ash' || p.k === 'shard' || p.k === 'bitty')) { p.y = GY; p.vy *= -.35; p.vx *= .6 } } this.P = this.P.filter(p => p.t < p.life)
     this.shimmer(raw, dt); this.air(dt); if (this.Q.aura && Math.random() < dt * 34) this.p({ k: 'mote', x: this.hx + this.c.ox + $r(-20, 20), y: GY - $r(6), vy: -$r(40, 110), s: $r(1, 2.4), life: $r(.35, .8) })
     this.cloth(raw, sc)
@@ -140,17 +146,36 @@ class Fight extends Fx {
   // ---- drawing
   // A clean cartoon line: flat colour, one shadow side, a thin light side and a smooth dark outline. Everything is drawn twice:
   // first a wider dark copy (sil), then the colours on top, which leaves one even outline around the whole figure.
-  // Keeps a drawing and only repeats it a set number of times a second. Moving it around in between costs almost nothing.
-  // glare adds the drawing to itself in light, which is a cheap white flash.
-  keep(o, key, hz, [x, y, w, h], fn, glare) {
-    const k = this.k, g = this.g; if (!o.c) { o.c = document.createElement('canvas'); o.g = o.c.getContext('2d') }
-    // Only a few new drawings a frame, so frames stay even.
-    if (o.key !== key || (this.t - o.t >= 1 / hz || this.t < o.t) && this.budget-- > 0) { const W = Math.ceil(w * k), H1 = Math.ceil(h * k); if (o.c.width !== W || o.c.height !== H1) { o.c.width = W; o.c.height = H1 } else { o.g.setTransform(1, 0, 0, 1, 0, 0); o.g.clearRect(0, 0, W, H1) } o.g.setTransform(k, 0, 0, k, -x * k, -y * k); o.t = this.t; o.key = key; this.g = o.g; fn(); this.g = g }
-    g.drawImage(o.c, x, y, o.c.width / k, o.c.height / k); if (glare) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= glare; g.drawImage(o.c, x, y, o.c.width / k, o.c.height / k); if (glare > .6) g.drawImage(o.c, x, y, o.c.width / k, o.c.height / k); g.restore() }
+  // ---- figures, shown from pictures (reel.js). A pose is drawn the first time it is seen, and again only when it had to make place.
+  dress() { let d = DRESS.get(this.gear); if (!d) DRESS.set(this.gear, d = JSON.stringify(this.gear)); return d }
+  /** Which pose this is, in a word, and how to strike it exactly, so the picture fits every time the pose comes back. */
+  stance() {
+    const a = this.atk, shut = this.shut
+    if (a) { const i = Math.floor(Math.min(.999, a.t) * a.m.dur * POSES), t = Math.min(1, (i + .5) / (a.m.dur * POSES)); return [a.n + i + (t < a.m.k[0][0] ? a.after : '') + (shut ? '-' : ''), () => { this.atk = { ...a, t }; this.c = this.keys(a, t) }] }
+    if (this.since < .3) return [this.last + '>' + Math.floor(this.since * POSES) + (this.was ? 'r' : '') + (this.carry && this.was ? 'c' : '') + (shut ? '-' : ''), () => {}]
+    if (this.pace > .5) { const i = Math.floor(this.run % 1 * STEPS); return ['run' + i + (this.carry ? 'c' : '') + (shut ? '-' : ''), () => { this.run = (i + .5) / STEPS; this.pace = this.low = 1 }] }
+    const i = Math.floor(this.t * 2.1 / TAU % 1 * 24); return ['idle' + i + (shut ? '-' : ''), () => { this.t = (i + .5) / 24 * TAU / 2.1; this.pace = 0; this.low = 1 }]
+  }
+  // A cape follows what came before. For a pose that comes round again it swings through the whole round first, so the end meets the beginning.
+  flow(secs, end, at) { const n = Math.round(secs * 60), t = this.t, sc = 215 * this.pace, turn = Math.round(end * n); for (let i = turn - 2 * n; i <= turn; i++) { const u = (i / n % 1 + 1) % 1; at(u); this.t = u * secs; const p = this.pose(); this.sim(this.cloak, 7.6, 250, this.spot(p, p.neck), 1 / 60, sc) } this.t = t; at(end) }
+  figure(p) {
+    const g = this.g, x = this.hx + this.c.ox, J = this.c.jy * 1.2
+    if (this.emit) { const s = this.shot0; if (s) g.drawImage(s.l, s.x + x - s.px, s.y + J - s.J, s.lw, s.lh); return }
+    const [pose, strike] = this.stance(), key = [this.k, this.realm, this.tier, this.hero, this.size, this.lite, pose, this.dress()].join('|'); if (this.shot0?.gone) this.shot0 = null; let s = REEL.get(key, this.was0); this.was0 = key
+    if ((s === undefined && this.budget-- > 0) || (!s && !this.shot0)) {
+      const keep = {}; for (const n of ['atk', 'c', 'run', 'pace', 'low', 't', 'hx', 'blink', 'cloak']) keep[n] = this[n]; if (!this.shut) this.blink = 1; strike(); this.cloak = this.cloak.map(o => ({ ...o, x: o.x - this.hx, px: o.px - this.hx })); this.hx = 0; if (pose.startsWith('run')) this.flow(1 / 2.8, this.run, u => { this.run = u }); else if (pose.startsWith('idle')) this.flow(TAU / 2.1, this.t * 2.1 / TAU, u => { this.t = u * TAU / 2.1 }); const q = this.pose(), loose = this.look(q).loose
+      s = REEL.add(key, this, this.k, [ROOM[0] + q.x, ...ROOM.slice(1)], () => { this.g.save(); this.above(); this.outlined(() => this.man(q)); this.g.restore() }, () => { const g = this.g; g.save(); this.above(); this.lights(q); if (q.rot) { g.translate(...q.mid); g.rotate(q.rot); g.translate(-q.mid[0], -q.mid[1]) } if (!loose) this.blade(q); this.hide(q); this.head(q); g.restore() }, { px: q.x, J: this.c.jy * 1.2 }); Object.assign(this, keep)
+    }
+    s ||= this.shot0; this.shot0 = s; g.drawImage(s.c, s.x + x - s.px, s.y + J - s.J, s.w, s.h)
   }
   foe(e) {
-    if (e.x - 90 * e.s > this.W && e.x > this.hx + 60) return; const g = this.g, h = e.hit > (e.boss ? .105 : .06) ? (e.boss ? 2 : 1) : 0, near = e.x - this.hx < (e.boss ? 125 : 78), q = e.sq * .13; g.save(); g.translate(e.x, GY - e.z); g.scale(e.s * (1 + q), e.s * (1 - q))
-    const go = () => RIVALS[this.side][e.k] ? this.rival(e, this.t + e.id, near) : this.beastie(e, this.t + e.id, h, near); if (this.emit) go(); else this.keep(e.pic ||= this.spare.pop() || {}, [e.id, this.k, this.realm, e.s, this.lite].join(), this.lite ? 9 : 16, (e.boss && FOE[e.k].big) || FOE[e.k].box || [-62, -114, 112, 124], () => this.outlined(go), h ? (h === 2 ? .45 : .85) : 0); g.restore()
+    if (e.x - 90 * e.s > this.W && e.x > this.hx + 60) return; const g = this.g, near = e.x - this.hx < (e.boss ? 125 : 78), q = e.sq * .13, flash = e.hit > (e.boss ? .105 : .06) ? (e.boss ? .45 : .85) : 0
+    if (near !== e.near) { e.near = near; e.from = e.age } g.save(); g.translate(e.x, GY - e.z); g.scale(e.s * (1 + q), e.s * (1 - q))
+    if (this.emit) { const s = e.pic; if (s) g.drawImage(s.l, s.x, s.y, s.lw, s.lh); g.restore(); return }
+    // They go through their poses there and back again, which a slow breath or a bite does anyway. It starts and turns where most of them stand still.
+    const hz = this.lite ? 9 : BEAST_POSES, n = Math.round(1.848 * hz), u = Math.floor((e.age - (near ? e.from : 0)) * hz) % (2 * n), i = u < n ? u : 2 * n - 1 - u, key = [this.k, this.realm, e.k, e.boss, near, i, this.lite, RIVALS[this.side][e.k] ? this.side : ''].join('|'); if (e.pic?.gone) e.pic = null; let s = REEL.get(key, e.was0); e.was0 = key
+    if ((s === undefined && this.budget-- > 0) || (!s && !e.pic)) { const t = 2.772 + (i + .5) / hz, go = () => RIVALS[this.side][e.k] ? this.rival(e, t, near) : this.beastie(e, t, 0, near); s = REEL.add(key, this, this.k, LAIR_ROOM, () => this.outlined(go), go) }
+    s ||= e.pic; e.pic = s; g.drawImage(s.c, s.x, s.y, s.w, s.h); if (flash) { g.globalCompositeOperation = 'lighter'; g.globalAlpha *= flash; g.drawImage(s.c, s.x, s.y, s.w, s.h); if (flash > .6) g.drawImage(s.c, s.x, s.y, s.w, s.h) } g.restore()
   }
   corpse(o) { const g = this.g, u = o.t / o.life, f = FOE[o.e.k], cy = -f.h * o.e.s, a = o.a, sep = EASE.o(clamp(u * 2.4)) * 13; for (const s of [-1, 1]) { g.save(); g.globalAlpha = clamp((1 - u) * 3.5); g.translate(o.x, GY - o.z + cy); g.translate(-Math.sin(a) * s * sep * .7 + s * 3 * u + 16 * u, Math.cos(a) * s * sep * (s > 0 ? .5 : 1) + (s < 0 ? u * u * 30 : 0)); g.rotate(s * u * .5); const w = new Path2D(), c = Math.cos(a), n = Math.sin(a), pt = (x, y) => [x * c - y * n, x * n + y * c]; [[-200, 0], [200, 0], [200, s * 200], [-200, s * 200]].forEach((q, i) => i ? w.lineTo(...pt(...q)) : w.moveTo(...pt(...q))); g.clip(w); g.translate(-o.e.x, -(GY - o.e.z) - cy); this.foe(o.e); g.restore() } }
   cutGlow(o) { const u = o.t / o.life, g = this.g, r = FOE[o.e.k].h * o.e.s * 1.35; if (u > .4) return; g.save(); g.translate(o.x + 8 * u, GY - o.z - FOE[o.e.k].h * o.e.s); g.rotate(o.a); const w = 3.4 * (1 - u / .4); g.fillStyle = this.R.blade[0]; g.fill(poly([[-r, 0], [0, -w], [r, 0], [0, w]], 0)); g.restore() }
@@ -185,7 +210,7 @@ class Fight extends Fx {
   /** A slim bar over a monster that has been hurt. */
   plate(e) { if (e.boss || e.hp >= e.max || e.hp <= 0) return; const g = this.g, w = 34, x = e.x - w / 2, y = GY - e.z - (FOE[e.k].h * 2 + 26) * e.s; g.fillStyle = 'rgba(12,8,20,.85)'; g.fillRect(x - 1.5, y - 1.5, w + 3, 7); g.fillStyle = '#e23b4a'; g.fillRect(x, y, w * clamp(e.hp / e.max), 4); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, y, w * clamp(e.hp / e.max), 1.2) }
   motes() { const g = this.g, B = this.R.blade; for (const p of this.P) if (p.k === 'amb') { const u = p.t / p.life, a = Math.sin(Math.PI * clamp(u * 1.02)); g.save(); g.translate(p.x, p.y); g.fillStyle = { leaf: '#dcee8a', drop: '#c8fbff', sand: '#ffdca0', spore: '#ff9cf0', snow: '#ffffff', ember: B[2], star: '#fff3c8' }[p.a]; g.globalAlpha = a * (p.a === 'sand' ? .35 : .85); if (p.a === 'sand') g.fillRect(0, 0, p.s, .9); else if (p.a === 'leaf') { g.rotate(p.rot); g.fill(form([[-p.s * 1.7, 0, 1], [0, -p.s * .8], [p.s * 1.7, 0, 1], [0, p.s * .8]])) } else g.fill(oval(0, 0, p.s * (p.a === 'star' ? .7 : .9))); g.restore() } }
-  tile(c, par) { const g = this.g, o = ((this.cam * par % TW) + TW) % TW; for (let x = -o - (o < 30 ? TW : 0); x < this.W + 30; x += TW) g.drawImage(c, x, 0, TW + .6, H) }
+  tile(c, par) { const g = this.g, o = ((this.cam * par % TW) + TW) % TW; for (let x = -o - (o < 30 ? TW : 0); x < this.W + 30; x += TW) g.drawImage(c, x, c.y, TW + .6, c.h) }
   // While he stands and fights the scenery does not move, so it is painted once and reused.
   back() {
     const g = this.g, key = [this.k, this.realm, this.W, this.sharp].join(), o = this.bg ||= {}, k = this.k, m = 24; if (o.key === key && o.cam === this.cam) { g.drawImage(o.c, -m, -m, o.c.width / k, o.c.height / k); return }
@@ -193,9 +218,10 @@ class Fight extends Fx {
     const q = o.c.getContext('2d', { alpha: false }); q.setTransform(k, 0, 0, k, m * k, m * k); this.g = q; this.scenery(); this.g = g; o.key = key; o.cam = this.cam; g.drawImage(o.c, -m, -m, w / k, h / k)
   }
   scenery() {
-    const S = this.set = paintScene(this.R, this.sharp), g = this.g, W = this.W; for (let x = -30; x < W + 30; x += TW) g.drawImage(S.sky, x, -10, TW + .6, H)
-    if (this.R.sun) { const x = W * this.R.sun[0], y = this.R.sun[1], r = this.R.sun[2]; g.drawImage(S.glow, x - r * 5, y - r * 5, r * 10, r * 10); g.drawImage(S.sun, x - S.D / 2, y - S.D / 2, S.D, S.D) }
-    S.layers.forEach((c, i) => this.tile(c, [.05, .13, .27, .5][i])); this.tile(S.ground, 1)
+    const S = this.set = paintScene(this.R, this.sharp), g = this.g, W = this.W, k = this.k, o = this.sky ||= {}, m = 24
+    // Sky, sun and glow never move, so they are one picture.
+    if (o.S !== S || o.k !== k || o.W !== W) { o.S = S; o.k = k; o.W = W; o.c ||= document.createElement('canvas'); o.c.width = Math.ceil((W + m * 2) * k); o.c.height = Math.ceil((GY + m) * k); const q = o.c.getContext('2d', { alpha: false }); q.setTransform(k, 0, 0, k, m * k, m * k); for (let x = -30; x < W + 30; x += TW) q.drawImage(S.sky, x, -10, TW + .6, H); if (this.R.sun) { const x = W * this.R.sun[0], y = this.R.sun[1], r = this.R.sun[2]; q.drawImage(S.glow, x - r * 5, y - r * 5, r * 10, r * 10); q.drawImage(S.sun, x - S.D / 2, y - S.D / 2, S.D, S.D) } }
+    g.drawImage(o.c, -m, -m, o.c.width / k, o.c.height / k); S.layers.forEach((c, i) => this.tile(c, [.05, .13, .27, .5][i])); this.tile(S.ground, 1)
   }
   scene(emit) {
     const g = this.g, p = this.pose(); this.emit = emit; g.save()
@@ -203,17 +229,17 @@ class Fight extends Fx {
       this.back(); if (this.slow > 0 || this.ult) { g.fillStyle = 'rgba(5,3,10,.4)'; g.fillRect(-30, -20, this.W + 60, H + 40) }
       this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); this.motes()
       for (const e of [...this.E].sort((a, b) => FOE[b.k].r * b.s - FOE[a.k].r * a.s)) this.foe(e); for (const e of this.E) this.plate(e)
-      for (const o of this.ghosts) { g.globalAlpha = .45 * (1 - o.t / .2); g.drawImage(o.c, o.x, GY - 250, 420, 262) } g.globalAlpha = 1
-      for (const a of this.arcs) if (a.f < 1) this.arc(a); this.keep(this.me ||= {}, [this.k, this.realm, this.tier, this.hero, JSON.stringify(this.gear)].join(), this.lite ? 16 : 26, [Math.round(this.hx + this.c.ox) - 225, GY - 290, 470, 296], () => { this.g.save(); this.above(); this.outlined(() => this.man(p)); this.g.restore() })
+      for (const o of this.ghosts) { g.globalAlpha = .45 * (1 - o.t / .2); g.drawImage(o.c, o.x, o.y, o.w, o.h) } g.globalAlpha = 1
+      for (const a of this.arcs) if (a.f < 1) this.arc(a); this.figure(p)
       for (const o of this.dead) this.corpse(o); this.ribbon(); if (this.look(p).loose) this.outlined(() => this.blade(p)); for (const a of this.arcs) if (a.f === 1) this.arc(a); for (const s of this.shots) this.missile(s); for (const o of this.dead) this.cutGlow(o); for (const q of this.P) if (q.k !== 'amb') this.bit(q)
     } else {
       for (const e of this.E) this.foe(e); for (const o of this.dead) this.cutGlow(o); for (const a of this.arcs) this.arc(a); for (const s of this.shots) this.missile(s); this.ribbon(); if (this.look(p).loose) this.blade(p)
-      g.save(); this.above(); this.lights(p); if (p.rot) { g.translate(...p.mid); g.rotate(p.rot); g.translate(-p.mid[0], -p.mid[1]) } if (!this.look(p).loose) this.blade(p); this.hide(p); this.head(p); g.restore(); for (const q of this.P) if (q.k !== 'amb') this.bit(q)
+      this.figure(p); for (const q of this.P) if (q.k !== 'amb') this.bit(q)
     } this.emit = 0; g.restore()
   }
   hide(p) { if (p.dx > .2) return; const g = this.g, R = this.Z.rig.R; g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.fill(oval(p.hd[0] - 3, p.hd[1] - 4, R * 1.2, R * 1.15)); g.fill(oval(p.sh[0], p.sh[1] + 12, 15, 15)); g.restore() }
   // A one-colour copy of the hero, left behind by very fast moves.
-  echo() { if (this.lite || this.ghosts.length > 5) return; const c = this.echoes.pop() || document.createElement('canvas'), g = c.getContext('2d'), old = this.g; if (c.width !== 420) { c.width = 420; c.height = 262 } else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 420, 262) } g.translate(200 - this.hx, 250 - GY); this.g = g; this.man(this.pose(), 1); this.g = old; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = this.fx[2]; g.fillRect(0, 0, 420, 262); this.ghosts.push({ t: 0, c, x: this.hx - 200 }) }
+  echo() { const s = this.shot0?.gone ? null : this.shot0; if (this.lite || this.ghosts.length > 5 || !s) return; const c = this.echoes.pop() || document.createElement('canvas'), g = c.getContext('2d'); c.width = s.c.width >> 1; c.height = s.c.height >> 1; g.drawImage(s.c, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = this.fx[2]; g.fillRect(0, 0, c.width, c.height); this.ghosts.push({ t: 0, c, x: s.x + this.hx + this.c.ox - s.px, y: s.y, w: s.w, h: s.h }) }
   // One item on its own, for bags and rewards. A small test drawing finds its edges, then it is drawn once at full size.
   icon(cv, id, room = .92) {
     const it = ART[id] || ICONS[id]; if (!it) return; const k = it.slot, old = this.gear, was = this.g, pc = this.pace; this.gear = k ? { [k]: id } : {}; this.pace = this.sway = 0

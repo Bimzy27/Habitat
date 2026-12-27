@@ -4,6 +4,7 @@
      npm run smoke -- --walk old   a hero saved by version 1.5, with everything open
      npm run smoke -- --walk ranks   the leaderboard and profiles, with a pretend account service
      npm run smoke -- --walk android   the web side of the home screen widget, on a pretend phone
+     npm run smoke -- --walk speed   how busy the page is during a fight
      npm run smoke:all             all of them at once, about a minute. Every release has to pass this
      npm run smoke -- --wide       on a desktop      --narrow  on a small phone      --still  with reduced motion
      npm run smoke -- --dev        straight from the source, without a build */
@@ -85,6 +86,13 @@ const WALKS = {
     await button(/Aelwyn/).click(); await pause(1100); await look('ranks-profile'); await close(); await button('Your profile').click(); await pause(1100); await look('ranks-mine'); await page.getByLabel('Show me on the leaderboard').click(); await page.getByText('You are hidden').waitFor(); check(await page.locator('.plates .np.me').count() === 0, 'Hidden, but still listed'); await page.getByLabel('Show me on the leaderboard').click(); await pause(500)
     await button('Change side').click(); await page.getByRole('dialog').last().getByRole('radio', { name: /Unbroken/ }).click(); await page.getByRole('dialog').last().getByRole('radio', { name: 'Dwarf' }).click(); await button(/Fight as a dwarf/).click(); await page.locator('.np.dawn.me').waitFor(); await close()
     await tab('Habits'); await page.getByRole('checkbox', { name: 'Stretch with Bend' }).click(); await pause(1500); await page.reload(); await pause(800); await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Gear/ }).click(); await page.getByText('Bimzy, Dwarf').waitFor(); await look('ranks-hero'); for (let i = 0; i < 60 && me.streak !== 1; i++) await pause(250); check(me.streak === 1 && saved > 0, 'A kept habit never reached the leaderboard')
+  },
+  /** How busy the page is while the hero fights. The fight has a thread of its own, so taps and scrolling should have this one to themselves. */
+  async speed() {
+    await start(); await pause(4000); const c = await page.context().newCDPSession(page); await c.send('Performance.enable'); const read = async () => { const m = Object.fromEntries((await c.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value])); return [m.TaskDuration, m.ScriptDuration, m.Timestamp] }
+    await page.evaluate(() => { window.gaps = []; let t = performance.now(); const f = n => { window.gaps.push(n - t); t = n; requestAnimationFrame(f) }; requestAnimationFrame(f) })
+    const a = await read(); await pause(10000); const z = await read(), secs = z[2] - a[2], busy = (z[0] - a[0]) / secs * 1000, script = (z[1] - a[1]) / secs * 1000, gaps = (await page.evaluate(() => window.gaps)).sort((x, y) => x - y); await fighting('while measuring')
+    log(`the page is busy ${busy.toFixed(1)} ms of every second, ${script.toFixed(1)} of it scripts. Slowest of a hundred frames: ${gaps[gaps.length * .99 | 0].toFixed(0)} ms`); check(page.workers().length === 1, 'The fight does not run in a thread of its own'); check(script < 60, `The page spends ${script.toFixed(0)} ms of every second on scripts while nobody touches it. It should be under 60`)
   },
   async android() {
     await page.addInitScript({ content: readFileSync('tools/fake-android.js', 'utf8') }); await start(); const snap = () => page.evaluate(() => W.snap); check((await snap())?.days[0].habits.length === 3, 'The widget got no habits')

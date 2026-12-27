@@ -1,5 +1,5 @@
 /* Drawing tools for a clean cartoon line. Shapes are smooth paths: curves flow, corners are slightly rounded, ovals are true ovals.
-   Every path carries z (its smaller side), which decides how wide its shading and outline are. */
+   Every path carries z (its smaller side), which decides how wide its shading and outline are, and its middle and size (cx, cy, w, h). */
 const NZ = Array.from({ length: 4096 }, (_, n) => { const s = Math.sin(n * 91.7 + 4.1) * 43758.5453; return (s - Math.floor(s)) * 2 - 1 }), nz = i => NZ[(i | 0) & 4095]
 const ST = { boil: 0, seed: 0 }, LOOSE = 0
 const begin = s => { ST.seed = s | 0 }
@@ -7,17 +7,17 @@ const size = p => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] 
 const wander = (p, amp) => { amp *= LOOSE; const s = (ST.seed += 17); return p.map(([x, y, k], i) => [x + nz(s + i * 5 + ST.boil * 977) * amp, y + nz(s + i * 5 + 2 + ST.boil * 977) * amp, k]) }
 // A closed drawn shape. Sharp turns stay sharp, everything else flows. A third value of 1 forces a point, 0 forces a curve.
 const form = (p, loose = 1, turn = 1.35) => {
-  const [z, cx, cy] = size(p), n = p.length, w = wander(p, Math.min(.75, .12 + z * .016) * loose), q = new Path2D(), T = w.map((b, i) => { const a = w[(i + n - 1) % n], c = w[(i + 1) % n], u = Math.atan2(b[1] - a[1], b[0] - a[0]), v = Math.atan2(c[1] - b[1], c[0] - b[0]), d = Math.abs(Math.atan2(Math.sin(v - u), Math.cos(v - u))); if (b[2] === 1 || (b[2] === undefined && d > turn)) return null; const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[0] - a[0]) / l, (c[1] - a[1]) / l] })
-  q.moveTo(w[0][0], w[0][1]); for (let i = 0; i < n; i++) { const a = w[i], b = w[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) * .34, s = T[i], e = T[(i + 1) % n]; q.bezierCurveTo(a[0] + (s ? s[0] * l : (b[0] - a[0]) * .3), a[1] + (s ? s[1] * l : (b[1] - a[1]) * .3), b[0] - (e ? e[0] * l : (b[0] - a[0]) * .3), b[1] - (e ? e[1] * l : (b[1] - a[1]) * .3), b[0], b[1]) } q.closePath(); q.z = z; q.cx = cx; q.cy = cy; return q
+  const [z, cx, cy, bw, bh] = size(p), n = p.length, w = wander(p, Math.min(.75, .12 + z * .016) * loose), q = new Path2D(), T = w.map((b, i) => { const a = w[(i + n - 1) % n], c = w[(i + 1) % n], u = Math.atan2(b[1] - a[1], b[0] - a[0]), v = Math.atan2(c[1] - b[1], c[0] - b[0]), d = Math.abs(Math.atan2(Math.sin(v - u), Math.cos(v - u))); if (b[2] === 1 || (b[2] === undefined && d > turn)) return null; const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[0] - a[0]) / l, (c[1] - a[1]) / l] })
+  q.moveTo(w[0][0], w[0][1]); for (let i = 0; i < n; i++) { const a = w[i], b = w[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) * .34, s = T[i], e = T[(i + 1) % n]; q.bezierCurveTo(a[0] + (s ? s[0] * l : (b[0] - a[0]) * .3), a[1] + (s ? s[1] * l : (b[1] - a[1]) * .3), b[0] - (e ? e[0] * l : (b[0] - a[0]) * .3), b[1] - (e ? e[1] * l : (b[1] - a[1]) * .3), b[0], b[1]) } q.closePath(); q.z = z; q.cx = cx; q.cy = cy; q.w = bw; q.h = bh; return q
 }
 const chis = p => form(p, 1, .82), soft = p => form(p)
 const poly = (p, r) => { // straight sides with softly rounded corners
-  const [z, cx, cy] = size(p), n = p.length, q = new Path2D(), R = r ?? Math.min(2.6, z * .16), at = (a, b, k) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m = Math.min(k, l * .42) / l; return [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m] }
-  for (let i = 0; i < n; i++) { const b = p[i], s = at(b, p[(i + n - 1) % n], R), e = at(b, p[(i + 1) % n], R); i ? q.lineTo(s[0], s[1]) : q.moveTo(s[0], s[1]); q.quadraticCurveTo(b[0], b[1], e[0], e[1]) } q.closePath(); q.z = z; q.cx = cx; q.cy = cy; return q
+  const [z, cx, cy, bw, bh] = size(p), n = p.length, q = new Path2D(), R = r ?? Math.min(2.6, z * .16), at = (a, b, k) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, m = Math.min(k, l * .42) / l; return [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m] }
+  for (let i = 0; i < n; i++) { const b = p[i], s = at(b, p[(i + n - 1) % n], R), e = at(b, p[(i + 1) % n], R); i ? q.lineTo(s[0], s[1]) : q.moveTo(s[0], s[1]); q.quadraticCurveTo(b[0], b[1], e[0], e[1]) } q.closePath(); q.z = z; q.cx = cx; q.cy = cy; q.w = bw; q.h = bh; return q
 }
-const oval = (x, y, r, ry = r, a = 0) => { const q = new Path2D(); q.ellipse(x, y, Math.abs(r), Math.abs(ry), a, 0, Math.PI * 2); q.z = Math.min(Math.abs(r), Math.abs(ry)) * 2; q.cx = x; q.cy = y; return q }
+const oval = (x, y, r, ry = r, a = 0) => { const q = new Path2D(); q.ellipse(x, y, Math.abs(r), Math.abs(ry), a, 0, Math.PI * 2); q.z = Math.min(Math.abs(r), Math.abs(ry)) * 2; q.cx = x; q.cy = y; q.w = q.h = Math.max(Math.abs(r), Math.abs(ry)) * 2; return q }
 const ball = oval
-const join = l => { const q = new Path2D(); let z = 0; for (const p of l) { q.addPath(p); if ((p.z || 0) >= z) { z = p.z || 0; q.cx = p.cx; q.cy = p.cy } } q.z = z; return q }
+const join = l => { const q = new Path2D(); let z = 0; for (const p of l) { q.addPath(p); q.all = l; if ((p.z || 0) >= z) { z = p.z || 0; q.cx = p.cx; q.cy = p.cy } } q.z = z; return q }
 const limb = (a, b, w1, w2, m1 = w1 * 1.12, m2 = w1) => { const t = Math.atan2(b[1] - a[1], b[0] - a[0]), l = Math.hypot(b[0] - a[0], b[1] - a[1]), c = Math.cos(t), s = Math.sin(t), q = (u, v) => [a[0] + c * u * l - s * v, a[1] + s * u * l + c * v, 0]; return form([q(-.06, w1 * .7), q(.08, w1), q(.36, m1), q(.72, (w2 + m1) * .47), q(1, w2), q(1.06, 0), q(1, -w2), q(.62, -(w2 + m2) * .46), q(.3, -m2), q(.04, -w1), q(-.08, -w1 * .5)]) }
 const bone = (a, b, u, v) => limb(a, b, u, v, (u + v) / 2, (u + v) / 2)
 const spin = (x, y, a, s = 1) => { const c = Math.cos(a) * s, n = Math.sin(a) * s; return (u, v) => [x + u * c - v * n, y + u * n + v * c] }

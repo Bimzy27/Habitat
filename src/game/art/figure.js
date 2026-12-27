@@ -8,12 +8,12 @@ import { HORDE, CROWNS } from './foes.js'
 /* How a hero or a monster is built and drawn, in any pose. It knows nothing about fights, effects or screens.
    Two things stand on it: the live fight in the app (fight.js) and the small, thrifty one on the home screen (src/widget/scene.js). */
 const TIERS = [{ n: 'Day 1', L: 104, w: 10, arc: .96 }, { n: 'Day 7', L: 118, w: 11.5, arc: 1.0 }, { n: 'Day 30', L: 132, w: 13.5, arc: 1.08, waves: 1 }, { n: 'Day 100', L: 148, w: 15.5, arc: 1.16, waves: 1, aura: 1 }]
-// r half as wide as it is, h where a hit lands, v walking speed, box: how much room its picture needs [left, up, width, height].
+// r half as wide as it is, h where a hit lands, v walking speed.
 const FOE = {
-  wolf: { r: 27, h: 22, hp: 2.4, v: 74, box: [-84, -114, 164, 124] }, spider: { r: 27, h: 20, hp: 2.4, v: 52, box: [-66, -74, 142, 84] }, skeleton: { r: 22, h: 40, hp: 3, v: 34, box: [-92, -124, 136, 134] }, elemental: { r: 28, h: 44, hp: 5, v: 24, box: [-89, -133, 148, 141] },
-  bat: { r: 15, h: 16, hp: 2, v: 56, fly: 88 }, ghost: { r: 24, h: 46, hp: 3.4, v: 34, fly: 8 }, golem: { r: 32, h: 60, hp: 6, v: 22, box: [-72, -152, 128, 159], big: [-130, -165, 200, 178] },
-  treant: { r: 40, h: 66, hp: 8, v: 18, box: [-104, -190, 200, 200] }, demon: { r: 38, h: 66, hp: 8, v: 20, box: [-132, -174, 252, 184] }, dragon: { r: 46, h: 54, hp: 9, v: 18, box: [-130, -187, 262, 197] },
-  scout: { r: 20, h: 30, hp: 2.4, v: 46, box: [-162, -178, 292, 188] }, warrior: { r: 25, h: 40, hp: 4, v: 32, box: [-203, -217, 374, 227] }, caster: { r: 20, h: 38, hp: 2.6, v: 30, box: [-162, -200, 220, 222] }
+  wolf: { r: 27, h: 22, hp: 2.4, v: 74 }, spider: { r: 27, h: 20, hp: 2.4, v: 52 }, skeleton: { r: 22, h: 40, hp: 3, v: 34 }, elemental: { r: 28, h: 44, hp: 5, v: 24 },
+  bat: { r: 15, h: 16, hp: 2, v: 56, fly: 88 }, ghost: { r: 24, h: 46, hp: 3.4, v: 34, fly: 8 }, golem: { r: 32, h: 60, hp: 6, v: 22 },
+  treant: { r: 40, h: 66, hp: 8, v: 18 }, demon: { r: 38, h: 66, hp: 8, v: 20 }, dragon: { r: 46, h: 54, hp: 9, v: 18 },
+  scout: { r: 20, h: 30, hp: 2.4, v: 46 }, warrior: { r: 25, h: 40, hp: 4, v: 32 }, caster: { r: 20, h: 38, hp: 2.6, v: 30 }
 }
 // Who lives where. scout, warrior and caster are soldiers of the other side. The last wave is the realm's boss.
 const LAIR = [
@@ -28,6 +28,8 @@ const RIVALS = {
 }
 const REST = { sw: -2.5, fl: 1, re: 15, lean: 0, ox: 0, jy: 0, cr: 0, rot: 0, sy: 1, pl: 0 }, RUN = 13, STANCE = .34
 
+
+const SHADE = {}, shade = () => { const c = document.createElement('canvas'), g = c.getContext('2d'), q = g.createRadialGradient(64, 16, 0, 64, 16, 16); c.width = 128; c.height = 32; q.addColorStop(0, 'rgba(8,4,16,.5)'); q.addColorStop(.6, 'rgba(8,4,16,.34)'); q.addColorStop(1, 'rgba(8,4,16,0)'); g.setTransform(4, 0, 0, 1, -192, 0); g.fillStyle = q; g.fillRect(48, 0, 32, 32); return c }
 
 class Figure {
   /** g is where it draws. gear, hero, realm and tier say who. */
@@ -79,7 +81,9 @@ class Figure {
   // A clean cartoon line: flat colour, one shadow side, a thin light side and a smooth dark outline. Everything is drawn twice:
   // first a wider dark copy (sil), then the colours on top, which leaves one even outline around the whole figure.
   outlined(fn) { this.sil = 1; fn(); this.sil = 0; fn() }
-  edge(p, w = 3.6) { const g = this.g; g.strokeStyle = this.INK; g.lineJoin = g.lineCap = 'round'; g.lineWidth = w; g.stroke(p) }
+  edge(p, w = 3.6) { const g = this.g; g.strokeStyle = this.INK; g.lineJoin = g.lineCap = 'round'; g.lineWidth = w; g.stroke(p); if (this.mark) this.reach(p, w) }
+  // While a picture is made, notes how far the outline reaches (see reel.js).
+  reach(p, w) { if (p.all) { for (const q of p.all) this.reach(q, w); return } if (p.w === undefined) return; const m = this.g.getTransform(), k = this.mark, a = (p.w + w) / 2, b = (p.h + w) / 2, x = m.a * p.cx + m.c * p.cy + m.e, y = m.b * p.cx + m.d * p.cy + m.f, dx = Math.abs(m.a) * a + Math.abs(m.c) * b, dy = Math.abs(m.b) * a + Math.abs(m.d) * b; k[0] = Math.min(k[0], x - dx); k[1] = Math.min(k[1], y - dy); k[2] = Math.max(k[2], x + dx); k[3] = Math.max(k[3], y + dy) }
   part(role, list, hit) {
     const g = this.g; if (!Array.isArray(list)) list = [list]; if (this.sil) { for (const p of list) this.edge(p); return }
     const C = this.shades(role); g.lineJoin = 'round'
@@ -103,8 +107,8 @@ class Figure {
   hat(A) { const it = this.worn('head'); if (!it) return; const [x, y, z, a = 0] = this.Z.fit.hat, c = Math.cos(a) * z, s = Math.sin(a) * z; it.draw(this.kit('head', { H: (u, v) => A(x + u * c - v * s, y + u * s + v * c), r: this.Z.rig.R * z, f: this })) }
   turner(p) { const g = this.g, z = this.Z.rig.z || 1; return () => { if (p.rot) { g.translate(...p.mid); g.rotate(p.rot); g.translate(-p.mid[0], -p.mid[1]) } g.translate(p.x, p.base); g.scale((2 - p.sy) * z, p.sy * z); g.translate(-p.x, -p.base) } }
   lights(p) { const g = this.g, turn = this.turner(p); g.save(); g.globalAlpha *= .6; this.cape(p, turn); turn(); this.torso(p); this.over(p); g.restore() }
-  man(p, ghost) {
-    const g = this.g, K = this.Z.rig, T = K.th || 1, way = this.way, back = p.dx < -.1 && way !== 'staff', wearing = k => { const o = this.worn(k); return o?.c && !this.emit ? { c: o.c, k: this.kit(k, {}) } : null }, G = wearing('hands'), W = wearing('wrist'), L = wearing('legs'), S0 = wearing('feet'); g.save(); this.sway = Math.sin(this.run * TAU * 2 - .7) * .07 * this.pace + Math.sin(this.t * 2.4) * .02; const turn = this.turner(p); if (!ghost) this.cape(p, turn); turn()
+  man(p, bare) {
+    const g = this.g, K = this.Z.rig, T = K.th || 1, way = this.way, back = p.dx < -.1 && way !== 'staff', wearing = k => { const o = this.worn(k); return o?.c && !this.emit ? { c: o.c, k: this.kit(k, {}) } : null }, G = wearing('hands'), W = wearing('wrist'), L = wearing('legs'), S0 = wearing('feet'); g.save(); this.sway = Math.sin(this.run * TAU * 2 - .7) * .07 * this.pace + Math.sin(this.t * 2.4) * .02; const turn = this.turner(p); if (!bare) this.cape(p, turn); turn()
     const dirs = (n, a) => { const t = Math.atan2(a[1] - n[1], a[0] - n[0]); return (u, v) => [mix(n[0], a[0], u) - Math.sin(t) * v, mix(n[1], a[1], u) + Math.cos(t) * v] }
     const leg = f => {
       const a = [f[0] - Math.sin(f[2]) * 4, f[1] - 6], n = bend(p.hip, a, K.leg, 1), z = spin(f[0], f[1], f[2]), S = (d => (u, v) => d(u, v * T))(dirs(n, a)), Q = (d => (u, v) => d(u, v * T))(dirs(p.hip, n)), Tc = L ? L.c.m : 'trouser', Bc = S0 ? S0.c.m : 'boot'
@@ -125,7 +129,7 @@ class Figure {
   /** What the other hand carries: a shield, a second blade, or something that glows. */
   hold(off, [x, y], p) { const k = this.kit('off', {}); if (off.c.held === 'blade') { const a = p.dx < 0 ? .5 : -.35, c = Math.cos(a), s = Math.sin(a); off.draw({ ...k, L: this.Q.L * .52, w: this.Q.w * .7, at: (u, v) => [x + c * u - s * v, y + s * u + c * v] }) } else HELD[off.c.held](k, off.c, x + (off.c.held === 'shield' ? 5 : 3), y - (off.c.held === 'shield' ? 0 : 9), off.c.held === 'shield' ? .82 : .62) }
   head(p) { const a = p.lean * .5 - .04, c = Math.cos(a), s = Math.sin(a), R = this.Z.rig.R, [x, y] = p.hd, A = (u, v) => [x + (u * c - v * s) * R, y + (u * s + v * c) * R]; if (this.emit) this.hat(A); else this.Z.head(this, p, A) }
-  shadow(x, r) { const g = this.g, q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(8,4,16,.5)'); q.addColorStop(.6, 'rgba(8,4,16,.34)'); q.addColorStop(1, 'rgba(8,4,16,0)'); g.save(); g.translate(x, GY + 3); g.scale(r * 1.15, r * .2); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore() }
+  shadow(x, r) { this.g.drawImage(SHADE.c ||= shade(), x - r * 1.15, GY + 3 - r * .2, r * 2.3, r * .4) }
   /** A soldier of the other side. He is drawn by the same hand as the hero, turned round and dressed for the realm. */
   rival(e, t, near) {
     if (this.emit) return; const [who, weapon] = RIVALS[this.side][e.k], keep = {}, g = this.g, set = SETS[this.realm], names = ['hero', 'gear', 'c', 'run', 'pace', 'atk', 'fierce', 'cloak', 'hx', 'low', 't', 'blink', 'tier', 'dim', 'size0']; for (const n of names) keep[n] = this[n]

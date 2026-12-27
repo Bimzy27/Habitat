@@ -27,6 +27,12 @@ tap() {
   read -r x1 y1 x2 y2 <<< "$b"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 1
 }
 
+# Taps something and makes sure the next screen came; a slow emulator can swallow a tap.
+go() {
+  for _ in 1 2 3; do tap "$1"; for _ in $(seq 6); do if screen | grep -qF "$2"; then echo "Found: $2"; return 0; fi; sleep 2; done; screen | grep -qF "\"$1\"" || break; done
+  wait_for "$2"
+}
+
 echo "== App usage tracking"
 adb install -r "$A/debug/app-debug.apk"
 adb install -r "$A/androidTest/debug/app-debug-androidTest.apk"
@@ -40,9 +46,9 @@ adb shell appops set "$APP" GET_USAGE_STATS allow
 adb logcat -c
 adb shell am start -W -n "$APP/.MainActivity"
 wait_for "What do you want to keep up?"; shot 1-welcome
-tap "Continue"; wait_for "Want a calorie target?"
-tap "Skip for now"; wait_for "Stretch with Bend"; shot 2-today
-tap "Settings"; wait_for "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
+go "Continue" "Want a calorie target?"
+go "Skip for now" "Stretch with Bend"; shot 2-today
+go "Settings" "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
 screen | grep -qF "On" || { echo "::error::Usage access was not detected"; exit 1; }
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"

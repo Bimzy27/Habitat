@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.ViewFlipper;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.ByteArrayOutputStream;
@@ -135,13 +136,17 @@ public class StreakWidgetTest {
             for (int off : new int[] { 0, 7, -31, 40 }) {
                 View v = all(340, 180).views.apply(c, new FrameLayout(c));
                 int w = Math.round(340 * dp) + off, h = Math.round(180 * dp) - off;
+                ImageView back = v.findViewById(R.id.backdrop);
+                ViewFlipper frames = v.findViewById(R.id.frames);
                 v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
                 v.layout(0, 0, w, h);
-                ImageView back = v.findViewById(R.id.backdrop);
-                ViewGroup frames = v.findViewById(R.id.frames);
                 float zoom = back.getDrawable().getIntrinsicWidth() / 300f;
                 int[] x = { 20, 20, 180 };
                 for (int i = 0; i < 3; i++) {
+                    // Only the picture that is showing gets a place.
+                    frames.setDisplayedChild(i);
+                    v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+                    v.layout(0, 0, w, h);
                     ImageView one = (ImageView) frames.getChildAt(i);
                     assertEquals(x[i] * zoom, left(one) - left(back), 1.5f);
                     assertEquals(30 * zoom, top(one) - top(back), 1.5f);

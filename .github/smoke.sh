@@ -18,6 +18,7 @@ adb() {
       cat "$out" || true; cat "$err" >&2; rm -f "$out" "$err"; return $code
     fi
     echo "The connection dropped at \"adb $*\" (try $try)" >&2; sleep 3
+    if ! pgrep -f qemu-system > /dev/null; then echo "The simulator itself has crashed" >&2; break; fi
     if ! timeout -k 5 20 adb wait-for-device; then timeout -k 5 10 adb kill-server || true; timeout -k 5 20 adb wait-for-device || true; fi
   done
   rm -f "$out" "$err"

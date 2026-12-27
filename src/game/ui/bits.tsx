@@ -31,10 +31,10 @@ export function Portrait({ worn, realm, tier, shot, motion, label, className, ch
     const c = ref.current; if (!c || !art) return
     const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches; let f: ReturnType<Art['stand']> | null = null, id = 0, last = 0, busy = 0
     // A sheet has no size until it has opened, so wait for one.
-    const size = new ResizeObserver(() => { const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f = art.stand(c, { worn, realm, tier, shot }) }); size.observe(c)
-    if (still) return () => size.disconnect()
+    const size = new ResizeObserver(() => { const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f?.dispose(); f = art.stand(c, { worn, realm, tier, shot }) }); size.observe(c)
+    if (still) return () => { size.disconnect(); f?.dispose() }
     const tick = (t: number) => { id = requestAnimationFrame(tick); if (!f || t - last < (busy > 0 ? 16 : 45) || document.hidden) return; if (joy.current) { joy.current = false; f.cheer(); busy = 1.6 } busy -= (t - last) / 1000; f.idle(Math.min(.08, (t - last) / 1000)); last = t; f.draw() }
-    id = requestAnimationFrame(tick); return () => { cancelAnimationFrame(id); size.disconnect() }
+    id = requestAnimationFrame(tick); return () => { cancelAnimationFrame(id); size.disconnect(); f?.dispose() }
   }, [art, JSON.stringify(worn), realm, tier, motion, shot?.join()])
   return <canvas ref={ref} className={className} role="img" aria-label={label} />
 }

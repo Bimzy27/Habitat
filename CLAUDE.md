@@ -21,7 +21,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 |---|---|---|
 | Words, colours, layout | `npm run smoke -- --dev` (add `--narrow`, `--wide`) | the pictures in `shots/` of the screens you touched |
 | Rules or numbers in `game/rules` | `npm test` (6 s, the `balance` tests play a month) | nothing if green. If a bound moved, say why in the commit |
-| Drawings in `game/art` | `npm run art -- heroes`, `styles`, `items`, `fights` or `tokens` (3 s each) | `shots/art-*.png` |
+| Drawings in `game/art` | `npm run art -- heroes`, `styles`, `items`, `foes` (fails when a monster or its weapon is cut off), `fights` or `tokens` (3 to 7 s each) | `shots/art-*.png` |
 | Hero, items, saved data | `npm run smoke -- --walk old` | an old save has to carry over |
 | `src/widget`, food by photo or voice | `npm run smoke -- --walk android` | `shots/widget.png` |
 | Leaderboard, profiles, account | `npm run smoke -- --walk ranks` | it uses a pretend account service |

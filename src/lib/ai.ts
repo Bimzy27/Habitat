@@ -66,7 +66,7 @@ async function gemini(s: State, text: string, photo?: Photo) {
   const j = await post('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', { 'x-goog-api-key': s.settings.geminiKey }, {
     systemInstruction: { parts: [{ text: PROMPT }] },
     contents: [{ role: 'user', parts: [...(photo ? [{ inlineData: { mimeType: photo.mime, data: photo.base64 } }] : []), { text }] }],
-    generationConfig: { responseFormat: { text: { mimeType: 'application/json', schema: SCHEMA } } }
+    generationConfig: { responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: SCHEMA } } }
   }, 'Gemini')
   countUse({ usd: 0 })
   return (j.candidates?.[0]?.content?.parts ?? []).filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text ?? '').join('')

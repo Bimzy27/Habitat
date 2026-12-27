@@ -64,9 +64,18 @@ x=Image.open(f'shots/{sys.argv[1]}.png').convert('RGB'); x=x.crop((0,300,x.width
 for i in range(0,len(s),200): print('PIC',sys.argv[1],s[i:i+200])
 PY
 }
-tap "Stretch with Bend"; sleep 6; pic still
+tones() { python3 - "$1" <<'PY'
+import sys
+from PIL import Image
+x=Image.open(f'shots/{sys.argv[1]}.png').convert('RGB').crop((80,600,1000,1000)); print(len(set(c for _,c in (x.resize((92,40)).getcolors(9999)))))
+PY
+}
+tap "Stretch with Bend"; wait_for "Open 2 chests"; sleep 5
+tap "Open 2 chests"; wait_for "Ember Heart"; tap "Open next \(1\)"; wait_for "Runeblade"; tap "Wear it"; tap "Done"
+tap "Hero"; wait_for "What makes his power"; sleep 2
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
-adb logcat -c; adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
-for i in 1 2 3 4 5 6 7; do sleep 8; pic "m$i"; done
-adb logcat -d | grep -E "DIAG|chromium|GPU|gralloc|EGL_|lowmemory" | cut -c1-420 | tail -90
+for i in $(seq 14); do
+  adb logcat -c; adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep 14; shot "c$i"; n=$(tones "c$i"); echo "START $i tones $n $(mem $i | cut -c1-60)"
+  if [ "$n" -lt 40 ]; then pic "c$i"; adb logcat -d | grep -E "DIAG|chromium|cr_|GPU|gralloc|lowmem|Skia|OpenGL" | cut -c1-420 | tail -60; sleep 8; pic "again$i"; echo "again $(tones "again$i")"; adb logcat -d | grep DIAG | tail -2 | cut -c1-400; fi
+done
 exit 0

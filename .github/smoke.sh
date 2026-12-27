@@ -99,7 +99,7 @@ go "Continue" "Want a calorie target?"
 # Not a habit name: the welcome screen lists those too, so it would pass without ever leaving it.
 go "Skip for now" "0 of 3 habits done"; shot 2-today
 go "Settings" "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
-screen | grep -qF "On" || { echo "::error::Usage access was not detected"; exit 1; }
+wait_for 'text="On"' # access to app usage was seen. Health Connect has the same word, but is not connected here
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
@@ -111,7 +111,8 @@ go "Settings" "Create account"
 for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -gt 300 ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
 tap "Add to home screen"; sleep 4; shot 7-asked; tap "Add to home screen"; sleep 3
 # Android may have put it on the second page. It shows that page once, then goes back to the first.
-page=1; adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3; screen | grep -qF "Log food by voice" || page=2
+adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3
+page=2; for _ in 1 2 3 4; do if screen | grep -qF "Log food by voice"; then page=1; break; fi; sleep 1; done # several looks, because a single one can fail
 home() { adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 2 ]; then adb shell input swipe 900 1300 150 1300 200; sleep 2; fi; }
 home
 wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget

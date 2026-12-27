@@ -5,6 +5,12 @@ APP=com.bimzy27.habitat
 A=android/app/build/outputs/apk
 mkdir -p shots
 python3 -c "import PIL" 2>/dev/null || pip install --quiet --break-system-packages pillow
+# The emulator sometimes drops its connection for a moment. Only that is tried once more, any other failure counts.
+adb() {
+  local code=0; command adb "$@" 2> adb.err || code=$?
+  if [ $code != 0 ] && grep -q "error: closed" adb.err; then echo "The connection dropped, trying again" >&2; sleep 3; command adb wait-for-device; command adb "$@"; return; fi
+  cat adb.err >&2; return $code
+}
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 screen() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml 2>/dev/null || true; }
 wait_for() {
@@ -56,6 +62,8 @@ grep -q "OK (" test.log
 adb uninstall "$APP.test"; adb uninstall "$APP"
 
 echo "== Release APK"
+# Google Play services restart while they update themselves, and Android then closes every app that uses them. The app does not need them.
+adb shell pm disable-user --user 0 com.google.android.gms || true; sleep 5
 adb install out/Streakblade.apk
 adb shell appops set "$APP" GET_USAGE_STATS allow
 adb logcat -c

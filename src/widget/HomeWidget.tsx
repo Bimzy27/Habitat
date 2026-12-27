@@ -7,9 +7,8 @@ import { flush, get, set } from '../lib/store'
 import { VERSION } from '../lib/update'
 import { today } from '../lib/dates'
 import { bank, view } from '../game/rules/game'
-import { loadArt } from '../game/ui/useGame'
-import { drawLoop, LOOP, type Pose } from './frames'
-import { applyTaps, snapshot, type Tap } from './snapshot'
+import type { Look } from './scene.js'
+import { applyTaps, outdated, snapshot, type Snapshot, type Tap } from './snapshot'
 
 /** Something the person asked for on the home screen. with: the path of a photo, or what they said. */
 export interface Wish { what: string; with: string }
@@ -18,7 +17,8 @@ const Widget = registerPlugin<{
   info(): Promise<Info>
   take(): Promise<{ queue: Tap[]; open?: Wish }>
   save(o: { snap: string; taken: string[] }): Promise<void>
-  frames(o: { key: string; gap: number; normal: string[]; boss: string[] }): Promise<void>
+  /** sheet: one JPEG as base64. map: where everything is on it (SceneMap). */
+  scene(o: { key: string; sheet: string; map: string }): Promise<void>
   add(): Promise<{ asked: boolean }>
   addListener(e: 'wake', f: () => void): Promise<PluginListenerHandle>
 }>('Widget')
@@ -32,10 +32,18 @@ async function lookAtApps(s: State) {
 }
 const looks = (s: State) => { const g = bank(s.game, Date.now()).game, v = view(g, [], today()); return { v, worn: g.worn, race: g.race, still: !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches } }
 
+// The widget's own drawings, apart from the game's. They arrive on their own, after the rest of the app.
+const loadScene = () => import('./scene.js')
+let last: { snap: Snapshot; at: number } | null = null
+/** Tells the widget how things stand. When nothing is different it stays quiet, because each word wakes the home screen. */
 async function save(taken: string[] = []) {
-  const s = get(), art = await loadArt().catch(() => null), dark = parseInt((art?.palette[looks(s).v.realm].dark ?? '#0c2423').slice(1), 16) + 0xff000000
-  await Widget.save({ snap: JSON.stringify(snapshot(s, Date.now(), { ai: aiReady(s), dark, seen: p => apps.has(p) })), taken })
+  const s = get(), dark = parseInt((await loadScene().then(m => m.dark(looks(s).v.realm)).catch(() => '#0c2423')).slice(1), 16) + 0xff000000, now = Date.now()
+  const snap = snapshot(s, now, { ai: aiReady(s), dark, seen: p => apps.has(p) })
+  if (last && !taken.length && !outdated(last.snap, last.at, snap, now)) return
+  await Widget.save({ snap: JSON.stringify(snap), taken }); last = { snap, at: now }
 }
+/** Waits for a quiet moment, so the game on screen never stutters for the widget. */
+const quiet = () => new Promise<void>(r => { if ('requestIdleCallback' in window) requestIdleCallback(() => r(), { timeout: 4000 }); else setTimeout(r, 50) })
 let drawing = false
 /** Draws the fight again when he looks different, stands in another realm, or the widget has another shape. */
 async function draw() {
@@ -43,12 +51,11 @@ async function draw() {
   drawing = true
   try {
     const i = await Widget.info(), { v, worn, race, still } = looks(get()), w = Math.round(i.width * i.density), h = Math.round(i.height * i.density)
-    const pose: Pose = { race, realm: v.realm, tier: v.tier, worn, wave: v.wave, boss: false, still }, key = JSON.stringify([VERSION, w, h, v.realm, v.tier, worn, still, race])
+    const look: Look = { race, realm: v.realm, tier: v.tier, worn, still }, key = JSON.stringify([VERSION, w, h, look])
     // Without a widget on the home screen one set is enough, so that a new one has something to show.
     if (i.key === key || i.key && !i.placed) return
-    // The everyday fight goes out as soon as it is drawn, so even a short visit is enough. The key is only right once the boss is there too.
-    const art = await loadArt(), normal = await drawLoop(art, w, h, pose); await Widget.frames({ key: key + ' half', gap: LOOP.gap, normal, boss: [] })
-    await Widget.frames({ key, gap: LOOP.gap, normal, boss: await drawLoop(art, w, h, { ...pose, boss: true }) })
+    await quiet(); const { drawScene } = await loadScene(), { sheet, map } = await drawScene(w, h, look)
+    await Widget.scene({ key, sheet, map: JSON.stringify(map) })
   } finally { drawing = false }
 }
 

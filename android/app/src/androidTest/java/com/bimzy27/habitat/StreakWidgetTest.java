@@ -12,11 +12,13 @@ import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
@@ -88,22 +90,93 @@ public class StreakWidgetTest {
         assertNull(WidgetStore.asked(c));
     }
 
+    /** A backdrop of 300 by 100 and two cut-outs of 100 by 60, the first on the left, the second on the right. */
+    private void scene() throws Exception {
+        ByteArrayOutputStream jpg = new ByteArrayOutputStream();
+        Bitmap.createBitmap(304, 192, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, jpg);
+        WidgetStore.saveScene(c, "k", Base64.encodeToString(jpg.toByteArray(), Base64.NO_WRAP), "{\"w\":300,\"h\":100,\"gap\":110,\"cuts\":[[0,112,100,60,20,30],[112,112,100,60,180,30]],\"normal\":[0,0,1],\"boss\":[1]}");
+    }
+
+    private StreakWidget.Built all(int w, int h) {
+        WidgetState s = WidgetStore.state(c);
+        return StreakWidget.build(c, s, w, h, StreakWidget.shows(c, s, w, h, null), List.of(), null);
+    }
+
+    private static int visible(ViewGroup row) {
+        int n = 0;
+        for (int i = 0; i < row.getChildCount(); i++) if (row.getChildAt(i).getVisibility() == View.VISIBLE) n++;
+        return n;
+    }
+
     @Test
     public void canBeShownAtEverySize() throws Exception {
-        ByteArrayOutputStream jpg = new ByteArrayOutputStream();
-        Bitmap.createBitmap(680, 240, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, jpg);
-        String one = Base64.encodeToString(jpg.toByteArray(), Base64.NO_WRAP);
-        WidgetStore.saveFrames(c, "k", 90, new JSONArray().put(one).put(one).put(one), new JSONArray().put(one));
+        scene();
         WidgetStore.save(c, snap(System.currentTimeMillis()).toString(), new JSONArray());
-        int[][] sizes = { { 110, 110 }, { 170, 190 }, { 340, 180 }, { 372, 280 }, { 600, 420 } };
+        int[][] sizes = { { 110, 110 }, { 170, 190 }, { 340, 180 }, { 372, 280 }, { 600, 420 }, { 900, 420 } };
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             for (int[] s : sizes) {
-                View v = StreakWidget.build(c, WidgetStore.state(c), s[0], s[1], true, "read").apply(c, new FrameLayout(c));
+                View v = all(s[0], s[1]).views.apply(c, new FrameLayout(c));
                 assertEquals(3, ((ViewGroup) v.findViewById(R.id.frames)).getChildCount());
-                ViewGroup row = (ViewGroup) ((ViewGroup) v.findViewById(R.id.bar)).getChildAt(0);
-                assertEquals(Math.min(5, StreakWidget.perRow(s[0])), row.getChildCount());
-                assertNotNull(row.getChildAt(0).findViewById(R.id.food).getContentDescription());
+                int per = StreakWidget.perRow(s[0]), rows = StreakWidget.rows(s[0], s[1], 3);
+                assertEquals(Math.min(5, per), visible(v.findViewById(R.id.row0)));
+                assertEquals(rows > 1 ? View.VISIBLE : View.GONE, v.findViewById(R.id.row1).getVisibility());
+                assertNotNull(v.findViewById(R.id.photo).getContentDescription());
             }
         });
+    }
+
+    /** The cut-outs have to lie exactly on the backdrop, also when the home screen gives the widget another size than it said. */
+    @Test
+    public void cutOutsLieOnTheBackdrop() throws Exception {
+        scene();
+        WidgetStore.save(c, snap(System.currentTimeMillis()).toString(), new JSONArray());
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            float dp = c.getResources().getDisplayMetrics().density;
+            for (int off : new int[] { 0, 7, -31, 40 }) {
+                View v = all(340, 180).views.apply(c, new FrameLayout(c));
+                int w = Math.round(340 * dp) + off, h = Math.round(180 * dp) - off;
+                v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+                v.layout(0, 0, w, h);
+                ImageView back = v.findViewById(R.id.backdrop);
+                ViewGroup frames = v.findViewById(R.id.frames);
+                float zoom = back.getDrawable().getIntrinsicWidth() / 300f;
+                int[] x = { 20, 20, 180 };
+                for (int i = 0; i < 3; i++) {
+                    ImageView one = (ImageView) frames.getChildAt(i);
+                    assertEquals(x[i] * zoom, left(one) - left(back), 1.5f);
+                    assertEquals(30 * zoom, top(one) - top(back), 1.5f);
+                }
+            }
+        });
+    }
+
+    private static float left(ImageView v) {
+        float[] m = new float[9];
+        v.getImageMatrix().getValues(m);
+        return m[2] + v.getPaddingLeft();
+    }
+
+    private static float top(ImageView v) {
+        float[] m = new float[9];
+        v.getImageMatrix().getValues(m);
+        return m[5] + v.getPaddingTop();
+    }
+
+    /** The home screen is only sent what changed: after a tap that is one button and the numbers, a small part of the whole. */
+    @Test
+    public void aTapSendsLittle() throws Exception {
+        scene();
+        WidgetStore.save(c, snap(System.currentTimeMillis()).toString(), new JSONArray());
+        WidgetState s = WidgetStore.state(c);
+        List<String> old = StreakWidget.shows(c, s, 340, 180, null);
+        assertEquals(old, StreakWidget.shows(c, WidgetStore.state(c), 340, 180, null));
+        WidgetStore.touch(c, "read");
+        s = WidgetStore.state(c);
+        List<String> now = StreakWidget.shows(c, s, 340, 180, null);
+        int changed = 0;
+        for (int i = 0; i < now.size(); i++) if (!now.get(i).equals(old.get(i))) changed++;
+        assertEquals("The note and one button", 2, changed);
+        float dp = c.getResources().getDisplayMetrics().density;
+        assertTrue(StreakWidget.build(c, s, 340, 180, now, old, null).bytes < 45_000 * dp * dp);
     }
 }

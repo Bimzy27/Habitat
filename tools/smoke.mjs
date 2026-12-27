@@ -9,6 +9,7 @@
      npm run smoke -- --dev        straight from the source, without a build */
 import { readFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
+import { BUDGET } from '../src/widget/budget.js'
 
 const wide = arg('wide'), walk = arg('walk') || 'new', url = await serve(arg('dev') ? 'dev' : 'preview'), b = await browser(), page = await b.newPage({ viewport: wide ? { width: 1200, height: 860 } : { width: arg('narrow') ? 360 : 393, height: arg('narrow') ? 640 : 852 }, deviceScaleFactor: wide ? 1 : 2, hasTouch: !wide, isMobile: !wide, serviceWorkers: 'block', reducedMotion: arg('still') ? 'reduce' : 'no-preference' })
 const bad = [], t0 = Date.now(), log = s => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)}s  ${s}`), check = (ok, says) => { if (!ok) bad.push(says) }
@@ -87,8 +88,9 @@ const WALKS = {
   },
   async android() {
     await page.addInitScript({ content: readFileSync('tools/fake-android.js', 'utf8') }); await start(); const snap = () => page.evaluate(() => W.snap); check((await snap())?.days[0].habits.length === 3, 'The widget got no habits')
-    await page.waitForFunction(() => W.frames?.[1].length, null, { timeout: 30000 }); const [n, boss] = await page.evaluate(() => W.frames.map(x => x.length)); check(n > 5 && boss > 5, 'The widget got no moving pictures'); log(`widget pictures: ${n} and ${boss}`)
-    await page.evaluate(() => { const i = new Image(), h = W.frames[0][0]; i.src = h.startsWith('data:') ? h : 'data:image/webp;base64,' + h; i.style.cssText = 'position:fixed;top:0;left:0;width:100%;z-index:99'; i.id = 'w'; document.body.append(i) }); await pause(400); await page.screenshot({ path: 'shots/widget.png' }); await page.evaluate(() => document.getElementById('w').remove())
+    await page.waitForFunction(() => W.scene, null, { timeout: 30000 }); const got = await page.evaluate(() => W.show()); await pause(300); await page.screenshot({ path: 'shots/widget.png' }); await page.evaluate(() => document.getElementById('w').remove())
+    log(`widget pictures: ${got.cuts}, ${(got.pixels / 1e6).toFixed(2)} million pixels, ${Math.round(got.bytes / 1024)} KB`); check(got.steps.every(n => n > 5) && got.inside, 'The widget got no moving pictures, or they do not fit their map')
+    for (const [k, most] of Object.entries(BUDGET)) check(got[k] <= most, `The widget is too heavy: ${got[k]} ${k}, at most ${most}`)
     const d = (await snap()).days[0], id = d.habits.find(h => h.name.startsWith('Stretch')).id; await page.evaluate(([id, d]) => { W.queue = [{ n: 'a1', id, d }]; wake() }, [id, d.d]); await button(/1 of 3 habits done/).waitFor(); log('a tick on the widget reached the app')
     await page.evaluate(() => { W.open = { what: 'voice', with: 'two eggs on toast' }; wake() }); await page.getByRole('dialog').waitFor(); await page.getByText('Check and save').waitFor(); await pause(500); check(await page.getByRole('dialog').locator('input').first().inputValue() === 'Egg', 'Spoken food did not arrive'); await look('widget-voice')
   }

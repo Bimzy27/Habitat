@@ -6,7 +6,7 @@ import { blank, fromTemplate, TEMPLATES } from '../lib/store'
 import { bank, begin, settle } from '../game/rules/game'
 import { deedsOn } from '../game/rules/signals'
 import { TOKENS } from '../components/tokens'
-import { applyTaps, snapshot } from './snapshot'
+import { applyTaps, outdated, snapshot } from './snapshot'
 
 const D = '2026-03-10', noon = +midnight(D) + 12 * 3600_000
 const habit = (name: string, id: string): Habit => ({ ...fromTemplate(TEMPLATES.find(t => t.name === name)!, 1), id, created: '2026-03-01' })
@@ -19,6 +19,10 @@ describe('the outlook for the widget', () => {
     expect(snap.waves.length).toBeGreaterThan(20)
     for (const [at, wave, part] of snap.waves) { const x = bank(g, at).game.run; expect([wave, part]).toEqual([x.wave, Math.round(x.part * 100) / 100]) }
     expect(JSON.stringify(snap).length).toBeLessThan(40_000)
+  })
+  it('is only sent again when something is different from what it foretold', () => {
+    const s = state([habit('Read', 'r')]), g = begin(s.game, D, noon), a = snapshot({ ...s, game: g }, noon, o), at = (m: number, x = s) => outdated(a, noon, snapshot({ ...x, game: g }, noon + m * 60_000, o), noon + m * 60_000)
+    expect(at(0)).toBe(false); expect(at(15)).toBe(false); expect(at(31)).toBe(true); expect(at(0, { ...s, logs: { [D]: { r: 1 } } })).toBe(true); expect(outdated(a, noon, a, noon - 1)).toBe(true)
   })
   it('starts each day unticked and lets a streak lapse when a day goes by', () => {
     const s = state([habit('Read', 'r')], { logs: { [addDays(D, -1)]: { r: 1 }, [D]: { r: 1 } } }), { days } = snapshot(s, noon, o)

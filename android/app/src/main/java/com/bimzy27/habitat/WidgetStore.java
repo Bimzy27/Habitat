@@ -102,33 +102,43 @@ final class WidgetStore {
         return new JSONObject().put("what", what).put("with", with == null ? "" : with);
     }
 
-    // ---- pictures of the fight
+    // ---- the picture of the fight
     private static File dir(Context c) {
         return new File(c.getFilesDir(), "widget");
     }
 
-    static File[] frames(Context c, boolean boss) {
-        int n = prefs(c).getInt(boss ? "bosses" : "normals", 0);
-        File[] out = new File[n];
-        for (int i = 0; i < n; i++) out[i] = new File(dir(c), (boss ? "b" : "n") + i + ".jpg");
-        return out;
+    /** One picture that holds the backdrop and every cut-out. Null until the app has drawn it. */
+    static File sheet(Context c) {
+        String name = prefs(c).getString("sheet", null);
+        File f = name == null ? null : new File(dir(c), name);
+        return f != null && f.isFile() ? f : null;
     }
 
-    static void saveFrames(Context c, String key, int gap, JSONArray normal, JSONArray boss) throws IOException, JSONException {
-        File d = dir(c);
-        if (!d.isDirectory() && !d.mkdirs()) throw new IOException("No room for the pictures");
-        write(d, "n", normal);
-        write(d, "b", boss);
-        prefs(c).edit().putString("key", key).putInt("gap", gap).putInt("normals", normal.length()).putInt("bosses", boss.length()).commit();
-    }
-
-    private static void write(File dir, String name, JSONArray list) throws IOException, JSONException {
-        for (int i = 0; i < list.length(); i++) {
-            File next = new File(dir, "next"), to = new File(dir, name + i + ".jpg");
-            try (FileOutputStream f = new FileOutputStream(next)) {
-                f.write(Base64.decode(list.getString(i), Base64.DEFAULT));
-            }
-            if (!next.renameTo(to)) throw new IOException("A picture could not be saved");
+    /** Where everything is on that picture (SceneMap in src/widget/scene.d.ts). */
+    static JSONObject map(Context c) {
+        try {
+            return new JSONObject(prefs(c).getString("map", "{}"));
+        } catch (JSONException e) {
+            return new JSONObject();
         }
+    }
+
+    /** From versions up to 1.9, which saved every picture on its own. Stands in until the app has been opened once. */
+    static File older(Context c) {
+        File f = new File(dir(c), "n0.jpg");
+        return f.isFile() ? f : null;
+    }
+
+    /** A new name each time, so a widget that is being drawn right now never mixes an old picture with a new map. */
+    static void saveScene(Context c, String key, String sheet, String map) throws IOException {
+        File d = dir(c), to = new File(d, "scene-" + System.currentTimeMillis() + ".jpg");
+        if (!d.isDirectory() && !d.mkdirs()) throw new IOException("No room for the picture");
+        try (FileOutputStream f = new FileOutputStream(to)) {
+            f.write(Base64.decode(sheet, Base64.DEFAULT));
+        }
+        String was = prefs(c).getString("sheet", "");
+        prefs(c).edit().putString("key", key).putString("sheet", to.getName()).putString("map", map).remove("gap").remove("normals").remove("bosses").commit();
+        File[] all = d.listFiles();
+        if (all != null) for (File f : all) if (!f.getName().equals(to.getName()) && !f.getName().equals(was)) f.delete();
     }
 }

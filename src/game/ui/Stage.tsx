@@ -3,6 +3,7 @@ import type { State } from '../../lib/types'
 import type { Go } from '../../App'
 import { today } from '../../lib/dates'
 import { toast } from '../../components/ui'
+import { burst, punch } from '../../components/juice'
 import type { Fight } from '../art/index.js'
 import { bossAt } from '../rules/game'
 import { REALMS } from '../rules/items'
@@ -22,9 +23,9 @@ const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stri
 /** The hero, fighting on his own. Finished habits fire their power here. */
 export function Stage({ s, go }: { s: State; go?: Go }) {
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Fight | null>(null), seen = useRef(true), level = useRef(v.level), queue = useRef<(() => void)[]>([])
-  const [list, setList] = useState<Reward[] | null>(null), [away, setAway] = useState(() => whileAway(s.game)), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(false)
+  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), [away, setAway] = useState(() => whileAway(s.game)), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(false)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
-  const say = (text: string) => { if (still || !seen.current) toast(text); else queue.current.push(() => fight.current?.shout(text)) }
+  const say = (text: string, show: (f: Fight) => void = f => f.shout(text)) => { if (still || !seen.current) toast(text); else queue.current.push(() => { if (fight.current) show(fight.current) }) }
 
   useEffect(() => {
     markSeen(); const h = setInterval(() => { if (!document.hidden) markSeen() }, 10_000), flip = () => { if (document.hidden) return markSeen(); const r = whileAway(get().game); if (r) { quiet.current = true; setAway(r) } markSeen() }
@@ -32,7 +33,7 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
   }, [])
   useEffect(() => {
     if (!art || !cv.current) return
-    const f = fight.current = new art.Fight(cv.current, { app: true, realm: v.realm, tier: v.tier, might: v.power, moves: v.combos, style: s.game.look, gear: s.game.worn }); f.on(v.wave, v.part, v.boss); (window as unknown as { hero?: Fight }).hero = import.meta.env.DEV ? f : undefined
+    const f = fight.current = new art.Fight(cv.current, { app: true, realm: v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn }); f.on(v.wave, v.part, v.boss); (window as unknown as { hero?: Fight }).hero = import.meta.env.DEV ? f : undefined
     for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw()
     const size = new ResizeObserver(() => { f.resize(); f.draw() }), eye = new IntersectionObserver(e => { seen.current = e[e.length - 1].isIntersecting }); size.observe(cv.current); eye.observe(cv.current)
     if (still) return () => { size.disconnect(); eye.disconnect(); fight.current = null }
@@ -48,14 +49,14 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
     }
     id = requestAnimationFrame(tick); return () => { cancelAnimationFrame(id); size.disconnect(); eye.disconnect(); fight.current = null }
   }, [art, still])
-  useEffect(() => { const f = fight.current; if (!f) return; f.tier = v.tier; f.might = v.power; f.moves = v.combos; f.style = s.game.look; f.gear = s.game.worn; if (still) f.draw() }, [v.tier, v.power, v.combos.length, s.game.look, s.game.worn])
+  useEffect(() => { const f = fight.current; if (!f) return; f.tier = v.tier; f.might = v.power; f.moves = v.combos; f.gear = s.game.worn; if (still) f.draw() }, [v.tier, v.power, v.combos.length, s.game.worn])
   // The fight on screen follows the waves. A jump is announced: by a habit, or by a boss that falls.
   useEffect(() => {
     const f = fight.current, was = last.current, jump = g.climb === was.climb ? v.wave - was.wave : 0, fell = jump > 0 && fallsBefore(v.wave) > fallsBefore(was.wave); last.current = { wave: v.wave, climb: g.climb }
     f?.on(v.wave, v.part, v.boss); if (!jump) return
     if (still) f?.draw()
     if (quiet.current) quiet.current = false
-    else if (jump > 1 || surge.current) { surge.current = false; say(`+${jump} wave${jump > 1 ? 's' : ''}`) } else if (fell) say(`${bossAt(fallsBefore(v.wave))} falls`); else if (jump > 0 && isBoss(v.wave - 1)) say(`${v.foe} retreats`)
+    else if (jump > 1 || surge.current) { surge.current = false; say(`+${jump} wave${jump > 1 ? 's' : ''}`, f => f.surge(jump)) } else if (fell) { const name = bossAt(fallsBefore(v.wave)); say(`${name} falls`, f => f.fell(name)) } else if (jump > 0 && isBoss(v.wave - 1)) say(`${v.foe} retreats`)
   }, [v.wave, v.part, v.boss, art])
   useEffect(() => { const f = fight.current; if (!f || list || f.realm === v.realm) return; if (still) { f.realm = v.realm; f.draw(); return } const h = setTimeout(() => f.go(v.realm), (f.won ?? 0) > 0 ? 1700 : 0); return () => clearTimeout(h) }, [v.realm, list, art])
 
@@ -65,17 +66,17 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
     const had = readSeen(), fresh = deeds.filter(d => d.done && !had.includes(d.id)); saveSeen(done ? done.split(',') : []); if (fresh.length) surge.current = true
     for (const d of fresh) { const label = `${d.name} +${d.xp} XP`; if (still || !seen.current) toast(label); else queue.current.push(() => fight.current?.cast(d.kind, label)) }
   }, [done])
-  useEffect(() => { if (v.level > level.current) say(`Level ${v.level}`); level.current = v.level }, [v.level])
+  useEffect(() => { if (v.level > level.current) { const text = `Level ${v.level}`; say(text, f => f.levelup(text)); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
 
   const left = v.secs * (1 - v.part), step = (v.wave - 1) % TUNING.wave.perBoss, todo = Object.values(v.ready).some(Boolean)
   return <div className="game stage" ref={box} style={tint(art, v.realm)}>
     <canvas ref={cv} role="img" aria-label={`Your hero fighting through ${realm.name}`} />
     <div className="hud">
-      <button className="lvl" onClick={() => go?.('hero')} disabled={!go} aria-label={`Level ${v.level}, ${v.power} power`}><b>{v.level}</b><span><strong><Count to={v.power} /> <small>power</small></strong><Bar kind="xp" value={v.into} max={v.need} label="Level progress" /></span></button>
-      <span className="purse"><Coin /><Count to={Math.floor(g.gold)} /></span>
+      <button className="lvl" onClick={() => go?.('hero')} disabled={!go} aria-label={`Level ${v.level}, ${v.power} power`}><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>power</small></strong><Bar kind="xp" value={v.into} max={v.need} label="Level progress" /></span></button>
+      <span className="purse"><Coin /><Count to={Math.floor(g.gold)} bump /></span>
       <div className="foe" aria-label={v.boss ? `Wave ${v.wave}, ${v.foe}, about ${span(left)} to go` : `Wave ${v.wave}, boss at wave ${Math.ceil(v.wave / TUNING.wave.perBoss) * TUNING.wave.perBoss}`}>
         <span>{v.boss ? <><small>Wave {v.wave}</small>{v.foe}</> : <>Wave <Count to={v.wave} /></>}</span>
-        {v.boss ? <Bar kind="boss" value={1 - v.part} max={1} label={`Strength left in ${v.foe}`} /> : <span className="pips" aria-hidden>{Array.from({ length: TUNING.wave.perBoss }, (_, i) => <i key={i} className={i === TUNING.wave.perBoss - 1 ? 'end' : ''}><b style={{ transform: `scaleX(${i < step ? 1 : i === step ? v.part : 0})` }} /></i>)}</span>}
+        {v.boss ? <Bar kind="boss" value={1 - v.part} max={1} label={`Strength left in ${v.foe}`} /> : <span className="pips" aria-hidden>{Array.from({ length: TUNING.wave.perBoss }, (_, i) => <i key={i} className={(i === TUNING.wave.perBoss - 1 ? 'end' : '') + (i < step ? ' full' : '')}><b style={{ transform: `translateX(${(i < step ? 0 : i === step ? v.part - 1 : -1) * 100}%)` }} /></i>)}</span>}
         <span className="left">{span(left)}</span>
       </div>
     </div>

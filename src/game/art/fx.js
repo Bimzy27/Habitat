@@ -1,0 +1,98 @@
+import { TAU, H, GY, $r, mix, clamp, EASE } from './util.js'
+import { oval, poly } from './brush.js'
+/* Effects: everything that sparkles, bursts and flies. Glows and twinkles are small pictures made once per colour and stamped with added
+   light, so hundreds of them cost very little. Fight extends this class. Nothing here changes how a fight goes. */
+const KIND = { // what each kind of habit looks like when it fires: [core, light, main, deep]
+  stretch: ['#ffffff', '#e2fff2', '#5df2b0', '#12a37a'], gym: ['#ffffff', '#ffe9c2', '#ff8a3c', '#d8321e'], move: ['#ffffff', '#fffbd0', '#ffe14a', '#f09a10'], food: ['#ffffff', '#ffeed0', '#ffb347', '#e0662a'],
+  water: ['#ffffff', '#dcfaff', '#4fd8ff', '#1a7fe8'], rest: ['#ffffff', '#efe6ff', '#b99aff', '#6a48e0'], focus: ['#ffffff', '#ffe2fa', '#ff74d8', '#a52be0']
+}
+const GOLD = ['#ffffff', '#fff6c8', '#ffd24a', '#f0921a'], PARTY = ['#ffd24a', '#ff6b8a', '#5de2ff', '#7df29a', '#c79bff', '#ffffff']
+const SPRITES = {}
+const rgba = (c, a) => `rgba(${[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join()},${a})`
+const sprite = (kind, c) => SPRITES[kind + c] ||= (() => {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), N = 96, m = N / 2; cv.width = cv.height = N; g.translate(m, m)
+  const glow = (r, a) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, rgba(c, a)); q.addColorStop(.35, rgba(c, a * .45)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(-m, -m, N, N) }
+  if (kind === 'glow') glow(m, .8)
+  else { glow(m * .6, .42); const star = (R, w, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, b = a + Math.PI / 4; i ? g.lineTo(Math.cos(a) * R, Math.sin(a) * R) : g.moveTo(R, 0); g.quadraticCurveTo(Math.cos(b) * w * .4, Math.sin(b) * w * .4, Math.cos(a + Math.PI / 2) * R, Math.sin(a + Math.PI / 2) * R) } g.fill() }; star(m * .98, m * .24, c); star(m * .5, m * .1, '#ffffff'); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, m * .09, 0, TAU); g.fill() }
+  return cv
+})()
+
+class Fx {
+  // ---- making things
+  many(n, fn) { for (let i = 0; i < (this.lite ? Math.ceil(n * .45) : n); i++) this.p(fn(i)) }
+  twinkle(x, y, c, s = 9, o = {}) { this.p({ k: 'twinkle', x, y, c, s: s * $r(.6, 1.3), life: $r(.3, .7), rot: $r(-.4, .4), vr: $r(-1.4, 1.4), ...o }) }
+  impact(x, y, R, crit) {
+    const B = this.fx; this.p({ k: 'flare', x, y: y + $r(-6, 6), s: R * (crit ? 1.7 : 1.1), life: crit ? .18 : .13, rot: $r(-.6, .6) }); if (this.P.filter(p => p.k === 'glow' && p.t < .1).length < 2) this.p({ k: 'glow', x, y, c: B[2], s: R * (crit ? 5 : 3.2), life: .22 })
+    this.many(crit ? 14 : 7, () => ({ k: 'spark', x, y, vx: $r(40, 380), vy: $r(-300, 90), g: 520, s: $r(1, 2.4), life: $r(.18, .45) })); this.many(crit ? 9 : 4, () => ({ k: 'twinkle', x: x + $r(-R, R), y: y + $r(-R, R), c: Math.random() < .6 ? B[2] : '#ffffff', s: $r(5, crit ? 17 : 11), vx: $r(-160, 460), vy: $r(-420, 140), d: 5, life: $r(.3, .7), rot: $r(-.4, .4) }))
+    if (crit && !this.P.some(p => p.k === 'rays' && p.t < .1)) { this.p({ k: 'rays', x, y, c: B[1], s: R * 4.2, life: .26, rot: $r(TAU), n: 11 }); this.p({ k: 'ring', x, y, s: R * .5, life: .3 }); this.many(6, () => ({ k: 'shard', x, y, c: B[2], vx: $r(-60, 320), vy: $r(-320, -60), g: 760, s: $r(3, 6.5), vr: $r(-14, 14), rot: $r(TAU), life: $r(.4, .8) })); this.zoom = Math.max(this.zoom, .7); this.shake = Math.max(this.shake, 6) }
+  }
+  burst(x, y, R, boss) {
+    const B = this.fx; this.p({ k: 'glow', x, y, c: B[2], s: R * (boss ? 9 : 4.4), life: boss ? .9 : .35 }); this.p({ k: 'ring', x, y, s: R * .7, life: boss ? .7 : .32 }); this.many(boss ? 12 : 5, i => ({ k: 'puff', x: x + $r(-R, R) * .6, y: y + $r(-R, R) * .7, vx: $r(-60, 60), vy: $r(-70, 10), s: R * $r(.22, .5), life: $r(.35, .7) }))
+    this.many(boss ? 40 : 9, () => { const a = $r(TAU), v = $r(120, boss ? 1100 : 560); return { k: 'twinkle', x, y, c: Math.random() < .5 ? B[2] : GOLD[2], vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 90, d: 4.2, s: $r(6, boss ? 22 : 13), life: $r(.4, boss ? 1.3 : .8), rot: $r(-.4, .4), vr: $r(-3, 3) } })
+    this.many(boss ? 34 : 3, i => ({ k: 'coin', x, y, vx: $r(-110, 170) * (boss ? 1.5 : 1), vy: $r(-330, -170) * (boss ? 1.25 : 1), g: 820, s: $r(4.6, 6.2), rot: $r(TAU), hold: $r(.45, .8) + i * .02, life: 2.4 }))
+    if (boss) { for (let i = 0; i < 3; i++) this.p({ k: 'rays', x, y, c: i % 2 ? GOLD[1] : B[2], s: 210 - i * 40, life: .9 + i * .15, rot: $r(TAU), vr: i % 2 ? .8 : -.8, n: 9 + i * 2, wait: i * .1 }); this.p({ k: 'beam', x, y: GY, c: GOLD[1], s: 46, life: 1.1 }); this.p({ k: 'shock', x, y: GY, s: 20, life: .7 }); this.confetti(60) }
+  }
+  crater(x, big) { this.p({ k: 'glow', x, y: GY - 10, c: this.fx[2], s: big ? 170 : 90, life: .4 }); this.many(big ? 18 : 8, () => ({ k: 'shard', x: x + $r(-30, 30), y: GY - 4, c: Math.random() < .5 ? this.R.turf : this.fx[2], vx: $r(-220, 260), vy: $r(-420, -120), g: 900, s: $r(3, 8), rot: $r(TAU), vr: $r(-12, 12), life: $r(.5, 1) })); this.zoom = Math.max(this.zoom, big ? 1.4 : .8); if (big) this.p({ k: 'rays', x, y: GY - 6, c: this.fx[1], s: 230, life: .4, rot: $r(TAU), n: 13 }) }
+  confetti(n) { this.many(n, () => ({ k: 'confetti', x: $r(this.W), y: $r(-60, 40), c: PARTY[$r(PARTY.length) | 0], vx: $r(-40, 40), vy: $r(30, 130), g: 60, s: $r(3, 5.4), rot: $r(TAU), vr: $r(-7, 7), life: $r(1.5, 2.8) })) }
+  // Sparkles follow a swing, and now and then a glint runs down the blade.
+  swoosh(flat) { this.sweep = { t: 0, flat } }
+  glint(dt) { if (this.shot && !this.still && Math.random() < dt * 2.6) { const p = this.look(this.pose()), u = $r(.25, 1); this.twinkle(mix(p.hand[0], p.tip[0], u), mix(p.hand[1], p.tip[1], u), this.fx[2], 8) } for (const p of this.P) p.rot += (p.vr || 0) * dt }
+  shimmer(raw, dt) {
+    if (this.sweep) { const s = this.sweep, a = this.arcs[this.arcs.length - 1]; s.t += raw; if (s.t > .16 || !a) this.sweep = null; else { const u = mix(a.a0, a.a1, EASE.s(clamp(a.t / a.life * 2.4))); this.many(3, () => { const q = u - (a.a1 - a.a0) * $r(.22), r = a.r * $r(.8, 1.05); return { k: 'twinkle', x: a.x + Math.cos(q) * r, y: Math.min(GY - 4, a.y + Math.sin(q) * r * a.f), c: Math.random() < .7 ? this.fx[2] : '#ffffff', vx: -Math.sin(q) * 60 * Math.sign(a.a1 - a.a0), vy: Math.cos(q) * 60 * Math.sign(a.a1 - a.a0) - 20, s: $r(5, 13), life: $r(.25, .6), rot: $r(-.4, .4) } }) } }
+    if (Math.random() < raw * (2 + this.tier * 2)) { const p = this.look(this.pose()), u = $r(.2, 1); this.twinkle(mix(p.hand[0], p.tip[0], u), mix(p.hand[1], p.tip[1], u), this.fx[2], 7 + this.tier) }
+    if (this.buff.swift > 0 && Math.random() < raw * 26) this.p({ k: 'streaky', x: this.hx + this.c.ox + $r(-10, 20), y: GY - $r(6, 90), c: KIND.stretch[2], s: $r(26, 60), life: .22 }); if (this.buff.fuel > 0 && Math.random() < raw * 24) this.p({ k: 'glow', x: this.hx + this.c.ox + $r(-22, 22), y: GY - $r(4, 30), vy: -$r(60, 140), c: Math.random() < .5 ? '#ff8a3c' : '#ffd24a', s: $r(12, 26), life: $r(.3, .6) })
+    if (this.rush > 0) { this.rush -= raw; if (this.rush > .25) for (const e of this.E) if (e.hp > 0 && !e.boss && e.x - this.hx < 130) this.hurt(e, 99, { push: 260, up: 220 }) }
+    if (this.aura) { const a = this.aura; a.t += raw; if (a.t > a.life) this.aura = null; else this.many(Math.random() < raw * 60 ? 1 : 0, () => ({ k: 'twinkle', x: this.hx + $r(-46, 46), y: GY - $r(2, 14), c: Math.random() < .7 ? a.c[2] : '#ffffff', vy: -$r(70, 200), s: $r(6, 14), life: $r(.5, 1), rot: $r(-.4, .4) })) }
+  }
+  // Coins bounce, wait a moment, then fly to the purse in the corner.
+  pay(p, dt) { p.hold -= dt; if (p.hold > 0) { if (p.y > GY - 5 && p.vy > 0) { p.y = GY - 5; p.vy *= -.5; p.vx *= .6 } return } p.g = 0; const tx = this.W - 34, ty = 26, d = Math.hypot(tx - p.x, ty - p.y), v = p.v = Math.min(900, (p.v || 60) + 1500 * dt); p.vx = (tx - p.x) / d * v; p.vy = (ty - p.y) / d * v; if (d < 16 || p.t > 2.2) { p.t = p.life; if (Math.random() < .7) this.twinkle(tx, ty, GOLD[2], 12) } }
+
+  // ---- big moments
+  spell(h, label) {
+    const c = KIND[h] || KIND.focus, x = this.hx; this.shout(label, c); this.aura = { t: 0, life: 1.5, c }; this.flash = Math.max(this.flash, .22); this.zoom = Math.max(this.zoom, 1); this.shake = Math.max(this.shake, 7)
+    this.p({ k: 'circle', x, y: GY + 2, c: c[2], s: 62, life: 1.5, vr: 1.6 }); this.p({ k: 'beam', x, y: GY, c: c[2], s: 30, life: .9 }); this.p({ k: 'rays', x, y: GY - 48, c: c[1], s: 190, life: .7, rot: $r(TAU), vr: .9, n: 12 }); this.p({ k: 'glow', x, y: GY - 44, c: c[2], s: 200, life: .6 })
+    for (let i = 0; i < 3; i++) this.p({ k: 'ring', x, y: GY - 40, c: c[2], s: 10 + i * 12, life: .45 + i * .14, wait: i * .07 }); this.many(34, () => { const a = $r(TAU), v = $r(180, 900); return { k: 'twinkle', x, y: GY - 44, c: Math.random() < .65 ? c[2] : '#ffffff', vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 120, d: 4, s: $r(7, 20), life: $r(.5, 1.2), rot: $r(-.4, .4), vr: $r(-2, 2) } })
+  }
+  levelup(text) { const x = this.hx; this.shout(text, GOLD); this.aura = { t: 0, life: 2, c: GOLD }; this.flash = .4; this.zoom = 1.4; this.shake = 8; this.p({ k: 'beam', x, y: GY, c: GOLD[2], s: 44, life: 1.5 }); this.p({ k: 'circle', x, y: GY + 2, c: GOLD[2], s: 74, life: 1.8, vr: -1.4 }); this.p({ k: 'rays', x, y: GY - 48, c: GOLD[1], s: 260, life: 1.3, vr: .7, n: 14 }); for (let i = 0; i < 4; i++) this.p({ k: 'ring', x, y: GY - 40, c: GOLD[2], s: 8 + i * 12, life: .7, wait: i * .12 }); this.confetti(46) }
+  surge(n) { this.shout(`+${n} wave${n === 1 ? '' : 's'}`, this.fx); this.rush = Math.min(2.2, .9 + n * .03); this.zoom = 1.2; this.shake = 6; this.p({ k: 'lance', x: this.hx - 20, y: GY - 42, s: 260, life: .35, rot: 0 }) }
+  fell(name) { this.shout(`${name} falls!`, GOLD); this.confetti(70) }
+  cheer() { this.still = false; const x = this.hx, c = GOLD; this.p({ k: 'glow', x, y: GY - 50, c: c[2], s: 190, life: .5 }); this.p({ k: 'rays', x, y: GY - 50, c: c[1], s: 130, life: .6, vr: 1, rot: $r(TAU), n: 12 }); this.p({ k: 'ring', x, y: GY - 46, c: c[2], s: 14, life: .45 }); this.many(30, () => { const a = $r(TAU), v = $r(140, 560); return { k: 'twinkle', x, y: GY - 48, c: Math.random() < .7 ? c[2] : '#ffffff', vx: Math.cos(a) * v, vy: Math.sin(a) * v, d: 4.4, s: $r(6, 15), life: $r(.4, 1), rot: $r(-.4, .4) } }) }
+  shout(s, c) { this.say = { s, t: 0, c: c || GOLD } }
+
+  // ---- drawing. Returns true when it knew the particle.
+  stamp(kind, c, x, y, s, rot = 0) { const g = this.g; g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (kind === 'glow') g.globalCompositeOperation = 'lighter'; g.drawImage(sprite(kind, c), -s / 2, -s / 2, s, s); g.restore() }
+  spark(p) {
+    const g = this.g, u = p.t / p.life, f = 1 - u, a = g.globalAlpha; if (this.emit) return ['twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky'].includes(p.k)
+    switch (p.k) {
+      case 'twinkle': g.globalAlpha = clamp(f * 2); this.stamp('star', p.c, p.x, p.y, p.s * 2.3 * Math.sin(Math.PI * clamp(.18 + u * .82)) * (1 + .22 * Math.sin(p.t * 34 + p.s)), p.rot); break
+      case 'glow': g.globalAlpha = f * f * .5; this.stamp('glow', p.c, p.x, p.y, p.s * (.6 + EASE.o(u) * .6)); break
+      case 'streaky': g.globalAlpha = f; g.strokeStyle = p.c; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.s, p.y); g.stroke(); break
+      case 'rays': { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.globalCompositeOperation = 'lighter'; const R = p.s * EASE.s(clamp(u * 2 + .1)), q = g.createRadialGradient(0, 0, 0, 0, 0, R); q.addColorStop(0, rgba(p.c, .4 * f)); q.addColorStop(.55, rgba(p.c, .24 * f)); q.addColorStop(1, rgba(p.c, 0)); g.fillStyle = q; g.beginPath(); for (let i = 0; i < p.n; i++) { const b = i / p.n * TAU, w = .1 + .07 * Math.sin(i * 2.7 + p.t * 5), l = R * (.72 + .28 * Math.sin(i * 4.1)); g.moveTo(0, 0); g.lineTo(Math.cos(b - w) * l, Math.sin(b - w) * l); g.lineTo(Math.cos(b + w) * l, Math.sin(b + w) * l); g.closePath() } g.fill(); g.restore(); break }
+      case 'beam': { const w = p.s * Math.sin(Math.PI * clamp(.12 + u * .88)) ** .6; g.save(); g.globalCompositeOperation = 'lighter'; for (const [k, b, c] of [[1.7, .2, p.c], [1, .36, p.c], [.34, .5, '#ffffff']]) { const q = g.createLinearGradient(p.x - w * k, 0, p.x + w * k, 0); q.addColorStop(0, rgba(c, 0)); q.addColorStop(.5, rgba(c, b * f)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(p.x - w * k, -30, w * k * 2, GY + 34) } g.restore(); break }
+      case 'circle': { const R = p.s * EASE.s(clamp(u * 3)), z = clamp(f * 3); g.save(); g.translate(p.x, p.y); g.scale(1, .26); g.rotate(p.rot); g.globalCompositeOperation = 'lighter'; g.globalAlpha = z; g.strokeStyle = p.c; for (const [r, w] of [[1, 3.4], [.84, 1.4], [.5, 2]]) { g.lineWidth = w; g.stroke(oval(0, 0, R * r)) } g.lineWidth = 2; for (const o of [0, Math.PI / 3]) { g.beginPath(); for (let i = 0; i < 3; i++) { const b = o + i / 3 * TAU; i ? g.lineTo(Math.cos(b) * R * .84, Math.sin(b) * R * .84) : g.moveTo(Math.cos(b) * R * .84, Math.sin(b) * R * .84) } g.closePath(); g.stroke() } g.fillStyle = '#ffffff'; for (let i = 0; i < 12; i++) { const b = i / 12 * TAU; g.fill(oval(Math.cos(b) * R * .92, Math.sin(b) * R * .92, 2.4)) } g.restore(); break }
+      case 'coin': { const w = Math.abs(Math.cos(p.t * 9 + p.rot)), s = p.s; g.save(); g.translate(p.x, p.y); g.scale(Math.max(.16, w), 1); g.fillStyle = '#7a430a'; g.fill(oval(0, 0, s + 1.3)); g.fillStyle = '#ffb92e'; g.fill(oval(0, 0, s)); g.fillStyle = '#ffe27a'; g.fill(oval(-s * .1, -s * .14, s * .7)); g.fillStyle = '#ffffff'; g.fill(oval(-s * .36, -s * .4, s * .2)); g.restore(); break }
+      case 'shard': g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.globalAlpha = clamp(f * 3); g.fillStyle = p.c; g.fill(poly([[-p.s, p.s * .4], [p.s * .2, -p.s], [p.s, p.s * .5]], .6)); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill(poly([[-p.s * .4, 0], [p.s * .2, -p.s], [p.s * .3, 0]], .3)); g.restore(); break
+      case 'confetti': g.save(); g.translate(p.x + Math.sin(p.t * 3 + p.s * 9) * 9, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.t * 8 + p.s * 5)); g.globalAlpha = clamp(f * 3); g.fillStyle = p.c; g.fillRect(-p.s * .5, -p.s, p.s, p.s * 2); g.restore(); break
+      case 'puff': g.globalAlpha = f * .8; g.fillStyle = '#ffffff'; g.fill(oval(p.x, p.y, p.s * (.7 + EASE.o(u) * .9) * (1 - u * .35))); break
+      default: return false
+    } g.globalAlpha = a; return true
+  }
+  // Speed lines while he is rushing ahead.
+  lines(g) { if (!(this.rush > 0)) return; const a = clamp(this.rush * 2), W = this.W; g.save(); g.lineCap = 'round'; for (let i = 0; i < 22; i++) { const s = 900 + i * 37 % 500, y = 36 + i * 61 % (GY - 50), l = 50 + i * 47 % 130, x = W + 160 - (this.t * s + i * 173) % (W + 320); g.globalAlpha = a * (.25 + i % 4 * .16); g.strokeStyle = i % 3 ? '#ffffff' : this.fx[2]; g.lineWidth = 1 + i % 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke() } g.restore() }
+  numbers(g, T) {
+    for (const o of this.F) {
+      const u = o.t / .8, pop = o.t < .16 ? mix(.3, 1.45, EASE.o(o.t / .16)) : mix(1.45, 1, EASE.o(clamp((o.t - .16) / .14))), s = (o.crit ? 20 : 14) * pop; g.save(); g.globalAlpha = clamp((1 - u) * 3.4); g.translate(o.x, o.y); g.rotate(o.a)
+      if (o.crit) { const n = 10; g.fillStyle = '#d8301f'; if (o.tag) g.fill(poly(Array.from({ length: n * 2 }, (_, i) => { const b = i / n * Math.PI, d = i % 2 ? 1 : 1.42; return [Math.cos(b) * s * d * (.55 + o.n.length * .2), -s * .34 + Math.sin(b) * s * .82 * d] }), 1)); g.lineJoin = 'round'; g.font = `400 ${s}px "Lilita One",Figtree,sans-serif`; g.textAlign = 'center'; g.strokeStyle = '#4a0f12'; g.lineWidth = s * .24; g.strokeText(o.n, 0, 0); const q = g.createLinearGradient(0, -s, 0, 0); q.addColorStop(0, '#ffffff'); q.addColorStop(.5, '#ffe45c'); q.addColorStop(1, '#ff9a1e'); g.fillStyle = q; g.fillText(o.n, 0, 0) } else T(o.n, 0, 0, s, '#fff')
+      g.restore()
+    } g.globalAlpha = 1
+  }
+  // The big words in the middle: they slam in, glow, and leave.
+  banner(g) {
+    if (!this.say) return; const { s, t, c } = this.say, W = this.W, u = t / 1.6, y = this.app ? 116 : 96, inn = clamp(t / .13), z = Math.min(33, W * 1.62 / s.length) * mix(2.3, 1, EASE.s(inn)) * (1 + .05 * Math.exp(-t * 7) * Math.sin(t * 46)), a = clamp(t * 14) * clamp((1 - u) * 5)
+    g.save(); g.globalAlpha = a; this.g = g; g.save(); g.globalAlpha = a * .75; const w = Math.min(W * .98, s.length * z * .62 + 70), q = g.createLinearGradient(W / 2 - w / 2, 0, W / 2 + w / 2, 0); q.addColorStop(0, 'rgba(12,8,34,0)'); q.addColorStop(.25, 'rgba(12,8,34,.72)'); q.addColorStop(.75, 'rgba(12,8,34,.72)'); q.addColorStop(1, 'rgba(12,8,34,0)'); g.fillStyle = q; const h = z * 1.5 * EASE.s(clamp(t * 6)); g.fillRect(W / 2 - w / 2, y - z * .34 - h / 2, w, h); g.fillStyle = c[2]; g.fillRect(W / 2 - w / 2 * inn, y - z * .34 - h / 2, w * inn, 1.6); g.fillRect(W / 2 - w / 2 * inn, y - z * .34 + h / 2 - 1.6, w * inn, 1.6); g.restore()
+    g.translate(W / 2, y); g.font = `400 ${z}px "Lilita One",Figtree,sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#150b2e'; g.lineWidth = z * .28; g.strokeText(s, 0, z * .05); const k = g.createLinearGradient(0, -z * .8, 0, z * .1); k.addColorStop(0, '#ffffff'); k.addColorStop(.45, c[1]); k.addColorStop(1, c[2]); g.fillStyle = k; g.fillText(s, 0, 0)
+    for (let i = 0; i < 7; i++) { const b = (t * 1.7 + i * .37) % 1; g.globalAlpha = a * Math.sin(Math.PI * b); this.stamp('star', i % 2 ? '#ffffff' : c[2], (i / 6 - .5) * s.length * z * .6, -z * .35 + Math.sin(i * 2.4 + 1) * z * .8, (14 + i % 3 * 7) * Math.sin(Math.PI * b)) } g.restore()
+  }
+}
+void H
+export { KIND, Fx }

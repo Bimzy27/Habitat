@@ -10,6 +10,7 @@ import { StreakCalendar } from '../components/StreakCalendar'
 import { HabitRow, openApp } from '../components/HabitRow'
 import { Bars, Line, type Point } from '../components/Charts'
 import { Glyph } from '../components/Glyph'
+import { useParty } from '../components/juice'
 import { HabitIcon, Sheet } from '../components/ui'
 import { Stage } from '../game/ui/Stage'
 import { Safe } from '../game/ui/bits'
@@ -127,6 +128,7 @@ function Arrange({ s, onClose }: { s: State; onClose: () => void }) {
 export function Home({ s, go }: { s: State; go: Go }) {
   const [day, setDay] = useState<DateKey | null>(null), [arrange, setArrange] = useState(false)
   const t = today(), due = s.habits.filter(h => !h.archived && isDue(h, t)), done = due.filter(h => isDone(s, h, t)).length
+  useParty(due.length > 0 && done === due.length, t)
   const W: Record<string, () => ReactNode> = {
     hero: () => <Safe><Stage s={s} go={go} /></Safe>, today: () => <Today s={s} go={go} />, calendar: () => <StreakCalendar s={s} onDay={setDay} />, calories: () => <CaloriesToday s={s} go={go} />, eaten: () => <Eaten s={s} />,
     burned: () => <Burned s={s} go={go} />, streaks: () => <Streaks s={s} />, gym: () => <Gym s={s} go={go} />, bend: () => <Bend s={s} go={go} />, weight: () => <WeightCard s={s} go={go} />, steps: () => <Steps s={s} go={go} />

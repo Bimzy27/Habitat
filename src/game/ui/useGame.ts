@@ -44,6 +44,7 @@ export function Keeper({ s }: { s: State }) {
     const d = today(), now = Date.now(), n = settle(begin(s.game, d, now), k => deedsOn(s, k), d, now)
     if (n !== s.game) set(x => ({ ...x, game: n }))
   }, [s])
+  useEffect(() => { document.documentElement.toggleAttribute('data-still', !s.settings.motion) }, [s.settings.motion])
   useEffect(() => {
     // Time away is only paid for a day at a go, so every visit has to be noted, but not every second.
     const save = () => { const g = get().game, now = Date.now(); if (g.start && now - g.at > 10 * 60_000) set(s => ({ ...s, game: bank(g, now).game })) }

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Check, ExternalLink, Minus, Plus } from 'lucide-react'
 import type { DateKey, Habit, State } from '../lib/types'
 import { isAuto, isDone, streak, valueOn, weekCount } from '../lib/streaks'
@@ -5,6 +6,7 @@ import { setLog } from '../lib/store'
 import { today, weekStart } from '../lib/dates'
 import { AppUsage, isAndroid } from '../lib/native'
 import { HabitIcon, toast } from './ui'
+import { burst, punch } from './juice'
 
 export const toggle = (s: State, h: Habit, d: DateKey) => {
   const done = isDone(s, h, d), hand = s.logs[d]?.[h.id]
@@ -21,12 +23,15 @@ export const sourceNote = (h: Habit) => h.source.kind === 'app' ? `Seen in ${h.s
 
 export function HabitRow({ s, h, d, plain, xp }: { s: State; h: Habit; d: DateKey; plain?: boolean; xp?: number }) {
   const v = valueOn(s, h, d), done = isDone(s, h, d), k = streak(s, h), count = h.target > 1
+  // However it was finished, by hand, by a counter or by another app, the ring bursts. Only after the fact, so ticking is never slowed.
+  const tick = useRef<HTMLButtonElement>(null), was = useRef({ done, d })
+  useEffect(() => { if (done && !was.current.done && was.current.d === d) { const c = `var(--s-${h.color})`; burst(tick.current, { colors: [c, '#ffd45c', c, '#fff3c0'], n: 18, reach: 44, ring: true, ms: 780, size: 23 }); punch(tick.current?.querySelector('.token') ?? null, 1.42, 520) } was.current = { done, d } }, [done, d])
   const step = h.target >= 1000 ? 500 : h.target >= 100 ? 10 : 1
   const wk = h.schedule.type === 'weekly' ? `${weekCount(s, h, weekStart(d))} of ${h.schedule.times} this week` : ''
   const sub = [isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? `${k.current} ${k.unit}${k.current > 1 ? 's' : ''} in a row` : '', xp && !done ? `+${xp} XP` : ''].filter(Boolean)
   return (
     <li className={'habit' + (done ? ' done' : '')} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
-      <button className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, h, d)}>
+      <button ref={tick} className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, h, d)}>
         {count && !done && <svg className="ring" viewBox="0 0 52 52" aria-hidden><circle cx="26" cy="26" r="24.5" pathLength="100" strokeDasharray={`${Math.min(100, (v / h.target) * 100)} 100`} /></svg>}
         <HabitIcon name={h.icon} size={36} />
         {done && <span className="badge"><Check size={13} strokeWidth={4} /></span>}

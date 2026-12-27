@@ -12,12 +12,17 @@ wait_for() {
 }
 # Everything that could explain a missing screen, without the noise the test tools make.
 why() {
-  shot failed; screen | grep -oE 'text="[^"]+"' | head -40
+  set +e; shot failed; screen | grep -oE 'text="[^"]+"' | head -40
   echo "-- running: $(adb shell pidof "$APP" || echo no)"; echo "-- crashes"; adb logcat -d -b crash | tail -60
   echo "-- app"; adb logcat -d -b all | grep -E "Capacitor|chromium|cr_|$APP|lowmemorykiller|am_(proc|crash|kill|anr)|wm_(finish|destroy)" | grep -v uiautomator | tail -120
 }
+# Looks a few times, because the screen cannot be read while it is changing.
 tap() {
-  local b; b=$(screen | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ')
+  local b=""
+  for _ in $(seq 10); do
+    b=$(screen | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ' || true)
+    if [ -n "$b" ]; then break; fi; sleep 2
+  done
   [ -n "$b" ] || { echo "::error::Nothing called \"$1\" to tap"; why; exit 1; }
   read -r x1 y1 x2 y2 <<< "$b"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 1
 }

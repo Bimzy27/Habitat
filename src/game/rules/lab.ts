@@ -1,0 +1,140 @@
+import type { DateKey, State } from '../../lib/types'
+import { addDays, keyOf } from '../../lib/dates'
+import { blank, fromTemplate, TEMPLATES } from '../../lib/store'
+import { ascend, bank, begin, blankGame, forgeCost, open, settle, study, train, trainCost, upgrade, view, wearBest } from './game'
+import { ownedItems } from './gear'
+import { ITEM, ITEMS, KINDS, REALMS, RELICS, TOPICS, TRACKS } from './items'
+import { gather } from './layers'
+import type { RaceId, StyleId } from './races'
+import { deedsOn, streaksOf } from './signals'
+import { learnAll } from './talents'
+import { TUNING as T } from './tuning'
+import type { Game, Kind, Loot, Slot, View } from './types'
+import { fallsBefore } from './waves'
+
+/**
+ * What the test lab can do to a hero (../ui/Lab.tsx). Cheats write the same saved facts a player would leave behind, so every rule reads them as
+ * usual. Profiles are played with the real rules from the first day on, so they follow by themselves when a number changes.
+ */
+
+// ---- cheats
+/** Takes off what is no longer in the bag. */
+const tidy = (g: Game): Game => { const o = ownedItems(g), worn = Object.fromEntries(Object.entries(g.worn).filter(([, id]) => id && o.has(id))) as Partial<Record<Slot, string>>; return { ...g, worn } }
+/** Puts him at a wave. Going back also takes back the chests of bosses that now stand again, so they can be won once more. */
+export function toWave(g: Game, wave: number): Game {
+  const falls = fallsBefore(wave), loot = Object.fromEntries(Object.entries(g.loot).filter(([id]) => { const [climb, n] = id.split('-'); return climb !== `b${g.climb}` || +n <= falls }))
+  return tidy({ ...g, run: { wave: Math.max(1, Math.floor(wave)), part: 0 }, loot })
+}
+/** Days that a change in today's habits can no longer rewrite. Cheated effort goes there. */
+const settled = (today: DateKey) => addDays(today, -T.backfillDays)
+/** Makes sure there is such a day, and says which one is the first. */
+function past(g: Game, today: DateKey): [Game, DateKey] {
+  const day = addDays(settled(today), -1), start = g.start && g.start < day ? g.start : day
+  return [{ ...g, start, days: { ...g.days, [start]: g.days[start] ?? { e: 0, p: 0, b: 0, k: {} } } }, start]
+}
+/** Raises or lowers the effort of older days until they make this level. What was done in the last week always counts, so it cannot go below that. */
+export function toLevel(g: Game, today: DateKey, level: number): Game {
+  const [x, first] = past(g, today), cut = settled(today), old = Object.keys(x.days).filter(d => d < cut && (x.days[d].e || d === first)), at = (f: number): Game => ({ ...x, days: { ...x.days, ...Object.fromEntries(old.map(d => { const e = Math.round(Math.max(1, x.days[d].e) * f); return [d, { ...x.days[d], e, b: e }] })) } }), high = (f: number) => gather(at(f), today).level >= level
+  let lo = 0, hi = 1; if (high(0)) return at(0)
+  while (!high(hi)) { lo = hi; hi *= 2 }
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (high(mid)) hi = mid; else lo = mid }
+  return at(hi)
+}
+/** The level of one kind of habit, such as Lifting. */
+export function toMastery(g: Game, today: DateKey, kind: Kind, level: number): Game {
+  const [x, first] = past(g, today), cut = settled(today), each = T.mastery.perDay / T.fullDay, days = { ...x.days }; let recent = 0
+  for (const d in days) if (d >= cut) recent += (days[d].k?.[kind] ?? 0) * each; else if (days[d].k?.[kind]) days[d] = { ...days[d], k: { ...days[d].k, [kind]: 0 } }
+  const need = T.mastery.step * level * (level + 1) / 2 + .001
+  days[first] = { ...days[first], k: { ...days[first].k, [kind]: Math.max(0, need - recent) / each } }
+  return { ...x, days }
+}
+const gift = (g: Game, name: string, l: Partial<Loot>): Game => { let n = 0; while (g.loot[`lab-${name}-${n}`]) n++; return { ...g, loot: { ...g.loot, [`lab-${name}-${n}`]: { items: [], gold: 0, at: g.at, v: 2, ...l } } } }
+export const give = (g: Game, ids: string[]): Game => { const have = ownedItems(g), items = ids.filter(id => id in ITEM && !have.has(id)); return items.length ? gift(g, 'items', { items }) : g }
+/** Old chests hold more than they say (see gear.ts), so what is left is written down again. */
+export function take(g: Game, ids: string[]): Game {
+  const left = [...ownedItems(g)].filter(id => !ids.includes(id)), loot = Object.fromEntries(Object.entries(g.loot).map(([k, l]) => [k, { ...l, v: 2, items: l.items.filter(i => !ids.includes(i)) }]))
+  return tidy(give({ ...g, loot }, left))
+}
+export function toRelic(g: Game, id: string, level: number): Game {
+  const loot = { ...g.loot }, have = Object.keys(loot).filter(k => loot[k].relic === id)
+  for (const k of have.slice(level)) { const { relic: _, ...rest } = loot[k]; loot[k] = rest }
+  let n: Game = { ...g, loot }; for (let i = have.length; i < level; i++) n = gift(n, `relic-${id}`, { relic: id })
+  return n
+}
+export const toForge = (g: Game, ids: string[], level: number): Game => ({ ...g, forge: { ...g.forge, ...Object.fromEntries(ids.map(id => [id, level])) } })
+export const finishWork = (g: Game): Game => g.lab ? { ...g, lab: null, study: { ...g.study, [g.lab.id]: (g.study[g.lab.id] ?? 0) + 1 } } : g
+/** Everything there is, for looking at the far end of the game. */
+export function maxed(g: Game, today: DateKey, now: number): Game {
+  // Relics speed up experience and a level brings chests, so the order matters.
+  let n = openAll(toWave(give(g, ITEMS.map(i => i.id)), Math.max(g.run.wave, LAST)), [], today, now)
+  for (const r of RELICS) n = toRelic(n, r.id, 10)
+  n = openAll(toLevel(n, today, 60), [], today, now)
+  for (const k of Object.keys(KINDS) as Kind[]) n = toMastery(n, today, k, 15)
+  n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 100), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
+  return wearBest(learnAll(n, 60), today)
+}
+
+// ---- playing by itself
+type Streaks = Parameters<typeof view>[1]
+export function openAll(g: Game, streaks: Streaks, today: DateKey, now: number): Game { for (const r of view(g, streaks, today).rewards) g = open(g, r, now); return g }
+/** Spends like a sensible player: talents, the best outfit, a profession, then whatever upgrade is cheapest. */
+export function spend(g: Game, today: DateKey, now: number): Game {
+  const level = gather(g, today).level; g = wearBest(learnAll(g, level), today)
+  if (view(g, [], today).layers.find(l => l.id === 'study')?.open) g = study(g, [...TOPICS].sort((a, b) => (g.study[a.id] ?? 0) - (g.study[b.id] ?? 0))[0].id, now)
+  for (let i = 0; i < 2000; i++) {
+    const offers = [...TRACKS.map(t => ({ cost: trainCost(g.train[t.id] ?? 0), buy: () => train(g, t.id) })), ...Object.values(g.worn).filter(id => !!id).map(id => ({ cost: forgeCost(ITEM[id!], g.forge[id!] ?? 0), buy: () => upgrade(g, id!) }))].filter(o => o.cost <= g.gold).sort((a, b) => a.cost - b.cost)
+    const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
+  }
+  return g
+}
+/** Ticks off what is planned for today. keep: the share of habits this player gets done. */
+export function doToday(s: State, now: number, keep = 1): State {
+  const d = keyOf(new Date(now)), n = Object.keys(s.logs).length, todo = deedsOn(s, d).filter((x, i) => x.part < 1 && (keep >= 1 || Math.floor((n * 3 + i + 1) * keep) > Math.floor((n * 3 + i) * keep)))
+  const logs = { ...s.logs, [d]: { ...s.logs[d], ...Object.fromEntries(todo.map(x => [x.id, s.habits.find(h => h.id === x.id)!.target])) } }, t = { ...s, logs }
+  return { ...t, game: settle(begin(s.game, d, now), k => deedsOn(t, k), d, now) }
+}
+export const undoToday = (s: State, now: number): State => { const logs = { ...s.logs }; delete logs[keyOf(new Date(now))]; return { ...s, logs } }
+export interface Moment { s: State; now: number }
+const tomorrow = (now: number) => { const d = new Date(now); d.setDate(d.getDate() + 1); return d.getTime() }
+/** Does today's habits, then sleeps until the same time tomorrow. smart: opens chests and spends along the way. */
+export function playDay({ s, now }: Moment, smart = true, keep = 1): Moment {
+  const day = keyOf(new Date(now)), did = keep > 0 ? doToday(s, now, keep) : s, g = did.game, then = tomorrow(now)
+  return { now: then, s: { ...did, game: bank(smart ? spend(openAll(g, streaksOf(did, day), day, now), day, now) : g, then).game } }
+}
+export function playDays(m: Moment, days: number, smart = true, keep = 1): Moment { for (let i = 0; i < days; i++) m = playDay(m, smart, keep); return m }
+
+// ---- profiles
+/** The last wave of the seven realms, plus one. After it the realms begin again. */
+export const LAST = T.wave.perFall * T.wave.fallsPerRealm * REALMS.length + 1
+/** about: how long it takes, so that the days before it end around now. until: plays on until this is so. */
+export interface Profile { id: string; name: string; says: string; about: number; until?: (v: View) => boolean; keep?: number; smart?: boolean; after?: (m: Moment) => Moment }
+const near = (wave: number) => (v: View) => v.wave >= wave, on = (f: (g: Game, day: DateKey, now: number) => Game) => (m: Moment): Moment => ({ ...m, s: { ...m.s, game: f(m.s.game, keyOf(new Date(m.now)), m.now) } })
+/** Two waves before something opens, so the moment itself can be seen. */
+const before = (wave: number): Pick<Profile, 'until' | 'after'> => ({ until: near(wave - 2), after: on(g => toWave(g, wave - 2)) })
+export const PROFILES: Profile[] = [
+  { id: 'boot', name: 'First start', says: 'A new install, with the setup', about: 0 },
+  { id: 'new', name: 'Day one', says: 'Setup done, first habit still to do', about: 0 },
+  { id: 'relics', name: 'First realm boss', says: `Wave ${T.opens.relics - 2}, relics open next`, about: 1, ...before(T.opens.relics) },
+  { id: 'study', name: 'Second realm', says: `Wave ${T.opens.study - 2}, professions open next`, about: 2, ...before(T.opens.study) },
+  { id: 'half', name: 'Half the habits', says: '30 days, every other habit done', about: 30, keep: .5 },
+  { id: 'feathers', name: 'Middle of the game', says: `Wave ${T.opens.feathers - 2}, feathers open next`, about: 10, ...before(T.opens.feathers) },
+  { id: 'hoard', name: 'Nothing opened yet', says: '14 good days, no chest opened, no gold spent', about: 14, smart: false },
+  { id: 'back', name: 'Back after a break', says: '30 good days, then 10 days away', about: 40, after: m => playDays(m, 10, false, 0) },
+  { id: 'ascend', name: 'Ready to set out again', says: `${T.feathers.worthIt} feathers or more waiting`, about: 10, until: v => v.ready.feathers },
+  { id: 'second', name: 'Second climb', says: 'Set out again, then 7 more days', about: 17, until: v => v.ready.feathers, after: m => playDays(on(ascend)(m), 7) },
+  { id: 'end', name: 'Endgame', says: `Wave ${LAST - 2}, last boss of the last realm`, about: 40, ...before(LAST) },
+  { id: 'max', name: 'Everything maxed', says: 'Level 60, every item, relic and upgrade', about: 9, after: on(maxed) }
+]
+const HABITS = 5
+/** Plays a profile from its first day. now: the real time, which the last day ends close to. */
+export function build(p: Profile, now: number, who: { race?: RaceId; path?: StyleId } = {}): Moment {
+  if (p.id === 'boot') return { s: { ...blank(), game: blankGame() }, now }
+  const d = new Date(now); d.setDate(d.getDate() - p.about); const first = d.getTime(), day = keyOf(d)
+  const habits = TEMPLATES.slice(0, HABITS).map((t, i) => ({ ...fromTemplate(t, i + 1), id: `lab-${t.icon}`, created: day, source: { kind: 'manual' as const } })), b = blank()
+  // The one place where a profile gets its character.
+  const game = begin({ ...blankGame(), race: who.race ?? 'human', path: who.path ?? 'heavy' }, day, first)
+  let m: Moment = { s: { ...b, onboarded: true, habits, game }, now: first }
+  if (p.until) for (let i = 0; i < 400 && !p.until(view(m.s.game, [], keyOf(new Date(m.now)))); i++) m = playDay(m, p.smart, p.keep)
+  else if (p.id !== 'new') m = playDays(m, p.id === 'back' ? 30 : p.about, p.smart, p.keep)
+  return p.after ? p.after(m) : m
+}

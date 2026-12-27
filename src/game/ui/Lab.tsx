@@ -1,0 +1,98 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import type { State } from '../../lib/types'
+import { fmt, today } from '../../lib/dates'
+import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab'
+import { flush, get, readReal, set, useStore } from '../../lib/store'
+import { Sheet } from '../../components/ui'
+import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toLevel, toMastery, toRelic, toWave, undoToday } from '../rules/lab'
+import { bank, wearBest } from '../rules/game'
+import { ITEMS, KINDS, NOUN, RARITIES, REALMS, RELICS, TOPICS, TRACKS } from '../rules/items'
+import { type RaceId, RACES, type StyleId, STYLES } from '../rules/races'
+import { streaksOf } from '../rules/signals'
+import { TUNING } from '../rules/tuning'
+import type { Game, ItemSlot, Kind } from '../rules/types'
+import { ItemIcon, PixelButton, RARITY, tint } from './bits'
+import { markSeen, play, useArt, useToday } from './useGame'
+import './lab.css'
+
+/** The tools of the test lab (lib/lab.ts), on top of every screen. Only loaded there. What they do is worked out in rules/lab.ts. */
+type Tab = 'profiles' | 'time' | 'hero' | 'items'
+const TABS: [Tab, string][] = [['profiles', 'Profiles'], ['time', 'Time'], ['hero', 'Hero'], ['items', 'Items']]
+const HOUR = 3600_000
+
+/** Starts over from another moment. The page is opened again, so nothing on screen still belongs to the hero before. */
+async function enter(m: Moment) { setClock(m.now); set(() => m.s); await flush(); markSeen(); location.reload() }
+/** Goes on from another moment without leaving the screen. */
+function jump(m: Moment) { setClock(m.now); set(() => m.s); markSeen(); lookAgain() }
+const now = (): Moment => { const t = Date.now(), s = get(); return { now: t, s: { ...s, game: bank(s.game, t).game } } }
+
+/** A number to set. It counts once it is finished, not with every digit: wave 1 on the way to 151 would take chests away. */
+function Dial({ name, value, set, step = 1, min = 0, max = 999 }: { name: string; value: number; set: (n: number) => void; step?: number; min?: number; max?: number }) {
+  const [t, setT] = useState(String(value)); useEffect(() => setT(String(value)), [value])
+  const to = (n: number) => { const x = Math.min(max, Math.max(min, Math.floor(n))); if (Number.isFinite(x) && x !== value) set(x); else setT(String(value)) }
+  return <li><b>{name}</b><span className="dial"><button aria-label={`Less, ${name}`} disabled={value <= min} onClick={() => to(value - step)}>−</button>
+    <input type="number" inputMode="numeric" aria-label={name} value={t} onChange={e => setT(e.target.value)} onBlur={() => to(parseFloat(t))} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+    <button aria-label={`More, ${name}`} disabled={value >= max} onClick={() => to(value + step)}>+</button></span></li>
+}
+const Part = ({ title, children }: { title: string; children: ReactNode }) => <section><h3>{title}</h3>{children}</section>
+
+function Profiles({ busy, run }: { busy: string; run: (id: string, f: () => Promise<void>) => void }) {
+  const [race, setRace] = useState<RaceId>('human'), [path, setPath] = useState<StyleId>('heavy'), [none, setNone] = useState(false)
+  return <>
+    <div className="pair"><label>People<select value={race} onChange={e => setRace(e.target.value as RaceId)}>{RACES.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+      <label>First weapon<select value={path} onChange={e => setPath(e.target.value as StyleId)}>{STYLES.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label></div>
+    <ul className="rows">{PROFILES.map(p => <li key={p.id}><div className="wide"><b>{p.name}</b><small>{p.says}</small></div><PixelButton label={`Load ${p.name}`} disabled={!!busy} onClick={() => run(p.id, () => enter(build(p, realNow(), { race, path })))}>{busy === p.id ? 'Playing…' : 'Load'}</PixelButton></li>)}
+      <li><div className="wide"><b>A copy of my real hero</b><small>{none ? 'There is no real hero on this device yet' : 'As it is now. The real one stays as it is'}</small></div><PixelButton label="Load my real hero" disabled={!!busy || none} onClick={() => run('mine', async () => { const s = await readReal(); if (s) await enter({ s, now: realNow() }); else setNone(true) })}>Load</PixelButton></li></ul></>
+}
+function Time({ run, busy }: { busy: string; run: (id: string, f: () => Promise<void>) => void }) {
+  const [smart, setSmart] = useState(true)
+  return <>
+    <Part title="Play on, with every habit done"><div className="prow">{[[1, '1 day'], [7, '1 week'], [30, '1 month']].map(([n, name]) => <PixelButton main key={n} disabled={!!busy} onClick={() => run('play', async () => jump(playDays(now(), n as number, smart)))}>{name}</PixelButton>)}</div>
+      <label className="check"><input type="checkbox" checked={smart} onChange={e => setSmart(e.target.checked)} />Open chests and spend gold along the way</label></Part>
+    <Part title="Let time pass, doing nothing"><div className="prow">{[[1, '1 hour'], [8, '8 hours'], [24, '1 day'], [72, '3 days']].map(([n, name]) => <PixelButton key={n} onClick={() => { setClock(Date.now() + (n as number) * HOUR); lookAgain() }}>{name}</PixelButton>)}</div><p>A hero fights alone for {TUNING.gold.away} hours at most, longer with a Camp Lantern.</p></Part>
+    <Part title="Today's habits"><div className="prow"><PixelButton onClick={() => set(s => doToday(s, Date.now()))}>Finish all</PixelButton><PixelButton onClick={() => set(s => undoToday(s, Date.now()))}>Untick all</PixelButton></div></Part></>
+}
+const JUMPS: [number, string][] = [[TUNING.opens.relics, 'Relics'], [TUNING.opens.study, 'Professions'], [TUNING.opens.feathers, 'Feathers'], [LAST, 'Second lap']]
+function Hero({ s }: { s: State }) {
+  const { g, v } = useToday(s, true), d = today(), rec = (key: 'train' | 'study', id: string, n: number) => play(x => ({ ...x, [key]: { ...x[key], [id]: n } })), per = TUNING.wave.perFall, realm = per * TUNING.wave.fallsPerRealm
+  return <>
+    <Part title="Waves"><ul className="rows"><Dial name="Wave" value={g.run.wave} min={1} max={9999} set={n => play(x => toWave(x, n))} /></ul>
+      <div className="prow"><PixelButton onClick={() => play(x => toWave(x, Math.ceil(x.run.wave / 10) * 10 + (x.run.wave % 10 ? 0 : 10)))}>Next boss</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / per + 1) * per + 1))}>Next boss chest</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / realm + 1) * realm + 1))}>Next realm</PixelButton></div>
+      <div className="prow">{JUMPS.map(([n, name]) => <PixelButton key={n} onClick={() => play(x => toWave(x, n))}>{name} {n}</PixelButton>)}</div></Part>
+    <Part title="Hero"><ul className="rows"><Dial name="Level" value={v.level} min={1} max={150} set={n => play(x => toLevel(x, d, n))} /><Dial name="Gold" value={Math.floor(g.gold)} step={1000} max={1e12} set={n => play(x => ({ ...x, gold: n }))} /><Dial name="Feathers" value={g.feathers} step={10} max={9999} set={n => play(x => ({ ...x, feathers: n }))} /></ul>
+      <p>A level comes with the effort behind it, so raising it fills chests too. Habits of the last week always count.</p>
+      <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>
+    <Part title="Trainer"><ul className="rows">{TRACKS.map(t => <Dial key={t.id} name={t.name} value={g.train[t.id] ?? 0} set={n => rec('train', t.id, n)} />)}</ul></Part>
+    <Part title="Professions"><ul className="rows">{TOPICS.map(t => <Dial key={t.id} name={t.name} value={g.study[t.id] ?? 0} set={n => rec('study', t.id, n)} />)}</ul>{g.lab && <div className="prow"><PixelButton onClick={() => play(finishWork)}>Finish the work now</PixelButton></div>}</Part>
+    <Part title="Relics"><ul className="rows">{RELICS.map(r => <Dial key={r.id} name={r.name} value={v.relics[r.id] ?? 0} max={99} set={n => play(x => toRelic(x, r.id, n))} />)}</ul></Part>
+    <Part title="Built by habits"><ul className="rows">{(Object.keys(KINDS) as Kind[]).map(k => <Dial key={k} name={KINDS[k]} value={v.mastery[k].level} max={99} set={n => play(x => toMastery(x, d, k, n))} />)}</ul></Part></>
+}
+function Items({ s }: { s: State }) {
+  const { g, v } = useToday(s, true), [slot, setSlot] = useState<ItemSlot | ''>('weapon'), [from, setFrom] = useState(''), d = today()
+  const list = ITEMS.filter(i => (!slot || i.slot === slot) && (!from || (from === 'none' ? i.realm === undefined : i.realm === +from))).sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity)), ids = list.map(i => i.id), forge = (f: (n: number) => number) => play((x): Game => Object.values(x.worn).reduce((y, id) => id ? toForge(y, [id], f(y.forge[id] ?? 0)) : y, x))
+  return <>
+    <div className="pair"><label>Slot<select value={slot} onChange={e => setSlot(e.target.value as ItemSlot | '')}><option value="">All slots</option>{(Object.keys(NOUN) as ItemSlot[]).map(k => <option key={k} value={k}>{NOUN[k]}</option>)}</select></label>
+      <label>Set<select value={from} onChange={e => { setFrom(e.target.value); if (e.target.value) setSlot('') }}><option value="">Any</option>{REALMS.map((r, i) => <option key={r.set} value={i}>{r.set}</option>)}<option value="none">No set</option></select></label></div>
+    <div className="prow"><PixelButton onClick={() => play(x => give(x, ids))}>Give all {list.length}</PixelButton><PixelButton onClick={() => play(x => take(x, ids))}>Take all {list.length}</PixelButton><PixelButton main onClick={() => play(x => wearBest(x, d))}>Wear strongest</PixelButton></div>
+    <Part title={`Tap to give or take, ${v.owned.size} of ${ITEMS.length} found`}><ul className="bag">{list.map(i => { const has = v.owned.has(i.id); return <li key={i.id}><button className={has ? 'on' : ''} aria-pressed={has} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => play(x => has ? take(x, [i.id]) : give(x, [i.id]))}><ItemIcon id={i.id} size={52} hidden={!has} />{i.name}<small>{Object.values(g.worn).includes(i.id) ? 'Worn' : has ? 'In the bag' : RARITY[i.rarity].name}</small></button></li> })}</ul></Part>
+    <Part title="Upgrades on what is worn"><div className="prow"><PixelButton onClick={() => forge(n => n + 1)}>+1 each</PixelButton><PixelButton onClick={() => forge(() => 10)}>All to +10</PixelButton><PixelButton onClick={() => forge(() => 0)}>Back to 0</PixelButton></div></Part></>
+}
+
+function Tools({ s, onClose }: { s: State; onClose: () => void }) {
+  const { g, v } = useToday(s, true), art = useArt(), [tab, setTab] = useState<Tab>('profiles'), [busy, setBusy] = useState(''), [err, setErr] = useState('')
+  // A long stretch takes a moment to work out. The button says so before it starts.
+  const run = (id: string, f: () => Promise<void>) => { setBusy(id); setErr(''); setTimeout(() => f().catch(e => setErr(String((e as Error).message ?? e))).finally(() => setBusy('')), 30) }
+  return <Sheet title="Test lab" onClose={onClose}>
+    <div className="game itemview lab-tools" style={tint(art, v.realm)}>
+      <div className="slots" role="radiogroup" aria-label="Tools">{TABS.map(([k, n]) => <button key={k} role="radio" aria-checked={tab === k} aria-selected={tab === k} onClick={() => setTab(k)}>{n}</button>)}</div>
+      <p className="now">{fmt(today(), { weekday: 'short', day: 'numeric', month: 'short' })}, {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}<br />Level {v.level}, wave {v.wave.toLocaleString()}, {v.power.toLocaleString()} power, {Math.floor(g.gold).toLocaleString()} gold</p>
+      {err && <p className="callout" role="alert">{err}</p>}
+      {tab === 'profiles' && <Profiles busy={busy} run={run} />}{tab === 'time' && <Time busy={busy} run={run} />}{tab === 'hero' && <Hero s={s} />}{tab === 'items' && <Items s={s} />}
+    </div>
+    <button className="btn" onClick={async () => { await flush(); leaveLab() }}>Back to my real hero</button>
+  </Sheet>
+}
+export default function Lab() {
+  const s = useStore(), [open, setOpen] = useState(firstTime)
+  return <><button className="lab-dock" onClick={() => setOpen(true)}>Test lab</button>{open && <Tools s={s} onClose={() => setOpen(false)} />}</>
+}

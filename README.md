@@ -9,7 +9,7 @@ Every day sharpens the blade. An idle hack-and-slash game driven by your daily h
 
 ## What it does
 
-- An idle RPG on top of your habits: your hero clears wave after wave, every tenth is a boss, and every habit you finish pushes him ahead. Level, gear, spirit, training, relics, mastery, study and feathers all feed one Power number, which sets how fast waves fall
+- An idle RPG on top of your habits: your hero clears wave after wave, every tenth is a boss, and every habit you finish pushes him ahead. Pick a side and a people, then build a hero from 176 items, talents, professions and relics, with stats in the spirit of the classic role-playing games. How you fight follows your weapon: two-handers, shields, light blades, bows or staves. Lifting builds Strength, stretching Agility, steps and meals Stamina, focus Intellect, rest and water Spirit
 - Streak calendar where every habit is a ribbon that stays joined for as long as the streak lasts
 - Widgets for calories eaten and burned, gym visits, Bend minutes, weight, steps and streaks, which you can hide and reorder
 - Habits every day, on set days, or a number of times a week, with amounts and reminders
@@ -40,7 +40,7 @@ Bend has no public API and does not list Health Connect support on Android, whic
 
 The app was called Habitat until version 1.2. The repo, web address and Android app id keep that name so that installs and data carry over.
 
-Every push to `main` is tested, tried on an Android emulator, signed and published as a release. The app tells you when a new one is out.
+Every push to `main` is tested, walked through in a browser, signed and published as a release, and tried on a simulated Android phone. The app tells you when a new one is out.
 
 One-time setup in the repo settings:
 
@@ -55,7 +55,7 @@ In the Supabase dashboard, under Authentication, URL Configuration, set the Site
 
 ## Working on it
 
-Needs Node 24.
+Needs Node 24. `npm run dev` starts it, `npm run check` runs everything a release has to pass. The small tools are in `tools/`.
 
 ```
 npm install

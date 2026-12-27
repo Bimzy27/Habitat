@@ -6,15 +6,38 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 
 ## Shipping
 
-- Pushing to `main` releases: tests, emulator check, signed APK on GitHub Releases, web version on Pages. There is no separate release step. For anything risky, open a pull request instead: it runs the same checks without publishing.
+- Pushing to `main` releases: tests, browser walks, signed APK on GitHub Releases, web version on Pages, in about 4 minutes. There is no separate release step.
+- The walk on a simulated Android phone takes 5 minutes more. It holds up a release only if `android/`, `src/widget`, `src/lib/sync.ts`, `src/lib/native.ts`, `.github` or a Capacitor package changed. Otherwise it runs alongside as `phone-alongside`: look at it after the release, and fix forward if it is red.
 - The version is `major.minor` from `package.json` plus the workflow run number. Bump `minor` for notable features.
 - Commit subjects become the release notes, so write them for the person using the app.
 - CI adds `android/signing.p12` on the first run. Never delete or regenerate it: existing installs could no longer update.
 - The Android SDK is often not reachable from a Claude session. Let CI compile Android changes and read the run's result.
 
-## Before pushing
+## Which check for which change
 
-`npm test && npm run build` (Node 24 for the `cap` command). For visible changes, look at 393 px wide in light and dark.
+Run the smallest one that covers the change while working, and `npm run check` once before pushing (about a minute: tests, types, build, all three walks). Do not write a new script for something listed here.
+
+| Changed | Run | Then look at |
+|---|---|---|
+| Words, colours, layout | `npm run smoke -- --dev` (add `--narrow`, `--wide`) | the pictures in `shots/` of the screens you touched |
+| Rules or numbers in `game/rules` | `npm test` (6 s, the `balance` tests play a month) | nothing if green. If a bound moved, say why in the commit |
+| Drawings in `game/art` | `npm run art -- heroes`, `styles`, `items` or `fights` (3 s each) | `shots/art-*.png` |
+| Hero, items, saved data | `npm run smoke -- --walk old` | an old save has to carry over |
+| `src/widget`, food by photo or voice | `npm run smoke -- --walk android` | `shots/widget.png` |
+| `android/`, Capacitor | open a pull request | the `phone` job |
+
+- A walk fails on script errors, missing screens, anything off the edge of the phone, cut-off button text and a fight that stands still. It cannot tell ugly from good, so look at the pictures too, a few at a time.
+- When a fault gets past the checks, add it to a walk or a test in the same change.
+- Every tool takes its own free port, so several can run at once.
+
+## Several sessions at once
+
+- One session, one task, one copy: a cloud session has its own clone, on a computer use a git worktree. Never have two sessions in one folder.
+- Work on a branch and open a pull request. `gh pr` may be refused, `gh api repos/Bimzy27/Habitat/pulls` works. Merge with squash and a subject the player can read, because it becomes a release note.
+- Before merging: `git fetch && git rebase origin/main`, `npm run check`, then merge once the pull request is green. If someone merged in between, do it again.
+- Look at the open pull requests first and stay out of the files they change. Areas that rarely collide: rules (`game/rules`), drawings (`game/art`), game screens (`game/ui`), habits and food (`screens`, `lib`), Android and widget (`android`, `src/widget`). `tuning.ts`, `game.css`, `types.ts` and this file are shared, so keep changes to them small and merge those soon.
+- Only the session whose feature is worth it bumps `minor`. Releases may finish in any order: an older one steps aside by itself.
+- Database migrations: one session at a time.
 
 ## Where things are
 
@@ -30,13 +53,15 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 - `src/screens/Home.tsx` widgets. To add one: name it in `WIDGETS` in `store.ts`, then add it to `W` in `Home`.
 - `src/game` the idle RPG, in layers that can change on their own. `rules/types.ts` explains how they meet. The owner expects the mechanics to change often, so keep them apart:
   - `rules/signals.ts` turns habits into neutral `Deed`s. It is the only game file that reads habit data. Never report anything past a goal, how much was eaten, or gym days beyond the weekly target: the game must not reward undereating or overtraining.
-  - `rules/layers.ts` everything that feeds Power, one entry per progression system in `LAYERS`. Power is all the additions times all the multipliers. To layer in a new system, add an entry with the wave that opens it, a panel in `HeroScreen` `PANELS` and an icon in `art/icons.js`.
+  - `rules/stats.ts` the character sheet, modelled on World of Warcraft: Strength, Agility, Stamina, Intellect and Spirit, and what comes from them (attack power, crit, hit, expertise, dodge, parry, block, armor, resistances, health and mana regeneration). `derive()` turns raw stats into a sheet and one Power number. No attribute may be a bad choice, or one kind of habit would be worth less than another (tested).
+  - `rules/gear.ts` item level, stats per item, what goes in which hand. `items.ts` the item list. `talents.ts` three paths. `races.ts` the two sides, six peoples and five ways to fight, which follow the weapon in hand and can always be changed for free.
+  - `rules/layers.ts` everything that feeds the stats, one entry per progression system in `LAYERS`. What a layer is worth is his Power with it, divided by his Power without it. To layer in a new system, add an entry with the wave that opens it, a panel in `HeroScreen` `PANELS` and an icon in `art/icons.js`.
   - `rules/waves.ts` turns Power and time into waves. It knows nothing about where Power comes from. Every tenth wave is a boss, every fiftieth it falls for good and fills a chest.
-  - `rules/game.ts` ties them together. `bank(game, now)` works out the fight up to any moment and gives the same answer however often it is asked, so screens call it every second and only choices are saved. `play()` in `ui/useGame.ts` banks first. `rules/tuning.ts` holds every number. After changing one, simulate a few months at 100, 75, 40 and 0% of habits kept: habits must matter far more than idle time. `SOURCES` lists where rewards come from. Saved data holds facts (effort per day, rewards opened), not totals, so new rules can re-read old days. Nothing earned is ever taken away.
+  - `rules/game.ts` ties them together. `bank(game, now)` works out the fight up to any moment and gives the same answer however often it is asked, so screens call it every second and only choices are saved. `play()` in `ui/useGame.ts` banks first. `rules/tuning.ts` holds every number. The `balance` tests in `build.test.ts` guard the pace: habits must matter far more than idle time. `SOURCES` lists where rewards come from. Saved data holds facts (effort per day, rewards opened), not totals, so new rules can re-read old days. Nothing earned is ever taken away.
   - Upgrades are capped by level, and only habits raise the level. Keep it that way.
   - Two devices: `reconcile` joins both heroes instead of letting one replace the other. Choices come from the one used last (`acted`), progress from whichever got further.
   - `ui/` screens. They read `view()` and never work out a rule. `Keeper` is the only place that writes effort down. Everything is wrapped in `Safe`, so a game fault cannot block habit tracking.
-  - `art/` canvas engine, loaded on demand through `art/index.js`. Agreed style: smooth, clean-line cartoon. No pixel art anywhere, the owner found it uncanny. Dark even outline (`outlined` draws everything twice), flat colour with one shadow side, light from the upper right, one glow per item, scenery without outlines. Everyone is an anime chibi: big heads, small bodies, the hero about two and a quarter heads tall with large clear eyes. There is one fixed hero and no way to change his looks. Effects live in `art/fx.js` and should be generous: sparkles, bursts, coins, light pillars. Sparkles are drawn normally and only glows add light, or everything burns out to white. `keep` caches drawings so slow phones cope, so measure speed after adding detail. Reuse canvases and give them back with `dispose()`: phones hold on to old ones, and the drawing surfaces together should stay under about 40 MB. `art/gear.js` has the house rules and one drawing per item id in `rules/items.ts` (a test checks they match). Item ids are saved, so never rename one.
+  - `art/` canvas engine, loaded on demand through `art/index.js`. Agreed style: smooth, clean-line cartoon. No pixel art anywhere, the owner found it uncanny. Dark even outline (`outlined` draws everything twice), flat colour with one shadow side, light from the upper right, one glow per item, scenery without outlines. Everyone is an anime chibi: big heads, small bodies, the hero about two and a quarter heads tall with large clear eyes. The player picks a people (human, dwarf, elf for the Dawnsworn; orc, goblin, ogre for the Ashmaw), and gear shows on the body. There is no other way to change his looks, and until a side is chosen he is the human with white hair. Names, items, faces and symbols are our own: take the spirit of Warcraft, never its characters, item names or crests. Effects live in `art/fx.js` and should be generous: sparkles, bursts, coins, light pillars. Sparkles are drawn normally and only glows add light, or everything burns out to white. `keep` caches drawings so slow phones cope, so measure speed after adding detail. Reuse canvases and give them back with `dispose()`: phones hold on to old ones, and the drawing surfaces together should stay under about 40 MB. `art/heroes.js` has the peoples, `foes.js` the monsters, `armour.js` everything worn, and `art/gear.js` the house rules and weapons, one drawing per item id in `rules/items.ts` (a test checks they match). Item ids are saved, so never rename one.
 - `src/assets/icons` holds the picture for each habit and tab, drawn in `src/game/art/tokens.js` and saved as 144 px images so they show before the art engine loads. After changing a drawing, render it again. Habits store the key (such as `gym`), so never rename one. `Glyph.tsx` has the food buttons. Lucide is only for small controls.
 - Brand: navy `#0c1733`, periwinkle `#93a0e0`, teal `#18bfae`, gold `#ffd45c`. Lilita One for titles and the game, Gabarito for numbers, Figtree for text. The hero has white hair, a red feather and a dark blue scarf.
 - `src/styles.css` colours `--s-1..8` (on cards) and `--deep-1..8` (on the dark calendar panel) are colour-blind checked in this order. Do not reorder them.

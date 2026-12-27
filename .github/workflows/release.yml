@@ -1,6 +1,8 @@
 name: Build and release
 
 # Every push to main becomes a release. Pull requests are only tested.
+# Tests and the browser walks hold up every release. The walk on a simulated Android phone takes the longest, so it holds up only the
+# releases that touch Android code. For the others it runs alongside, and a failure still turns the run red.
 on:
   push:
     branches: [main]
@@ -9,7 +11,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: release-${{ github.event_name }}-${{ github.ref }}
+  # Pushes do not wait for each other. 'publish' makes sure an older one never replaces a newer one.
+  group: release-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -20,8 +23,17 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      android: ${{ steps.a.outputs.changed }}
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - id: a
+        name: Did anything change that only a phone can show?
+        run: |
+          LAST=${{ github.event_name == 'pull_request' && 'origin/main' || '$(git describe --tags --abbrev=0 HEAD 2>/dev/null || true)' }}
+          FILES=$(git diff --name-only ${LAST:+$LAST...HEAD} -- android capacitor.config.json src/widget src/lib/sync.ts src/lib/native.ts .github ':!android/signing.p12' || echo unknown)
+          DEPS=$(git diff ${LAST:+$LAST...HEAD} -- package.json | grep -E '^[+-].*(capacitor|cordova)' || true)
+          echo "changed=$([ -z "$LAST" ] || [ -n "$FILES$DEPS" ] && echo yes || echo no)" | tee -a "$GITHUB_OUTPUT"; echo "since ${LAST:-the start}: ${FILES:-nothing}"
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - id: v
@@ -32,6 +44,23 @@ jobs:
         env: { APP_VERSION: '${{ steps.v.outputs.version }}' }
       - uses: actions/upload-artifact@v4
         with: { name: web, path: dist, retention-days: 7 }
+
+  screens:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with: { name: web, path: dist }
+      - name: Walk through the app in a browser
+        run: npm run smoke:all
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: screens, path: shots, if-no-files-found: ignore }
 
   signing-key:
     # Creates the key on the first run and keeps it in the repo, encrypted with the SIGNING_PASSWORD secret.
@@ -95,47 +124,55 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
           mkdir -p ../out && cp app/build/outputs/apk/release/app-release.apk ../out/Streakblade.apk
-      - name: Allow the emulator to use hardware speed-up
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Try it on an Android phone
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          disable-animations: true
-          script: bash .github/smoke.sh
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: screenshots, path: shots, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: out/Streakblade.apk }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-apks
+          retention-days: 2
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+  phone:
+    needs: [web, android]
+    if: always() && needs.android.result == 'success' && needs.web.outputs.android == 'yes'
+    uses: ./.github/workflows/phone.yml
+
+  phone-alongside:
+    needs: [web, android]
+    if: always() && needs.android.result == 'success' && needs.web.outputs.android != 'yes' && github.event_name != 'pull_request'
+    concurrency: { group: phone-alongside, cancel-in-progress: true }
+    uses: ./.github/workflows/phone.yml
 
   publish:
-    needs: [web, signing-key, android]
+    needs: [web, screens, signing-key, android, phone]
+    if: always() && needs.web.result == 'success' && needs.screens.result == 'success' && needs.signing-key.result == 'success' && needs.android.result == 'success' && (needs.phone.result == 'success' || needs.phone.result == 'skipped')
     runs-on: ubuntu-latest
     permissions: { contents: write }
+    concurrency: { group: publish }
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - uses: actions/download-artifact@v5
         with: { name: apk }
       - uses: actions/download-artifact@v5
-        with: { name: screenshots, path: shots }
+        with: { name: screens, path: shots }
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ needs.web.outputs.version }}
         run: |
+          # Two pushes close together: the later one contains the earlier one, so once it is out the earlier one is not needed.
+          NEWEST=$(git ls-remote --tags origin 'v*' | sed 's#.*/##' | sort -V | tail -1)
+          if [ -n "$NEWEST" ] && [ "$(printf '%s\n%s\n' "$NEWEST" "$TAG" | sort -V | tail -1)" != "$TAG" ]; then echo "$NEWEST is already out and contains this."; exit 0; fi
           LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
           cp Streakblade.apk Habitat.apk # the old name, so links and installs from before the new brand keep working
           { echo "**On your phone:** tap \`Streakblade.apk\` below to download it, then open it to install or update."; echo; git log ${LAST:+$LAST..}HEAD --no-merges --format='- %s'; } > notes.md
-          gh release create "$TAG" Streakblade.apk Habitat.apk shots/6-fight.png shots/5-hero.png shots/8-widget.png --target "$GITHUB_SHA" --title "Streakblade ${TAG#v}" --notes-file notes.md
+          gh release create "$TAG" Streakblade.apk Habitat.apk shots/old-fight.png shots/old-ogre.png shots/widget.png --target "$GITHUB_SHA" --title "Streakblade ${TAG#v}" --notes-file notes.md
 
   pages:
-    needs: web
+    needs: [web, screens]
+    concurrency: { group: pages, cancel-in-progress: true }
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     # The phone app does not depend on the website, so a Pages problem never blocks a release.
     continue-on-error: true

@@ -8,8 +8,8 @@ let shared = null
 /** One item on its own, centred. */
 const drawItem = (cv, id) => { shared ??= new Fight(document.createElement('canvas'), { fixed: 1, app: true }); shared.t = 1; shared.icon(cv, id) }
 /** The hero standing still. Returns the figure, so it can be animated with idle() and draw(). */
-const stand = (cv, { realm = 0, tier = 1, worn, shot = [1.62, -22, -72] }) => {
-  const f = new Fight(cv, { fixed: 1, app: true, realm, tier, gear: worn, shot }); f.E = []; f.P = []; f.word = null; f.c.sw = -2.3; f.c.re = 9; f.t = 2; for (let i = 0; i < 60; i++) f.idle(1 / 60); f.blink = 2; f.draw(); return f
+const stand = (cv, { realm = 0, tier = 1, worn, race, shot = [1.62, -22, -72] }) => {
+  const f = new Fight(cv, { fixed: 1, app: true, realm, tier, gear: worn, race, shot }); f.E = []; f.P = []; f.word = null; const w = f.way; f.c.sw = w === 'bow' ? .35 : w === 'staff' ? -1.32 : -2.3; f.c.re = w === 'bow' ? 16 : w === 'staff' ? 15 : 9; f.t = 2; for (let i = 0; i < 60; i++) f.idle(1 / 60); f.blink = 2; f.draw(); return f
 }
 /** A small painting of a realm. */
 const THUMBS = {}

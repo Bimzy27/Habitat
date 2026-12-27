@@ -1,9 +1,12 @@
 import type { Kind, Slot } from '../rules/types'
+import type { Sheet } from '../rules/stats'
 type Worn = Partial<Record<Slot, string>>
-export interface FightOptions { app?: boolean; fixed?: number; realm?: number; tier?: number; might?: number; moves?: string[] | null; gear?: Worn; shot?: [number, number, number] }
+export interface FightOptions { app?: boolean; fixed?: number; realm?: number; tier?: number; might?: number; moves?: string[] | null; gear?: Worn; race?: string; shot?: [number, number, number] }
 export class Fight {
   constructor(cv: HTMLCanvasElement, o?: FightOptions)
   realm: number; tier: number; might: number; moves: string[] | null; gear: Worn; shot?: [number, number, number]
+  /** His chances to hit, dodge and block, and his damage. The fight shows them. */
+  sheet?: Sheet
   maxDpr?: number; lite?: boolean; won?: number; card: number; word: unknown; wipe: unknown
   step(dt: number): void
   idle(dt: number): void
@@ -31,5 +34,5 @@ export class Fight {
 export const ART: Record<string, { slot: string; x?: string | null }>
 export function drawItem(cv: HTMLCanvasElement, id: string): void
 export function drawRealm(cv: HTMLCanvasElement, realm: number): void
-export function stand(cv: HTMLCanvasElement, o: { realm?: number; tier?: number; worn: Worn; shot?: [number, number, number] }): Fight
+export function stand(cv: HTMLCanvasElement, o: { realm?: number; tier?: number; worn: Worn; race?: string; shot?: [number, number, number] }): Fight
 export const palette: { dark: string; panel: string; rim: string; hot: string }[]

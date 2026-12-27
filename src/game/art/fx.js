@@ -82,7 +82,7 @@ class Fx {
   numbers(g, T) {
     for (const o of this.F) {
       const u = o.t / .8, pop = o.t < .16 ? mix(.3, 1.45, EASE.o(o.t / .16)) : mix(1.45, 1, EASE.o(clamp((o.t - .16) / .14))), s = (o.crit ? 20 : 14) * pop; g.save(); g.globalAlpha = clamp((1 - u) * 3.4); g.translate(o.x, o.y); g.rotate(o.a)
-      if (o.crit) { const n = 10; g.fillStyle = '#d8301f'; if (o.tag) g.fill(poly(Array.from({ length: n * 2 }, (_, i) => { const b = i / n * Math.PI, d = i % 2 ? 1 : 1.42; return [Math.cos(b) * s * d * (.55 + o.n.length * .2), -s * .34 + Math.sin(b) * s * .82 * d] }), 1)); g.lineJoin = 'round'; g.font = `400 ${s}px "Lilita One",Figtree,sans-serif`; g.textAlign = 'center'; g.strokeStyle = '#4a0f12'; g.lineWidth = s * .24; g.strokeText(o.n, 0, 0); const q = g.createLinearGradient(0, -s, 0, 0); q.addColorStop(0, '#ffffff'); q.addColorStop(.5, '#ffe45c'); q.addColorStop(1, '#ff9a1e'); g.fillStyle = q; g.fillText(o.n, 0, 0) } else T(o.n, 0, 0, s, '#fff')
+      if (o.crit) { const n = 10; g.fillStyle = '#d8301f'; if (o.tag) g.fill(poly(Array.from({ length: n * 2 }, (_, i) => { const b = i / n * Math.PI, d = i % 2 ? 1 : 1.42; return [Math.cos(b) * s * d * (.55 + o.n.length * .2), -s * .34 + Math.sin(b) * s * .82 * d] }), 1)); g.lineJoin = 'round'; g.font = `400 ${s}px "Lilita One",Figtree,sans-serif`; g.textAlign = 'center'; g.strokeStyle = '#4a0f12'; g.lineWidth = s * .24; g.strokeText(o.n, 0, 0); const q = g.createLinearGradient(0, -s, 0, 0); q.addColorStop(0, '#ffffff'); q.addColorStop(.5, '#ffe45c'); q.addColorStop(1, '#ff9a1e'); g.fillStyle = q; g.fillText(o.n, 0, 0) } else T(o.n, 0, 0, s, o.c || '#fff')
       g.restore()
     } g.globalAlpha = 1
   }

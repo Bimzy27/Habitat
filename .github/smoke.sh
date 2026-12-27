@@ -47,6 +47,16 @@ why() {
   echo "-- reading the screen: $(adb shell cat /sdcard/ui.log)"; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"
   echo "-- running: $(adb shell pidof "$APP" || echo no)"; echo "-- crashes"; adb logcat -d -b crash | tail -60
   echo "-- app"; adb logcat -d -b all | grep -E "Capacitor|chromium|cr_|$APP|lowmemorykiller|am_(proc|crash|kill|anr)|wm_(finish|destroy|relaunch|on_create|on_destroy)" | grep -v uiautomator | tail -120
+  echo "-- widget"; adb logcat -d -s StreakWidget | tail -10
+  stuck
+}
+# Android itself can get stuck: then the clock at the top stands still, and new widgets and other news never reach the apps. That is the phone, not the app.
+stuck() {
+  shot clock1; sleep 65; shot clock2
+  python3 -c "
+import sys
+from PIL import Image, ImageChops
+a, b = (Image.open(f'shots/clock{n}.png').convert('L').crop((30, 40, 140, 95)) for n in (1, 2)); sys.exit(1 if ImageChops.difference(a, b).getbbox() else 0)" && { echo "The clock of the simulated phone has stopped"; touch shots/lost; }
 }
 # Looks a few times, because the screen cannot be read while it is changing.
 tap() {

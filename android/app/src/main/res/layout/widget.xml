@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The home screen widget: the fight on top, buttons below. StreakWidget fills it in. -->
+<!-- The home screen widget: the fight on top, buttons below. StreakWidget fills it in. Everything that can change has an id of its own,
+     so after a tap only that one picture is sent to the home screen. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
@@ -8,6 +9,7 @@
     android:background="@drawable/widget_card"
     android:clipToOutline="true"
     android:theme="@android:style/Theme.DeviceDefault"
+    tools:ignore="ContentDescription"
     tools:targetApi="31">
 
     <LinearLayout
@@ -22,26 +24,47 @@
             android:layout_height="0dp"
             android:layout_weight="1">
 
+            <!-- Fills every corner, also when the home screen turns out bigger than it said. -->
             <ImageView
+                android:id="@+id/still"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no"
                 android:scaleType="centerCrop"
                 android:src="@drawable/widget_still" />
 
+            <!-- The backdrop and the moving cut-outs are both centred and never stretched, so they fit together at any size. -->
+            <ImageView
+                android:id="@+id/backdrop"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="center" />
+
             <ViewFlipper
                 android:id="@+id/frames"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:autoStart="true"
-                android:flipInterval="90" />
+                android:flipInterval="110" />
 
             <ImageView
                 android:id="@+id/hud"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/widget_shade"
                 android:importantForAccessibility="no"
+                android:paddingBottom="14dp"
                 android:scaleType="fitXY" />
+
+            <ImageView
+                android:id="@+id/note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:importantForAccessibility="no"
+                android:scaleType="fitEnd"
+                android:visibility="gone" />
         </FrameLayout>
 
         <LinearLayout
@@ -50,6 +73,216 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="6dp"
-            android:paddingVertical="2dp" />
+            android:paddingVertical="2dp">
+
+            <LinearLayout
+                android:id="@+id/row0"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/photo"
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/widget_gold"
+                        android:paddingBottom="3dp"
+                        android:scaleType="center"
+                        android:src="@drawable/widget_photo" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/voice"
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/widget_gold"
+                        android:paddingBottom="3dp"
+                        android:scaleType="center"
+                        android:src="@drawable/widget_voice" />
+                </FrameLayout>
+
+                <ImageView
+                    android:id="@+id/cell0"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell1"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell2"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell3"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell4"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell5"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell6"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell7"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/row1"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/cell8"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell9"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell10"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell11"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell12"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell13"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell14"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell15"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell16"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/cell17"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

@@ -46,6 +46,12 @@ export function snapshot(s: State, now: number, o: { ai: boolean; dark: number; 
   return { level: v.level, dark: o.dark, ai: o.ai, chests: v.rewards.length, waves, days }
 }
 
+/** Whether the widget needs a new outlook. The old one runs on by itself, so it only grows old when something else happened than it foretold, or after half an hour. */
+export function outdated(old: Snapshot, at: number, now: Snapshot, t: number): boolean {
+  const { waves: before, ...a } = old, { waves, ...b } = now
+  return t < at || t - at > 30 * 60_000 || JSON.stringify(a) !== JSON.stringify(b) || before.findLast(w => w[0] <= t)?.[1] !== waves[0]?.[1]
+}
+
 /** Writes the taps into the log, on the day they were made. What another device already finished stays as it is. */
 export function applyTaps(s: State, taps: Tap[]): State {
   let logs = s.logs

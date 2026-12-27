@@ -4,11 +4,13 @@
      npm run smoke -- --walk old   a hero saved by version 1.5, with everything open
      npm run smoke -- --walk ranks   the leaderboard and profiles, with a pretend account service
      npm run smoke -- --walk android   the web side of the home screen widget, on a pretend phone
+     npm run smoke -- --walk speed   how busy the page is during a fight
      npm run smoke:all             all of them at once, about a minute. Every release has to pass this
      npm run smoke -- --wide       on a desktop      --narrow  on a small phone      --still  with reduced motion
      npm run smoke -- --dev        straight from the source, without a build */
 import { readFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
+import { BUDGET } from '../src/widget/budget.js'
 
 const wide = arg('wide'), walk = arg('walk') || 'new', url = await serve(arg('dev') ? 'dev' : 'preview'), b = await browser(), page = await b.newPage({ viewport: wide ? { width: 1200, height: 860 } : { width: arg('narrow') ? 360 : 393, height: arg('narrow') ? 640 : 852 }, deviceScaleFactor: wide ? 1 : 2, hasTouch: !wide, isMobile: !wide, serviceWorkers: 'block', reducedMotion: arg('still') ? 'reduce' : 'no-preference' })
 const bad = [], t0 = Date.now(), log = s => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)}s  ${s}`), check = (ok, says) => { if (!ok) bad.push(says) }
@@ -85,10 +87,18 @@ const WALKS = {
     await button('Change side').click(); await page.getByRole('dialog').last().getByRole('radio', { name: /Unbroken/ }).click(); await page.getByRole('dialog').last().getByRole('radio', { name: 'Dwarf' }).click(); await button(/Fight as a dwarf/).click(); await page.locator('.np.dawn.me').waitFor(); await close()
     await tab('Habits'); await page.getByRole('checkbox', { name: 'Stretch with Bend' }).click(); await pause(1500); await page.reload(); await pause(800); await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Gear/ }).click(); await page.getByText('Bimzy, Dwarf').waitFor(); await look('ranks-hero'); for (let i = 0; i < 60 && me.streak !== 1; i++) await pause(250); check(me.streak === 1 && saved > 0, 'A kept habit never reached the leaderboard')
   },
+  /** How busy the page is while the hero fights. The fight has a thread of its own, so taps and scrolling should have this one to themselves. */
+  async speed() {
+    await start(); await pause(4000); const c = await page.context().newCDPSession(page); await c.send('Performance.enable'); const read = async () => { const m = Object.fromEntries((await c.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value])); return [m.TaskDuration, m.ScriptDuration, m.Timestamp] }
+    await page.evaluate(() => { window.gaps = []; let t = performance.now(); const f = n => { window.gaps.push(n - t); t = n; requestAnimationFrame(f) }; requestAnimationFrame(f) })
+    const a = await read(); await pause(10000); const z = await read(), secs = z[2] - a[2], busy = (z[0] - a[0]) / secs * 1000, script = (z[1] - a[1]) / secs * 1000, gaps = (await page.evaluate(() => window.gaps)).sort((x, y) => x - y); await fighting('while measuring')
+    log(`the page is busy ${busy.toFixed(1)} ms of every second, ${script.toFixed(1)} of it scripts. Slowest of a hundred frames: ${gaps[gaps.length * .99 | 0].toFixed(0)} ms`); check(page.workers().length === 1, 'The fight does not run in a thread of its own'); check(script < 60, `The page spends ${script.toFixed(0)} ms of every second on scripts while nobody touches it. It should be under 60`)
+  },
   async android() {
     await page.addInitScript({ content: readFileSync('tools/fake-android.js', 'utf8') }); await start(); const snap = () => page.evaluate(() => W.snap); check((await snap())?.days[0].habits.length === 3, 'The widget got no habits')
-    await page.waitForFunction(() => W.frames?.[1].length, null, { timeout: 30000 }); const [n, boss] = await page.evaluate(() => W.frames.map(x => x.length)); check(n > 5 && boss > 5, 'The widget got no moving pictures'); log(`widget pictures: ${n} and ${boss}`)
-    await page.evaluate(() => { const i = new Image(), h = W.frames[0][0]; i.src = h.startsWith('data:') ? h : 'data:image/webp;base64,' + h; i.style.cssText = 'position:fixed;top:0;left:0;width:100%;z-index:99'; i.id = 'w'; document.body.append(i) }); await pause(400); await page.screenshot({ path: 'shots/widget.png' }); await page.evaluate(() => document.getElementById('w').remove())
+    await page.waitForFunction(() => W.scene, null, { timeout: 30000 }); const got = await page.evaluate(() => W.show()); await pause(300); await page.screenshot({ path: 'shots/widget.png' }); await page.evaluate(() => document.getElementById('w').remove())
+    log(`widget pictures: ${got.cuts}, ${(got.pixels / 1e6).toFixed(2)} million pixels, ${Math.round(got.bytes / 1024)} KB`); check(got.steps.every(n => n > 5) && got.inside, 'The widget got no moving pictures, or they do not fit their map')
+    for (const [k, most] of Object.entries(BUDGET)) check(got[k] <= most, `The widget is too heavy: ${got[k]} ${k}, at most ${most}`)
     const d = (await snap()).days[0], id = d.habits.find(h => h.name.startsWith('Stretch')).id; await page.evaluate(([id, d]) => { W.queue = [{ n: 'a1', id, d }]; wake() }, [id, d.d]); await button(/1 of 3 habits done/).waitFor(); log('a tick on the widget reached the app')
     await page.evaluate(() => { W.open = { what: 'voice', with: 'two eggs on toast' }; wake() }); await page.getByRole('dialog').waitFor(); await page.getByText('Check and save').waitFor(); await pause(500); check(await page.getByRole('dialog').locator('input').first().inputValue() === 'Egg', 'Spoken food did not arrive'); await look('widget-voice')
   }

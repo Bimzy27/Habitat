@@ -7,36 +7,67 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.view.View;
 import android.widget.RemoteViews;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
-/** The home screen widget: the hero fighting, how far he is, and buttons for habits and food. */
+/**
+ * The home screen widget: the hero fighting, how far he is, and buttons for habits and food.
+ * The home screen has little memory to spare, so only what changed since last time is sent to it. What each widget shows is kept as a
+ * list of short descriptions: first everything that needs a fresh start, then the numbers, the note, and each button.
+ */
 public class StreakWidget extends AppWidgetProvider {
 
     static final String TOUCH = "com.bimzy27.habitat.TOUCH";
     static final int ROW = 60, PAD = 4, CELL = 56, WIDE = 340, HIGH = 180;
+    /** The habit buttons: the first row has room for eight beside the two for food, the second for ten. */
+    private static final int[] CELLS = {
+        R.id.cell0, R.id.cell1, R.id.cell2, R.id.cell3, R.id.cell4, R.id.cell5, R.id.cell6, R.id.cell7,
+        R.id.cell8, R.id.cell9, R.id.cell10, R.id.cell11, R.id.cell12, R.id.cell13, R.id.cell14, R.id.cell15, R.id.cell16, R.id.cell17
+    };
+    private static final int FIRST = 8;
+    private static final Map<String, Bitmap> ICONS = new ConcurrentHashMap<>();
+    private static Typeface font;
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        later(c, () -> { for (int id : ids) draw(c, m, id, true, null); });
+        later(c, () -> { for (int id : ids) draw(c, m, id, null); });
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle options) {
-        later(c, () -> draw(c, m, id, true, null));
+        later(c, () -> draw(c, m, id, null));
+    }
+
+    @Override
+    public void onDeleted(Context c, int[] ids) {
+        SharedPreferences.Editor e = WidgetStore.prefs(c).edit();
+        for (int id : ids) e.remove("shows" + id);
+        e.apply();
     }
 
     @Override
@@ -48,7 +79,7 @@ public class StreakWidget extends AppWidgetProvider {
         String habit = i.getStringExtra("habit");
         later(c, () -> {
             boolean forward = WidgetStore.touch(c, habit);
-            refresh(c, false, forward ? habit : null);
+            refresh(c, forward ? habit : null);
             WidgetPlugin.wake();
             if (!forward) return;
             try {
@@ -56,7 +87,7 @@ public class StreakWidget extends AppWidgetProvider {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            refresh(c, false, null);
+            refresh(c, null);
         });
     }
 
@@ -78,10 +109,9 @@ public class StreakWidget extends AppWidgetProvider {
         return AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, StreakWidget.class));
     }
 
-    /** With everything set, the fight itself is sent again too. Otherwise only the numbers and buttons change. */
-    static void refresh(Context c, boolean everything, String burst) {
+    static void refresh(Context c, String burst) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        for (int id : placed(c)) draw(c, m, id, everything, burst);
+        for (int id : placed(c)) draw(c, m, id, burst);
     }
 
     /** Width and height in dp, for a phone held upright. */
@@ -92,7 +122,7 @@ public class StreakWidget extends AppWidgetProvider {
     }
 
     static int perRow(int w) {
-        return Math.max(2, (w - 12) / CELL);
+        return Math.min(CELLS.length - FIRST, Math.max(2, (w - 12) / CELL));
     }
 
     static int rows(int w, int h, int habits) {
@@ -103,75 +133,137 @@ public class StreakWidget extends AppWidgetProvider {
         return Math.max(40, h - rows * ROW - PAD);
     }
 
-    private static void draw(Context c, AppWidgetManager m, int id, boolean everything, String burst) {
+    /** One at a time: a tap and the app may both want this at the same moment. */
+    private static synchronized void draw(Context c, AppWidgetManager m, int id, String burst) {
+        long from = SystemClock.elapsedRealtime();
         int[] size = size(m, id);
         WidgetState s = WidgetStore.state(c);
-        // The boss has a fight of his own, so the pictures change when he arrives and when he is beaten.
-        String shows = WidgetStore.prefs(c).getString("key", "") + (s.wave % 10 == 0 ? "boss" : "") + s.dark, last = "shows" + id;
-        boolean all = everything || !shows.equals(WidgetStore.prefs(c).getString(last, null));
-        RemoteViews v = build(c, s, size[0], size[1], all, burst);
-        if (all) m.updateAppWidget(id, v); else m.partiallyUpdateAppWidget(id, v);
-        WidgetStore.prefs(c).edit().putString(last, shows).apply();
+        List<String> now = shows(c, s, size[0], size[1], burst);
+        String was = WidgetStore.prefs(c).getString("shows" + id, null);
+        List<String> old = was == null ? List.of() : List.of(was.split("\n", -1));
+        if (now.equals(old)) return;
+        boolean all = old.size() != now.size() || !old.get(0).equals(now.get(0));
+        Built b = build(c, s, size[0], size[1], now, all ? List.of() : old, burst);
+        // Adding pictures piles up in a partial update, so a new fight always starts afresh.
+        if (all) m.updateAppWidget(id, b.views); else m.partiallyUpdateAppWidget(id, b.views);
+        WidgetStore.prefs(c).edit().putString("shows" + id, String.join("\n", now)).apply();
+        Log.i("StreakWidget", (all ? "Everything" : "Changes") + " in " + (SystemClock.elapsedRealtime() - from) + " ms, " + b.bytes / 1024 + " KB");
     }
 
-    static RemoteViews build(Context c, WidgetState s, int w, int h, boolean all, String burst) {
-        DisplayMetrics screen = c.getResources().getDisplayMetrics();
-        float dp = screen.density;
-        WidgetArt art = new WidgetArt(Typeface.createFromAsset(c.getAssets(), "widget/lilita.ttf"), dp);
-        int per = perRow(w), rows = rows(w, h, s.habits.size()), cell = Math.round(ROW * dp);
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-
-        v.setInt(R.id.body, "setBackgroundColor", s.dark);
-        v.setImageViewBitmap(R.id.hud, art.hud(Math.round(w * dp), Math.round(sceneHigh(h, rows) * dp), s.level, s.wave, s.part, s.streak, s.note()));
-        v.setContentDescription(R.id.scene, "Streakbound, level " + s.level + ", wave " + s.wave + (s.streak > 0 ? ", " + s.streak + " days in a row" : "") + (s.note() == null ? "" : ". " + s.note()));
-        v.setOnClickPendingIntent(R.id.scene, go(c, "home", ""));
-        if (all) fight(c, v, s.wave % 10 == 0, screen);
-
-        v.removeAllViews(R.id.bar);
-        int slots = rows * per - 2, n = s.habits.size(), shown = n > slots ? slots - 1 : n, at = 0;
-        for (int r = 0; r < rows; r++) {
-            RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.widget_row);
-            if (r == 0) {
-                row.addView(R.id.row, food(c, R.drawable.widget_photo, "Log food with a photo", s.ai ? "camera" : "photo"));
-                row.addView(R.id.row, food(c, R.drawable.widget_voice, "Log food by voice", "listen"));
-            }
-            for (int i = r == 0 ? 2 : 0; i < per; i++, at++) {
-                if (at >= n && r == 0) break;
-                RemoteViews one = new RemoteViews(c.getPackageName(), R.layout.widget_cell);
-                if (at < shown) habit(c, one, art, s.habits.get(at), burst, cell);
-                else if (at == shown && n > slots) {
-                    one.setImageViewBitmap(R.id.cell, art.more(n - shown, cell));
-                    one.setContentDescription(R.id.cell, (n - shown) + " more habits");
-                    one.setOnClickPendingIntent(R.id.cell, go(c, "home", ""));
-                }
-                row.addView(R.id.row, one);
-            }
-            v.addView(R.id.bar, row);
+    /** What there is to see, piece by piece. After a restart or an update of the app Android has forgotten the widget, so those start afresh too. */
+    static List<String> shows(Context c, WidgetState s, int w, int h, String burst) {
+        int per = perRow(w), rows = rows(w, h, s.habits.size()), slots = rows * per - 2, n = s.habits.size(), shown = n > slots ? slots - 1 : n;
+        List<String> out = new ArrayList<>();
+        out.add(String.join("|", String.valueOf(Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, 0)), String.valueOf(updated(c)), w + "x" + h, rows + "", screen(c).densityDpi + "",
+            WidgetStore.prefs(c).getString("sheet", ""), s.wave % 10 == 0 ? "boss" : "", s.dark + "", s.ai + ""));
+        out.add(s.level + "|" + s.wave + "|" + s.part + "|" + s.streak);
+        out.add(String.valueOf(s.note()));
+        for (int i = 0; i < CELLS.length; i++) {
+            int at = slot(i, per, rows);
+            if (at < 0) out.add("");
+            else if (at < shown) {
+                WidgetState.Habit x = s.habits.get(at);
+                out.add(String.join("|", x.id, x.name.replace('\n', ' '), x.icon, x.color + "", x.value + "", x.goal + "", x.act, x.target, x.ticked + "", x.id.equals(burst) + ""));
+            } else out.add(at == shown && n > slots ? "+" + (n - shown) : i < FIRST ? "" : "empty");
         }
-        return v;
+        return out;
     }
 
-    private static void habit(Context c, RemoteViews v, WidgetArt art, WidgetState.Habit h, String burst, int cell) {
+    /** Which habit a button is for, counted from the first. -1 when there is no such button at this size. */
+    private static int slot(int cell, int per, int rows) {
+        if (cell < FIRST) return cell < per - 2 ? cell : -1;
+        return rows > 1 && cell - FIRST < per ? per - 2 + cell - FIRST : -1;
+    }
+
+    private static long updated(Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException e) {
+            return 0;
+        }
+    }
+
+    private static DisplayMetrics screen(Context c) {
+        return c.getResources().getDisplayMetrics();
+    }
+
+    /** The widget, or the pieces of it that changed, and how much memory its pictures take. */
+    static final class Built {
+        final RemoteViews views;
+        long bytes;
+
+        Built(RemoteViews views) {
+            this.views = views;
+        }
+
+        void picture(int id, Bitmap b) {
+            views.setImageViewBitmap(id, b);
+            bytes += b.getAllocationByteCount();
+        }
+    }
+
+    /** With an empty old list everything is drawn, otherwise only what differs from it. */
+    static Built build(Context c, WidgetState s, int w, int h, List<String> now, List<String> old, String burst) {
+        float dp = screen(c).density;
+        if (font == null) font = Typeface.createFromAsset(c.getAssets(), "widget/lilita.ttf");
+        WidgetArt art = new WidgetArt(font, dp);
+        int per = perRow(w), rows = rows(w, h, s.habits.size()), n = s.habits.size(), slots = rows * per - 2, shown = n > slots ? slots - 1 : n, cell = Math.round(ROW * dp), wide = Math.round(w * dp);
+        boolean all = old.isEmpty();
+        Built b = new Built(new RemoteViews(c.getPackageName(), R.layout.widget));
+        RemoteViews v = b.views;
+
+        if (all) {
+            v.setInt(R.id.body, "setBackgroundColor", s.dark);
+            v.setOnClickPendingIntent(R.id.scene, go(c, "home", ""));
+            v.setViewVisibility(R.id.row1, rows > 1 ? View.VISIBLE : View.GONE);
+            food(c, v, R.id.photo, "Log food with a photo", s.ai ? "camera" : "photo");
+            food(c, v, R.id.voice, "Log food by voice", "listen");
+            fight(c, b, s.wave % 10 == 0, wide, Math.round(sceneHigh(h, rows) * dp));
+        }
+        boolean numbers = all || !old.get(1).equals(now.get(1)), waiting = all || !old.get(2).equals(now.get(2));
+        if (numbers) b.picture(R.id.hud, art.hud(wide, s.level, s.wave, s.part, s.streak));
+        if (numbers || waiting) v.setContentDescription(R.id.scene, "Streakbound, level " + s.level + ", wave " + s.wave + (s.streak > 0 ? ", " + s.streak + " days in a row" : "") + (s.note() == null ? "" : ". " + s.note()));
+        if (waiting) {
+            Bitmap note = s.note() == null || sceneHigh(h, rows) <= 84 ? null : art.note(s.note(), wide);
+            v.setViewVisibility(R.id.note, note == null ? View.GONE : View.VISIBLE);
+            if (note != null) {
+                b.picture(R.id.note, note);
+                v.setViewPadding(R.id.note, 0, 0, art.narrow(wide) ? (wide - note.getWidth()) / 2 : Math.round(7 * dp), Math.round(5 * dp));
+            }
+        }
+        for (int i = 0; i < CELLS.length; i++) {
+            String what = now.get(i + 3);
+            if (!all && old.get(i + 3).equals(what)) continue;
+            int at = slot(i, per, rows);
+            v.setViewVisibility(CELLS[i], what.isEmpty() ? View.GONE : what.equals("empty") ? View.INVISIBLE : View.VISIBLE);
+            if (at >= 0 && at < shown) habit(c, b, CELLS[i], art, s.habits.get(at), burst, cell);
+            else if (what.startsWith("+")) {
+                b.picture(CELLS[i], art.more(n - shown, cell));
+                v.setContentDescription(CELLS[i], (n - shown) + " more habits");
+                v.setOnClickPendingIntent(CELLS[i], go(c, "home", ""));
+            }
+        }
+        return b;
+    }
+
+    private static void habit(Context c, Built b, int id, WidgetArt art, WidgetState.Habit h, String burst, int cell) {
         boolean counts = h.goal > 1, here = "tick".equals(h.act) || "add".equals(h.act);
         String so = h.done() ? "done" : counts ? short_(h.value) + " of " + short_(h.goal) : "not done yet";
-        v.setImageViewBitmap(R.id.cell, art.habit(icon(c, h.icon), h.color, h.done(), counts ? (float) (h.value / h.goal) : 0, counts ? short_(h.value) + "/" + short_(h.goal) : null, h.id.equals(burst), cell));
-        v.setContentDescription(R.id.cell, h.name + ", " + so);
+        b.picture(id, art.habit(icon(c, h.icon), h.color, h.done(), counts ? (float) (h.value / h.goal) : 0, counts ? short_(h.value) + "/" + short_(h.goal) : null, h.id.equals(burst), cell));
+        b.views.setContentDescription(id, h.name + ", " + so);
         if (here && (!h.done() || h.ticked)) {
             Intent i = new Intent(c, StreakWidget.class).setAction(TOUCH).setData(Uri.parse("streakblade://touch/" + Uri.encode(h.id))).putExtra("habit", h.id);
-            v.setOnClickPendingIntent(R.id.cell, PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        } else v.setOnClickPendingIntent(R.id.cell, here ? go(c, "home", "") : go(c, h.act, h.target));
+            b.views.setOnClickPendingIntent(id, PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        } else b.views.setOnClickPendingIntent(id, here ? go(c, "home", "") : go(c, h.act, h.target));
     }
 
     private static String short_(double v) {
         return v >= 1000 ? (Math.floor(v / 100) / 10 + "k").replace(".0k", "k") : v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(Math.round(v * 10) / 10.0);
     }
 
-    private static RemoteViews food(Context c, int picture, String label, String what) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_food);
-        v.setImageViewResource(R.id.food, picture);
-        v.setContentDescription(R.id.food, label);
-        v.setOnClickPendingIntent(R.id.food, go(c, what, ""));
-        return v;
+    private static void food(Context c, RemoteViews v, int id, String label, String what) {
+        v.setContentDescription(id, label);
+        v.setOnClickPendingIntent(id, go(c, what, ""));
     }
 
     private static PendingIntent go(Context c, String what, String to) {
@@ -180,9 +272,14 @@ public class StreakWidget extends AppWidgetProvider {
     }
 
     private static Bitmap icon(Context c, String name) {
+        Bitmap known = ICONS.get(name);
+        if (known != null) return known;
         for (String n : List.of(name, "star")) {
             try (InputStream in = c.getAssets().open("widget/" + n + ".webp")) {
-                return BitmapFactory.decodeStream(in);
+                Bitmap b = BitmapFactory.decodeStream(in);
+                if (b == null) continue;
+                ICONS.put(name, b);
+                return b;
             } catch (IOException e) {
                 // An icon from a newer version. Use the star.
             }
@@ -190,27 +287,60 @@ public class StreakWidget extends AppWidgetProvider {
         return null;
     }
 
-    /** Fills the flip book. Android refuses widgets with too many pixels, so a small screen gets every second or third picture. */
-    private static void fight(Context c, RemoteViews v, boolean boss, DisplayMetrics screen) {
+    /**
+     * Puts up the backdrop and fills the flip book with the cut-outs that lie on it. Neither is stretched to the widget: both are centred,
+     * and their density says how large they are, so they stay together even when the home screen gives the widget a slightly different size.
+     */
+    private static void fight(Context c, Built b, boolean boss, int wide, int high) {
+        RemoteViews v = b.views;
         v.removeAllViews(R.id.frames);
-        File[] files = WidgetStore.frames(c, boss);
-        if (files.length == 0 && boss) files = WidgetStore.frames(c, false);
-        if (files.length == 0) return;
         BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(files[0].getPath(), o);
-        long limit = 6L * screen.widthPixels * screen.heightPixels * 45 / 100, need = 2L * Math.max(1, o.outWidth) * Math.max(1, o.outHeight) * files.length;
-        int every = (int) Math.max(1, (need + limit - 1) / limit);
-        o.inJustDecodeBounds = false;
         o.inPreferredConfig = Bitmap.Config.RGB_565;
         o.inScaled = false;
-        for (int i = 0; i < files.length; i += every) {
-            Bitmap b = BitmapFactory.decodeFile(files[i].getPath(), o);
-            if (b == null) continue;
-            RemoteViews one = new RemoteViews(c.getPackageName(), R.layout.widget_frame);
-            one.setImageViewBitmap(R.id.frame, b);
-            v.addView(R.id.frames, one);
+        File file = WidgetStore.sheet(c), older = WidgetStore.older(c);
+        Bitmap sheet = file == null ? null : BitmapFactory.decodeFile(file.getPath(), o);
+        if (sheet == null) {
+            Bitmap still = older == null ? null : BitmapFactory.decodeFile(older.getPath(), o);
+            if (still != null) b.picture(R.id.still, still); else v.setImageViewResource(R.id.still, R.drawable.widget_still);
+            return;
         }
-        v.setInt(R.id.frames, "setFlipInterval", files.length < 2 ? 86_400_000 : Math.max(60, WidgetStore.prefs(c).getInt("gap", 90)) * every);
+        try {
+            JSONObject map = WidgetStore.map(c);
+            JSONArray cuts = map.getJSONArray("cuts"), order = map.getJSONArray(boss ? "boss" : "normal");
+            int w = map.getInt("w"), h = map.getInt("h"), dpi = screen(c).densityDpi, spare = Math.round(8 * screen(c).density);
+            int density = Math.max(1, Math.round(dpi / Math.max((wide + spare) / (float) w, (high + spare) / (float) h)));
+            float zoom = dpi / (float) density;
+            Bitmap back = cut(sheet, 0, 0, w, h, density);
+            b.picture(R.id.backdrop, back);
+            v.setImageViewBitmap(R.id.still, back); // the same picture, so it takes no more room
+            Map<Integer, Bitmap> made = new HashMap<>();
+            for (int i = 0; i < order.length(); i++) {
+                JSONArray a = cuts.getJSONArray(order.getInt(i));
+                int cw = a.getInt(2), ch = a.getInt(3);
+                Bitmap one = made.get(order.getInt(i));
+                if (one == null) {
+                    one = cut(sheet, a.getInt(0), a.getInt(1), cw, ch, density);
+                    made.put(order.getInt(i), one);
+                    b.bytes += one.getAllocationByteCount();
+                }
+                // Room on one side moves the middle by half as much.
+                int x = Math.round((2 * a.getInt(4) + cw - w) * zoom), y = Math.round((2 * a.getInt(5) + ch - h) * zoom);
+                RemoteViews f = new RemoteViews(c.getPackageName(), R.layout.widget_frame);
+                f.setImageViewBitmap(R.id.frame, one);
+                f.setViewPadding(R.id.frame, Math.max(0, x), Math.max(0, y), Math.max(0, -x), Math.max(0, -y));
+                v.addView(R.id.frames, f);
+            }
+            v.setInt(R.id.frames, "setFlipInterval", order.length() < 2 ? 86_400_000 : Math.max(60, map.optInt("gap", 110)));
+        } catch (JSONException | IllegalArgumentException e) {
+            Log.w("StreakWidget", "The picture of the fight does not fit its map", e);
+        } finally {
+            sheet.recycle();
+        }
+    }
+
+    private static Bitmap cut(Bitmap sheet, int x, int y, int w, int h, int density) {
+        Bitmap b = Bitmap.createBitmap(sheet, x, y, w, h);
+        b.setDensity(density);
+        return b;
     }
 }

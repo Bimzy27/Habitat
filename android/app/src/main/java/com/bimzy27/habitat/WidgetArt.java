@@ -67,15 +67,16 @@ final class WidgetArt {
         return Bitmap.createBitmap(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), Bitmap.Config.ARGB_8888);
     }
 
-    /** Level, wave and streak over the fight, and a line at the bottom when something is waiting in the app. */
-    Bitmap hud(int width, int height, int level, int wave, float part, int streak, String note) {
-        Bitmap out = blank(width, height);
+    boolean narrow(int width) {
+        return width < 236 * dp;
+    }
+
+    /** Level, wave and streak over the fight. Only as high as the numbers are. */
+    Bitmap hud(int width, int level, int wave, float part, int streak) {
+        boolean narrow = narrow(width);
+        Bitmap out = blank(width, (narrow ? 52 : 36) * dp);
         Canvas c = new Canvas(out);
         float m = 10 * dp, y = 21 * dp, right = width - m;
-        boolean narrow = width < 236 * dp;
-        Paint shade = fill(Color.BLACK);
-        shade.setShader(new LinearGradient(0, 0, 0, (narrow ? 66 : 50) * dp, 0xA6060A12, 0x00060A12, Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, width, (narrow ? 66 : 50) * dp, shade);
 
         if (streak > 0) {
             Paint p = letters(18 * dp);
@@ -100,19 +101,21 @@ final class WidgetArt {
         x += text(c, "Wave " + String.format(java.util.Locale.getDefault(), "%,d", wave), x, y, 17 * dp, Color.WHITE, 0) + 10 * dp;
         if (narrow) pips(c, m, 41 * dp, width - 2 * m, wave, part);
         else if (right - x > 60 * dp) pips(c, x, y, Math.min(right - x, 190 * dp), wave, part);
+        return out;
+    }
 
-        if (note != null && height > 84 * dp) {
-            float size = 13 * dp, w = letters(size).measureText(note) + 22 * dp, top = height - 30 * dp;
-            if (w < width - 2 * dp) {
-                float at = narrow ? (width - w) / 2 : width - w - 8 * dp;
-                RectF pill = new RectF(at, top, at + w, top + 24 * dp);
-                c.drawRoundRect(pill, 12 * dp, 12 * dp, fill(0xE60C1733));
-                c.drawRoundRect(pill, 12 * dp, 12 * dp, line(0xFFFFD45C, 1.5f * dp));
-                Paint p = letters(size);
-                p.setColor(0xFFFFE08A);
-                c.drawText(note, pill.left + 11 * dp, pill.centerY() + size * .35f, p);
-            }
-        }
+    /** A line for when something is waiting in the app. Null when there is no room for it. */
+    Bitmap note(String note, int width) {
+        float size = 13 * dp, w = letters(size).measureText(note) + 22 * dp;
+        if (w >= width - 2 * dp) return null;
+        Bitmap out = blank(w + 2 * dp, 26 * dp);
+        Canvas c = new Canvas(out);
+        RectF pill = new RectF(dp, dp, dp + w, 25 * dp);
+        c.drawRoundRect(pill, 12 * dp, 12 * dp, fill(0xE60C1733));
+        c.drawRoundRect(pill, 12 * dp, 12 * dp, line(0xFFFFD45C, 1.5f * dp));
+        Paint p = letters(size);
+        p.setColor(0xFFFFE08A);
+        c.drawText(note, pill.left + 11 * dp, pill.centerY() + size * .35f, p);
         return out;
     }
 

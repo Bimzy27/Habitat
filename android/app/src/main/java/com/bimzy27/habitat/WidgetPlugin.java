@@ -67,7 +67,7 @@ public class WidgetPlugin extends Plugin {
     public void save(PluginCall call) {
         try {
             WidgetStore.save(getContext(), call.getString("snap", "{}"), call.getArray("taken", new JSArray()));
-            StreakWidget.refresh(getContext(), false, null);
+            StreakWidget.refresh(getContext(), null);
             call.resolve();
         } catch (JSONException | RuntimeException e) {
             call.reject("The widget could not be updated.", new Exception(e));
@@ -75,12 +75,12 @@ public class WidgetPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void frames(PluginCall call) {
+    public void scene(PluginCall call) {
         try {
-            WidgetStore.saveFrames(getContext(), call.getString("key", ""), call.getInt("gap", 90), call.getArray("normal", new JSArray()), call.getArray("boss", new JSArray()));
-            StreakWidget.refresh(getContext(), true, null);
+            WidgetStore.saveScene(getContext(), call.getString("key", ""), call.getString("sheet", ""), call.getString("map", "{}"));
+            StreakWidget.refresh(getContext(), null);
             call.resolve();
-        } catch (JSONException | IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException e) {
             call.reject("The fight could not be saved for the widget.", new Exception(e));
         }
     }

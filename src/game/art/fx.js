@@ -1,5 +1,6 @@
 import { TAU, H, GY, $r, mix, clamp, EASE } from './util.js'
 import { oval, poly } from './brush.js'
+import { Figure } from './figure.js'
 /* Effects: everything that sparkles, bursts and flies. Glows and twinkles are small pictures made once per colour and stamped with added
    light, so hundreds of them cost very little. Fight extends this class. Nothing here changes how a fight goes. */
 const KIND = { // what each kind of habit looks like when it fires: [core, light, main, deep]
@@ -17,7 +18,7 @@ const sprite = (kind, c) => SPRITES[kind + c] ||= (() => {
   return cv
 })()
 
-class Fx {
+class Fx extends Figure {
   // ---- making things
   many(n, fn) { for (let i = 0; i < (this.lite ? Math.ceil(n * .45) : n); i++) this.p(fn(i)) }
   twinkle(x, y, c, s = 9, o = {}) { this.p({ k: 'twinkle', x, y, c, s: s * $r(.6, 1.3), life: $r(.3, .7), rot: $r(-.4, .4), vr: $r(-1.4, 1.4), ...o }) }

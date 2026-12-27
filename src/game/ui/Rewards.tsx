@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { State } from '../../lib/types'
 import { Sheet } from '../../components/ui'
-import { burst, Glory, isStill } from '../../components/juice'
+import { Rays, burst, Glory, isStill } from '../../components/juice'
 import type { Reward } from '../rules/types'
 import { itemPower, open, wear, wearBest } from '../rules/game'
 import { ITEM, NOUN, RARITIES, RELICS } from '../rules/items'
@@ -39,7 +39,7 @@ export function Rewards({ s, list, realm, onClose }: { s: State; list: Reward[];
   return <Sheet title={r.grade === 'boss' ? `${r.title} falls` : r.title} onClose={onClose}>
     <div className="game loot" ref={box} style={tint(art, realm)}>
       <p className="why">{r.why}</p>
-      {!shown || !loot ? <div className={`opening ${r.grade}`} key={r.id}><i className="rays" /><i className="flare" /><Chest grade={r.grade} size={144} /></div> : <>
+      {!shown || !loot ? <div className={`opening ${r.grade}`} key={r.id}><Rays /><i className="flare" /><Chest grade={r.grade} size={144} /></div> : <>
         <ul className={items.length + (loot.relic ? 1 : 0) > 1 ? 'many' : 'one'} aria-live="polite">
           {items.map((id, i) => <Thing key={id} id={id} i={i} size={items.length > 1 || loot.relic ? 84 : 132} />)}
           {loot.relic && <Relic s={s} id={loot.relic} i={items.length} size={items.length ? 84 : 132} />}

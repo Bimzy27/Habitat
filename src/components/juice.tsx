@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, type CSSProperties } from 'react'
 /* Sparkle and bounce for the whole app. Everything here is decoration: it never takes a tap, never moves the layout,
    and does nothing at all when the person or their phone asks for less motion. */
 
@@ -44,5 +44,7 @@ export function useParty(all: boolean, day: string) { const was = useRef({ all, 
 
 // Places round the edge of a square, the same ones every time, so a redraw does not make them jump.
 const spot = (i: number) => { const a = i * 2.4, d = 40 + (i * 37 % 17); return { left: `${50 + Math.cos(a) * d}%`, top: `${50 + Math.sin(a) * d}%`, animationDelay: `${-(i * .61 % 2.2)}s` } }
+/** Turning rays of light. A plain drawing on purpose: masks and blurs here are hard work for weak graphics chips. */
+export const Rays = () => { const id = useId(); return <svg className="rays" viewBox="0 0 100 100" aria-hidden><radialGradient id={id} gradientUnits="userSpaceOnUse" cx="50" cy="50" r="50"><stop offset=".1" stopColor="currentColor" /><stop offset=".95" stopColor="currentColor" stopOpacity="0" /></radialGradient><path fill={`url(#${id})`} d="M50 50L99.7 44.8L99.7 55.2zM50 50L95.7 70.3L90.5 79.4zM50 50L79.4 90.5L70.3 95.7zM50 50L55.2 99.7L44.8 99.7zM50 50L29.7 95.7L20.6 90.5zM50 50L9.5 79.4L4.3 70.3zM50 50L0.3 55.2L0.3 44.8zM50 50L4.3 29.7L9.5 20.6zM50 50L20.6 9.5L29.7 4.3zM50 50L44.8 0.3L55.2 0.3zM50 50L70.3 4.3L79.4 9.5zM50 50L90.5 20.6L95.7 29.7z" /></svg> }
 /** Slowly turning light and twinkling stars behind a prize. Rarer things get more of both. */
-export const Glory = ({ color, level }: { color: string; level: number }) => <span className={`glory g${level}`} style={{ color }} aria-hidden><i className="rays" /><i className="halo" />{Array.from({ length: [4, 6, 9, 14][level] }, (_, i) => <Sparkle key={i} className="twinkle" size={[13, 19, 10, 15][i % 4]} style={spot(i)} />)}</span>
+export const Glory = ({ color, level }: { color: string; level: number }) => <span className={`glory g${level}`} style={{ color }} aria-hidden><Rays /><i className="halo" />{Array.from({ length: [4, 6, 9, 14][level] }, (_, i) => <Sparkle key={i} className="twinkle" size={[13, 19, 10, 15][i % 4]} style={spot(i)} />)}</span>

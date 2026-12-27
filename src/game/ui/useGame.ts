@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { State } from '../../lib/types'
 import { get, set } from '../../lib/store'
 import { today } from '../../lib/dates'
+import { labelled } from '../../lib/lab'
 import { isStill } from '../../components/juice'
 import { bank, begin, settle, view, worth } from '../rules/game'
 import { TUNING } from '../rules/tuning'
@@ -35,7 +36,7 @@ export function useToday(s: State, live = false): Today {
 }
 
 // When this device last showed the fight. Only used to tell what happened since.
-const SEEN = 'habitat-seen'
+const SEEN = labelled('habitat-seen')
 export const markSeen = () => { try { localStorage.setItem(SEEN, String(Date.now())) } catch { /* only costs the report */ } }
 export function whileAway(g: Game): Report | null {
   let last = 0; try { last = Number(localStorage.getItem(SEEN)) } catch { /* no report */ }

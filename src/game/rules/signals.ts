@@ -26,4 +26,4 @@ export function deedsOn(s: State, d: DateKey): Deed[] {
     return [deed(Math.min(1, Math.max(0, valueOn(s, h, d) / (h.target || 1))), false)]
   })
 }
-export const streaksOf = (s: State): Streak[] => s.habits.filter(h => !h.archived).map(h => { const k = streak(s, h); return { id: h.id, name: h.name, best: k.best, unit: k.unit } })
+export const streaksOf = (s: State, t?: DateKey): Streak[] => s.habits.filter(h => !h.archived).map(h => { const k = streak(s, h, t); return { id: h.id, name: h.name, best: k.best, unit: k.unit } })

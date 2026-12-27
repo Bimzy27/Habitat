@@ -22,6 +22,7 @@ import { Camp, GameDot } from './game/ui/Camp'
 import { FeaturePage } from './game/ui/Features'
 import { Herald } from './game/ui/Ranks'
 import { cloudReady } from './lib/cloud'
+import { LAB } from './lib/lab'
 import { Safe } from './game/ui/bits'
 import { Keeper } from './game/ui/useGame'
 import { AccountPrompts } from './screens/Account'
@@ -41,10 +42,10 @@ export function App() {
   const wish = (w: Wish) => { if (w.what === 'photo') go('food', 'photo', { photo: w.with || undefined }); else if (w.what === 'voice') go('food', 'voice', { text: w.with || undefined }); else if (w.what === 'workout') go('body', 'workout'); else go(w.what === 'food' ? 'food' : 'home') }
   useEffect(() => {
     setSaveErrorHandler(() => toast('This device would not save your last change. Free up some space and try again.'))
-    const wake = () => { if (document.hidden) return; setDay(today()); syncAll() }
+    const wake = () => { if (document.hidden) return; setDay(today()); if (!LAB) syncAll() }
     wake(); document.addEventListener('visibilitychange', wake)
     const tick = setInterval(() => setDay(today()), 60_000)
-    if (isAndroid) checkForUpdate().then(setUp).catch(() => {})
+    if (isAndroid && !LAB) checkForUpdate().then(setUp).catch(() => {})
     return () => { document.removeEventListener('visibilitychange', wake); clearInterval(tick) }
   }, [])
   useEffect(() => {
@@ -52,7 +53,7 @@ export function App() {
     const l = Native.addListener('backButton', () => { if (closeTopSheet()) return; if (at.tab !== 'home') go(game && at.tab !== 'hero' ? 'hero' : 'home'); else Native.exitApp() })
     return () => { l.then(x => x.remove()) }
   }, [at.tab])
-  useEffect(() => { const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
+  useEffect(() => { if (LAB) return; const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
   useEffect(() => { const r = document.documentElement; if (s.settings.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = s.settings.theme
     // The game is dark in either theme, so the two sides can never be mixed up.
     r.dataset.side = game ? 'game' : 'habits'
@@ -80,7 +81,7 @@ export function App() {
     </main>
     <Safe><Keeper s={s} /></Safe>
     {cloudReady && <Safe><Herald s={s} /></Safe>}
-    {isAndroid && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
+    {isAndroid && !LAB && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
     {log && <Log s={s} go={go} onClose={() => setLog(false)} />}
     <AccountPrompts />
     <Toasts />

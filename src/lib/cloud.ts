@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { CLOUD_KEY, CLOUD_URL, WEB_APP } from './cloudConfig'
+import { LAB } from './lab'
 import { combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, syncOnce } from './engine'
 import { blank, flush, get, getMeta, setBoth, subscribe } from './store'
 
-export const cloudReady = !!CLOUD_URL && !!CLOUD_KEY
+/** Never in the test lab, so nothing cheated there can reach an account or the leaderboard. */
+export const cloudReady = !LAB && !!CLOUD_URL && !!CLOUD_KEY
 export interface Account {
   user: { id: string; email: string } | null
   phase: 'idle' | 'syncing' | 'offline' | 'error'

@@ -9,7 +9,7 @@ export const LOOP = { frames: 24, gap: 90, blend: 4 }
 const GROUND = 262, HIGH = 320, ABOVE = 146, SHOWN = 176 // the game's own units: where the ground is, and which strip of the picture is used
 const WIDEST = 680
 
-export interface Pose { realm: number; tier: number; worn: Partial<Record<Slot, string>>; wave: number; boss: boolean; still: boolean }
+export interface Pose { race?: string; realm: number; tier: number; worn: Partial<Record<Slot, string>>; wave: number; boss: boolean; still: boolean }
 const breathe = () => new Promise<void>(r => setTimeout(r))
 const jpeg = (c: HTMLCanvasElement) => c.toDataURL('image/jpeg', .82).split(',')[1]
 
@@ -17,7 +17,7 @@ const jpeg = (c: HTMLCanvasElement) => c.toDataURL('image/jpeg', .82).split(',')
 export async function drawLoop(art: Art, w: number, h: number, p: Pose): Promise<string[]> {
   const fit = Math.min(1, WIDEST / w), W = Math.round(w * fit), H = Math.round(h * fit), k = H / SHOWN
   const big = document.createElement('canvas'); big.width = W; big.height = Math.round(HIGH * k)
-  const f = new art.Fight(big, { app: true, fixed: 1, realm: p.realm, tier: p.tier, gear: p.worn, might: 0 }) as unknown as Loose
+  const f = new art.Fight(big, { app: true, fixed: 1, realm: p.realm, tier: p.tier, gear: p.worn, race: p.race, might: 0 }) as unknown as Loose
   const keep: HTMLCanvasElement[] = [], out: string[] = []
   try {
     // He stands left of the middle, so a widget cut down to a square still shows him and the monster.

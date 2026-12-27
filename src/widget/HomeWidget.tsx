@@ -30,7 +30,7 @@ async function lookAtApps(s: State) {
   if (!names.length || !(await AppUsage.hasAccess()).granted) return
   for (const packageName of names) if ((await AppUsage.isInstalled({ packageName })).installed) apps.add(packageName)
 }
-const looks = (s: State) => { const g = bank(s.game, Date.now()).game, v = view(g, [], today()); return { v, worn: g.worn, still: !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches } }
+const looks = (s: State) => { const g = bank(s.game, Date.now()).game, v = view(g, [], today()); return { v, worn: g.worn, race: g.race, still: !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches } }
 
 async function save(taken: string[] = []) {
   const s = get(), art = await loadArt().catch(() => null), dark = parseInt((art?.palette[looks(s).v.realm].dark ?? '#0c2423').slice(1), 16) + 0xff000000
@@ -42,8 +42,8 @@ async function draw() {
   if (drawing || document.hidden) return
   drawing = true
   try {
-    const i = await Widget.info(), { v, worn, still } = looks(get()), w = Math.round(i.width * i.density), h = Math.round(i.height * i.density)
-    const pose: Pose = { realm: v.realm, tier: v.tier, worn, wave: v.wave, boss: false, still }, key = JSON.stringify([VERSION, w, h, v.realm, v.tier, worn, still])
+    const i = await Widget.info(), { v, worn, race, still } = looks(get()), w = Math.round(i.width * i.density), h = Math.round(i.height * i.density)
+    const pose: Pose = { race, realm: v.realm, tier: v.tier, worn, wave: v.wave, boss: false, still }, key = JSON.stringify([VERSION, w, h, v.realm, v.tier, worn, still, race])
     // Without a widget on the home screen one set is enough, so that a new one has something to show.
     if (i.key === key || i.key && !i.placed) return
     // The everyday fight goes out as soon as it is drawn, so even a short visit is enough. The key is only right once the boss is there too.

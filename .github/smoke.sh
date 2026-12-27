@@ -86,7 +86,6 @@ grep -q "OK (" test.log
 adb uninstall "$APP.test"; adb uninstall "$APP"
 
 echo "== Release APK"
-[ -f /tmp/tried ] || { touch /tmp/tried; echo "TRIAL: freezing the phone"; pkill -STOP -f qemu-system; }
 # Google Play services restart while they update themselves, and Android then closes every app that uses them. The app does not need them.
 # Without them, other Google apps keep asking for them in notifications that drop over the top of the screen and catch the taps there.
 adb shell settings put global heads_up_notifications_enabled 0

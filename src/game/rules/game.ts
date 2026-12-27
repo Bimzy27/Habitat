@@ -7,10 +7,11 @@ import { TUNING as T } from './tuning'
 import { bossesBefore, fallsBefore, fight, isBoss, seconds } from './waves'
 export { itemPower, ownedItems } from './layers'
 
-export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, look: { hair: 'mane', skin: 1, lock: 4 }, days: {}, loot: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, lab: null })
-/** Fills in what a newer version added. Before there were waves the hero had dark hair by default: he gets his new look unless he was changed. */
-export function fillGame(g: Partial<Game> | undefined): Game { const b = blankGame(), n = g && modern(g); return { ...b, ...n, look: { ...b.look, ...n?.look } } }
-export const modern = <T extends Partial<Game>>(g: T): T => g.look && !g.run && g.look.lock === 0 ? { ...g, look: { ...g.look, lock: 4 } } : g
+export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, lab: null })
+/** Fills in what a newer version added, and leaves out what is gone. */
+export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noLook(g)) })
+/** The hero's hair and skin could once be changed. Old saves and older apps still send that field: it is ignored everywhere. */
+export const noLook = <T extends object>(g: T): Omit<T, 'look'> => { const { look: _, ...rest } = g as T & { look?: unknown }; return rest }
 export const begin = (g: Game, today: DateKey, now: number): Game => g.start ? g : { ...g, start: today, at: now, gold: T.gold.startWith }
 
 // ---- effort
@@ -177,7 +178,7 @@ const most = (a: Record<string, number>, b: Record<string, number>) => { const m
  */
 export function reconcile(mine: Game, remote: Hero): Hero {
   const now = Math.max(mine.at, remote.at ?? 0), a = bank(mine, now).game, b = bank({ ...fillGame(remote), days: mine.days, loot: mine.loot, forge: mine.forge }, now).game
-  const order = (x: Game, y: Game) => (x.start ?? '9').localeCompare(y.start ?? '9') || y.acted - x.acted || y.climb - x.climb || y.run.wave - x.run.wave || y.run.part - x.run.part || JSON.stringify(x.look).localeCompare(JSON.stringify(y.look))
+  const order = (x: Game, y: Game) => (x.start ?? '9').localeCompare(y.start ?? '9') || y.acted - x.acted || y.climb - x.climb || y.run.wave - x.run.wave || y.run.part - x.run.part || JSON.stringify(x.worn).localeCompare(JSON.stringify(y.worn))
   const further = (x: Game, y: Game) => y.climb - x.climb || y.run.wave - x.run.wave || y.run.part - x.run.part
   const [own, other] = order(a, b) <= 0 ? [a, b] : [b, a], far = further(own, other) <= 0 ? own : other, study = most(own.study, other.study)
   const { days: _d, loot: _l, forge: _f, ...hero } = own

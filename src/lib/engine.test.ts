@@ -102,4 +102,11 @@ describe('updating the app at different times', () => {
     await syncOnce(web.l, c.server); await syncOnce(phone.l, c.server)
     for (const d of [web, phone]) { expect(d.s.game.start).toBe('2026-12-27'); expect(d.s.game.gold).toBe(500); expect(d.s.game.loot['chest-0'].items).toEqual(['runeblade']) }
   })
+  it('ignores the look an older app still sends, without the two correcting each other', async () => {
+    const c = cloud(), phone = device(start()); await syncOnce(phone.l, c.server)
+    phone.edit(s => ({ ...s, game: { ...s.game, start: '2026-12-27', gold: 5, at: 1 } }), 1000); await syncOnce(phone.l, c.server)
+    const row = c.rows.get('hero')!, old = { ...(row.data as object), look: { hair: 'braid', skin: 3, lock: 0 } }
+    await c.server.push([{ key: 'hero', data: old, edited_at: new Date(5000).toISOString() }]); await syncOnce(phone.l, c.server); await syncOnce(phone.l, c.server)
+    expect('look' in phone.s.game).toBe(false); expect(phone.m!.dirty).toEqual({}); expect(c.rows.get('hero')!.data).toEqual(old)
+  })
 })

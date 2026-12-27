@@ -25,7 +25,6 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 export type Slot = 'weapon' | 'head' | 'body' | 'back'
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary'
 export interface Item { id: string; slot: Slot; name: string; rarity: Rarity; realm?: number }
-export interface Look { hair: string; skin: number; lock: number }
 export interface Loot { items: string[]; gold: number; at: number; relic?: string }
 export interface Run { wave: number; part: number } // part: 0 to 1 through this wave
 export interface Lab { id: string; until: number }
@@ -37,7 +36,6 @@ export interface Game {
   at: number // the moment the fight has been worked out up to
   acted: number // when the person last chose something, such as an outfit. Settles which device wins.
   worn: Partial<Record<Slot, string>>
-  look: Look
   // e: effort that day, p: average power it was done with, b: effort already turned into a surge, k: effort by kind of habit
   days: Record<DateKey, { e: number; p: number; b?: number; k?: Partial<Record<Kind, number>> }>
   loot: Record<string, Loot> // rewards already opened, by reward id

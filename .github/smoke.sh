@@ -76,6 +76,8 @@ fighting() {
 }
 
 echo "== App usage tracking"
+# "Started" comes before the home screen does, and until then the phone ignores what is opened on it.
+for _ in $(seq 30); do if adb shell dumpsys window | grep mCurrentFocus | grep -qi launcher; then echo "The home screen is up"; break; fi; sleep 2; done
 adb install -r "$A/debug/app-debug.apk"
 adb install -r "$A/androidTest/debug/app-debug-androidTest.apk"
 adb shell am instrument -w "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee test.log
@@ -124,9 +126,10 @@ tap 'Game[^"]*'; wait_for "Fed by your habits"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 5; shot 6-start; fighting
-# The app draws the moving pictures for the widget a few seconds after it starts, and this emulator is slow at it.
-n=0; for i in 1 2 3 4; do
-  adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep 20; home; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next 230); echo "Home screen: $n% moved, try $i"
+# The app draws the moving pictures for the widget a few seconds after it starts, and only while it is open. This emulator needs anything from
+# 20 seconds to over a minute for that, so each visit is longer than the last. It goes on as soon as something moves.
+n=0; for i in 20 20 30 45 60; do
+  adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep $i; home; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next 230); echo "Home screen: $n% moved after $i s in the app"
   if [ "$n" -ge 1 ]; then break; fi
 done; rm shots/next.png
 [ "$n" -ge 1 ] || { echo "::error::The fight on the home screen widget does not move"; why; exit 1; }

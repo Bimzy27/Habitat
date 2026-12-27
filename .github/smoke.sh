@@ -12,14 +12,22 @@ adb() {
   cat adb.err >&2; return $code
 }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
-screen() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml 2>/dev/null || true; }
+# Throws the last reading away first. Reading fails while the screen keeps changing, and the old one would then pass for what is on it now.
+screen() { adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml > /sdcard/ui.log 2>&1; cat /sdcard/ui.xml 2>/dev/null" || true; }
 wait_for() {
   for _ in $(seq 40); do if screen | grep -qF "$1"; then echo "Found: $1"; return 0; fi; sleep 2; done
   echo "::error::Never saw \"$1\" on screen"; why; exit 1
 }
+# A small picture in the log itself, because the attached files cannot be opened from everywhere.
+picture() { python3 -c "
+import base64, io, sys
+from PIL import Image
+i = Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((360, 800)); b = io.BytesIO(); i.save(b, 'WEBP', quality=45); print('PICTURE', base64.b64encode(b.getvalue()).decode())" "shots/$1.png" | fold -w 4000; }
 # Everything that could explain a missing screen, without the noise the test tools make.
 why() {
-  set +e; shot failed; screen | grep -oE 'text="[^"]+"' | head -40
+  set +e; shot failed; picture failed; screen | grep -oE 'text="[^"]+"' | head -40
+  echo "-- windows"; adb shell dumpsys window windows | grep -E "Window #|isVisible=true|touchable region" | head -60; adb shell dumpsys notification --noredact | grep -E "pkg=|android.title=" | head -20
+  echo "-- reading the screen: $(adb shell cat /sdcard/ui.log)"; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"
   echo "-- running: $(adb shell pidof "$APP" || echo no)"; echo "-- crashes"; adb logcat -d -b crash | tail -60
   echo "-- app"; adb logcat -d -b all | grep -E "Capacitor|chromium|cr_|$APP|lowmemorykiller|am_(proc|crash|kill|anr)|wm_(finish|destroy|relaunch|on_create|on_destroy)" | grep -v uiautomator | tail -120
 }
@@ -31,7 +39,7 @@ tap() {
     if [ -n "$b" ]; then break; fi; sleep 2
   done
   [ -n "$b" ] || { echo "::error::Nothing called \"$1\" to tap"; why; exit 1; }
-  read -r x1 y1 x2 y2 <<< "$b"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 1
+  read -r x1 y1 x2 y2 <<< "$b"; echo "Tap: $1 at $b"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 1
 }
 
 # Taps something and makes sure the next screen came; a slow emulator can swallow a tap.
@@ -63,6 +71,8 @@ adb uninstall "$APP.test"; adb uninstall "$APP"
 
 echo "== Release APK"
 # Google Play services restart while they update themselves, and Android then closes every app that uses them. The app does not need them.
+# Without them, other Google apps keep asking for them in notifications that drop over the top of the screen and catch the taps there.
+adb shell settings put global heads_up_notifications_enabled 0
 adb shell pm disable-user --user 0 com.google.android.gms || true; sleep 5
 adb install out/Streakblade.apk
 adb shell appops set "$APP" GET_USAGE_STATS allow

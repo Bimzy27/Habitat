@@ -42,6 +42,14 @@ Run the smallest one that covers the change while working, and `npm run check` o
 - Only the session whose feature is worth it bumps `minor`. Releases may finish in any order: an older one steps aside by itself.
 - Database migrations: one session at a time.
 
+## Art direction
+
+How anything looks, moves or sounds is agreed on one whiteboard: https://claude.ai/artifact/Y3dhrSATVEsm4rDYR36qTb. The owner edits it directly, so read it fresh before making or changing art, effects, characters, items, icons, screens or in-game words. Where it differs from the style notes in this file, the board wins.
+
+- To read it, use the `claude-artifacts` tools with slug `fb6967e6-6257-461b-af88-4b73f8dbef6e`: `db_list` of `elements`, limit 1000. Each element has a type, words, a place and a size, and belongs to the section (`container`) whose box it lies in. Open pictures with `read_asset` and the id after `_blob/`.
+- Yellow blocks are rules to follow, pink ones are things to keep out. "Your references" holds the owner's examples and what to take from them: borrow the feeling, never another game's characters, names or logos. "Open questions" holds the owner's answers.
+- After a change to the art has shipped, bring the board up to date: replace the picture and the caption beside it. Leave the owner's words, rules and references alone, and do not rebuild the board. If the board cannot be reached, go by the notes below and say so.
+
 ## Where things are
 
 - `src/lib/types.ts` the whole data model. `store.ts` keeps it as one object in IndexedDB. `migrate()` must keep old data and backups loading, so give every new field a default in `blank()`.

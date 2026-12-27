@@ -179,7 +179,7 @@ class Fight extends Fx {
   }
   corpse(o) { const g = this.g, u = o.t / o.life, f = FOE[o.e.k], cy = -f.h * o.e.s, a = o.a, sep = EASE.o(clamp(u * 2.4)) * 13; for (const s of [-1, 1]) { g.save(); g.globalAlpha = clamp((1 - u) * 3.5); g.translate(o.x, GY - o.z + cy); g.translate(-Math.sin(a) * s * sep * .7 + s * 3 * u + 16 * u, Math.cos(a) * s * sep * (s > 0 ? .5 : 1) + (s < 0 ? u * u * 30 : 0)); g.rotate(s * u * .5); const w = new Path2D(), c = Math.cos(a), n = Math.sin(a), pt = (x, y) => [x * c - y * n, x * n + y * c]; [[-200, 0], [200, 0], [200, s * 200], [-200, s * 200]].forEach((q, i) => i ? w.lineTo(...pt(...q)) : w.moveTo(...pt(...q))); g.clip(w); g.translate(-o.e.x, -(GY - o.e.z) - cy); this.foe(o.e); g.restore() } }
   cutGlow(o) { const u = o.t / o.life, g = this.g, r = FOE[o.e.k].h * o.e.s * 1.35; if (u > .4) return; g.save(); g.translate(o.x + 8 * u, GY - o.z - FOE[o.e.k].h * o.e.s); g.rotate(o.a); const w = 3.4 * (1 - u / .4); g.fillStyle = this.R.blade[0]; g.fill(poly([[-r, 0], [0, -w], [r, 0], [0, w]], 0)); g.restore() }
-  above() { const g = this.g, q = new Path2D(); q.rect(-60, -200, this.W + 120, GY + 203); g.clip(q) }
+  above(room = 400) { const g = this.g, q = new Path2D(); q.rect(-room, -200, this.W + room * 2, GY + 203); g.clip(q) }
   ribbon() {
     const g = this.g, T = this.trail, B = this.fx; if (T.length < 8 || this.arcs.some(a => !a.fly && a.t < .2)) return; g.save(); this.above()
     const lay = (from, col, cutA, al) => { const c0 = Math.floor(T.length * cutA); if (T.length - c0 < 4) return; const o = [], i = []; for (let n = c0; n < T.length; n++) { const p = T[n], u = (n - c0) / (T.length - c0 - 1), w = mix(1, from, u); o.push([p.x, p.y]); i.unshift([mix(p.bx, p.x, w), mix(p.by, p.y, w)]) } g.globalAlpha = al * (this.emit ? .5 : 1); g.fillStyle = col; g.fill(band(o, i)) }; const a = T[0], b = T[T.length - 1]; if (Math.hypot(a.x - b.x, a.y - b.y) > 26) { lay(.15, B[3], 0, .45); lay(.42, B[2], .1, .7); lay(.72, B[1], .3, .85); lay(.88, B[0], .45, 1) } g.restore()
@@ -248,7 +248,7 @@ class Fight extends Fx {
       else if (!k) it.draw(this.kit('icon', { X: GLOW[it.x] || this.R.blade }))
       else if (k === 'weapon' || k === 'off') { const a = -.785, c = Math.cos(a), s = Math.sin(a); it.draw(this.kit(k, { at: (u, v) => [23 + c * u - s * v, 73 + s * u + c * v], L: 66, w: 8 })) }
       else if (k === 'head') it.draw(this.kit(k, { H: (u, v) => [48 + u * 23, 68 + v * 23], r: 23, f: this }))
-      else if (k === 'body') { g.translate(50, 66); g.scale(1.2, 1.2); it.draw(this.kit(k, { B: (u, v) => [u, -v], f: this })); it.over?.(this.kit(k, { s: [-9, -26], f: this })) }
+      else if (k === 'body') { g.translate(50, 66); g.scale(1.2, 1.2); it.draw(this.kit(k, { B: (u, v) => [u, -v], f: this })); for (const d of [-1, 1]) { g.save(); g.translate(d * 20, -28); g.scale(d * -.66, .66); g.scale(-1, 1); it.over?.(this.kit(k, { s: [0, 0], f: this })); g.restore() } }
       else { const c = Array.from({ length: 10 }, (_, n) => ({ x: 62 - n * 1.9 - n * n * .12, y: 14 + n * 6.4 })); it.draw(this.kit(k, { c, s: [74, 56] })) }
       g.restore() }
     const t = document.createElement('canvas'), q = t.getContext('2d', { willReadFrequently: true }), N = 220; t.width = t.height = N; q.translate(60, 60); this.g = q; this.outlined(paint)

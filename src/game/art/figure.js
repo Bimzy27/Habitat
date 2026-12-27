@@ -1,4 +1,4 @@
-import { TAU, H, GY, mix, clamp, EASE, near, bend, blend, TONE, BEAST } from './util.js'
+import { TAU, H, GY, mix, clamp, EASE, near, bend, blend, hex, TONE, BEAST } from './util.js'
 import { form, limb, oval, poly, soft, spin, stroke } from './brush.js'
 import { REALMS } from './realms.js'
 import { FIGURE, HEROES } from './heroes.js'
@@ -7,7 +7,7 @@ import { ART, GLOW } from './gear.js'
 import { HORDE, CROWNS } from './foes.js'
 /* How a hero or a monster is built and drawn, in any pose. It knows nothing about fights, effects or screens.
    Two things stand on it: the live fight in the app (fight.js) and the small, thrifty one on the home screen (src/widget/scene.js). */
-const TIERS = [{ n: 'Day 1', L: 104, w: 10, arc: .96 }, { n: 'Day 7', L: 118, w: 11.5, arc: 1.0 }, { n: 'Day 30', L: 132, w: 13.5, arc: 1.08, waves: 1 }, { n: 'Day 100', L: 148, w: 15.5, arc: 1.16, waves: 1, aura: 1 }]
+const TIERS = [{ n: 'Day 1', L: 104, w: 11.5, arc: .96 }, { n: 'Day 7', L: 118, w: 13, arc: 1.0 }, { n: 'Day 30', L: 132, w: 15, arc: 1.08, waves: 1 }, { n: 'Day 100', L: 148, w: 17, arc: 1.16, waves: 1, aura: 1 }]
 // r half as wide as it is, h where a hit lands, v walking speed.
 const FOE = {
   wolf: { r: 27, h: 22, hp: 2.4, v: 74 }, spider: { r: 27, h: 20, hp: 2.4, v: 52 }, skeleton: { r: 22, h: 40, hp: 3, v: 34 }, elemental: { r: 28, h: 44, hp: 5, v: 24 },
@@ -29,7 +29,8 @@ const RIVALS = {
 const REST = { sw: -2.5, fl: 1, re: 15, lean: 0, ox: 0, jy: 0, cr: 0, rot: 0, sy: 1, pl: 0 }, RUN = 13, STANCE = .34
 
 
-const SHADE = {}, shade = () => { const c = document.createElement('canvas'), g = c.getContext('2d'), q = g.createRadialGradient(64, 16, 0, 64, 16, 16); c.width = 128; c.height = 32; q.addColorStop(0, 'rgba(8,4,16,.5)'); q.addColorStop(.6, 'rgba(8,4,16,.34)'); q.addColorStop(1, 'rgba(8,4,16,0)'); g.setTransform(4, 0, 0, 1, -192, 0); g.fillStyle = q; g.fillRect(48, 0, 32, 32); return c }
+// A solid dark oval on the ground, with a clean edge.
+const SHADE = {}, shade = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 128; c.height = 32; g.fillStyle = 'rgba(8,4,12,.72)'; g.beginPath(); g.ellipse(64, 16, 56, 13, 0, 0, TAU); g.fill(); return c }
 
 class Figure {
   /** g is where it draws. gear, hero, realm and tier say who. */
@@ -42,15 +43,15 @@ class Figure {
   get way() { return ART[this.gear.weapon]?.way || (ART[this.gear.off]?.c?.held === 'shield' ? 'shield' : 'blade') }
   get far() { const w = this.way; return w === 'bow' || w === 'staff' }
   tone(k) { const id = 't' + this.realm + (k[0] === '#' ? '' : this.hero) + k; return TONE[id] ||= blend(k[0] === '#' ? (k.length < 7 ? '#ffffff' : k) : this.Z.col[k] || '#ff00ff', this.R.body, .02) }
-  get INK() { return TONE['i' + this.realm] ||= blend(this.R.body, '#1c1030', .6) }
+  get INK() { return TONE['i' + this.realm] ||= blend(this.R.body, '#160d12', .88) }
   shades(k) {
     const R = this.R, id = 's' + this.realm + (this.dim ? 1 : 0) + (k[0] === '#' || k.startsWith('foe') ? '' : this.hero) + k; if (TONE[id]) return TONE[id]; let m
-    if (k.startsWith('foe')) m = { '': BEAST[R.id][0], 2: BEAST[R.id][1], D: blend(BEAST[R.id][0], '#150d1a', .45), C: BEAST[R.id][2], B: '#efe2c0', M: blend(BEAST[R.id][3], '#2a2440', .12), V: '#0b0712', I: R.blade[2] }[k.slice(3)]; else m = this.tone(k)
-    if (this.dim) m = blend(m, blend(R.body2, '#241a40', .4), .34); const sh = k === 'skin' ? blend(m, '#b04a52', .34) : k === 'hair' && this.hero === 'wanderer' ? '#b0badf' : blend(blend(m, '#2c1c56', .34), R.body2, .08); return TONE[id] = [blend(sh, '#1a0f28', .62), sh, m, blend(m, '#fffaf0', k === 'skin' ? .4 : .32)]
+    if (k.startsWith('foe')) m = { '': BEAST[R.id][0], 2: BEAST[R.id][1], D: blend(BEAST[R.id][0], '#150d1a', .45), C: BEAST[R.id][2], B: '#efe2c0', M: blend(BEAST[R.id][3], '#2a2440', .12), V: '#0b0712', I: R.blade[2], G: '#dfa02c', K: blend(BEAST[R.id][1], '#1c1424', .74) }[k.slice(3)]; else m = this.tone(k)
+    if (this.dim) m = blend(m, blend(R.body2, '#241a40', .4), .34); const [r, G, u] = hex(m), top = Math.max(r, G, u), pale = Math.min(...hex(m)) > 175, sh = k === 'skin' ? blend(m, G > r ? '#0c4a30' : r > u ? '#a03c30' : '#4a2a88', G > r ? .42 : .36) : pale ? blend(m, r > u + 14 ? '#a8713c' : '#5a6cb0', .5) : blend(m, r > u ? '#4a1420' : '#160f4a', .44); return TONE[id] = [blend(sh, '#160a14', .66), sh, m, pale ? '#ffffff' : blend(m, r > u ? '#fff3b8' : '#e8fbff', k === 'skin' ? .42 : top < 110 ? .2 : .42)]
   }
   get fx() { return this.light(this.gear.weapon) }
   light(id) { const x = ART[id]?.x; return x ? GLOW[x] : this.R.blade }
-  lit(c, l) { const g = this.g; if (!Array.isArray(l)) l = [l]; if (this.sil) { for (const p of l) this.edge(p, 3); return } g.fillStyle = c; for (const p of l) g.fill(p); if (!this.emit) { g.strokeStyle = blend(c, '#3a1c40', .5); g.lineWidth = .8; g.lineJoin = 'round'; for (const p of l) if ((p.z || 0) > 3) g.stroke(p) } }
+  lit(c, l) { const g = this.g; if (!Array.isArray(l)) l = [l]; if (this.sil) { for (const p of l) this.edge(p, 4.8); return } g.fillStyle = c; for (const p of l) g.fill(p); if (!this.emit) { g.strokeStyle = blend(c, '#3a1c40', .5); g.lineWidth = .8; g.lineJoin = 'round'; for (const p of l) if ((p.z || 0) > 3) g.stroke(p) } }
   flat(c, l) { if (this.emit || this.sil) return; this.g.fillStyle = c; for (const p of Array.isArray(l) ? l : [l]) this.g.fill(p) }
   worn(k) { return ART[this.gear[k]] || null }
   // everything an item needs to draw itself; lights are the only thing painted in the glow pass
@@ -69,7 +70,7 @@ class Figure {
   // ---- the rig: big head, small body, bigger sword
   pose(c = this.c, run = this.run, m = this.pace) {
     const K = this.Z.rig, idle = 1 - m, u = run % 1, J = c.jy * 1.2, bob = Math.sin(run * TAU * 2 + .9) * 3.6 * m + Math.sin(this.t * 2.1) * 1.1 * idle, lt = c.lean * .8 + .03 + .2 * m, x = this.hx + c.ox, hip = [x, GY - K.hip + c.cr * 1.5 + bob + J], n = Math.sin(lt), q = Math.cos(lt), sh = [hip[0] + n * K.sp, hip[1] - q * K.sp], hd = [sh[0] + n * 14 + 2.5, sh[1] - q * (K.R + K.neck + 4)]
-    const foot = o => { const s = (u + o) % 1; let fx, fy = 0, r = 0; if (s < STANCE) { fx = mix(K.st, -K.st, s / STANCE); r = mix(-.2, .55, s / STANCE) } else { const v = (s - STANCE) / (1 - STANCE), e = v * v * (3 - 2 * v); fx = mix(-K.st, K.st, e); fy = Math.sin(v * Math.PI) ** .8 * 15 * (1 - v * .3); r = mix(1.15, -.3, e) } const st = o ? -10 : 8, wide = this.atk && !this.atk.m.air ? 1.35 : 1, up = c.jy < -6 ? 1 : 0; return [x + fx * m + st * idle * wide + (up ? (o ? -5 : 5) : 0), Math.min(GY - 4, GY - 4 - fy * m + J * (up ? .92 : 1) - (up ? (o ? 6 : 15) : 0)), r * m + (up ? .55 : 0)] }
+    const foot = o => { const s = (u + o) % 1; let fx, fy = 0, r = 0; if (s < STANCE) { fx = mix(K.st, -K.st, s / STANCE); r = mix(-.2, .55, s / STANCE) } else { const v = (s - STANCE) / (1 - STANCE), e = v * v * (3 - 2 * v); fx = mix(-K.st, K.st, e); fy = Math.sin(v * Math.PI) ** .8 * 15 * (1 - v * .3); r = mix(1.15, -.3, e) } const st = o ? -13 : 11, wide = this.atk && !this.atk.m.air ? 1.35 : 1, up = c.jy < -6 ? 1 : 0; return [x + fx * m + st * idle * wide + (up ? (o ? -5 : 5) : 0), Math.min(GY - 4, GY - 4 - fy * m + J * (up ? .92 : 1) - (up ? (o ? 6 : 15) : 0)), r * m + (up ? .55 : 0)] }
     const dx = Math.cos(c.sw), dy = Math.sin(c.sw) * c.fl, up = Math.max(0, -dy), hand = [sh[0] + 5 + dx * c.re * 1.2 + this.low * 6 + up * (this.atk ? 10 : 0), sh[1] + 6 + dy * c.re * 1.2 - up * (this.atk ? 25 : 2.6) + this.low * (dy < 0 ? 17 : 5)], sy = 1 + (c.sy - 1) * .5
     return { x, hip, sh, hd, hand, dx, dy, fl: c.fl, lean: lt, rot: c.rot, pl: c.pl, sy, f1: foot(0), f2: foot(.5), neck: [sh[0] - 5, sh[1] - 2], mid: [x, GY - 44 + J], base: GY + J }
   }
@@ -81,7 +82,7 @@ class Figure {
   // A clean cartoon line: flat colour, one shadow side, a thin light side and a smooth dark outline. Everything is drawn twice:
   // first a wider dark copy (sil), then the colours on top, which leaves one even outline around the whole figure.
   outlined(fn) { this.sil = 1; fn(); this.sil = 0; fn() }
-  edge(p, w = 3.6) { const g = this.g; g.strokeStyle = this.INK; g.lineJoin = g.lineCap = 'round'; g.lineWidth = w; g.stroke(p); if (this.mark) this.reach(p, w) }
+  edge(p, w = 5.4) { const g = this.g; g.strokeStyle = this.INK; g.lineJoin = g.lineCap = 'round'; g.lineWidth = w; g.stroke(p); if (this.mark) this.reach(p, w) }
   // While a picture is made, notes how far the outline reaches (see reel.js).
   reach(p, w) { if (p.all) { for (const q of p.all) this.reach(q, w); return } if (p.w === undefined) return; const m = this.g.getTransform(), k = this.mark, a = (p.w + w) / 2, b = (p.h + w) / 2, x = m.a * p.cx + m.c * p.cy + m.e, y = m.b * p.cx + m.d * p.cy + m.f, dx = Math.abs(m.a) * a + Math.abs(m.c) * b, dy = Math.abs(m.b) * a + Math.abs(m.d) * b; k[0] = Math.min(k[0], x - dx); k[1] = Math.min(k[1], y - dy); k[2] = Math.max(k[2], x + dx); k[3] = Math.max(k[3], y + dy) }
   part(role, list, hit) {
@@ -89,10 +90,14 @@ class Figure {
     const C = this.shades(role); g.lineJoin = 'round'
     for (const p of list) {
       const z = p.z || 8
-      if (z > 3.4) { const k = clamp(z * .24, .8, 7), kx = k, ky = -k * .62; g.fillStyle = C[1]; g.fill(p); g.save(); g.clip(p); if (z > 8 && !this.lite) { g.translate(kx, ky); g.fillStyle = C[3]; g.fill(p); g.translate(-1.5, 1.5) } else g.translate(kx, ky); g.fillStyle = C[2]; g.fill(p); g.restore() } else { g.fillStyle = C[2]; g.fill(p) }
-      g.strokeStyle = C[0]; g.lineWidth = clamp(z * .13, .6, 1.35); g.stroke(p)
+      // Hard planes, as if cut with a knife: a deep shadow on the lower left, a bright edge on the upper right, held off the line a little.
+      if (z > 3.4) { const k = clamp(z * .23, .9, 7.5); g.fillStyle = C[2]; g.fill(p); g.save(); g.clip(p); const o = new Path2D(); o.rect(-3000, -3000, 6000, 6000); o.addPath(p, new DOMMatrix([1, 0, 0, 1, k, -k * .7])); g.fillStyle = C[1]; g.fill(o, 'evenodd')
+        if (z > 7 && !this.lite) { const t = clamp(z * .07, .9, 2.4), i = clamp(z * .055, .8, 1.7), h = new Path2D(), n = new Path2D(); h.addPath(p, new DOMMatrix([1, 0, 0, 1, -i, i * .8])); g.clip(h); n.rect(-3000, -3000, 6000, 6000); n.addPath(p, new DOMMatrix([1, 0, 0, 1, -i - t, (i + t) * .85])); g.fillStyle = C[3]; g.fill(n, 'evenodd') } g.restore() } else { g.fillStyle = C[2]; g.fill(p) }
+      g.strokeStyle = C[0]; g.lineWidth = clamp(z * .13, .8, 2); g.stroke(p)
     }
   }
+  /** A solid part with planes painted by hand: fn gets the four tones and draws inside the shape. */
+  paint(role, p, fn) { if (this.emit) return; this.part(role, p); if (this.sil) return; const g = this.g, C = this.shades(role); g.save(); g.clip(p); fn(C); g.restore(); g.strokeStyle = C[0]; g.lineJoin = 'round'; g.lineWidth = clamp((p.z || 8) * .13, .8, 2); g.stroke(p) }
   pen(p, w = 1.2, a, b, c) { if (this.emit || this.sil) return; const g = this.g; g.fillStyle = c || this.INK; if (!c) g.globalAlpha *= .72; g.fill(stroke(p, Math.max(.8, w), a ?? .5, b ?? .4)); if (!c) g.globalAlpha /= .72 }
   shine(role, l) { if (this.sil || this.emit) return; this.g.fillStyle = this.shades(role)[3]; for (const p of l) this.g.fill(p) }
   blade(p) {
@@ -102,7 +107,7 @@ class Figure {
   rib(c) { return (a, b, off) => { const l = [], r = []; for (let i = 0; i < c.length; i++) { const q = c[Math.min(i + 1, c.length - 1)], o = c[Math.max(0, i - 1)], t = Math.atan2(q.y - o.y, q.x - o.x) + Math.PI / 2, u = i / (c.length - 1), w = mix(a, b, u), wy = off * u * (9 + Math.sin(this.t * 9 - i) * 2); l.push([c[i].x + Math.cos(t) * w, c[i].y + Math.sin(t) * w + wy]); r.unshift([c[i].x - Math.cos(t) * w, c[i].y - Math.sin(t) * w + wy]) } return soft([...l, ...r]) } }
   cape(p, turn) { const K = this.worn('back'), c = this.cloak, g = this.g; if (K) { g.save(); if (K.pack) turn(); K.draw(this.kit('back', { rib: this.rib(c), c, s: p.sh })); g.restore() } }
   torso(p) { const n = Math.sin(p.lean), q = Math.cos(p.lean), B = (u, v) => [p.hip[0] + n * v + q * u, p.hip[1] - q * v + n * u], it = this.worn('body'), k = this.Z.fit.wide || 1, K = this.Z.rig, g = this.g; g.save(); g.translate(...p.hip); g.rotate(p.lean); g.scale(K.bx, K.by); g.rotate(-p.lean); g.translate(-p.hip[0], -p.hip[1]); if (it) it.draw(this.kit('body', { B: (u, v) => B(u * k, v), f: this })); else if (!this.emit) this.Z.body(this, p, B); const w = this.worn('waist'); if (w) belt(this.kit('waist', { B: (u, v) => B(u * k, v) }), w.c); g.restore() }
-  over(p) { const pads = this.worn('shoulder'); if (pads) { const w = this.Z.rig.bx / .86; return this.pad(pads, [p.sh[0] - 9 * w, p.sh[1] + 4], .74 * (this.Z.rig.th || 1) ** .5) } const it = this.worn('body'), s = [p.sh[0] - 8, p.sh[1] + 5], g = this.g; g.save(); g.translate(...s); g.scale(.7, .62); g.translate(-s[0], -s[1]); this.over1(p, it, s); g.restore() }
+  over(p) { const pads = this.worn('shoulder'); if (pads) { const w = this.Z.rig.bx / .86; return this.pad(pads, [p.sh[0] - 10 * w, p.sh[1] + 5], .84 * (this.Z.rig.pad || 1) * (this.Z.rig.th || 1) ** .5) } const it = this.worn('body'), s = [p.sh[0] - 8, p.sh[1] + 5], g = this.g; g.save(); g.translate(...s); g.scale(.7, .62); g.translate(-s[0], -s[1]); this.over1(p, it, s); g.restore() }
   over1(p, it, s) { if (it?.over) it.over(this.kit('body', { s, f: this })) }
   hat(A) { const it = this.worn('head'); if (!it) return; const [x, y, z, a = 0] = this.Z.fit.hat, c = Math.cos(a) * z, s = Math.sin(a) * z; it.draw(this.kit('head', { H: (u, v) => A(x + u * c - v * s, y + u * s + v * c), r: this.Z.rig.R * z, f: this })) }
   turner(p) { const g = this.g, z = this.Z.rig.z || 1; return () => { if (p.rot) { g.translate(...p.mid); g.rotate(p.rot); g.translate(-p.mid[0], -p.mid[1]) } g.translate(p.x, p.base); g.scale((2 - p.sy) * z, p.sy * z); g.translate(-p.x, -p.base) } }
@@ -116,13 +121,13 @@ class Figure {
       this.part(Bc, form([z(-5.6, 3.8), z(-6, -2), S(.7, 4.6), S(.26, 5.8), S(.24, -5.6), S(.7, -4.8), z(3.6, -5.4), z(10, -2.8), z(13.4, .8), z(12.8, 3.9)])); this.part(S0 ? S0.c.t : 'leather', form([S(.2, -6.6), S(.36, -6.3), S(.38, 6.4), S(.22, 6.8)])); this.pen([z(-5, 2), z(4, 2.2), z(12.6, 2)], 1, .5, .4, this.shades(Bc)[0]); if (S0) shoe(S0.k, S0.c, z, S)
     }
     const it = this.worn('body'), sl = it?.sleeve, arm = (s, h) => {
-      const d = Math.hypot(h[0] - s[0], h[1] - s[1]), e = bend(s, h, Math.max(K.arm, d / 2 + .5), -1), U = dirs(s, e), F = dirs(e, h), q = spin(h[0], h[1], Math.atan2(p.dy, p.dx) + 1.57, Math.min(1.3, T))
+      const d = Math.hypot(h[0] - s[0], h[1] - s[1]), e = bend(s, h, Math.max(K.arm, d / 2 + .5), -1), U = dirs(s, e), F = dirs(e, h), q = spin(h[0], h[1], Math.atan2(p.dy, p.dx) + 1.57, 1.24 * Math.min(1.3, T ** .7))
       this.part(sl || 'cloth', limb(s, e, 6 * T, 4.8 * T, 6.6 * T, 6.2 * T)); this.part(sl || 'cloth', limb(e, h, 4.9 * T, 3.8 * T, 5.4 * T, 5 * T)); if (W) cuff(W.k, W.c, e, h); else { this.part(it ? 'leather' : 'wrap', form([F(.3, -5), F(.6, -4.9), F(.92, -4), F(.92, 4), F(.6, 4.9), F(.3, 5.2)])); this.pen([F(.5, -4.4), F(.54, 4.4)], .8, .3, .3, this.shades(it ? 'leather' : 'wrap')[0]); this.pen([F(.72, -4), F(.76, 4)], .8, .3, .3, this.shades(it ? 'leather' : 'wrap')[0]) } if (G) flare(G.k, G.c, e, h); void U; const Hc = G ? G.c.m : 'skin'
       // a closed fist round the grip: back of the hand, three finger lines, a thumb across
       this.part(Hc, form([q(-3.6, -3.8), q(-1.6, -5), q(3, -4.9), q(5.6, -3), q(5.8, 2.8), q(3.6, 4.6), q(-2.4, 4.2), q(-4, 1)])); const C = this.shades(Hc)[0]; for (const v of [-1.9, .3, 2.4]) this.pen([q(5.6, v), q(2.6, v + .2)], .8, .5, .3, C); this.part(Hc, form([q(-3.4, -3.4), q(-.4, -4), q(2.4, -1.6), q(1.8, .4), q(-1, -.6), q(-3.4, -.4)]))
     }
     const loose = this.look(p).loose, off = this.worn('off'), held = off?.c?.held, low = [p.sh[0] + 21 * (K.bx / .86), p.sh[1] + 19], h2 = held ? low : way === 'bow' ? p.hand : loose ? [p.sh[0] - 18, p.sh[1] + 16] : [p.hand[0] - p.dx * 11, p.hand[1] - p.dy * 11], h1 = loose ? [p.sh[0] + 28, p.sh[1] - 2] : way === 'bow' ? [p.hand[0] - p.dx * (9 + p.pl * 19), p.hand[1] - p.dy * (9 + p.pl * 19)] : p.hand
-    const pads = this.worn('shoulder'), wide = K.bx / .86; this.dim = 1; leg(p.f2); arm([p.sh[0] + 5 * wide, p.sh[1] + 4], h2); if (pads && !this.emit) this.pad(pads, [p.sh[0] + 13 * wide, p.sh[1] + 1], .62 * T ** .5); this.dim = 0; if (back && !loose) this.blade(p); leg(p.f1); this.torso(p); if (held && !this.emit) this.hold(off, h2, p); this.head(p); if (!back && !loose) this.blade(p); arm([p.sh[0] - 6 * wide, p.sh[1] + 6], h1); this.over(p); g.restore()
+    const pads = this.worn('shoulder'), wide = K.bx / .86; this.dim = 1; leg(p.f2); arm([p.sh[0] + 5 * wide, p.sh[1] + 4], h2); if (pads && !this.emit) this.pad(pads, [p.sh[0] + 13 * wide, p.sh[1] + 1], .72 * T ** .5); this.dim = 0; if (back && !loose) this.blade(p); leg(p.f1); this.torso(p); if (held && !this.emit) this.hold(off, h2, p); this.head(p); if (!back && !loose) this.blade(p); arm([p.sh[0] - 6 * wide, p.sh[1] + 6], h1); this.over(p); g.restore()
   }
   /** One big shoulder pad. */
   pad(it, [x, y], s) { shoulder(this.kit('shoulder', { q: (u, v) => [x + u * s, y + v * s] }), it.c) }
@@ -140,9 +145,9 @@ class Figure {
   }
   beastie(e, t, h, near) {
     const g = this.g, B = this.R.blade, P = (r, l) => { if (!this.emit) this.part(r, l, h) }
-    const G = (l, hot) => { if (this.sil) { for (const p of l) this.edge(p, 3); return } g.fillStyle = h ? '#fff' : hot ? B[1] : hot === undefined ? this.R.eye : B[2]; for (const p of l) g.fill(p) }
-    // A living eye: white, a coloured iris that looks at the hero, and a lid that gives the mood.
-    const eye = (x, y, rx, ry, lid = .3, tilt = .3) => { if (this.sil || this.emit) return; const o = oval(x, y, rx, ry); g.fillStyle = '#fff9e6'; g.fill(o); g.save(); g.clip(o); g.fillStyle = blend(this.R.eye, '#c8641e', .35); g.fill(oval(x - rx * .32, y + ry * .1, rx * .6, ry * .74)); g.fillStyle = '#1a0f26'; g.fill(oval(x - rx * .36, y + ry * .1, rx * .28, ry * .56)); g.fillStyle = '#fff'; g.fill(oval(x - rx * .06, y - ry * .2, rx * .17, ry * .17)); g.fillStyle = this.shades('foeD')[2]; g.fill(poly([[x - rx * 1.3, y - ry * 1.4], [x + rx * 1.3, y - ry * 1.4], [x + rx * 1.3, y - ry * (1 - lid) + ry * -tilt], [x - rx * 1.3, y - ry * (1 - lid) + ry * tilt]], 0)); g.restore(); g.strokeStyle = this.INK; g.lineWidth = 1.1; g.stroke(o) }
+    const G = (l, hot) => { if (this.sil) { for (const p of l) this.edge(p, 4.8); return } g.fillStyle = h ? '#fff' : hot ? B[1] : hot === undefined ? this.R.eye : B[2]; for (const p of l) g.fill(p) }
+    // A burning eye: no white, no pupil, only a glowing half moon cut off by a heavy brow that gives the mood.
+    const eye = (x, y, rx, ry, lid = .3, tilt = .3) => { if (this.sil || this.emit) return; const v = u => y - ry * (1 - lid) - u * ry * tilt * 1.2, o = form([[x - rx * 1.1, v(-1.1), 1], [x + rx * 1.1, v(1.1), 1], [x + rx * .74, y + ry * .62], [x, y + ry * .86], [x - rx * .74, y + ry * .62]]); g.fillStyle = this.R.eye; g.fill(o); g.save(); g.clip(o); g.fillStyle = blend(this.R.eye, '#ffffff', .62); g.fill(oval(x, y + ry * .62, rx * .62, ry * .34)); g.restore(); g.strokeStyle = blend(this.R.eye, '#160a14', .72); g.lineWidth = 1.2; g.stroke(o) }
     HORDE[e.k](P, G, B, { t, near, eye, boss: e.boss, pen: (p, w, a, b, c) => { if (!h) this.pen(p, w, a, b, c && this.shades(c)[0]) }, bite: near ? 1 + Math.sin(t * 6) : .2, lift: e.boss ? Math.max(0, Math.sin(t * 1.7)) * 13 : Math.max(0, Math.sin(t * 2.3)) * 6, crown: (x, y, r) => CROWNS[this.R.id](P, (l, k) => G(l, k ? 1 : 0), x, y, r, t) })
   }
 }

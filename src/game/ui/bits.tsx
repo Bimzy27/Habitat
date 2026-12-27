@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Rarity, Slot } from '../rules/types'
+import type { Slot } from '../rules/types'
+import { QUALITY } from '../rules/stats'
 import { burst, flash, isStill, punch } from '../../components/juice'
 import { type Art, useArt } from './useGame'
 
@@ -9,8 +10,8 @@ export class Safe extends Component<{ children: ReactNode }, { bad: boolean }> {
   static getDerivedStateFromError() { return { bad: true } }
   render() { return this.state.bad ? <p className="callout">The game hit a problem and stepped aside. Your habits are safe and still count. Open the app again to bring it back.</p> : this.props.children }
 }
-/** Text and colour for each rarity. The word always comes with the colour. */
-export const RARITY: Record<Rarity, { name: string; color: string }> = { common: { name: 'Common', color: '#cdd6e8' }, rare: { name: 'Rare', color: '#6fbcff' }, epic: { name: 'Epic', color: '#cf9bff' }, legendary: { name: 'Legendary', color: '#ffc04a' } }
+/** Text and colour for each quality. The word always comes with the colour. */
+export const RARITY = QUALITY
 const cache = new Map<string, HTMLCanvasElement>()
 export function ItemIcon({ id, size = 64, hidden }: { id: string; size?: number; hidden?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null), art = useArt()
@@ -23,7 +24,7 @@ export function ItemIcon({ id, size = 64, hidden }: { id: string; size?: number;
   return <canvas ref={ref} className={'item' + (hidden ? ' shade' : '')} style={{ width: size, height: size }} aria-hidden />
 }
 /** The hero standing, breathing, cape moving. */
-export function Portrait({ worn, realm, tier, shot, motion, label, className, cheer = 0 }: { worn: Partial<Record<Slot, string>>; realm: number; tier: number; shot?: [number, number, number]; motion: boolean; label: string; className?: string; cheer?: number }) {
+export function Portrait({ worn, race, realm, tier, shot, motion, label, className, cheer = 0 }: { worn: Partial<Record<Slot, string>>; race?: string; realm: number; tier: number; shot?: [number, number, number]; motion: boolean; label: string; className?: string; cheer?: number }) {
   const ref = useRef<HTMLCanvasElement>(null), art = useArt(), joy = useRef(false), had = useRef(cheer)
   // A change of cheer is a reason to celebrate. The figure may be rebuilt by the same change, so the wish waits for it.
   if (had.current !== cheer) { had.current = cheer; joy.current = true }
@@ -31,11 +32,11 @@ export function Portrait({ worn, realm, tier, shot, motion, label, className, ch
     const c = ref.current; if (!c || !art) return
     const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches; let f: ReturnType<Art['stand']> | null = null, id = 0, last = 0, busy = 0
     // A sheet has no size until it has opened, so wait for one.
-    const size = new ResizeObserver(() => { const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f?.dispose(); f = art.stand(c, { worn, realm, tier, shot }) }); size.observe(c)
+    const size = new ResizeObserver(() => { const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f?.dispose(); f = art.stand(c, { worn, race, realm, tier, shot }) }); size.observe(c)
     if (still) return () => { size.disconnect(); f?.dispose() }
     const tick = (t: number) => { id = requestAnimationFrame(tick); if (!f || t - last < (busy > 0 ? 16 : 45) || document.hidden) return; if (joy.current) { joy.current = false; f.cheer(); busy = 1.6 } busy -= (t - last) / 1000; f.idle(Math.min(.08, (t - last) / 1000)); last = t; f.draw() }
     id = requestAnimationFrame(tick); return () => { cancelAnimationFrame(id); size.disconnect(); f?.dispose() }
-  }, [art, JSON.stringify(worn), realm, tier, motion, shot?.join()])
+  }, [art, JSON.stringify(worn), race, realm, tier, motion, shot?.join()])
   return <canvas ref={ref} className={className} role="img" aria-label={label} />
 }
 export function RealmArt({ i }: { i: number }) {

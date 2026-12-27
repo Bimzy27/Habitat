@@ -12,6 +12,7 @@ import { fallsBefore, isBoss } from '../rules/waves'
 import type { Reward } from '../rules/types'
 import { Bar, Chest, Coin, Count, PixelButton, span, tint } from './bits'
 import { Rewards } from './Rewards'
+import { Allegiance } from './Allegiance'
 import { markSeen, useArt, useToday, whileAway } from './useGame'
 import { get } from '../../lib/store'
 
@@ -26,7 +27,7 @@ const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stri
 /** The hero, fighting on his own. Finished habits fire their power here. */
 export function Stage({ s, go }: { s: State; go?: Go }) {
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Fight | null>(null), seen = useRef(true), level = useRef(v.level), queue = useRef<(() => void)[]>([])
-  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), [away, setAway] = useState(() => whileAway(s.game)), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(false)
+  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), [pick, setPick] = useState(false), [away, setAway] = useState(() => whileAway(s.game)), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(false)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
   const say = (text: string, show: (f: Fight) => void = f => f.shout(text)) => { if (still || !seen.current) toast(text); else queue.current.push(() => { if (fight.current) show(fight.current) }) }
 
@@ -36,7 +37,7 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
   }, [])
   useEffect(() => {
     if (!art || !cv.current) return
-    const f = fight.current = new art.Fight(cv.current, { app: true, realm: v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn }); f.on(v.wave, v.part, v.boss); (window as unknown as { hero?: Fight }).hero = import.meta.env.DEV ? f : undefined
+    const f = fight.current = new art.Fight(cv.current, { app: true, realm: v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn, race: s.game.race }); f.sheet = v.sheet; f.on(v.wave, v.part, v.boss); (window as unknown as { hero?: Fight }).hero = import.meta.env.DEV ? f : undefined
     for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); cv.current.dataset.on = ''
     const size = new ResizeObserver(() => { if (f.resize()) f.draw() }), eye = new IntersectionObserver(e => { seen.current = e[e.length - 1].isIntersecting }); size.observe(cv.current); eye.observe(cv.current)
     if (still) return () => { size.disconnect(); eye.disconnect(); fight.current = null; f.dispose() }
@@ -51,8 +52,8 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
       if (slow > 18 && t - eased > 2500) { if (!f.lite) f.lite = true; else if ((f.maxDpr ?? 2) > 1.5 && devicePixelRatio > 1.5) { f.maxDpr = 1.5; f.resize() } else if (slow > 24) rest = 62; eased = t; slow = 12 }
     }
     id = requestAnimationFrame(tick); return () => { cancelAnimationFrame(id); size.disconnect(); eye.disconnect(); fight.current = null; f.dispose() }
-  }, [art, still])
-  useEffect(() => { const f = fight.current; if (!f) return; f.tier = v.tier; f.might = v.power; f.moves = v.combos; f.gear = s.game.worn; if (still) f.draw() }, [v.tier, v.power, v.combos.length, s.game.worn])
+  }, [art, still, s.game.race])
+  useEffect(() => { const f = fight.current; if (!f) return; f.tier = v.tier; f.might = v.power; f.sheet = v.sheet; f.moves = v.combos; f.gear = s.game.worn; if (still) f.draw() }, [v.tier, v.power, v.combos.length, s.game.worn])
   // The fight on screen follows the waves. A jump is announced: by a habit, or by a boss that falls.
   useEffect(() => {
     const f = fight.current, was = last.current, jump = g.climb === was.climb ? v.wave - was.wave : 0, fell = jump > 0 && fallsBefore(v.wave) > fallsBefore(was.wave); last.current = { wave: v.wave, climb: g.climb }
@@ -90,9 +91,11 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
       <p><Coin />{away.gold.toLocaleString()} in {span(away.hours * 3600)}</p>
       <PixelButton main onClick={() => setAway(null)}>Carry on</PixelButton>
     </div> : <div className="prow acts">
+      {!s.game.race && !v.rewards.length && <PixelButton main onClick={() => setPick(true)}>Choose your side</PixelButton>}
       {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}</PixelButton>}
-      {todo && go && <PixelButton main={!v.rewards.length} onClick={() => go('hero')}>Upgrade</PixelButton>}
+      {todo && go && <PixelButton main={!v.rewards.length && !!s.game.race} onClick={() => go('hero')}>Upgrade</PixelButton>}
     </div>}
+    {pick && <Allegiance s={s} onClose={() => setPick(false)} />}
     {list && <Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} />}
   </div>
 }

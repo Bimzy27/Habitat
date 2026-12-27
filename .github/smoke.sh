@@ -42,6 +42,13 @@ screen | grep -qF "On" || { echo "::error::Usage access was not detected"; exit 
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
+mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TOTAL RSS" | tr -s ' ') | $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s ' \n' ' ')"; }
+mem start
+for i in $(seq 12); do
+  adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep 8
+  if adb shell pidof "$APP" > /dev/null; then echo "Restart $i ok"; mem $i; else echo "::error::Restart $i lost the app"; mem $i; why; exit 1; fi
+done
+wait_for "Stretch with Bend"
 # The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
 tap "Stretch with Bend"; wait_for "Open 2 chests"; sleep 5; shot 5-surge
 tap "Open 2 chests"; wait_for "Ember Heart"; tap "Open next \(1\)"; wait_for "Runeblade"; tap "Wear it"; tap "Done"

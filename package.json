@@ -1,6 +1,6 @@
 {
   "name": "streakblade",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Idle hack-and-slash game driven by your daily habits, for web and Android",
   "scripts": {
     "dev": "vite",

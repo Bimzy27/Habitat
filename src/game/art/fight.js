@@ -26,7 +26,7 @@ const LAIR = [
 const SETS = ['wood', 'tide', 'dust', 'gloam', 'frost', 'cinder', 'eclipse']
 /** The other side: who they are and what they carry. They wear the colours of the realm they hold. */
 const RIVALS = {
-  dawn: { scout: ['goblin', 'cleaver'], warrior: ['orc', 'ax-doom'], caster: ['goblin', 'st-ember'], boss: 'golem' }, maw: { scout: ['dwarf', 'breaker'], warrior: ['guard', 'knight'], caster: ['elf', 'bo-long'], boss: 'elemental' }
+  dawn: { scout: ['goblin', 'cleaver'], warrior: ['orc', 'ax-doom'], caster: ['darkelf', 'st-ember'], boss: 'golem' }, maw: { scout: ['dwarf', 'breaker'], warrior: ['guard', 'knight'], caster: ['elf', 'bo-long'], boss: 'elemental' }
 }
 const REST = { sw: -2.5, fl: 1, re: 15, lean: 0, ox: 0, jy: 0, cr: 0, rot: 0, sy: 1, pl: 0 }, RUN = 13, STANCE = .34
 
@@ -35,13 +35,13 @@ class Fight extends Fx {
   constructor(cv, o = {}) {
     super(); if (o.race) o.hero = FIGURE[o.race] || 'wanderer'; Object.assign(this, { cv, realm: 0, hero: 'wanderer', gear: {}, tier: 1, journey: true, app: false, might: 100, moves: null, next: null }, o); this.g = cv.getContext('2d'); this.t = this.cam = this.stop = this.shake = this.flash = this.slow = this.run = this.pace = this.zoom = this.hits = this.hitT = 0; this.wave = -1
     this.E = []; this.P = []; this.F = []; this.spare = []; this.echoes = []; this.trail = []; this.arcs = []; this.shots = []; this.ghosts = []; this.dead = []; this.c = { ...REST }; this.atk = null; this.queue = []; this.past = []; this.buff = { swift: 0, fuel: 0 }; this.card = 0; this.blink = 2; this.carry = 0; this.low = 1
-    this.tail = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })); this.scarf = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })); this.em = document.createElement('canvas'); this.em2 = document.createElement('canvas'); this.resize(); this.spawn(this.hx + 150)
+    this.cloak = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })); this.em = document.createElement('canvas'); this.em2 = document.createElement('canvas'); this.resize(); this.spawn(this.hx + 150)
   }
   // Setting a size wipes the canvas, so it only happens when the size really changed. Says whether it did.
   resize() { const c = this.cv, was = [c.width, c.height].join(), d = Math.min(this.maxDpr || 2, window.devicePixelRatio || 1); if (c.clientWidth && !this.fixed) { const w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } } this.k = Math.max(1, c.height) / H; this.sharp = this.k > 1.3 ? 1.6 : 1; this.W = c.width / this.k; this.hx = clamp(this.W * .27, 74, 200); return was !== [c.width, c.height].join() }
   get Z() { return HEROES[this.hero] }
   /** Which side he fights against. */
-  get side() { return ['orc', 'goblin', 'ogre'].includes(this.hero) ? 'maw' : 'dawn' }
+  get side() { return ['orc', 'goblin', 'darkelf'].includes(this.hero) ? 'maw' : 'dawn' }
   get lair() { return LAIR[this.realm] } get bossKind() { const b = this.lair.boss; return b === 'golem' ? RIVALS[this.side].boss : b }
   get angry() { return !!(this.atk && this.atk.t < .7) || this.fierce } get shut() { return this.blink < 0 && !this.angry }
   /** How he fights, read from what he holds. */
@@ -181,7 +181,7 @@ class Fight extends Fx {
     this.cloth(raw, sc)
   }
   cloth(raw, sc) {
-    const p = this.pose(), nk = this.spot(p, p.neck), on = 0; this.sim(this.scarf, 7.6, 250, nk, raw, sc); this.sim(this.tail, 6.2, 70, nk, raw, sc); if (this.tier > 2 && Math.random() < raw * 9) this.p({ k: 'dot', c: this.fx[2], x: p.hd[0] + $r(-50, 44), y: p.hd[1] + $r(-30, 60), vx: $r(-10, 10), vy: -$r(8, 26), s: $r(.8, 1.7), life: $r(.7, 1.4) })
+    const p = this.pose(), nk = this.spot(p, p.neck), on = 0; this.sim(this.cloak, 7.6, 250, nk, raw, sc); if (this.tier > 2 && Math.random() < raw * 9) this.p({ k: 'dot', c: this.fx[2], x: p.hd[0] + $r(-50, 44), y: p.hd[1] + $r(-30, 60), vx: $r(-10, 10), vy: -$r(8, 26), s: $r(.8, 1.7), life: $r(.7, 1.4) })
   }
   sim(c, L, wt, nk, raw, sc) {
     c[0].x = nk[0]; c[0].y = nk[1]
@@ -222,10 +222,10 @@ class Fight extends Fx {
     ;(this.worn('weapon') || ART.own).draw(this.kit('weapon', { at, L, w }))
   }
   rib(c) { return (a, b, off) => { const l = [], r = []; for (let i = 0; i < c.length; i++) { const q = c[Math.min(i + 1, c.length - 1)], o = c[Math.max(0, i - 1)], t = Math.atan2(q.y - o.y, q.x - o.x) + Math.PI / 2, u = i / (c.length - 1), w = mix(a, b, u), wy = off * u * (9 + Math.sin(this.t * 9 - i) * 2); l.push([c[i].x + Math.cos(t) * w, c[i].y + Math.sin(t) * w + wy]); r.unshift([c[i].x - Math.cos(t) * w, c[i].y - Math.sin(t) * w + wy]) } return soft([...l, ...r]) } }
-  cape(p, turn) { const K = this.worn('back'), c = this.scarf, g = this.g; if (K) { g.save(); if (K.pack) turn(); K.draw(this.kit('back', { rib: this.rib(c), c, s: p.sh })); g.restore() } if (!this.emit) { const t = K ? this.tail.slice(0, 7) : this.tail; for (const [o, w] of [[5, 3.4], [0, 4.8]]) this.part('scarf', ragged(t, 2.4, w, this.t + o, o)); this.pen(t.slice(1, -1).map(a => [a.x, a.y]), 1.1, .3, .1, this.shades('scarf')[0]) } }
+  cape(p, turn) { const K = this.worn('back'), c = this.cloak, g = this.g; if (K) { g.save(); if (K.pack) turn(); K.draw(this.kit('back', { rib: this.rib(c), c, s: p.sh })); g.restore() } }
   torso(p) { const n = Math.sin(p.lean), q = Math.cos(p.lean), B = (u, v) => [p.hip[0] + n * v + q * u, p.hip[1] - q * v + n * u], it = this.worn('body'), k = this.Z.fit.wide || 1, K = this.Z.rig, g = this.g; g.save(); g.translate(...p.hip); g.rotate(p.lean); g.scale(K.bx, K.by); g.rotate(-p.lean); g.translate(-p.hip[0], -p.hip[1]); if (it) it.draw(this.kit('body', { B: (u, v) => B(u * k, v), f: this })); else if (!this.emit) this.Z.body(this, p, B); const w = this.worn('waist'); if (w) belt(this.kit('waist', { B: (u, v) => B(u * k, v) }), w.c); g.restore() }
   over(p) { const pads = this.worn('shoulder'); if (pads) { const w = this.Z.rig.bx / .86; return this.pad(pads, [p.sh[0] - 9 * w, p.sh[1] + 4], .74 * (this.Z.rig.th || 1) ** .5) } const it = this.worn('body'), s = [p.sh[0] - 8, p.sh[1] + 5], g = this.g; g.save(); g.translate(...s); g.scale(.7, .62); g.translate(-s[0], -s[1]); this.over1(p, it, s); g.restore() }
-  over1(p, it, s) { if (it?.over) it.over(this.kit('body', { s, f: this })); else if (!it && !this.emit) this.Z.over(this, s) }
+  over1(p, it, s) { if (it?.over) it.over(this.kit('body', { s, f: this })) }
   hat(A) { const it = this.worn('head'); if (!it) return; const [x, y, z, a = 0] = this.Z.fit.hat, c = Math.cos(a) * z, s = Math.sin(a) * z; it.draw(this.kit('head', { H: (u, v) => A(x + u * c - v * s, y + u * s + v * c), r: this.Z.rig.R * z, f: this })) }
   turner(p) { const g = this.g, z = this.Z.rig.z || 1; return () => { if (p.rot) { g.translate(...p.mid); g.rotate(p.rot); g.translate(-p.mid[0], -p.mid[1]) } g.translate(p.x, p.base); g.scale((2 - p.sy) * z, p.sy * z); g.translate(-p.x, -p.base) } }
   lights(p) { const g = this.g, turn = this.turner(p); g.save(); g.globalAlpha *= .6; this.cape(p, turn); turn(); this.torso(p); this.over(p); g.restore() }
@@ -266,11 +266,11 @@ class Fight extends Fx {
   }
   /** A soldier of the other side. He is drawn by the same hand as the hero, turned round and dressed for the realm. */
   rival(e, t, near) {
-    if (this.emit) return; const [who, weapon] = RIVALS[this.side][e.k], keep = {}, g = this.g, set = SETS[this.realm], names = ['hero', 'gear', 'c', 'run', 'pace', 'atk', 'fierce', 'scarf', 'tail', 'hx', 'low', 't', 'blink', 'tier', 'dim', 'size0']; for (const n of names) keep[n] = this[n]
+    if (this.emit) return; const [who, weapon] = RIVALS[this.side][e.k], keep = {}, g = this.g, set = SETS[this.realm], names = ['hero', 'gear', 'c', 'run', 'pace', 'atk', 'fierce', 'cloak', 'hx', 'low', 't', 'blink', 'tier', 'dim', 'size0']; for (const n of names) keep[n] = this[n]
     const bow = weapon.startsWith('bo-'), staff = weapon.startsWith('st-'), a = near || bow || staff ? Math.sin(t * 5) : 0, wind = Math.max(0, a), hit = Math.max(0, -a)
     this.hero = who; this.tier = 0; this.gear = { weapon, shoulder: 'sh-' + set, ...(e.k === 'warrior' ? { hands: 'ha-' + set, legs: 'le-' + set, waist: 'wa-' + set, head: who === 'guard' ? 'visor' : undefined } : e.k === 'caster' ? { waist: 'wa-' + set } : { feet: 'fe-' + set }) }; this.atk = null; this.fierce = 1; this.hx = 0; this.t = t; this.blink = 1; this.low = 0; this.pace = near ? 0 : .8; this.run = t * 1.1
     this.c = { ...REST, sw: bow ? .05 : staff ? -1.3 + hit * .8 : -2.35 - wind * .3 + hit * 2.7, re: bow ? 17 : 11 + hit * 9, lean: hit * .3 - wind * .12, ox: hit * 9 - wind * 4, cr: hit * 5, pl: bow ? wind : 0 }
-    g.save(); g.scale(-1, 1); g.translate(0, -GY); const p = this.pose(), n = this.spot(p, p.neck), chain = k => Array.from({ length: 10 }, (_, i) => ({ x: n[0] - i * k * .82, y: n[1] + i * k * .3 + Math.sin(t * 5 - i * .8) * i * .5 })); this.scarf = chain(6); this.tail = chain(5.4); this.man(p); g.restore(); Object.assign(this, keep)
+    g.save(); g.scale(-1, 1); g.translate(0, -GY); const p = this.pose(), n = this.spot(p, p.neck), chain = k => Array.from({ length: 10 }, (_, i) => ({ x: n[0] - i * k * .82, y: n[1] + i * k * .3 + Math.sin(t * 5 - i * .8) * i * .5 })); this.cloak = chain(6); this.man(p); g.restore(); Object.assign(this, keep)
   }
   beastie(e, t, h, near) {
     const g = this.g, B = this.R.blade, P = (r, l) => { if (!this.emit) this.part(r, l, h) }

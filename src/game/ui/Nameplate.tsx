@@ -19,7 +19,7 @@ export const Flame = () => <svg className="mark" width="14" height="14" viewBox=
 export const Bolt = () => <svg className="mark" width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M3 21l3.200-1 1.800 1.500L10 19l-2-2L19.500 6.500 21 2l-4.500 1.500L6 14.500l-2-2L1.800 15 3.500 17z" fill="#ffd45c" stroke="#7a4d0c" strokeWidth="1.6" strokeLinejoin="round" /><path d="M7 16L18.500 5" stroke="#fff6d2" strokeWidth="1.800" /></svg>
 
 /** Zoom and where the head is, for each people. */
-const HEAD: Record<RaceId, [number, number, number]> = { human: [4.6, 3, -55], dwarf: [4.4, 4, -45], elf: [4.6, 3, -53], orc: [4.4, 5, -56], goblin: [4, 6, -44], ogre: [3.6, 6, -64] }
+const HEAD: Record<RaceId, [number, number, number]> = { human: [4.6, 3, -55], dwarf: [4.4, 4, -45], elf: [4.6, 3, -53], orc: [4.4, 5, -56], goblin: [4, 6, -44], ogre: [4.8, 3, -58] }
 const faces = new Map<string, HTMLCanvasElement>(), PX = 132
 /** The head of each people, drawn once and shared by every row. */
 function draw(art: Art, race: RaceId) {

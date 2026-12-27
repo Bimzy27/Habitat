@@ -23,7 +23,7 @@ export function Welcome({ s }: { s: State }) {
   return <main className="welcome">
     {step === 0 ? <>
       <div className="key"><img src={key} alt="" /><img src="./logo.png" alt="Streakblade" /></div>
-      <p>Keep your habits and your hero fights on. Every one you finish pushes him further.</p>
+      <p>Keep your habits and your hero fights on. Every one you finish pushes your hero further.</p>
       <h1>What do you want to keep up?</h1><p>Pick a few to start. You can add your own and change these later.</p>
       <ul className="choose">{TEMPLATES.map((t, i) => <li key={t.name}><button role="checkbox" aria-checked={on.includes(t.name)} style={{ ['--c' as string]: `var(--s-${i + 1})` }} onClick={() => setOn(on.includes(t.name) ? on.filter(n => n !== t.name) : [...on, t.name])}><HabitIcon name={t.icon} size={38} />{t.name}{on.includes(t.name) && <Check size={18} strokeWidth={3} />}</button></li>)}</ul>
       <button className="btn solid full" onClick={next}>Continue</button>

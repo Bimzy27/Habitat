@@ -21,7 +21,7 @@ export function Allegiance({ s, onClose }: { s: State; onClose: () => void }) {
       <div className="who"><Portrait worn={worn} race={race} realm={side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} className="big-hero" shot={[1.5, -10, -66]} label={`${r.name} hero`} /><div><h3>{r.name}</h3><p>{r.about}</p><p className="trait">{r.trait}</p></div></div>
       <div className="slots" role="radiogroup" aria-label="People">{RACES.filter(x => x.side === side).map(x => <button key={x.id} role="radio" aria-checked={race === x.id} aria-selected={race === x.id} onClick={() => setRace(x.id)}>{x.name}</button>)}</div>
       {fresh ? <><h3>Your first weapon</h3><div className="styles" role="radiogroup" aria-label="First weapon">{STYLES.map(x => <button key={x.id} role="radio" aria-checked={path === x.id} onClick={() => setPath(x.id)}><ItemIcon id={x.first[0]} size={38} /><b>{x.name}</b><small>{x.about}</small></button>)}</div>
-        <p>How he fights always follows the weapon in his hand, so nothing here is final.</p></> : <p>How he fights follows the weapon in his hand. Level, gear and talents stay exactly as they are.</p>}
+        <p>Your fighting style always follows the weapon in hand, so nothing here is final.</p></> : <p>Your fighting style follows the weapon in hand. Level, gear and talents stay exactly as they are.</p>}
     </div>
   </Sheet>
 }

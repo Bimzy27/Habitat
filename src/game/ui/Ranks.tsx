@@ -60,7 +60,7 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
 /** How the two sides compare, by everyone's renown together. */
 function Sides({ sides, quiet }: { sides: Record<Side, { players: number; renown: number }>; quiet?: boolean }) {
   const all = sides.dawn.renown + sides.maw.renown, share = all ? sides.dawn.renown / all : .5
-  return <div className="versus" role="img" aria-label={quiet ? 'The Dawnsworn and the Ashmaw' : (['dawn', 'maw'] as Side[]).map(k => `${SIDES[k].name}: ${sides[k].players} players, ${sides[k].renown} renown`).join('. ')}>
+  return <div className="versus" role="img" aria-label={quiet ? 'The Unbroken and the Relentless' : (['dawn', 'maw'] as Side[]).map(k => `${SIDES[k].name}: ${sides[k].players} players, ${sides[k].renown} renown`).join('. ')}>
     {(['dawn', 'maw'] as Side[]).map(k => <div key={k} className={k}><Crest side={k} size={46} /><span><b>{SIDES[k].name}</b>{quiet ? <small>{SIDES[k].motto}</small> : <><strong>{short(sides[k].renown)}</strong><small>{sides[k].players} player{sides[k].players === 1 ? '' : 's'}</small></>}</span></div>)}
     {!quiet && <div className="rope"><i style={{ width: `${Math.min(94, Math.max(6, share * 100))}%` }} /></div>}</div>
 }
@@ -74,13 +74,13 @@ export function RanksScreen({ s }: { s: State }) {
   }, [user])
   const see = (p: { sort?: Sort; side?: Side | null }) => { if (user) loadBoard(user, p) }, shown = open && (b.me?.name === open ? b.me : b.rows.find(p => p.name === open)), below = b.me?.place && !b.rows.some(p => p.me)
   return <div className="game ranks">
-    <header className="top"><div><h1>Leaderboard</h1><p>{b.me?.place ? `You are ${b.me.place === 1 ? 'in first place' : `number ${b.me.place}`}${b.side ? ` for ${SIDES[b.side].name.replace('The', 'the')}` : ''}` : 'The Dawnsworn against the Ashmaw'}</p></div>{b.me && <button className="btn small" onClick={() => setOpen(b.me!.name)}>Your profile</button>}</header>
+    <header className="top"><div><h1>Leaderboard</h1><p>{b.me?.place ? `You are ${b.me.place === 1 ? 'in first place' : `number ${b.me.place}`}${b.side ? ` for ${SIDES[b.side].name.replace('The', 'the')}` : ''}` : 'The Unbroken against the Relentless'}</p></div>{b.me && <button className="btn small" onClick={() => setOpen(b.me!.name)}>Your profile</button>}</header>
     {!user ? <section className="join"><Sides sides={b.sides} quiet /><p>See how your hero stands against other players. Your power and your streaks decide your place, and your side gives your plate its colors.</p><div className="prow"><PixelButton main onClick={() => setEnter('up')}>Create account</PixelButton><PixelButton onClick={() => setEnter('in')}>Sign in</PixelButton></div></section> : <>
       <Sides sides={b.sides} />
       {b.at && !b.me && <section className="join"><h2>Take your place</h2><p>Choose a name to join. Until you do, nobody can see you.</p><div className="prow"><PixelButton main spark onClick={() => setNaming(true)}>Choose your name</PixelButton></div></section>}
       {b.me && b.me.listed === false && <p className="callout">You are hidden, so nobody sees you on the board. Turn it back on in your profile.</p>}
       <div className="slots three" role="radiogroup" aria-label="Order by">{SORTS.map(([k, n]) => <button key={k} role="radio" aria-checked={b.sort === k} aria-selected={b.sort === k} onClick={() => see({ sort: k })}>{n}</button>)}</div>
-      <div className="slots three sidepick" role="radiogroup" aria-label="Players">{([[null, 'Everyone'], ['dawn', 'Dawnsworn'], ['maw', 'Ashmaw']] as [Side | null, string][]).map(([k, n]) => <button key={n} role="radio" aria-checked={b.side === k} aria-selected={b.side === k} className={k ?? ''} onClick={() => see({ side: k })}>{k && <Crest side={k} size={20} />}{n}</button>)}</div>
+      <div className="slots three sidepick" role="radiogroup" aria-label="Players">{([[null, 'Everyone'], ['dawn', 'Unbroken'], ['maw', 'Relentless']] as [Side | null, string][]).map(([k, n]) => <button key={n} role="radio" aria-checked={b.side === k} aria-selected={b.side === k} className={k ?? ''} onClick={() => see({ side: k })}>{k && <Crest side={k} size={20} />}{n}</button>)}</div>
       {b.error && <div className="callout" role="alert"><p>{b.error}</p><button className="link" onClick={() => see({})}>Try again</button></div>}
       {!b.at && b.busy ? <p className="wait" role="status">Calling the heralds…</p> : b.at && !b.rows.length && !b.error ? <p className="wait">{b.side ? `Nobody fights for ${SIDES[b.side].name} yet.` : 'Nobody is here yet. The first place is free.'}</p>
         : <ol className={'plates' + (b.busy ? ' busy' : '')}>{b.rows.map(p => <li key={p.name}><Nameplate p={p} sort={b.sort} onClick={() => setOpen(p.name)} /></li>)}{below && <li className="mine"><Nameplate p={b.me!} sort={b.sort} onClick={() => setOpen(b.me!.name)} /></li>}</ol>}

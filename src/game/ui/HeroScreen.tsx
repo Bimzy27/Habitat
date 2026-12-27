@@ -25,10 +25,10 @@ const Buy = ({ cost, g, wait, children, onClick }: { cost: number; g: Game; wait
 
 function Gear({ g, v }: PanelProps) {
   const better = wearBest(g, today()) !== g
-  return <><p>{v.owned.size} of {ITEMS.length} items found. Tap a slot around your hero to change what he wears. Everything left in the bag still adds a little.</p>
+  return <><p>{v.owned.size} of {ITEMS.length} items found. Tap a slot around your hero to change what they wear. Everything left in the bag still adds a little.</p>
     {better && <div className="prow"><PixelButton main spark onClick={() => play(x => wearBest(x, today()))}>Wear strongest</PixelButton></div>}
     {v.sets.length > 0 ? <ul className="rows">{v.sets.map(x => <li key={x.name}><div><b>{x.name} set, {x.worn} of 10</b><small>+{pct(x.bonus)} all attributes</small></div></li>)}</ul> : <p>Wear two or more pieces of a realm's set for a bonus to every attribute.</p>}
-    <p>Gear grows with his level, and gold upgrades single pieces. A {v.style.name} gets the most out of {v.style.loves}.</p></>
+    <p>Gear grows with your level, and gold upgrades single pieces. A {v.style.name} gets the most out of {v.style.loves}.</p></>
 }
 const TICON: Record<string, string> = { heavy: 'ha-giant', keen: 'da-shiv', nimble: 'fe-road', sure: 'ha-hide', giant: 'relic-tooth', whirl: 'ax-doom', iron: 'ne-heart', hide: 'sh-hide', side: 'fe-hide', stead: 'of-kite', breath: 'relic-horn', unbroken: 'sh-iron', mind: 'of-tome', calm: 'of-lamp', rune: 'runeblade', echo: 'relic-glass', gold: 'relic-coin', kindle: 'tr-phoenix' }
 function Talents({ g, v }: PanelProps) {
@@ -40,11 +40,11 @@ function Talents({ g, v }: PanelProps) {
 }
 function Level({ g, v }: PanelProps) {
   return <><Bar kind="xp" value={v.into} max={v.need} label="Level progress" /><p>{(v.need - v.into).toLocaleString()} XP to level {v.level + 1}. Only habits give XP: a full day is {TUNING.fullDay}, plus {pct(v.boost)} from being rested.</p>
-    <p>His level also sets how far you can go: training to {capOf(g, 'train')}, upgrades to +{capOf(g, 'forge')} and professions to {capOf(g, 'study')} right now. Each level adds {TUNING.power.perLevel} to every attribute, one talent point, and makes all gear stronger.</p></>
+    <p>Your level also sets how far you can go: training to {capOf(g, 'train')}, upgrades to +{capOf(g, 'forge')} and professions to {capOf(g, 'study')} right now. Each level adds {TUNING.power.perLevel} to every attribute, one talent point, and makes all gear stronger.</p></>
 }
 function Spirit({ v }: PanelProps) {
   const today = Math.min(TUNING.fullDay, v.effort)
-  return <><h3>Today</h3><Bar kind="wave" value={today} max={TUNING.fullDay} label="Today's habits" /><p>{today < TUNING.fullDay ? `${today}% of your habits done. A full day gives ${pct(TUNING.spirit.today)} more of every attribute until midnight.` : 'A full day. He fights at his best until midnight.'}</p>
+  return <><h3>Today</h3><Bar kind="wave" value={today} max={TUNING.fullDay} label="Today's habits" /><p>{today < TUNING.fullDay ? `${today}% of your habits done. A full day gives ${pct(TUNING.spirit.today)} more of every attribute until midnight.` : 'A full day. Your hero fights at full strength until midnight.'}</p>
     <h3>Rested, step {v.flame} of {TUNING.flame.max}</h3><Bar kind="xp" value={v.flame} max={TUNING.flame.max} label="Momentum" /><p>Each active day in a row adds {pct(TUNING.spirit.perFlame)} to every attribute and {pct(TUNING.flame.perDay)} XP. A missed day takes {TUNING.flame.lose} steps back, never all of it.</p></>
 }
 function Train({ g, v }: PanelProps) {
@@ -57,7 +57,7 @@ function Relics({ v }: PanelProps) {
   return <><p>Every boss that falls for good leaves one. Finding the same relic again raises its level.</p><ul className="relics">{RELICS.map(r => { const n = v.relics[r.id] ?? 0; return <li key={r.id} className={n ? '' : 'none'}><ItemIcon id={`relic-${r.id}`} size={56} hidden={!n} /><b>{n ? r.name : 'Not found'}</b><small>{n ? `Level ${n}. ${r.effect(n)}` : r.name}</small></li> })}</ul></>
 }
 function Mastery({ v }: PanelProps) {
-  return <><p>What you do is what he becomes. Each level adds {pct(TUNING.mastery.each)} to an attribute, for good.</p>
+  return <><p>What you do is what your hero becomes. Each level adds {pct(TUNING.mastery.each)} to an attribute, for good.</p>
     <ul className="builds">{(['str', 'agi', 'sta', 'int', 'spi'] as const).map(a => <li key={a}><b>+{pct(habitBoost(v, a) - 1)}</b><small>{STAT[a]}</small></li>)}</ul>
     <ul className="rows">{(Object.keys(KINDS) as Kind[]).map(k => ({ k, ...v.mastery[k] })).sort((a, b) => b.level - a.level || b.into - a.into).map(m => <li key={m.k}><div className="wide"><b>{KINDS[m.k]} {m.level}</b><small>{FROM[m.k]}, builds {STAT[BUILDS_UP[m.k]]}</small><Bar kind="wave" value={m.into} max={m.need} label={`${KINDS[m.k]} progress`} /></div></li>)}</ul></>
 }
@@ -70,7 +70,7 @@ function Study({ g, v, now }: PanelProps) {
 function Feathers({ g, v }: PanelProps) {
   const [sure, setSure] = useState(false), d = Object.keys(g.days).sort().pop() ?? ''
   return <><p>{g.feathers} feather{g.feathers === 1 ? '' : 's'}, together worth +{pct(feathered(g.feathers) - 1)} to every attribute for good.</p>
-    <p>He can set out again from wave 1 with <b>{v.ascend}</b> new feather{v.ascend === 1 ? '' : 's'}. More habits and higher waves mean more.</p>
+    <p>Your hero can set out again from wave 1 with <b>{v.ascend}</b> new feather{v.ascend === 1 ? '' : 's'}. More habits and higher waves mean more.</p>
     <p>Starts over: the wave and training. Stays: level, gear, upgrades, talents, relics, habits, professions, gold and chests. Bosses drop relics again on the way back up.</p>
     <div className="prow">{sure ? <><PixelButton main onClick={() => { play(x => ascend(x, d)); setSure(false) }}>Yes, back to wave 1</PixelButton><PixelButton onClick={() => setSure(false)}>Not yet</PixelButton></> : <PixelButton main={v.ready.feathers} disabled={v.ascend < 1} onClick={() => setSure(true)}>Set out again</PixelButton>}</div></>
 }
@@ -114,9 +114,9 @@ export function HeroScreen({ s }: { s: State }) {
 
     <section><h2>Character</h2><Character v={v} /></section>
 
-    <section><h2>What makes his power</h2>
+    <section><h2>What makes your power</h2>
       <div className="layers" role="tablist" aria-label="Sources of power">{v.layers.map(l => <LayerTile key={l.id} l={l} v={v} on={tab === l.id} ready={!!v.ready[l.id]} onClick={() => setTab(l.id)} />)}</div>
-      <div className="panel" role="tabpanel" aria-label={layer.name}>{layer.open ? <Panel key={tab} s={s} g={g} v={v} now={now} /> : <p>This opens at wave {layer.opens}. He is at wave {v.wave}.</p>}</div>
+      <div className="panel" role="tabpanel" aria-label={layer.name}>{layer.open ? <Panel key={tab} s={s} g={g} v={v} now={now} /> : <p>This opens at wave {layer.opens}. You are at wave {v.wave}.</p>}</div>
     </section>
 
     <section><h2>Journey</h2>
@@ -126,13 +126,13 @@ export function HeroScreen({ s }: { s: State }) {
 
     <section><h2>How it works</h2>
       <ul className="how">
-        <li><b>Power sets the pace</b>Every stat on his sheet feeds one number. The more Power he has, the faster a wave falls, also while the app is closed.</li>
+        <li><b>Power sets the pace</b>Every stat on the sheet feeds one number. The more Power you have, the faster a wave falls, also while the app is closed.</li>
         <li><b>Your weapon is your class</b>Two hands make a Vanguard, a shield a Sentinel, light blades a Duelist, a bow a Ranger, a staff an Arcanist. Each leans on other attributes.</li>
         <li><b>Every tenth wave is a boss</b>It pays extra gold, then comes back stronger. Every fiftieth wave it falls for good and leaves a relic and part of the realm's set.</li>
-        <li><b>Habits push him ahead</b>A full day is worth {Math.round(v.surge)} hours of fighting at once. Two habits or eight, a full day counts the same. Going past a goal adds nothing.</li>
+        <li><b>Habits push you ahead</b>A full day is worth {Math.round(v.surge)} hours of fighting at once. Two habits or eight, a full day counts the same. Going past a goal adds nothing.</li>
         <li><b>Chests</b>come about once a day of kept habits. The next is about {Math.ceil(v.toChest / TUNING.fullDay * 10) * 10}% of a full day away. Streaks bring better ones.</li>
-        <li><b>Time away</b>counts for up to {v.away} hours. After that he waits for you. Nothing he has earned is ever lost.</li>
-        <li><b>His own sword</b>{v.nextTier ? `grows after ${v.nextTier} active days. You are at ${v.active}.` : 'is fully grown.'}</li>
+        <li><b>Time away</b>counts for up to {v.away} hours. After that your hero waits for you. Nothing earned is ever lost.</li>
+        <li><b>Your own sword</b>{v.nextTier ? `grows after ${v.nextTier} active days. You are at ${v.active}.` : 'is fully grown.'}</li>
       </ul>
     </section>
     <PowerPop power={v.power} hidden={shown || !!list} />

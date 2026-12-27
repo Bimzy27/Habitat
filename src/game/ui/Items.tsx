@@ -50,7 +50,7 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
           <PixelButton main onClick={() => { play(x => at ? takeOff(x, at) : wear(x, item.id, pos)); onClose() }}>{at ? 'Take off' : 'Equip'}</PixelButton>
           <PixelButton spark disabled={need === null || wait || g.gold < cost} onClick={() => play(x => upgrade(x, item.id))}>{need === null ? 'Fully upgraded' : <>Upgrade to +{n + 1}<Coin />{cost.toLocaleString()}</>}</PixelButton>
         </div>
-        {wait ? <p className="dim">The next upgrade opens at level {need}. Habits raise his level. Right now everything goes up to +{capOf(g, 'forge')}.</p> : need !== null && g.gold < cost && <p className="dim">You have {Math.floor(g.gold).toLocaleString()} gold. He earns about {v.rate.toLocaleString()} an hour, plus more for every wave.</p>}
+        {wait ? <p className="dim">The next upgrade opens at level {need}. Habits raise your level. Right now everything goes up to +{capOf(g, 'forge')}.</p> : need !== null && g.gold < cost && <p className="dim">You have {Math.floor(g.gold).toLocaleString()} gold. Your hero earns about {v.rate.toLocaleString()} an hour, plus more for every wave.</p>}
       </> : <p className="dim">Not found yet. {item.realm !== undefined ? `A boss of ${REALMS[item.realm].name} guards it.` : 'It is in one of your chests.'}</p>}
     </div>
   </Sheet>
@@ -70,6 +70,6 @@ function SlotSheet({ s, g, pos, v, onClose }: { s: State; g: Game; pos: Slot; v:
 export function PaperDoll({ s, g, v, cheer }: { s: State; g: Game; v: View; cheer: number }) {
   const [pos, setPos] = useState<Slot | null>(null)
   const cell = (k: Slot) => { const i = ITEM[g.worn[k] ?? ''], busy = k === 'off' && ITEM[g.worn.weapon ?? '']?.two; return <button key={k} className={i ? 'has' : ''} style={{ ['--r' as string]: i ? RARITY[i.rarity].color : undefined }} onClick={() => setPos(k)} aria-label={`${SLOTS[k]}: ${i ? `${i.name}, ${RARITY[i.rarity].name}` : busy ? 'both hands are on the weapon' : 'empty'}`}><ItemIcon id={i?.id ?? (busy ? g.worn.weapon! : GHOST[itemSlot(k)])} size={40} hidden={!i} /></button> }
-  return <><div className="doll"><div className="col">{DOLL.left.map(cell)}</div><Portrait className="big-hero" worn={g.worn} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label="Your hero in his current gear" cheer={cheer} shot={[1.12, -10, -76]} /><div className="col">{DOLL.right.map(cell)}</div><div className="low">{DOLL.low.map(cell)}</div></div>
+  return <><div className="doll"><div className="col">{DOLL.left.map(cell)}</div><Portrait className="big-hero" worn={g.worn} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label="Your hero in current gear" cheer={cheer} shot={[1.12, -10, -76]} /><div className="col">{DOLL.right.map(cell)}</div><div className="low">{DOLL.low.map(cell)}</div></div>
     {pos && <SlotSheet s={s} g={g} pos={pos} v={v} onClose={() => setPos(null)} />}</>
 }

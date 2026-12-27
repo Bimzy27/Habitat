@@ -15,7 +15,7 @@ wait_for() {
 why() {
   set +e; shot failed; screen | grep -oE 'text="[^"]+"' | head -40
   echo "-- running: $(adb shell pidof "$APP" || echo no)"; echo "-- crashes"; adb logcat -d -b crash | tail -60
-  echo "-- app"; adb logcat -d -b all | grep -E "Capacitor|chromium|cr_|$APP|lowmemorykiller|am_(proc|crash|kill|anr)|wm_(finish|destroy)" | grep -v uiautomator | tail -120
+  echo "-- app"; adb logcat -d -b all | grep -E "Capacitor|chromium|cr_|$APP|lowmemorykiller|am_(proc|crash|kill|anr)|wm_(finish|destroy|relaunch|on_create|on_destroy)" | grep -v uiautomator | tail -120
 }
 # Looks a few times, because the screen cannot be read while it is changing.
 tap() {
@@ -62,7 +62,8 @@ adb logcat -c
 adb shell am start -W -n "$APP/.MainActivity"
 wait_for "What do you want to keep up?"; shot 1-welcome
 go "Continue" "Want a calorie target?"
-go "Skip for now" "Stretch with Bend"; shot 2-today
+# Not a habit name: the welcome screen lists those too, so it would pass without ever leaving it.
+go "Skip for now" "0 of 3 habits done"; shot 2-today
 go "Settings" "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
 screen | grep -qF "On" || { echo "::error::Usage access was not detected"; exit 1; }
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
@@ -87,7 +88,7 @@ adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"
 # The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
 wait_for "Open 2 chests"; sleep 5; shot 5-surge
 tap "Open 2 chests"; wait_for "Ember Heart"; tap "Open next \(1\)"; wait_for "Runeblade"; tap "Wear (it|both|all)"; tap "Done"
-tap "Hero"; wait_for "What makes his power"; sleep 2; shot 5-hero
+tap "Hero"; wait_for "What makes your power"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 5; shot 6-start; fighting

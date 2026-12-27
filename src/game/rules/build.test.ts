@@ -3,7 +3,7 @@ import { addDays, midnight } from '../../lib/dates'
 import { bank, become, begin, blankGame, fillGame, open, ownedItems, reconcile, settle, takeOff, trainAll, trying, view, wear, wearBest } from './game'
 import { itemStats } from './gear'
 import { DOLL, ITEM, ITEMS, POSITIONS, slotsFor } from './items'
-import { RACES, STYLES, styleOf } from './races'
+import { raceOf, RACES, STYLES, styleOf } from './races'
 import { BUILDS, derive, noMods, type Stats } from './stats'
 import { canLearn, forget, inPath, learn, learnAll, PATHS, pointsLeft, spent } from './talents'
 import type { Deed, Game, Kind } from './types'
@@ -51,7 +51,7 @@ describe('talents', () => {
   it('can spend themselves', () => { const g = learnAll(game(), lv); expect(pointsLeft(g, lv)).toBe(0); expect(PATHS.map(p => inPath(g, p))).toEqual([13, 13, 13]) })
 })
 describe('two devices', () => { it('keep a side that only one of them knows about', () => { const a = game({ race: 'orc', acted: 1 }), b = game({ acted: 2 }), { days: _d, loot: _l, forge: _f, ...ra } = a, { days: _e, loot: _m, forge: _g, ...rb } = b; expect(reconcile(b, ra).race).toBe('orc'); expect(reconcile(a, rb).race).toBe('orc') }) })
-describe('peoples', () => { it('are worth about the same', () => { const p = RACES.map(r => view(game({ race: r.id }), [], D).power); expect(Math.max(...p) / Math.min(...p)).toBeLessThan(1.05) }) })
+describe('peoples', () => { it('keep the hero of someone who was an ogre, now a dark elf', () => { expect(raceOf('ogre')).toMatchObject({ name: 'Dark elf', side: 'maw' }) }); it('are worth about the same', () => { const p = RACES.map(r => view(game({ race: r.id }), [], D).power); expect(Math.max(...p) / Math.min(...p)).toBeLessThan(1.05) }) })
 
 // The guard rail for every change to a number: a month of play has to stay inside these bounds. Look at the values before moving them.
 describe('balance', () => {

@@ -1,12 +1,13 @@
 import type { Mods } from './stats'
 import type { Item } from './types'
 
-/** Two sides, three peoples each. All names and looks are our own. Ids are saved, so never rename one. */
+/** Two sides, three peoples each. All names and looks are our own. Ids are saved, here and in the leaderboard, so never rename one:
+ *  'dawn' is the Unbroken, 'maw' the Relentless, and 'ogre' the dark elves who took the ogres' place. */
 export type Side = 'dawn' | 'maw'
 export type RaceId = 'human' | 'dwarf' | 'elf' | 'orc' | 'goblin' | 'ogre'
 export const SIDES: Record<Side, { name: string; motto: string; about: string }> = {
-  dawn: { name: 'The Dawnsworn', motto: 'We keep our word.', about: 'Humans, dwarves and elves who swore to hold the light, one day at a time.' },
-  maw: { name: 'The Ashmaw', motto: 'We take what is ours.', about: 'Orcs, goblins and ogres of the burnt lands. Loud, proud and very hard to stop.' }
+  dawn: { name: 'The Unbroken', motto: 'We keep our word.', about: 'Humans, dwarves and elves who bend but never break, one day at a time.' },
+  maw: { name: 'The Relentless', motto: 'We take what is ours.', about: 'Orcs, goblins and dark elves of the burnt lands. Once they start, nothing stops them.' }
 }
 export interface Race { id: RaceId; side: Side; name: string; about: string; trait: string; does: (m: Mods & { surge: number; gold: number }) => void }
 /** Traits are small and worth about the same, so the choice is about taste. */
@@ -16,7 +17,7 @@ export const RACES: Race[] = [
   { id: 'elf', side: 'dawn', name: 'Elf', about: 'Quiet feet, long memory.', trait: '+5% Agility', does: m => { m.attr.agi *= 1.05 } },
   { id: 'orc', side: 'maw', name: 'Orc', about: 'Honour first. Then lunch.', trait: '+5% Strength', does: m => { m.attr.str *= 1.05 } },
   { id: 'goblin', side: 'maw', name: 'Goblin', about: 'Small hands, big plans.', trait: '+3% Intellect and +5% gold', does: m => { m.attr.int *= 1.03; m.gold *= 1.05 } },
-  { id: 'ogre', side: 'maw', name: 'Ogre', about: 'Two moods: hungry and fighting.', trait: '+3% Strength and Stamina', does: m => { m.attr.str *= 1.025; m.attr.sta *= 1.025 } }
+  { id: 'ogre', side: 'maw', name: 'Dark elf', about: 'A lovely smile. Run.', trait: '+3% Strength and Stamina', does: m => { m.attr.str *= 1.025; m.attr.sta *= 1.025 } }
 ]
 export const raceOf = (id?: string): Race => RACES.find(r => r.id === id) ?? RACES[0]
 

@@ -3,7 +3,8 @@ import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { get } from '../../lib/store'
 import { claimName, clearBoard, loadBoard, nameOk, nameRule, nextSend, report, sendHero, sendNow, showMe, type Sort, useAccount, useBoard } from '../../lib/ranks'
-import { Field, Sheet, toast } from '../../components/ui'
+import { Ask, Gives } from '../../components/Hint'
+import { Field, HabitIcon, Sheet, toast } from '../../components/ui'
 import { SignIn } from '../../screens/Account'
 import { raceOf, SIDES, styleById, type Side } from '../rules/races'
 import { renownOf, standing, type Player } from '../rules/standing'
@@ -74,7 +75,7 @@ export function RanksScreen({ s }: { s: State }) {
   }, [user])
   const see = (p: { sort?: Sort; side?: Side | null }) => { if (user) loadBoard(user, p) }, shown = open && (b.me?.name === open ? b.me : b.rows.find(p => p.name === open)), below = b.me?.place && !b.rows.some(p => p.me)
   return <div className="game ranks">
-    <header className="top"><div><h1>Leaderboard</h1><p>{b.me?.place ? `You are ${b.me.place === 1 ? 'in first place' : `number ${b.me.place}`}${b.side ? ` for ${SIDES[b.side].name.replace('The', 'the')}` : ''}` : 'The Unbroken against the Relentless'}</p></div>{b.me && <button className="btn small" onClick={() => setOpen(b.me!.name)}>Your profile</button>}</header>
+    <header className="rankline"><p>{b.me?.place ? `You are ${b.me.place === 1 ? 'in first place' : `number ${b.me.place}`}${b.side ? ` for ${SIDES[b.side].name.replace('The', 'the')}` : ''}` : 'The Unbroken against the Relentless'}</p><Ask say="What renown is" title="Renown" tip={<Gives list={[{ art: <HabitIcon name="tab-hero" size={44} />, big: 'Power', small: 'how strong you are' }, { art: <HabitIcon name="tab-today" size={44} />, big: '+1% a day', small: 'longest running streak, up to 100' }]} />} />{b.me && <button className="btn small" onClick={() => setOpen(b.me!.name)}>Your profile</button>}</header>
     {!user ? <section className="join"><Sides sides={b.sides} quiet /><p>See how your hero stands against other players. Your power and your streaks decide your place, and your side gives your plate its colors.</p><div className="prow"><PixelButton main onClick={() => setEnter('up')}>Create account</PixelButton><PixelButton onClick={() => setEnter('in')}>Sign in</PixelButton></div></section> : <>
       <Sides sides={b.sides} />
       {b.at && !b.me && <section className="join"><h2>Take your place</h2><p>Choose a name to join. Until you do, nobody can see you.</p><div className="prow"><PixelButton main spark onClick={() => setNaming(true)}>Choose your name</PixelButton></div></section>}
@@ -84,7 +85,7 @@ export function RanksScreen({ s }: { s: State }) {
       {b.error && <div className="callout" role="alert"><p>{b.error}</p><button className="link" onClick={() => see({})}>Try again</button></div>}
       {!b.at && b.busy ? <p className="wait" role="status">Calling the heralds…</p> : b.at && !b.rows.length && !b.error ? <p className="wait">{b.side ? `Nobody fights for ${SIDES[b.side].name} yet.` : 'Nobody is here yet. The first place is free.'}</p>
         : <ol className={'plates' + (b.busy ? ' busy' : '')}>{b.rows.map(p => <li key={p.name}><Nameplate p={p} sort={b.sort} onClick={() => setOpen(p.name)} /></li>)}{below && <li className="mine"><Nameplate p={b.me!} sort={b.sort} onClick={() => setOpen(b.me!.name)} /></li>}</ol>}
-      <p className="note">Renown is how strong your hero is, plus 1% for every day of your longest running streak, up to 100 days. A week you kept counts as seven days.</p></>}
+</>}
     {enter && <SignIn first={enter} onClose={() => setEnter(null)} />}
     {naming && <NamePicker s={s} onClose={() => setNaming(false)} />}
     {shown && <Profile s={s} p={shown} onClose={() => setOpen(null)} />}

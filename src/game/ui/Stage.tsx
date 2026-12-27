@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { State } from '../../lib/types'
-import type { Go } from '../../App'
 import { today } from '../../lib/dates'
 import { toast } from '../../components/ui'
+import { Hint } from '../../components/Hint'
 import { burst, punch } from '../../components/juice'
 import type { Fight } from '../art/index.js'
 import { bossAt } from '../rules/game'
@@ -24,8 +24,8 @@ const SEEN = 'habitat-cast'
 const readSeen = (): string[] => { try { const x = JSON.parse(localStorage.getItem(SEEN) ?? ''); return x.d === today() ? x.ids : [] } catch { return [] } }
 const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stringify({ d: today(), ids })) } catch { /* only costs a repeat */ } }
 
-/** The hero, fighting on his own. Finished habits fire their power here. */
-export function Stage({ s, go }: { s: State; go?: Go }) {
+/** The hero, fighting on his own. Finished habits fire their power here. Tapping the power opens the game, or explains it when the game is already open. */
+export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip?: ReactNode }) {
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Fight | null>(null), seen = useRef(true), level = useRef(v.level), queue = useRef<(() => void)[]>([])
   const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), [pick, setPick] = useState(false), [away, setAway] = useState(() => whileAway(s.game)), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(false)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
@@ -72,12 +72,12 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
   }, [done])
   useEffect(() => { if (v.level > level.current) { const text = `Level ${v.level}`; say(text, f => f.levelup(text)); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
 
-  const left = v.secs * (1 - v.part), step = (v.wave - 1) % TUNING.wave.perBoss, todo = Object.values(v.ready).some(Boolean)
+  const left = v.secs * (1 - v.part), step = (v.wave - 1) % TUNING.wave.perBoss, badge = <><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>power</small></strong><Bar kind="xp" value={v.into} max={v.need} label="Level progress" /></span></>
   return <div className="game stage" ref={box} style={tint(art, v.realm)}>
     <img className="still" src={picture(v.realm)} alt="" />
     <canvas ref={cv} role="img" aria-label={`Your hero fighting through ${realm.name}`} />
     <div className="hud">
-      <button className="lvl" onClick={() => go?.('hero')} disabled={!go} aria-label={`Level ${v.level}, ${v.power} power`}><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>power</small></strong><Bar kind="xp" value={v.into} max={v.need} label="Level progress" /></span></button>
+      {tip ? <Hint className="lvl" say={`Level ${v.level}, ${v.power} power`} title="Where power comes from" tip={tip}>{badge}</Hint> : <button className="lvl" onClick={onPower} aria-label={`Level ${v.level}, ${v.power} power`}>{badge}</button>}
       <span className="purse"><Coin /><Count to={Math.floor(g.gold)} bump /></span>
       <div className="foe" aria-label={v.boss ? `Wave ${v.wave}, ${v.foe}, about ${span(left)} to go` : `Wave ${v.wave}, boss at wave ${Math.ceil(v.wave / TUNING.wave.perBoss) * TUNING.wave.perBoss}`}>
         <span>{v.boss ? <><small>Wave {v.wave}</small>{v.foe}</> : <>Wave <Count to={v.wave} /></>}</span>
@@ -93,7 +93,6 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
     </div> : <div className="prow acts">
       {!s.game.race && !v.rewards.length && <PixelButton main onClick={() => setPick(true)}>Choose your side</PixelButton>}
       {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}</PixelButton>}
-      {todo && go && <PixelButton main={!v.rewards.length && !!s.game.race} onClick={() => go('hero')}>Upgrade</PixelButton>}
     </div>}
     {pick && <Allegiance s={s} onClose={() => setPick(false)} />}
     {list && <Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} />}

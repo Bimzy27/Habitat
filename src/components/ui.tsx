@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { ChevronLeft, X } from 'lucide-react'
 import { Token } from './tokens'
 
 export const HabitIcon = Token
@@ -8,14 +8,17 @@ const stack: (() => void)[] = []
 /** Used by the Android back button. */
 export const closeTopSheet = () => { const f = stack[stack.length - 1]; f?.(); return !!f }
 
+/** Lets something on top of the page close with the back button. Give the result back to an effect. */
+export const onBack = (f: () => void) => { stack.push(f); return () => { stack.splice(stack.indexOf(f), 1) } }
+export const Back = ({ onClick }: { onClick: () => void }) => <button className="icon-btn back" aria-label="Back" onClick={onClick}><ChevronLeft size={26} strokeWidth={2.6} /></button>
+
 export function Sheet({ title, onClose, children, foot }: { title: string; onClose: () => void; children: ReactNode; foot?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null), close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
-    const d = ref.current!, f = () => close.current()
+    const d = ref.current!
     if (!d.open) d.showModal()
-    stack.push(f)
-    return () => { stack.splice(stack.indexOf(f), 1) }
+    return onBack(() => close.current())
   }, [])
   return (
     <dialog ref={ref} className="sheet" aria-label={title} onCancel={e => { e.preventDefault(); onClose() }} onClick={e => { if (e.target === ref.current) onClose() }}>

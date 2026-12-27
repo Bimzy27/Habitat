@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Plus } from 'lucide-react'
 import { App as Native } from '@capacitor/app'
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { setSaveErrorHandler, useStore } from './lib/store'
@@ -10,27 +11,32 @@ import { today } from './lib/dates'
 import { Token } from './components/tokens'
 import { closeTopSheet, toast, Toasts } from './components/ui'
 import { Home } from './screens/Home'
+import { Log } from './screens/Log'
+import { Calendar, Trends } from './screens/Trends'
 import { Habits } from './screens/Habits'
 import { Food } from './screens/Food'
 import { Body } from './screens/Body'
 import { openUrl, Settings } from './screens/Settings'
 import { Welcome } from './screens/Welcome'
-import { HeroScreen } from './game/ui/HeroScreen'
-import { Herald, RanksScreen } from './game/ui/Ranks'
+import { Camp, GameDot } from './game/ui/Camp'
+import { FeaturePage } from './game/ui/Features'
+import { Herald } from './game/ui/Ranks'
 import { cloudReady } from './lib/cloud'
 import { Safe } from './game/ui/bits'
 import { Keeper } from './game/ui/useGame'
 import { AccountPrompts } from './screens/Account'
 import { HomeWidget, type Wish } from './widget/HomeWidget'
 
-type Tab = 'home' | 'habits' | 'hero' | 'ranks' | 'food' | 'body' | 'settings'
+/** Two sides and nothing else in the footer. Habits is real life, Game is what it feeds. Whatever comes next is a tile on one of them. */
+const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'train', 'study', 'feathers', 'journey', 'relics', 'ranks', 'stats'] as const
+type Tab = (typeof HABITS)[number] | (typeof GAME)[number]
+const inGame = (t: Tab) => (GAME as readonly string[]).includes(t)
 /** given: a photo already taken or words already spoken, from the home screen widget. */
 export type Given = { photo?: string; text?: string }
 export type Go = (t: Tab, start?: string, given?: Given) => void
-const TABS = [['home', 'Today', 'tab-today'], ['habits', 'Habits', 'tab-habits'], ['hero', 'Hero', 'tab-hero'], ['ranks', 'Ranks', 'tab-ranks'], ['food', 'Food', 'food'], ['body', 'Body', 'gym'], ['settings', 'Settings', 'tab-settings']] as const
 
 export function App() {
-  const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today())
+  const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [log, setLog] = useState(false), game = s.onboarded && inGame(at.tab)
   const go: Go = (tab, start, given) => { setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
   const wish = (w: Wish) => { if (w.what === 'photo') go('food', 'photo', { photo: w.with || undefined }); else if (w.what === 'voice') go('food', 'voice', { text: w.with || undefined }); else if (w.what === 'workout') go('body', 'workout'); else go(w.what === 'food' ? 'food' : 'home') }
   useEffect(() => {
@@ -43,30 +49,39 @@ export function App() {
   }, [])
   useEffect(() => {
     if (!isAndroid) return
-    const l = Native.addListener('backButton', () => { if (closeTopSheet()) return; if (at.tab !== 'home') go('home'); else Native.exitApp() })
+    const l = Native.addListener('backButton', () => { if (closeTopSheet()) return; if (at.tab !== 'home') go(game && at.tab !== 'hero' ? 'hero' : 'home'); else Native.exitApp() })
     return () => { l.then(x => x.remove()) }
   }, [at.tab])
   useEffect(() => { const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
   useEffect(() => { const r = document.documentElement; if (s.settings.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = s.settings.theme
-    if (isAndroid) SystemBars.setStyle({ style: s.settings.theme === 'auto' ? SystemBarsStyle.Default : s.settings.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {}) }, [s.settings.theme])
+    // The game is dark in either theme, so the two sides can never be mixed up.
+    r.dataset.side = game ? 'game' : 'habits'
+    if (isAndroid) SystemBars.setStyle({ style: game ? SystemBarsStyle.Dark : s.settings.theme === 'auto' ? SystemBarsStyle.Default : s.settings.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {}) }, [s.settings.theme, game])
 
   if (!s.onboarded) return <><Welcome s={s} /><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`
   return <div className="app" key={day}>
-    <nav aria-label="Main"><img className="brand" src="./logo.png" alt="Streakblade" />{TABS.map(([id, label, g]) => <button key={id} className={`t-${id}${id === 'settings' ? ' only-wide' : ''}`} aria-current={at.tab === id ? 'page' : undefined} onClick={() => go(id)}><Token name={g} />{label}</button>)}</nav>
+    <nav aria-label="Main"><img className="brand" src="./logo.png" alt="Streakblade" />
+      <button className="side" aria-current={!game && at.tab !== 'settings' ? 'page' : undefined} onClick={() => go('home')}><Token name="tab-habits" />Habits</button>
+      <button className="plus" aria-label="Log" onClick={() => setLog(true)}><Plus size={30} strokeWidth={2.8} /></button>
+      <button className="side" aria-current={game ? 'page' : undefined} onClick={() => go('hero')}><Token name="tab-hero" />Game<Safe quiet><GameDot s={s} /></Safe></button>
+      <button className="side only-wide" aria-current={at.tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}><Token name="tab-settings" />Settings</button></nav>
     <main>
-      {up && <div className="update"><span>Streakblade {up.version} is ready.</span><button className="btn small solid" onClick={() => openUrl(up.url)}>Download</button><button className="link" onClick={() => setUp(null)}>Later</button></div>}
+      {up && !game && <div className="update"><span>Streakblade {up.version} is ready.</span><button className="btn small solid" onClick={() => openUrl(up.url)}>Download</button><button className="link" onClick={() => setUp(null)}>Later</button></div>}
       {at.tab === 'home' && <Home s={s} go={go} />}
-      {at.tab === 'habits' && <Habits s={s} />}
-      {at.tab === 'hero' && <Safe><HeroScreen s={s} /></Safe>}
-      {at.tab === 'ranks' && <Safe><RanksScreen s={s} /></Safe>}
+      {at.tab === 'habits' && <Habits key={k} s={s} go={go} start={at.start} />}
+      {at.tab === 'calendar' && <Calendar s={s} go={go} />}
+      {at.tab === 'trends' && <Trends s={s} go={go} />}
+      {at.tab === 'hero' && <Safe><Camp s={s} go={go} /></Safe>}
+      {game && at.tab !== 'hero' && <Safe><FeaturePage key={at.tab} s={s} id={at.tab} onBack={() => go('hero')} /></Safe>}
       {at.tab === 'food' && <Food key={k} s={s} go={go} start={at.start} given={at.given} />}
-      {at.tab === 'body' && <Body key={k} s={s} start={at.start} />}
-      {at.tab === 'settings' && <Settings s={s} />}
+      {at.tab === 'body' && <Body key={k} s={s} go={go} start={at.start} />}
+      {at.tab === 'settings' && <Settings s={s} onBack={() => go('home')} />}
     </main>
     <Safe><Keeper s={s} /></Safe>
     {cloudReady && <Safe><Herald s={s} /></Safe>}
     {isAndroid && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
+    {log && <Log s={s} go={go} onClose={() => setLog(false)} />}
     <AccountPrompts />
     <Toasts />
   </div>

@@ -10,7 +10,7 @@ import { countUse, lookAlikes, recall, remember, reused, textKey } from '../lib/
 import { preparePhoto, type Prepared } from '../lib/image'
 import { canListen, listen } from '../lib/speech'
 import { Glyph } from '../components/Glyph'
-import { Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
+import { Back, Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
 import type { Given, Go } from '../App'
 import { Capacitor } from '@capacitor/core'
 
@@ -100,14 +100,15 @@ function Describe({ s, voice, said = '', onDone, onClose }: { s: State; voice: b
   </Sheet>
 }
 
+const exact = (): Draft => ({ items: [{ name: '', grams: 0, kcal: 0, protein: 0, carbs: 0, fat: 0, known: true }], note: '', via: 'manual', meal: mealNow() })
 /** What came from the widget is used once, even if the screen is built again. */
 const used = new WeakSet<Given>()
 const fresh = (g?: Given) => { if (!g || used.has(g)) return undefined; used.add(g); return g }
 
 export function Food({ s, go, start, given }: { s: State; go: Go; start?: string; given?: Given }) {
   const [got] = useState(() => fresh(given))
-  const [date, setDate] = useState(today()), [mode, setMode] = useState<'photo' | 'voice' | 'text' | null>(start === 'photo' || start === 'voice' ? start : null)
-  const [draft, setDraft] = useState<Draft | null>(null), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [edit, setEdit] = useState<FoodEntry | null>(null), [hint, setHint] = useState(''), [like, setLike] = useState<{ pre: Prepared; found: Scan[] } | null>(null)
+  const [date, setDate] = useState(today()), [mode, setMode] = useState<'photo' | 'voice' | 'text' | null>(start === 'photo' || start === 'voice' || start === 'text' ? start : null)
+  const [draft, setDraft] = useState<Draft | null>(() => start === 'exact' ? exact() : null), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [edit, setEdit] = useState<FoodEntry | null>(null), [hint, setHint] = useState(''), [like, setLike] = useState<{ pre: Prepared; found: Scan[] } | null>(null)
   const cam = useRef<HTMLInputElement>(null), pics = useRef<HTMLInputElement>(null)
   const day = s.foods.filter(f => f.date === date), t = sum(day), p = plan(s.profile, latestWeight(s))
   const recent = [...new Map([...s.foods].reverse().map(f => [f.name.toLowerCase(), f])).values()].slice(0, 8)
@@ -143,14 +144,16 @@ export function Food({ s, go, start, given }: { s: State; go: Go; start?: string
   }
   const again = (f: FoodEntry) => { const row = { ...f, id: uid(), date, meal: mealNow(), thumb: undefined }; set(x => ({ ...x, foods: [...x.foods, row] })); toast(`${f.name} added`, () => set(x => ({ ...x, foods: x.foods.filter(y => y.id !== row.id) }))) }
   return <>
-    <header className="top"><div><h1>{friendly(date)}</h1><p>{t.kcal.toLocaleString()}{p.target ? ` of ${p.target.toLocaleString()}` : ''} kcal eaten</p></div>
+    <header className="top"><Back onClick={() => go('home')} /><div><h1>Food</h1><p>{friendly(date)}</p></div>
       <button className="icon-btn" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}><ChevronLeft size={22} /></button>
       <button className="icon-btn" aria-label="Next day" disabled={date >= today()} onClick={() => setDate(addDays(date, 1))}><ChevronRight size={22} /></button></header>
+    <section className="card eaten"><p className="big">{t.kcal.toLocaleString()}<span>{p.target ? ` of ${p.target.toLocaleString()}` : ''} kcal</span></p>
+      {p.target !== null ? <div className="meter" role="meter" aria-valuemin={0} aria-valuemax={p.target} aria-valuenow={t.kcal} aria-label="Calories eaten"><i style={{ width: `${Math.min(100, t.kcal / p.target * 100)}%` }} /></div> : <button className="link" onClick={() => go('body')}>Set a goal</button>}</section>
     <div className="addbar">
       <button className="main" onClick={() => setMode('photo')}><Glyph name="photo" size={34} />Photo</button>
       <button onClick={() => setMode('voice')}><Glyph name="speak" size={29} />Speak</button>
       <button onClick={() => setMode('text')}><Glyph name="type" size={29} />Type</button>
-      <button onClick={() => setDraft({ items: [{ name: '', grams: 0, kcal: 0, protein: 0, carbs: 0, fat: 0, known: true }], note: '', via: 'manual', meal: mealNow() })}><Glyph name="exact" size={29} />Exact</button>
+      <button onClick={() => setDraft(exact())}><Glyph name="exact" size={29} />Exact</button>
     </div>
     <div className="macros">
       {([['Protein', t.protein], ['Carbs', t.carbs], ['Fat', t.fat]] as const).map(([n, v]) => <div key={n}><span>{n}</span><b>{Math.round(v)} g</b></div>)}
@@ -160,7 +163,7 @@ export function Food({ s, go, start, given }: { s: State; go: Go; start?: string
     {recent.length > 0 && <section className="again"><h2>Eat again</h2><div className="chips">{recent.map(f => <button key={f.id} onClick={() => again(f)}><Plus size={14} />{f.name} <small>{f.kcal}</small></button>)}</div></section>}
     {MEALS.map(m => { const fs = day.filter(f => f.meal === m); return fs.length > 0 && <section key={m} className="meal"><h2>{m}<span>{sum(fs).kcal.toLocaleString()} kcal</span></h2><ul>{fs.map(f =>
       <li key={f.id}><button onClick={() => setEdit(f)}>{f.thumb && <img src={f.thumb} alt="" />}<span><strong>{f.name}</strong><small>{f.grams ? `${f.grams} g` : ''}</small></span><b>{f.kcal.toLocaleString()}</b></button></li>)}</ul></section> })}
-    {!day.length && <div className="empty art"><HabitIcon name="food" size={84} /><p>Nothing logged {date === today() ? 'yet today' : 'on this day'}. Snap a photo, or just say what you ate.</p></div>}
+    {!day.length && <div className="empty art"><HabitIcon name="food" size={84} /><p>Nothing logged {date === today() ? 'yet' : 'on this day'}</p></div>}
 
     {mode === 'photo' && <Sheet title="Photo of your food" onClose={() => { setMode(null); setErr(''); setLike(null) }}>
       {aiReady(s) ? like ? <>

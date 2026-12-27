@@ -3,6 +3,7 @@ import type { State } from '../../lib/types'
 import { get, set } from '../../lib/store'
 import { today } from '../../lib/dates'
 import { bank, begin, settle, view, worth } from '../rules/game'
+import { TUNING } from '../rules/tuning'
 import { deedsOn, streaksOf } from '../rules/signals'
 import type { Game, Report, View } from '../rules/types'
 
@@ -18,14 +19,16 @@ export function useArt(): Art | null {
 /** Something the person chose. The fight is worked out up to now first, so it is never re-fought with the new strength. */
 export const play = (f: (g: Game) => Game) => { const now = Date.now(), g = bank(get().game, now).game, n = f(g); if (n !== g) set(s => ({ ...s, game: { ...n, acted: now } })) }
 
-export interface Today { g: Game; v: View; now: number; deeds: { id: string; name: string; kind: import('../rules/types').Kind; done: boolean; extra: boolean; xp: number }[] }
+/** What one finished habit brings: experience, hours of fighting at once, and how much of a chest. */
+export interface Worth { xp: number; hours: number; chest: number }
+export interface Today { g: Game; v: View; now: number; deeds: ({ id: string; name: string; kind: import('../rules/types').Kind; done: boolean; extra: boolean } & Worth)[] }
 /** The hero as he is right now. With live on, it follows the fight every second. */
 export function useToday(s: State, live = false): Today {
   const [tick, setTick] = useState(Date.now), d = today(), now = Math.max(tick, s.game.at), streaks = useMemo(() => streaksOf(s), [s])
   useEffect(() => { if (!live) return; const next = () => { if (!document.hidden) setTick(Date.now()) }, h = setInterval(next, 1000); document.addEventListener('visibilitychange', next); return () => { clearInterval(h); document.removeEventListener('visibilitychange', next) } }, [live])
   return useMemo(() => {
     const g = bank(s.game, now).game, deeds = deedsOn(s, d), v = view(g, streaks, d), w = worth(deeds)
-    return { g, v, now, deeds: deeds.map(x => ({ id: x.id, name: x.name, kind: x.kind, extra: x.extra, done: x.part >= 1, xp: Math.round(w.get(x.id)! * (1 + v.boost)) })) }
+    return { g, v, now, deeds: deeds.map(x => ({ id: x.id, name: x.name, kind: x.kind, extra: x.extra, done: x.part >= 1, xp: Math.round(w.get(x.id)! * (1 + v.boost)), hours: v.surge * w.get(x.id)! / TUNING.fullDay, chest: Math.round(w.get(x.id)! / TUNING.effortPerChest * 100) })) }
   }, [s, d, now])
 }
 

@@ -48,6 +48,7 @@ export const TUNING = {
   forgeCost: { common: 20, uncommon: 30, rare: 45, epic: 75, legendary: 120 } as Record<Rarity, number>,
   forgeGrowth: 1.7,
 
+  tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.
   swordDays: [7, 30, 100],
   combos: [['Woodcutter', 1], ['Boomerang', 1], ['Whirlwind', 2], ['Needlepoint', 4], ['Skyfall', 6], ['Earthbreaker', 9], ['Moonrise', 12], ['Tempest', 16]] as [string, number][]
 }

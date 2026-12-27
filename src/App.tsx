@@ -18,6 +18,7 @@ import { Food } from './screens/Food'
 import { Body } from './screens/Body'
 import { openUrl, Settings } from './screens/Settings'
 import { Welcome } from './screens/Welcome'
+import { CreateHero } from './game/ui/Allegiance'
 import { Camp, GameDot } from './game/ui/Camp'
 import { FeaturePage } from './game/ui/Features'
 import { Herald } from './game/ui/Ranks'
@@ -36,7 +37,7 @@ export type Given = { photo?: string; text?: string }
 export type Go = (t: Tab, start?: string, given?: Given) => void
 
 export function App() {
-  const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [log, setLog] = useState(false), game = s.onboarded && inGame(at.tab)
+  const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [log, setLog] = useState(false), [skip, setSkip] = useState(false), create = s.onboarded && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
   const go: Go = (tab, start, given) => { setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
   const wish = (w: Wish) => { if (w.what === 'photo') go('food', 'photo', { photo: w.with || undefined }); else if (w.what === 'voice') go('food', 'voice', { text: w.with || undefined }); else if (w.what === 'workout') go('body', 'workout'); else go(w.what === 'food' ? 'food' : 'home') }
   useEffect(() => {
@@ -59,6 +60,8 @@ export function App() {
     if (isAndroid) SystemBars.setStyle({ style: game ? SystemBarsStyle.Dark : s.settings.theme === 'auto' ? SystemBarsStyle.Default : s.settings.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {}) }, [s.settings.theme, game])
 
   if (!s.onboarded) return <><Welcome s={s} /><AccountPrompts /><Toasts /></>
+  // Everyone creates their hero once. A fault in there must never keep anyone from their habits.
+  if (create) return <><Safe quiet onBad={() => setSkip(true)}><CreateHero s={s} /></Safe><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`
   return <div className="app" key={day}>
     <nav aria-label="Main"><img className="brand" src="./logo.png" alt="Streakbound" />

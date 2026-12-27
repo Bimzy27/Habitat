@@ -5,10 +5,10 @@ import { burst, flash, isStill, punch } from '../../components/juice'
 import { type Art, useArt } from './useGame'
 
 /** Keeps a fault in the game from ever getting in the way of the habits around it. */
-export class Safe extends Component<{ children: ReactNode }, { bad: boolean }> {
+export class Safe extends Component<{ children: ReactNode; quiet?: boolean }, { bad: boolean }> {
   state = { bad: false }
   static getDerivedStateFromError() { return { bad: true } }
-  render() { return this.state.bad ? <p className="callout">The game hit a problem and stepped aside. Your habits are safe and still count. Open the app again to bring it back.</p> : this.props.children }
+  render() { return this.state.bad ? this.props.quiet ? null : <p className="callout">The game hit a problem and stepped aside. Your habits are safe and still count. Open the app again to bring it back.</p> : this.props.children }
 }
 /** Text and colour for each quality. The word always comes with the colour. */
 export const RARITY = QUALITY

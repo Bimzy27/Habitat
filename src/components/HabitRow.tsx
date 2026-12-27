@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { Check, ExternalLink, Minus, Plus } from 'lucide-react'
+import { Check, ExternalLink, FastForward, Minus, Plus } from 'lucide-react'
 import type { DateKey, Habit, State } from '../lib/types'
 import { isAuto, isDone, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
 import { setLog } from '../lib/store'
 import { today, weekStart } from '../lib/dates'
 import { AppUsage, isAndroid } from '../lib/native'
 import { HabitIcon, toast } from './ui'
+import { Gives, Hint } from './Hint'
+import { Chest } from '../game/ui/bits'
+import type { Worth } from '../game/ui/useGame'
 import { burst, punch } from './juice'
 
 export const toggle = (s: State, h: Habit, d: DateKey) => {
@@ -21,14 +24,15 @@ export const openApp = async (h: Habit) => {
 }
 export const sourceNote = (h: Habit) => h.source.kind === 'app' ? `Seen in ${h.source.appName}` : h.source.kind === 'workout' ? 'From your workouts' : h.source.kind === 'steps' ? 'From your steps' : 'From your food log'
 
-export function HabitRow({ s, h, d, plain, xp }: { s: State; h: Habit; d: DateKey; plain?: boolean; xp?: number }) {
+/** gives: what it is worth in the game. Only shown for today, where it can still be earned. */
+export function HabitRow({ s, h, d, plain, gives }: { s: State; h: Habit; d: DateKey; plain?: boolean; gives?: Worth }) {
   const v = valueOn(s, h, d), done = isDone(s, h, d), k = streak(s, h), count = h.target > 1
   // However it was finished, by hand, by a counter or by another app, the ring bursts. Only after the fact, so ticking is never slowed.
   const tick = useRef<HTMLButtonElement>(null), was = useRef({ done, d })
   useEffect(() => { if (done && !was.current.done && was.current.d === d) { const c = `var(--s-${h.color})`; burst(tick.current, { colors: [c, '#ffd45c', c, '#fff3c0'], n: 18, reach: 44, ring: true, ms: 780, size: 23 }); punch(tick.current?.querySelector('.token') ?? null, 1.42, 520) } was.current = { done, d } }, [done, d])
   const step = stepOf(h)
   const wk = h.schedule.type === 'weekly' ? `${weekCount(s, h, weekStart(d))} of ${h.schedule.times} this week` : ''
-  const sub = [isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? `${k.current} ${k.unit}${k.current > 1 ? 's' : ''} in a row` : '', xp && !done ? `+${xp} XP` : ''].filter(Boolean)
+  const sub = [isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? `${k.current} ${k.unit}${k.current > 1 ? 's' : ''}` : ''].filter(Boolean)
   return (
     <li className={'habit' + (done ? ' done' : '')} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
       <button ref={tick} className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, h, d)}>
@@ -40,10 +44,13 @@ export function HabitRow({ s, h, d, plain, xp }: { s: State; h: Habit; d: DateKe
       {count ? (
         <div className="stepper">
           <button aria-label={`Less, ${h.name}`} disabled={v <= 0} onClick={() => setLog(d, h.id, Math.max(0, v - step))}><Minus size={16} /></button>
-          <span><b>{v.toLocaleString()}</b> / {h.target.toLocaleString()}{h.unit ? ` ${h.unit}` : ''}</span>
+          <span><b>{v.toLocaleString()}</b>/{h.target.toLocaleString()}{plain && h.unit ? ` ${h.unit}` : ''}</span>
           <button aria-label={`More, ${h.name}`} onClick={() => setLog(d, h.id, v + step)}><Plus size={16} /></button>
         </div>
       ) : h.source.kind === 'app' && isAndroid && !done && d === today() ? <button className="btn small" onClick={() => openApp(h)}>Open {h.source.appName}<ExternalLink size={14} /></button> : null}
+      {gives && <Hint className={'worth' + (done ? ' got' : '')} say={`${h.name}, ${done ? 'gave' : 'gives'} ${gives.xp} XP`} title={`${h.name} ${done ? 'gave' : 'gives'}`} tip={<Gives list={[
+        { art: <HabitIcon name="star" size={44} />, big: `+${gives.xp} XP`, small: 'levels' }, { art: <FastForward size={44} strokeWidth={0} fill="currentColor" />, big: `+${gives.hours < 1 ? gives.hours.toFixed(1) : Math.round(gives.hours)} h`, small: 'of fighting' }, { art: <Chest grade="chest" size={48} />, big: `+${gives.chest}%`, small: 'next chest' }]} />}>
+        {done ? <Check size={14} strokeWidth={4} /> : '+'}{gives.xp} XP</Hint>}
     </li>
   )
 }

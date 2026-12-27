@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Check, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react'
 import { choose, deleteAccount, newPassword, sendReset, signIn, signOut, signUp, skipRecovery, syncNow, unsent, useAccount } from '../lib/cloud'
 import { Field, Sheet, toast } from '../components/ui'
-import { Card } from './Home'
+import { Card } from './Trends'
 import type { State } from '../lib/types'
 import { NameRow } from '../game/ui/Ranks'
 

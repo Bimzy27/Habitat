@@ -4,8 +4,9 @@ import type { State, Workout } from '../lib/types'
 import { friendly, today } from '../lib/dates'
 import { ACTIVITY, latestWeight, plan, WORKOUTS, workoutKcal } from '../lib/nutrition'
 import { set, uid } from '../lib/store'
-import { Field, Num, Pick, Sheet, toast } from '../components/ui'
-import { Card, WeightChart } from './Home'
+import { Back, Field, Num, Pick, Sheet, toast } from '../components/ui'
+import { Card, WeightChart } from './Trends'
+import type { Go } from '../App'
 
 export function GoalForm({ s }: { s: State }) {
   const p = s.profile, up = (x: Partial<typeof p>) => set(y => ({ ...y, profile: { ...y.profile, ...x } })), kg = latestWeight(s)
@@ -44,11 +45,11 @@ function LogWorkout({ s, onClose }: { s: State; onClose: () => void }) {
   </Sheet>
 }
 
-export function Body({ s, start }: { s: State; start?: string }) {
+export function Body({ s, go, start }: { s: State; go: Go; start?: string }) {
   const [sheet, setSheet] = useState<'weight' | 'workout' | null>(start === 'weight' || start === 'workout' ? start : null)
   const kg = latestWeight(s), p = plan(s.profile, kg), recent = [...s.workouts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12)
   return <>
-    <header className="top"><div><h1>Body</h1><p>{kg ? `${kg} kg` : 'Weight, goals and workouts'}</p></div><button className="btn solid" onClick={() => setSheet('workout')}><Plus size={18} />Workout</button></header>
+    <header className="top"><Back onClick={() => go('home')} /><div><h1>Body</h1><p>{kg ? `${kg} kg` : 'Weight and goals'}</p></div><button className="btn solid" onClick={() => setSheet('workout')}><Plus size={18} />Workout</button></header>
     <div className="board plain">
       <div className="w"><Card title="Daily target" big={p.target ? <>{p.target.toLocaleString()}<span> kcal a day</span></> : undefined}>
         {p.target === null && !p.notes.length && <p className="note">{kg ? 'Fill in the goal details and your target appears here.' : 'Log your weight and fill in the goal details to get a target.'}</p>}

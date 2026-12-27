@@ -8,7 +8,8 @@ import { AppUsage, isAndroid, type PhoneApp } from '../lib/native'
 import { allowReminders } from '../lib/reminders'
 import { syncAll } from '../lib/sync'
 import { TOKENS } from '../components/tokens'
-import { Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
+import type { Go } from '../App'
+import { Back, Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
 
 const describe = (x: Schedule) => x.type === 'daily' ? 'Every day' : x.type === 'weekly' ? `${x.times} time${x.times > 1 ? 's' : ''} a week` : x.days.length === 7 ? 'Every day' : x.days.map(d => DAY_NAMES[d]).join(', ')
 const from = (h: Habit) => h.source.kind === 'app' ? `Ticks itself after ${h.source.minMinutes} min in ${h.source.appName}` : h.source.kind === 'workout' ? 'Ticks itself from workouts' : h.source.kind === 'steps' ? 'Counts your steps' : h.source.kind === 'food' ? 'Ticks itself when you log food' : ''
@@ -66,14 +67,14 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
   </Sheet>
 }
 
-export function Habits({ s }: { s: State }) {
-  const [edit, setEdit] = useState<Habit | null>(null)
+export function Habits({ s, go, start }: { s: State; go: Go; start?: string }) {
   const live = s.habits.filter(h => !h.archived), old = s.habits.filter(h => h.archived)
   const fresh = (): Habit => ({ id: uid(), name: '', icon: 'star', color: nextColor(s.habits), schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' }, created: today() })
+  const [edit, setEdit] = useState<Habit | null>(() => start === 'new' ? fresh() : null)
   const ideas = TEMPLATES.filter(t => !live.some(h => h.name === t.name))
   const move = (i: number, by: number) => set(x => { const a = x.habits.indexOf(live[i]), b = x.habits.indexOf(live[i + by]), hs = [...x.habits]; [hs[a], hs[b]] = [hs[b], hs[a]]; return { ...x, habits: hs } })
   return <>
-    <header className="top"><div><h1>Habits</h1><p>{live.length ? `${live.length} on the go` : 'Pick one to begin'}</p></div><button className="btn solid" onClick={() => setEdit(fresh())}><Plus size={18} />New habit</button></header>
+    <header className="top"><Back onClick={() => go('home')} /><div><h1>Your habits</h1><p>{live.length ? `${live.length} on the go` : 'Pick one to begin'}</p></div><button className="btn solid" onClick={() => setEdit(fresh())}><Plus size={18} />New</button></header>
     <div className="list">{live.map((h, i) => {
       const k = streak(s, h), days = lastDays(28).filter(d => d >= h.created || isDone(s, h, d)), due = days.filter(d => isDue(h, d)), hit = due.filter(d => isDone(s, h, d)).length
       return <article key={h.id} className="hcard" style={{ ['--c' as string]: `var(--s-${h.color})` }}>

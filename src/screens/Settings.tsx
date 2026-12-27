@@ -13,8 +13,8 @@ import { cloudReady, useAccount } from '../lib/cloud'
 import { AccountCard } from './Account'
 import { checkClaudeKey } from '../lib/ai'
 import { forgetMeals, useNow } from '../lib/memory'
-import { Field, Num, Pick, toast } from '../components/ui'
-import { Card } from './Home'
+import { Back, Field, Num, Pick, toast } from '../components/ui'
+import { Card } from './Trends'
 import { WidgetCard } from '../widget/HomeWidget'
 
 export const openUrl = (url: string) => isAndroid ? Browser.open({ url }) : window.open(url, '_blank', 'noopener')
@@ -74,7 +74,7 @@ function Updates() {
   </Card>
 }
 
-export function Settings({ s }: { s: State }) {
+export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
   const account = useAccount().user, file = useRef<HTMLInputElement>(null), [pending, setPending] = useState('')
   const backup = async () => {
     const name = `streakblade-backup-${today()}.json`, data = exportJson()
@@ -89,7 +89,7 @@ export function Settings({ s }: { s: State }) {
     } catch (e) { if (!/cancel/i.test(String(e))) toast('The backup could not be shared. Try again.') }
   }
   return <>
-    <header className="top"><div><h1>Settings</h1><p>{account ? 'Synced with your account' : 'Everything is stored on this device'}</p></div></header>
+    <header className="top"><Back onClick={onBack} /><div><h1>Settings</h1><p>{account ? 'Synced with your account' : 'Everything is stored on this device'}</p></div></header>
     <div className="board plain">
       {cloudReady && <div className="w"><AccountCard s={s} /></div>}
       <div className="w"><Connections s={s} /></div>

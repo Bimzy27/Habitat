@@ -37,10 +37,13 @@ picture() { python3 -c "
 import base64, io, sys
 from PIL import Image
 i = Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((360, 800)); b = io.BytesIO(); i.save(b, 'WEBP', quality=45); print('PICTURE', base64.b64encode(b.getvalue()).decode())" "shots/$1.png" | fold -w 4000; }
+# When Android started a screen again by itself, and which settings had changed.
+restarts() { adb shell "logcat -d -b events | grep -E 'wm_relaunch|configuration_changed' | tail -8" || true; }
 # Everything that could explain a missing screen, without the noise the test tools make.
 why() {
   set +e; shot failed; picture failed; screen | grep -oE 'text="[^"]+"' | head -40
   echo "-- windows"; adb shell dumpsys window windows | grep -E "Window #|isVisible=true|touchable region" | head -60; adb shell dumpsys notification --noredact | grep -E "pkg=|android.title=" | head -20
+  echo "-- screens started again by Android"; restarts
   echo "-- reading the screen: $(adb shell cat /sdcard/ui.log)"; adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp"
   echo "-- running: $(adb shell pidof "$APP" || echo no)"; echo "-- crashes"; adb logcat -d -b crash | tail -60
   echo "-- app"; adb logcat -d -b all | grep -E "Capacitor|chromium|cr_|$APP|lowmemorykiller|am_(proc|crash|kill|anr)|wm_(finish|destroy|relaunch|on_create|on_destroy)" | grep -v uiautomator | tail -120
@@ -95,7 +98,11 @@ adb shell appops set "$APP" GET_USAGE_STATS allow
 adb logcat -c
 adb shell am start -W -n "$APP/.MainActivity"
 wait_for "What do you want to keep up?"; shot 1-welcome
-go "Continue" "Want a calorie target?"
+# Android may start a screen again while a phone that has just been set up changes its settings. The welcome then begins anew.
+for _ in 1 2 3; do
+  go "Continue" "Want a calorie target?"
+  for _ in 1 2 3 4 5; do now=$(screen); if grep -qF '"Skip for now"' <<< "$now"; then break 2; elif grep -qF '"Continue"' <<< "$now"; then echo "Android started the screen again:"; restarts; break; fi; sleep 2; done
+done
 # Not a habit name: the welcome screen lists those too, so it would pass without ever leaving it.
 go "Skip for now" "0 of 3 habits done"; shot 2-today
 go "Settings" "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings

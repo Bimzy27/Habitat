@@ -8,11 +8,17 @@ shot() { adb exec-out screencap -p > "shots/$1.png"; }
 screen() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml 2>/dev/null || true; }
 wait_for() {
   for _ in $(seq 40); do if screen | grep -qF "$1"; then echo "Found: $1"; return 0; fi; sleep 2; done
-  echo "::error::Never saw \"$1\" on screen"; shot failed; screen | grep -oE 'text="[^"]+"' | head -40; adb logcat -d | grep -E "AndroidRuntime|Capacitor|chromium" | tail -60; exit 1
+  echo "::error::Never saw \"$1\" on screen"; why; exit 1
+}
+# Everything that could explain a missing screen, without the noise the test tools make.
+why() {
+  shot failed; screen | grep -oE 'text="[^"]+"' | head -40
+  echo "-- running: $(adb shell pidof "$APP" || echo no)"; echo "-- crashes"; adb logcat -d -b crash | tail -60
+  echo "-- app"; adb logcat -d -b all | grep -E "Capacitor|chromium|cr_|$APP|lowmemorykiller|am_(proc|crash|kill|anr)|wm_(finish|destroy)" | grep -v uiautomator | tail -120
 }
 tap() {
   local b; b=$(screen | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ')
-  [ -n "$b" ] || { echo "::error::Nothing called \"$1\" to tap"; shot failed; exit 1; }
+  [ -n "$b" ] || { echo "::error::Nothing called \"$1\" to tap"; why; exit 1; }
   read -r x1 y1 x2 y2 <<< "$b"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 1
 }
 

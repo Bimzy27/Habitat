@@ -53,7 +53,7 @@ nav [aria-current] { color: var(--ink); font-weight: 700; background: var(--sunk
 .card { background: var(--surface); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .card > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
 .big { font: 700 2rem/1.05 var(--head); letter-spacing: -.015em; } .big span { font: 500 1rem/1.2 'Figtree Variable', sans-serif; letter-spacing: 0; color: var(--ink-2); }
-.note { color: var(--ink-2); font-size: .875rem; } .callout { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 12px; font-size: .9375rem; }
+.note { color: var(--ink-2); font-size: .875rem; } .callout { background: var(--warn-bg); color: var(--warn-ink); border-radius: 10px; padding: 10px 12px; font-size: .9375rem; overflow-wrap: anywhere; }
 .empty { display: grid; gap: 12px; justify-items: start; color: var(--ink-2); padding: 6px 0; max-width: 46ch; }
 .meter { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--s-2) 22%, var(--surface)); overflow: hidden; } .meter i { display: block; height: 100%; min-width: 0; background: var(--s-2); border-radius: 6px; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px 26px; } .facts dt { font-size: .8125rem; color: var(--ink-2); } .facts dd { font: 600 1.1875rem/1.2 var(--head); }

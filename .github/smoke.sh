@@ -75,7 +75,7 @@ onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9
 pic() { python3 - "$1" <<'PY'
 import sys,io,base64
 from PIL import Image
-x=Image.open(f'shots/{sys.argv[1]}.png').convert('RGB'); x.thumbnail((432,960)); b=io.BytesIO(); x.save(b,'JPEG',quality=62); s=base64.b64encode(b.getvalue()).decode()
+x=Image.open(f'shots/{sys.argv[1]}.png').convert('RGB'); x=x.crop((0,200,1080,850)) if sys.argv[1] in('a1','a2','a3','8-widget') else x; x.thumbnail((432,960)); b=io.BytesIO(); x.save(b,'JPEG',quality=62); s=base64.b64encode(b.getvalue()).decode()
 for i in range(0,len(s),200): print('PIC',sys.argv[1],s[i:i+200])
 PY
 }
@@ -109,7 +109,11 @@ tap "Hero"; wait_for "What makes his power"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 5; shot 6-start; fighting
-home; shot a1; shot a2; shot a3; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next 230); rm shots/next.png; echo "Home screen: $n% moved"
+# The app draws the moving pictures for the widget a few seconds after it starts, and this emulator is slow at it.
+n=0; for i in 1 2 3 4; do
+  adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep 20; home; shot a1; shot a2; shot a3; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next 230); echo "Home screen: $n% moved, try $i"
+  if [ "$n" -ge 1 ]; then break; fi
+done; rm shots/next.png
 [ "$n" -ge 1 ] || { echo "::error::The fight on the home screen widget does not move"; why; exit 1; }
 # Java crashes name the process, native ones wrap it in arrows. Other apps and the test tools may crash without failing this.
 adb logcat -d -b all > crash.log

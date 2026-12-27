@@ -108,7 +108,7 @@ adb shell appops set "$APP" GET_USAGE_STATS allow
 adb logcat -c
 adb shell am start -W -n "$APP/.MainActivity"
 wait_for "What do you want to keep up?"; shot 1-welcome
-# Android may start a screen again while a phone that has just been set up changes its settings. The welcome then begins anew.
+# Android starts a screen again when a phone that has just been set up puts its colours in place. The welcome then begins anew.
 for _ in 1 2 3; do
   go "Continue" "Want a calorie target?"
   for _ in 1 2 3 4 5; do now=$(screen); if grep -qF '"Skip for now"' <<< "$now"; then break 2; elif grep -qF '"Continue"' <<< "$now"; then echo "Android started the screen again:"; restarts; break; fi; sleep 2; done
@@ -126,7 +126,8 @@ echo "== Home screen widget"
 onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+\]"$' | tr -d ']"' || true; }
 go "Settings" "Create account"
 for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -gt 300 ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
-tap "Add to home screen"; sleep 4; shot 7-asked; tap "Add to home screen"; sleep 3
+# The home screen asks where to put it, with a button of the same name. Only once its question is there can that one be tapped.
+go "Add to home screen" "com.google.android.apps.nexuslauncher"; shot 7-asked; tap "Add to home screen"; sleep 3
 # Android may have put it on the second page. It shows that page once, then goes back to the first.
 adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3
 page=2; for _ in 1 2 3 4; do if screen | grep -qF "Log food by voice"; then page=1; break; fi; sleep 1; done # several looks, because a single one can fail

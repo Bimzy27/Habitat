@@ -5,11 +5,24 @@ APP=com.bimzy27.habitat
 A=android/app/build/outputs/apk
 mkdir -p shots
 python3 -c "import PIL" 2>/dev/null || pip install --quiet --break-system-packages pillow
-# The emulator sometimes drops its connection for a moment. Only that is tried once more, any other failure counts.
+# The emulator sometimes drops its connection, and a call can then wait forever. So every call has a time limit, and only a dropped or stuck
+# connection is tried again, any other failure counts. When the phone stays away, the walk stops at once and leaves shots/lost behind,
+# which tells phone.yml that the phone broke and not the app.
+rm -f shots/lost; trap 'exit 75' TERM
 adb() {
-  local code=0; command adb "$@" 2> adb.err || code=$?
-  if [ $code != 0 ] && grep -q "error: closed" adb.err; then echo "The connection dropped, trying again" >&2; sleep 3; command adb wait-for-device; command adb "$@"; return; fi
-  cat adb.err >&2; return $code
+  local out err code try limit=60; case "$1 ${2:-} ${3:-}" in install*|"shell am instrument") limit=240;; esac
+  out=$(mktemp); err=$(mktemp)
+  for try in 1 2 3; do
+    code=0; timeout -k 5 $limit adb "$@" > "$out" 2> "$err" || code=$?
+    if [ $code != 124 ] && [ $code != 137 ] && { [ $code = 0 ] || ! grep -qE "error: closed|device offline|no devices/emulators|device '.*' not found" "$err"; }; then
+      cat "$out" || true; cat "$err" >&2; rm -f "$out" "$err"; return $code
+    fi
+    echo "The connection dropped at \"adb $*\" (try $try)" >&2; sleep 3
+    if ! timeout -k 5 20 adb wait-for-device; then timeout -k 5 10 adb kill-server || true; timeout -k 5 20 adb wait-for-device || true; fi
+  done
+  rm -f "$out" "$err"
+  if [ ! -f shots/lost ]; then touch shots/lost; echo "The simulated phone is gone" >&2; kill -TERM $$; fi
+  return 75
 }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 # Throws the last reading away first. Reading fails while the screen keeps changing, and the old one would then pass for what is on it now.

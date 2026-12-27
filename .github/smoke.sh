@@ -35,10 +35,11 @@ go() {
 }
 
 # How much of the stage changed between two pictures, in percent. The scenery alone is a still picture, so only a real fight moves.
-moved() { python3 - "$1" "$2" <<'PY'
+moved() { python3 - "$1" "$2" "${3:-600}" <<'PY'
 import sys
 from PIL import Image, ImageChops
-a, b = (Image.open(f'shots/{n}.png').convert('L').crop((80, 600, 1000, 1000)).resize((184, 80)) for n in sys.argv[1:3])
+y = int(sys.argv[3])
+a, b = (Image.open(f'shots/{n}.png').convert('L').crop((80, y, 1000, y + 400)).resize((184, 80)) for n in sys.argv[1:3])
 d = ImageChops.difference(a, b).histogram(); print(round(100 * sum(d[24:]) / sum(d)))
 PY
 }
@@ -78,17 +79,27 @@ x=Image.open(f'shots/{sys.argv[1]}.png').convert('RGB'); x.thumbnail((432,960));
 for i in range(0,len(s),200): print('PIC',sys.argv[1],s[i:i+200])
 PY
 }
-trap 'for p in shots/failed.png shots/7-asked.png shots/7-widget.png shots/7-ticked.png shots/7-voice.png shots/7-camera.png shots/7-photo.png shots/8-widget.png; do [ -f $p ] && pic $(basename $p .png); done; adb logcat -d | grep -iE "StreakWidget|Widget|RemoteViews|QuickActivity" | grep -v "cr_\|nativeloader" | cut -c1-300 | tail -60' EXIT
+trap 'for p in shots/failed.png shots/7-asked.png shots/7-widget.png shots/7-ticked.png shots/7-voice.png shots/7-key.png shots/7-camera.png shots/7-camera2.png shots/7-taken.png shots/7-photo.png shots/8-widget.png shots/a1.png shots/a2.png shots/a3.png; do [ -f $p ] && pic $(basename $p .png); done; adb logcat -d | grep -iE "StreakWidget|Widget|RemoteViews|QuickActivity" | grep -v "cr_\|nativeloader" | cut -c1-300 | tail -60' EXIT
 go "Settings" "Create account"
 for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
 tap "Add to home screen"; sleep 4; shot 7-asked; tap "Add to home screen"; sleep 3
-adb shell input keyevent KEYCODE_HOME; sleep 2; screen | grep -qF "Log food by voice" || { adb shell input swipe 900 1000 150 1000 200; sleep 2; }
+# Android may have put it on the second page.
+page=1; adb shell input keyevent KEYCODE_HOME; sleep 2; screen | grep -qF "Log food by voice" || page=2
+home() { adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 2 ]; then adb shell input swipe 900 1300 150 1300 200; sleep 2; fi; }
+home
 wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget
 # A habit ticked here, with the app closed, has to be waiting for it when it opens.
 adb shell am kill "$APP"; sleep 1; echo "running: $(adb shell pidof "$APP" || echo no)"
 tap "Stretch with Bend, not done yet"; wait_for "Stretch with Bend, done"; shot 7-ticked
 tap "Log food by voice"; sleep 6; shot 7-voice; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2
-adb shell dumpsys appwidget | grep -A12 "com.bimzy27.habitat" | head -30
+if (
+  adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"; go "Settings" "Create account"
+  for _ in $(seq 9); do y=$(onscreen "Gemini"); if [ -n "$y" ] && [ "$y" -lt 1900 ]; then break; fi; adb shell input swipe 500 1700 500 1000 600; sleep 1; done
+  tap "Gemini"; sleep 1; y=$(onscreen "Gemini API key"); echo "label at $y"; adb shell input tap 400 $((y + 70)); sleep 1; adb shell input text testkey; sleep 1; shot 7-key; adb shell input keyevent KEYCODE_BACK; sleep 2
+  home; tap "Log food with a photo"; sleep 9; shot 7-camera; screen | grep -oE '(text|content-desc)="[^"]+"' | sort -u | head -30
+  for w in "While using the app" "NEXT" "Next" "OK"; do screen | grep -qF "\"$w\"" && { tap "$w"; sleep 2; }; done
+  shot 7-camera2; tap "Shutter"; sleep 5; shot 7-taken; tap "Done"; sleep 9; shot 7-photo; screen | grep -oE 'text="[^"]+"' | head -20
+); then echo camera ok; else echo camera stopped; fi
 adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"
 # The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
 wait_for "Open 2 chests"; sleep 5; shot 5-surge
@@ -97,7 +108,7 @@ tap "Hero"; wait_for "What makes his power"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 5; shot 6-start; fighting
-adb shell input keyevent KEYCODE_HOME; sleep 3; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next); rm shots/next.png; echo "Home screen: $n% moved"
+home; shot a1; shot a2; shot a3; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next 230); rm shots/next.png; echo "Home screen: $n% moved"
 [ "$n" -ge 1 ] || { echo "::error::The fight on the home screen widget does not move"; why; exit 1; }
 # Java crashes name the process, native ones wrap it in arrows. Other apps and the test tools may crash without failing this.
 adb logcat -d -b all > crash.log

@@ -31,7 +31,7 @@ export async function drawLoop(art: Art, w: number, h: number, p: Pose): Promise
     }
     const run = (secs: number) => { for (let t = 0; t < secs - 1e-6; t += 1 / 60) { for (const [i, e] of f.E.entries()) { e.hp = e.max; e.x += (home[i] - e.x) * .06 } f.step(1 / 60) } }
     f.choose = () => {}; f.queue = []; f.atk = null; run(.7)
-    if (p.still) { f.play(['chop']); run(.17); return [jpeg(snap())] }
+    if (p.still) { f.play(['chop']); run(.36); return [jpeg(snap())] }
     for (let i = 0; i < LOOP.frames + LOOP.blend; i++) {
       // A short rest first, so the seam falls on a quiet moment.
       if (i === LOOP.blend) f.play(['chop', 'rise', 'sweep'])

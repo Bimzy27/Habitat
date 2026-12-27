@@ -45,3 +45,5 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 
 - Bend has no API and no listed Health Connect support on Android. Only minutes open are visible, not routines or Bend's own streak number. Android keeps about a week of detail, so history starts at install.
 - Supabase pauses free projects after a week without use. The app keeps working offline and syncs once the project is resumed.
+
+The live fight takes a moment to start (long on slow devices), so `Stage` shows a still of the realm from `src/assets/realms/<number>.webp` until the first frame is drawn. If a realm's scenery changes, make its still again. The release check compares two pictures of the stage and fails when nothing moves.

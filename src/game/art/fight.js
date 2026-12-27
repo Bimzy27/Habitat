@@ -20,7 +20,8 @@ class Fight extends Fx {
     this.E = []; this.P = []; this.F = []; this.spare = []; this.echoes = []; this.trail = []; this.arcs = []; this.ghosts = []; this.dead = []; this.c = { ...REST }; this.atk = null; this.queue = []; this.past = []; this.buff = { swift: 0, fuel: 0 }; this.card = 0; this.blink = 2; this.carry = 0; this.low = 1
     this.tail = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })); this.scarf = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })); this.em = document.createElement('canvas'); this.em2 = document.createElement('canvas'); this.resize(); this.spawn(this.hx + 150)
   }
-  resize() { const c = this.cv, d = Math.min(this.maxDpr || 2, window.devicePixelRatio || 1); if (c.clientWidth && !this.fixed) { c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d) } this.k = Math.max(1, c.height) / H; this.sharp = this.k > 1.3 ? 1.6 : 1; this.W = c.width / this.k; this.hx = clamp(this.W * .27, 74, 200) }
+  // Setting a size wipes the canvas, so it only happens when the size really changed. Says whether it did.
+  resize() { const c = this.cv, was = [c.width, c.height].join(), d = Math.min(this.maxDpr || 2, window.devicePixelRatio || 1); if (c.clientWidth && !this.fixed) { const w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } } this.k = Math.max(1, c.height) / H; this.sharp = this.k > 1.3 ? 1.6 : 1; this.W = c.width / this.k; this.hx = clamp(this.W * .27, 74, 200); return was !== [c.width, c.height].join() }
   get Z() { return HEROES[this.hero] }
   get angry() { return !!(this.atk && this.atk.t < .7) || this.fierce } get shut() { return this.blink < 0 && !this.angry }
   tone(k) { const id = 't' + this.realm + k; return TONE[id] ||= blend(k[0] === '#' ? (k.length < 7 ? '#ffffff' : k) : this.Z.col[k] || '#ff00ff', this.R.body, .02) }

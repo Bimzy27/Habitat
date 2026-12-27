@@ -15,6 +15,9 @@ import { Rewards } from './Rewards'
 import { markSeen, useArt, useToday, whileAway } from './useGame'
 import { get } from '../../lib/store'
 
+// A still of each realm, shown until the live fight has started, so the stage is never an empty box.
+const STILLS = import.meta.glob<string>('../../assets/realms/*.webp', { eager: true, import: 'default', query: '?url' }), picture = (realm: number) => STILLS[`../../assets/realms/${realm}.webp`]
+
 // Which of today's habits have already had their moment on stage. Kept per device, so a gym session that synced while the app was shut still plays.
 const SEEN = 'habitat-cast'
 const readSeen = (): string[] => { try { const x = JSON.parse(localStorage.getItem(SEEN) ?? ''); return x.d === today() ? x.ids : [] } catch { return [] } }
@@ -34,8 +37,8 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
   useEffect(() => {
     if (!art || !cv.current) return
     const f = fight.current = new art.Fight(cv.current, { app: true, realm: v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn }); f.on(v.wave, v.part, v.boss); (window as unknown as { hero?: Fight }).hero = import.meta.env.DEV ? f : undefined
-    for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw()
-    const size = new ResizeObserver(() => { f.resize(); f.draw() }), eye = new IntersectionObserver(e => { seen.current = e[e.length - 1].isIntersecting }); size.observe(cv.current); eye.observe(cv.current)
+    for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); cv.current.dataset.on = ''
+    const size = new ResizeObserver(() => { if (f.resize()) f.draw() }), eye = new IntersectionObserver(e => { seen.current = e[e.length - 1].isIntersecting }); size.observe(cv.current); eye.observe(cv.current)
     if (still) return () => { size.disconnect(); eye.disconnect(); fight.current = null; f.dispose() }
     let id = 0, last = performance.now(), slow = 12, eased = last, wait = 0, busy = 0, rest = 30
     const tick = (t: number) => {
@@ -70,6 +73,7 @@ export function Stage({ s, go }: { s: State; go?: Go }) {
 
   const left = v.secs * (1 - v.part), step = (v.wave - 1) % TUNING.wave.perBoss, todo = Object.values(v.ready).some(Boolean)
   return <div className="game stage" ref={box} style={tint(art, v.realm)}>
+    <img className="still" src={picture(v.realm)} alt="" />
     <canvas ref={cv} role="img" aria-label={`Your hero fighting through ${realm.name}`} />
     <div className="hud">
       <button className="lvl" onClick={() => go?.('hero')} disabled={!go} aria-label={`Level ${v.level}, ${v.power} power`}><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>power</small></strong><Bar kind="xp" value={v.into} max={v.need} label="Level progress" /></span></button>

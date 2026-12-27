@@ -8,7 +8,7 @@ export class Fight {
   step(dt: number): void
   idle(dt: number): void
   draw(): void
-  resize(): void
+  resize(): boolean
   /** Gives its drawing surfaces back at once. Call when the screen goes away. */
   dispose(): void
   /** Moves to another realm with a wipe. */

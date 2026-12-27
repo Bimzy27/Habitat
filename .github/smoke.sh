@@ -83,9 +83,9 @@ trap 'for p in shots/failed.png shots/7-asked.png shots/7-widget.png shots/7-tic
 go "Settings" "Create account"
 for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
 tap "Add to home screen"; sleep 4; shot 7-asked; tap "Add to home screen"; sleep 3
-# Android may have put it on the second page.
-page=1; adb shell input keyevent KEYCODE_HOME; sleep 2; screen | grep -qF "Log food by voice" || page=2
-home() { adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 2 ]; then adb shell input swipe 900 1300 150 1300 200; sleep 2; fi; }
+# Android may have put it on the second page. It shows that page once, then goes back to the first.
+page=1; adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3; screen | grep -qF "Log food by voice" || page=2
+home() { adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 2 ]; then adb shell input swipe 900 1300 150 1300 200; sleep 2; fi; }
 home
 wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget
 # A habit ticked here, with the app closed, has to be waiting for it when it opens.

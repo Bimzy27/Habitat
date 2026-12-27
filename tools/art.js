@@ -17,6 +17,7 @@ function battle(race, gear, realm, boss, steps = 70) {
   const c = mk(500, 420), f = new Fight(c, { fixed: 1, app: true, tier: 1, realm, gear, race, might: 200, moves: ['Woodcutter', 'Whirlwind', 'Skyfall'] }); f.sheet = { miss: .05, dodge: .12, parry: .1, block: .15, health: 480, absorb: .2, dps: 34 }
   f.stage = { wave: 1, part: .4, boss }; f.E = []; f.wave = realm; f.spawn(f.hx + 170); for (let i = 0; i < steps; i++) f.step(1 / 60); f.word = null; f.card = 0; f.draw()
 }
+const FOES = ['wolf', 'spider', 'skeleton', 'elemental', 'bat', 'ghost', 'golem', 'scout', 'warrior', 'caster'].map(k => [k]).concat(['golem', 'elemental', 'treant', 'demon', 'dragon'].map(k => [k, true]))
 const SHOWS = {
   /** Every race, bare and in a full set. */
   heroes: () => { for (const r of RACES) stand(r, {}); RACES.forEach((r, i) => stand(r, SET(i))) },
@@ -26,6 +27,21 @@ const SHOWS = {
   items: () => { const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const i of ITEMS) f.icon(mk(104, 104), i.id) },
   /** The pictures for habits and tabs. `npm run art -- tokens --save tab-hero` writes that one to src/assets/icons. */
   tokens: () => { for (const k in TOKENS) ICONS['t-' + k] = TOKENS[k]; const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in TOKENS) { const c = mk(144, 144); c.id = k; f.icon(c, 't-' + k, .965) } },
+  /** Every monster and soldier, with the box it is drawn in. Fails when one sticks out at the side or the top. */
+  foes: () => {
+    const cut = [], L = 260, U = 330
+    for (const race of ['human', 'orc']) for (const [k, boss] of FOES) {
+      if (race === 'orc' && !['scout', 'warrior', 'caster'].includes(k)) continue
+      const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true, race }), e = { id: 1, k, boss, s: 1, sq: 0, hit: 0, z: 0, hp: 1 }, c = mk(L * 2, U + 30), g = c.getContext('2d', { willReadFrequently: true }); let box
+      f.k = 1; f.keep = (_o, _key, _hz, b, fn) => { box = b; const was = f.g; f.g = g; g.setTransform(1, 0, 0, 1, L, U); fn(); f.g = was }
+      for (let realm = 0; realm < 7; realm++) for (let i = 0; i < 16; i++) { f.realm = realm; f.t = i * .19; e.x = f.hx + (i % 2 ? 40 : 200); f.foe(e) }
+      const { data } = g.getImageData(0, 0, c.width, c.height); let l = L, r = -L, u = 0
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (data[(y * c.width + x) * 4 + 3] > 160) { l = Math.min(l, x - L); r = Math.max(r, x - L); u = Math.min(u, y - U) }
+      const out = l < box[0] || r >= box[0] + box[2] || u < box[1]; g.setTransform(1, 0, 0, 1, L, U); g.strokeStyle = out ? 'red' : '#fff'; g.strokeRect(...box)
+      if (out) cut.push(`${k}${boss ? ' as a boss' : ''} against a ${race} reaches from ${l} to ${r} and up to ${u}, box ${box}`)
+    }
+    if (cut.length) throw Error('cut off\n' + cut.join('\n'))
+  },
   /** Every realm in the middle of a fight, then its boss. */
   fights: () => { for (let r = 0; r < 7; r++) { battle(RACES[r % 6], { ...SET(r), ...arms[r % arms.length] }, r, false); battle(RACES[(r + 3) % 6], arms[(r + 2) % arms.length], r, true) } }
 }

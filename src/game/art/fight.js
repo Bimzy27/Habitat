@@ -12,10 +12,10 @@ import { HORDE, CROWNS } from './foes.js'
 const TIERS = [{ n: 'Day 1', L: 104, w: 10, arc: .96 }, { n: 'Day 7', L: 118, w: 11.5, arc: 1.0 }, { n: 'Day 30', L: 132, w: 13.5, arc: 1.08, waves: 1 }, { n: 'Day 100', L: 148, w: 15.5, arc: 1.16, waves: 1, aura: 1 }]
 // r half as wide as it is, h where a hit lands, v walking speed, box: how much room its picture needs [left, up, width, height].
 const FOE = {
-  wolf: { r: 27, h: 22, hp: 2.4, v: 74 }, spider: { r: 27, h: 20, hp: 2.4, v: 52, box: [-66, -74, 128, 84] }, skeleton: { r: 22, h: 40, hp: 3, v: 34, box: [-78, -104, 130, 114] }, elemental: { r: 28, h: 44, hp: 5, v: 24, box: [-70, -118, 134, 126] },
+  wolf: { r: 27, h: 22, hp: 2.4, v: 74, box: [-84, -114, 164, 124] }, spider: { r: 27, h: 20, hp: 2.4, v: 52, box: [-66, -74, 142, 84] }, skeleton: { r: 22, h: 40, hp: 3, v: 34, box: [-92, -124, 136, 134] }, elemental: { r: 28, h: 44, hp: 5, v: 24, box: [-89, -133, 148, 141] },
   bat: { r: 15, h: 16, hp: 2, v: 56, fly: 88 }, ghost: { r: 24, h: 46, hp: 3.4, v: 34, fly: 8 }, golem: { r: 32, h: 60, hp: 6, v: 22, box: [-72, -152, 128, 159], big: [-130, -165, 200, 178] },
-  treant: { r: 40, h: 66, hp: 8, v: 18, box: [-104, -190, 200, 200] }, demon: { r: 38, h: 66, hp: 8, v: 20, box: [-132, -170, 236, 180] }, dragon: { r: 46, h: 54, hp: 9, v: 18, box: [-130, -178, 262, 188] },
-  scout: { r: 20, h: 30, hp: 2.4, v: 46, box: [-88, -165, 200, 175] }, warrior: { r: 25, h: 40, hp: 4, v: 32, box: [-100, -205, 250, 215] }, caster: { r: 20, h: 38, hp: 2.6, v: 30, box: [-100, -175, 200, 185] }
+  treant: { r: 40, h: 66, hp: 8, v: 18, box: [-104, -190, 200, 200] }, demon: { r: 38, h: 66, hp: 8, v: 20, box: [-132, -174, 252, 184] }, dragon: { r: 46, h: 54, hp: 9, v: 18, box: [-130, -187, 262, 197] },
+  scout: { r: 20, h: 30, hp: 2.4, v: 46, box: [-162, -178, 292, 188] }, warrior: { r: 25, h: 40, hp: 4, v: 32, box: [-203, -217, 374, 227] }, caster: { r: 20, h: 38, hp: 2.6, v: 30, box: [-162, -200, 220, 222] }
 }
 // Who lives where. scout, warrior and caster are soldiers of the other side. The last wave is the realm's boss.
 const LAIR = [

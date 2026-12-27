@@ -21,7 +21,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 |---|---|---|
 | Words, colours, layout | `npm run smoke -- --dev` (add `--narrow`, `--wide`) | the pictures in `shots/` of the screens you touched |
 | Rules or numbers in `game/rules` | `npm test` (6 s, the `balance` tests play a month) | nothing if green. If a bound moved, say why in the commit |
-| Drawings in `game/art` | `npm run art -- heroes`, `styles`, `items`, `fights` or `tokens` (3 s each) | `shots/art-*.png` |
+| Drawings in `game/art` | `npm run art -- heroes`, `styles`, `items`, `foes` (fails when a monster or its weapon is cut off), `fights` or `tokens` (3 to 7 s each) | `shots/art-*.png` |
 | Hero, items, saved data | `npm run smoke -- --walk old` | an old save has to carry over |
 | `src/widget`, food by photo or voice | `npm run smoke -- --walk android` | `shots/widget.png` |
 | Leaderboard, profiles, account | `npm run smoke -- --walk ranks` | it uses a pretend account service |
@@ -41,6 +41,14 @@ Run the smallest one that covers the change while working, and `npm run check` o
 - Look at the open pull requests first and stay out of the files they change. Areas that rarely collide: rules (`game/rules`), drawings (`game/art`), game screens (`game/ui`), habits and food (`screens`, `lib`), Android and widget (`android`, `src/widget`). `tuning.ts`, `game.css`, `types.ts` and this file are shared, so keep changes to them small and merge those soon.
 - Only the session whose feature is worth it bumps `minor`. Releases may finish in any order: an older one steps aside by itself.
 - Database migrations: one session at a time.
+
+## Art direction
+
+How anything looks, moves or sounds is agreed on one whiteboard: https://claude.ai/artifact/Y3dhrSATVEsm4rDYR36qTb. The owner edits it directly, so read it fresh before making or changing art, effects, characters, items, icons, screens or in-game words. Where it differs from the style notes in this file, the board wins.
+
+- To read it, use the `claude-artifacts` tools with slug `fb6967e6-6257-461b-af88-4b73f8dbef6e`: `db_list` of `elements`, limit 1000. Each element has a type, words, a place and a size, and belongs to the section (`container`) whose box it lies in. Open pictures with `read_asset` and the id after `_blob/`.
+- Yellow blocks are rules to follow, pink ones are things to keep out. "Your references" holds the owner's examples and what to take from them: borrow the feeling, never another game's characters, names or logos. "Open questions" holds the owner's answers.
+- After a change to the art has shipped, bring the board up to date: replace the picture and the caption beside it. Leave the owner's words, rules and references alone, and do not rebuild the board. If the board cannot be reached, go by the notes below and say so.
 
 ## Where things are
 

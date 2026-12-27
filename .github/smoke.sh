@@ -69,13 +69,27 @@ adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
 mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TOTAL RSS" | tr -s ' ') | $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s ' \n' ' ')"; }
 mem start
+echo "== Home screen widget"
+onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+\]"$' | tr -d ']"' || true; }
+go "Settings" "Create account"
+for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
+tap "Add to home screen"; sleep 4; shot 7-asked; tap "Add to home screen"; sleep 3
+adb shell input keyevent KEYCODE_HOME; sleep 2; screen | grep -qF "Log food by voice" || { adb shell input swipe 900 1000 150 1000 200; sleep 2; }
+wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget
+# A habit ticked here, with the app closed, has to be waiting for it when it opens.
+adb shell am kill "$APP"; sleep 1; echo "running: $(adb shell pidof "$APP" || echo no)"
+tap "Stretch with Bend, not done yet"; wait_for "Stretch with Bend, done"; shot 7-ticked
+#PR
+adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"
 # The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
-tap "Stretch with Bend"; wait_for "Open 2 chests"; sleep 5; shot 5-surge
+wait_for "Open 2 chests"; sleep 5; shot 5-surge
 tap "Open 2 chests"; wait_for "Ember Heart"; tap "Open next \(1\)"; wait_for "Runeblade"; tap "Wear it"; tap "Done"
 tap "Hero"; wait_for "What makes his power"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 5; shot 6-start; fighting
+adb shell input keyevent KEYCODE_HOME; sleep 3; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next); rm shots/next.png; echo "Home screen: $n% moved"
+[ "$n" -ge 1 ] || { echo "::error::The fight on the home screen widget does not move"; why; exit 1; }
 # Java crashes name the process, native ones wrap it in arrows. Other apps and the test tools may crash without failing this.
 adb logcat -d -b all > crash.log
 if grep -E "AndroidRuntime: Process: $APP|>>> $APP <<<|ANR in $APP" crash.log; then echo "::error::The app crashed"; grep -E "AndroidRuntime|DEBUG  " crash.log | tail -80; exit 1; fi

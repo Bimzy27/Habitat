@@ -45,7 +45,7 @@ function LogWorkout({ s, onClose }: { s: State; onClose: () => void }) {
 }
 
 export function Body({ s, start }: { s: State; start?: string }) {
-  const [sheet, setSheet] = useState<'weight' | 'workout' | null>(start === 'weight' ? 'weight' : null)
+  const [sheet, setSheet] = useState<'weight' | 'workout' | null>(start === 'weight' || start === 'workout' ? start : null)
   const kg = latestWeight(s), p = plan(s.profile, kg), recent = [...s.workouts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12)
   return <>
     <header className="top"><div><h1>Body</h1><p>{kg ? `${kg} kg` : 'Weight, goals and workouts'}</p></div><button className="btn solid" onClick={() => setSheet('workout')}><Plus size={18} />Workout</button></header>

@@ -25,6 +25,23 @@
 
         </activity>
 
+        <!-- The home screen widget. Nothing here is open to other apps. -->
+        <receiver android:name=".StreakWidget" android:exported="false" android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/streak_widget" />
+        </receiver>
+
+        <!-- Takes the photo or listens straight from the home screen, then hands the result to the app. -->
+        <activity
+            android:name=".QuickActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

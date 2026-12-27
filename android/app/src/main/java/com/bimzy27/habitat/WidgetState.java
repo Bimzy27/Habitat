@@ -1,0 +1,109 @@
+package com.bimzy27.habitat;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * What the widget should show at one moment. The app writes down how the next days will go if nothing is done
+ * (src/widget/snapshot.ts), so the fight moves on and a new day starts while the app is closed. Taps on the widget
+ * wait in a queue until the app takes them over, and are already counted here.
+ */
+final class WidgetState {
+
+    static final class Habit {
+        String id, name, icon, act, target;
+        int color;
+        double value, goal, step;
+        boolean ticked; // ticked on the widget, and the app has not taken it over yet
+
+        boolean done() {
+            return value >= goal;
+        }
+    }
+
+    boolean ready, ai;
+    int level = 1, wave = 1, streak, chests, stored, dark = 0xFF0C2423;
+    float part;
+    final List<Habit> habits = new ArrayList<>();
+
+    static LocalDate day(long now) {
+        return Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+
+    static WidgetState at(JSONObject snap, JSONArray queue, long now) {
+        WidgetState s = new WidgetState();
+        if (snap == null) return s;
+        s.ready = true;
+        s.ai = snap.optBoolean("ai");
+        s.level = snap.optInt("level", 1);
+        s.chests = snap.optInt("chests");
+        s.dark = (int) snap.optLong("dark", 0xFF0C2423L);
+        JSONArray waves = snap.optJSONArray("waves");
+        for (int i = 0; waves != null && i < waves.length(); i++) {
+            JSONArray w = waves.optJSONArray(i);
+            if (i > 0 && w.optLong(0) > now) break;
+            s.wave = w.optInt(1, 1);
+            s.part = (float) w.optDouble(2, 0);
+        }
+        String today = day(now).toString();
+        JSONArray days = snap.optJSONArray("days");
+        JSONObject d = null;
+        boolean exact = false;
+        for (int i = 0; days != null && i < days.length() && !exact; i++) {
+            d = days.optJSONObject(i);
+            exact = today.equals(d.optString("d"));
+        }
+        if (d == null) return s;
+        s.streak = exact ? d.optInt("streak") : 0;
+        JSONArray list = d.optJSONArray("habits");
+        for (int i = 0; list != null && i < list.length(); i++) {
+            JSONObject o = list.optJSONObject(i);
+            Habit h = new Habit();
+            h.id = o.optString("id");
+            h.name = o.optString("name");
+            h.icon = o.optString("icon");
+            h.act = o.optString("act");
+            h.target = o.optString("to");
+            h.color = (int) o.optLong("color");
+            h.value = exact ? o.optDouble("v", 0) : 0;
+            h.goal = o.optDouble("goal", 1);
+            h.step = o.optDouble("step", 1);
+            s.habits.add(h);
+        }
+        Set<String> stored = new HashSet<>();
+        for (int i = 0; i < queue.length(); i++) {
+            JSONObject q = queue.optJSONObject(i);
+            String id = q.optString("id"), on = q.optString("d");
+            boolean same = today.equals(on);
+            // The app has not seen the earlier taps, so the streak it worked out no longer holds.
+            if (!same) s.streak = 0;
+            boolean counts = !same;
+            for (Habit h : s.habits) {
+                if (!same || !h.id.equals(id)) continue;
+                if (q.has("add")) h.value += q.optDouble("add"); else if (!h.done()) { h.value = h.goal; h.ticked = true; }
+                counts = h.done();
+            }
+            if (counts) stored.add(on + id);
+        }
+        s.stored = stored.size();
+        return s;
+    }
+
+    Habit find(String id) {
+        for (Habit h : habits) if (h.id.equals(id)) return h;
+        return null;
+    }
+
+    String note() {
+        if (!ready) return "Open Streakblade to start";
+        if (stored > 0) return "Tap to unleash " + stored + (stored == 1 ? " habit" : " habits");
+        return chests > 0 ? chests + (chests == 1 ? " chest" : " chests") + " to open" : null;
+    }
+}

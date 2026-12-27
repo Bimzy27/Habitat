@@ -6,8 +6,8 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 
 ## Shipping
 
-- Pushing to `main` releases: tests, browser walks, signed APK on GitHub Releases, web version on Pages, in about 4 minutes. There is no separate release step.
-- The walk on a simulated Android phone takes 5 minutes more. It holds up a release only if `android/`, `src/widget`, `src/lib/sync.ts`, `src/lib/native.ts`, `.github` or a Capacitor package changed. Otherwise it runs alongside as `phone-alongside`: look at it after the release, and fix forward if it is red.
+- Pushing to `main` releases: tests, browser walks, signed APK on GitHub Releases, web version on Pages, in about 3 minutes. There is no separate release step. Changes to `.md` files alone do not release.
+- The walk on a simulated Android phone takes 7 minutes more. It holds up a release only if `android/`, `src/widget`, `src/lib/sync.ts`, `src/lib/native.ts`, `.github` or a Capacitor package changed. Otherwise it runs alongside as `phone-alongside`: look at it after the release, and fix forward if it is red.
 - The version is `major.minor` from `package.json` plus the workflow run number. Bump `minor` for notable features.
 - Commit subjects become the release notes, so write them for the person using the app.
 - CI adds `android/signing.p12` on the first run. Never delete or regenerate it: existing installs could no longer update.
@@ -28,7 +28,8 @@ Run the smallest one that covers the change while working, and `npm run check` o
 
 - A walk fails on script errors, missing screens, anything off the edge of the phone, cut-off button text and a fight that stands still. It cannot tell ugly from good, so look at the pictures too, a few at a time.
 - When a fault gets past the checks, add it to a walk or a test in the same change.
-- Every tool takes its own free port, so several can run at once.
+- Every tool takes its own free port, so several can run at once. They need Chrome: set `CHROME` to its path if it is not found. Without any, `npm test && npm run build` and a pull request cover the same ground.
+- Files attached to a workflow run cannot always be downloaded from a Claude session. Read the job's log, or run the same walk here.
 
 ## Several sessions at once
 

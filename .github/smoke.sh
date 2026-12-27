@@ -104,10 +104,13 @@ echo "== Release APK"
 # Without them, other Google apps keep asking for them in notifications that drop over the top of the screen and catch the taps there.
 adb shell settings put global heads_up_notifications_enabled 0
 adb shell pm disable-user --user 0 com.google.android.gms || true; sleep 5
+adb logcat -c
 adb install out/Streakblade.apk
 adb shell appops set "$APP" GET_USAGE_STATS allow
-adb shell "timeout 50 am wait-for-broadcast-barrier 2>&1 | tail -1" || true # lets the news of the new app reach everyone first
-adb logcat -c
+# Android tells every part of itself about a new app, a slow phone up to a minute later, and then starts the app again if it is already open.
+# That throws the walk back to the first screen, so wait until the news is out.
+for _ in $(seq 40); do if adb shell "logcat -d | grep -q 'onPackageAdded: $APP\$' && echo out" | grep -q out; then echo "Everyone knows the new app"; break; fi; sleep 2; done
+adb shell "timeout 50 am wait-for-broadcast-barrier 2>&1 | tail -1" || true
 adb shell am start -W -n "$APP/.MainActivity"
 wait_for "What do you want to keep up?"; shot 1-welcome
 # Android starts the app again once it has told everyone that a new app is there, and the welcome then begins anew. So it goes by what is on screen.

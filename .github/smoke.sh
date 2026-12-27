@@ -71,6 +71,8 @@ adb uninstall "$APP.test"; adb uninstall "$APP"
 
 echo "== Release APK"
 # Google Play services restart while they update themselves, and Android then closes every app that uses them. The app does not need them.
+# Without them, other Google apps keep asking for them in notifications that drop over the top of the screen and catch the taps there.
+adb shell settings put global heads_up_notifications_enabled 0
 adb shell pm disable-user --user 0 com.google.android.gms || true; sleep 5
 adb install out/Streakblade.apk
 adb shell appops set "$APP" GET_USAGE_STATS allow

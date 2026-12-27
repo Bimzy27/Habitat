@@ -15,6 +15,7 @@ import { checkClaudeKey } from '../lib/ai'
 import { forgetMeals, useNow } from '../lib/memory'
 import { Field, Num, Pick, toast } from '../components/ui'
 import { Card } from './Home'
+import { WidgetCard } from '../widget/HomeWidget'
 
 export const openUrl = (url: string) => isAndroid ? Browser.open({ url }) : window.open(url, '_blank', 'noopener')
 
@@ -92,6 +93,7 @@ export function Settings({ s }: { s: State }) {
     <div className="board plain">
       {cloudReady && <div className="w"><AccountCard /></div>}
       <div className="w"><Connections s={s} /></div>
+      {isAndroid && <div className="w"><Card title="Home screen widget"><WidgetCard /></Card></div>}
       <div className="w" id="ai"><Ai s={s} /></div>
       <div className="w"><Card title="Backup">
         <p className="note">{account ? 'Your account keeps your data. A backup file is an extra copy that you hold yourself.' : 'Your data lives only on this device. Save a backup now and then.'}</p>

@@ -35,10 +35,11 @@ go() {
 }
 
 # How much of the stage changed between two pictures, in percent. The scenery alone is a still picture, so only a real fight moves.
-moved() { python3 - "$1" "$2" <<'PY'
+moved() { python3 - "$1" "$2" "${3:-600}" <<'PY'
 import sys
 from PIL import Image, ImageChops
-a, b = (Image.open(f'shots/{n}.png').convert('L').crop((80, 600, 1000, 1000)).resize((184, 80)) for n in sys.argv[1:3])
+y = int(sys.argv[3])
+a, b = (Image.open(f'shots/{n}.png').convert('L').crop((80, y, 1000, y + 400)).resize((184, 80)) for n in sys.argv[1:3])
 d = ImageChops.difference(a, b).histogram(); print(round(100 * sum(d[24:]) / sum(d)))
 PY
 }
@@ -69,13 +70,33 @@ adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
 mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TOTAL RSS" | tr -s ' ') | $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s ' \n' ' ')"; }
 mem start
+echo "== Home screen widget"
+onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+\]"$' | tr -d ']"' || true; }
+go "Settings" "Create account"
+for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -gt 300 ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
+tap "Add to home screen"; sleep 4; shot 7-asked; tap "Add to home screen"; sleep 3
+# Android may have put it on the second page. It shows that page once, then goes back to the first.
+page=1; adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3; screen | grep -qF "Log food by voice" || page=2
+home() { adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 2 ]; then adb shell input swipe 900 1300 150 1300 200; sleep 2; fi; }
+home
+wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget
+# A habit ticked here, with the app closed, has to be waiting for it when it opens.
+adb shell am kill "$APP"; sleep 1; echo "running: $(adb shell pidof "$APP" || echo no)"
+tap "Stretch with Bend, not done yet"; wait_for "Stretch with Bend, done"; shot 7-ticked
+adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"
 # The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
-tap "Stretch with Bend"; wait_for "Open 2 chests"; sleep 5; shot 5-surge
+wait_for "Open 2 chests"; sleep 5; shot 5-surge
 tap "Open 2 chests"; wait_for "Ember Heart"; tap "Open next \(1\)"; wait_for "Runeblade"; tap "Wear it"; tap "Done"
 tap "Hero"; wait_for "What makes his power"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 5; shot 6-start; fighting
+# The app draws the moving pictures for the widget a few seconds after it starts, and this emulator is slow at it.
+n=0; for i in 1 2 3 4; do
+  adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep 20; home; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next 230); echo "Home screen: $n% moved, try $i"
+  if [ "$n" -ge 1 ]; then break; fi
+done; rm shots/next.png
+[ "$n" -ge 1 ] || { echo "::error::The fight on the home screen widget does not move"; why; exit 1; }
 # Java crashes name the process, native ones wrap it in arrows. Other apps and the test tools may crash without failing this.
 adb logcat -d -b all > crash.log
 if grep -E "AndroidRuntime: Process: $APP|>>> $APP <<<|ANR in $APP" crash.log; then echo "::error::The app crashed"; grep -E "AndroidRuntime|DEBUG  " crash.log | tail -80; exit 1; fi

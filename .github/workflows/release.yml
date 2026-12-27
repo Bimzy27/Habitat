@@ -132,7 +132,7 @@ jobs:
           LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
           cp Streakblade.apk Habitat.apk # the old name, so links and installs from before the new brand keep working
           { echo "**On your phone:** tap \`Streakblade.apk\` below to download it, then open it to install or update."; echo; git log ${LAST:+$LAST..}HEAD --no-merges --format='- %s'; } > notes.md
-          gh release create "$TAG" Streakblade.apk Habitat.apk shots/6-fight.png shots/5-hero.png --target "$GITHUB_SHA" --title "Streakblade ${TAG#v}" --notes-file notes.md
+          gh release create "$TAG" Streakblade.apk Habitat.apk shots/6-fight.png shots/5-hero.png shots/8-widget.png --target "$GITHUB_SHA" --title "Streakblade ${TAG#v}" --notes-file notes.md
 
   pages:
     needs: web

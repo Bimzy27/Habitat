@@ -20,6 +20,9 @@ export const valueOn = (s: State, h: Habit, d: DateKey) => s.logs[d]?.[h.id] ?? 
 export const isDone = (s: State, h: Habit, d: DateKey) => valueOn(s, h, d) >= h.target
 export const isAuto = (s: State, h: Habit, d: DateKey) => s.logs[d]?.[h.id] === undefined && autoValue(s, h, d) >= h.target
 
+/** How much one press of a counter adds. */
+export const stepOf = (h: Habit) => h.target >= 1000 ? 500 : h.target >= 100 ? 10 : 1
+
 export const isDue = (h: Habit, d: DateKey) => h.schedule.type !== 'days' || h.schedule.days.includes(weekday(d))
 
 export function firstDay(s: State, h: Habit): DateKey {

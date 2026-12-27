@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Check, ExternalLink, Minus, Plus } from 'lucide-react'
 import type { DateKey, Habit, State } from '../lib/types'
-import { isAuto, isDone, streak, valueOn, weekCount } from '../lib/streaks'
+import { isAuto, isDone, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
 import { setLog } from '../lib/store'
 import { today, weekStart } from '../lib/dates'
 import { AppUsage, isAndroid } from '../lib/native'
@@ -26,7 +26,7 @@ export function HabitRow({ s, h, d, plain, xp }: { s: State; h: Habit; d: DateKe
   // However it was finished, by hand, by a counter or by another app, the ring bursts. Only after the fact, so ticking is never slowed.
   const tick = useRef<HTMLButtonElement>(null), was = useRef({ done, d })
   useEffect(() => { if (done && !was.current.done && was.current.d === d) { const c = `var(--s-${h.color})`; burst(tick.current, { colors: [c, '#ffd45c', c, '#fff3c0'], n: 18, reach: 44, ring: true, ms: 780, size: 23 }); punch(tick.current?.querySelector('.token') ?? null, 1.42, 520) } was.current = { done, d } }, [done, d])
-  const step = h.target >= 1000 ? 500 : h.target >= 100 ? 10 : 1
+  const step = stepOf(h)
   const wk = h.schedule.type === 'weekly' ? `${weekCount(s, h, weekStart(d))} of ${h.schedule.times} this week` : ''
   const sub = [isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? `${k.current} ${k.unit}${k.current > 1 ? 's' : ''} in a row` : '', xp && !done ? `+${xp} XP` : ''].filter(Boolean)
   return (

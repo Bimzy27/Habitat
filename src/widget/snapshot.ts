@@ -1,0 +1,59 @@
+import type { DateKey, Habit, State } from '../lib/types'
+import { addDays, keyOf, weekStart } from '../lib/dates'
+import { isDone, isDue, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
+import { bank, view } from '../game/rules/game'
+import { streaksOf } from '../game/rules/signals'
+
+/** What a tap on a habit does: count it on the spot, start its app, or open the right screen. */
+export type Act = 'tick' | 'add' | 'launch' | 'food' | 'workout' | 'home'
+export interface WidgetHabit { id: string; name: string; icon: string; color: number; v: number; goal: number; step: number; act: Act; to: string }
+/** The outlook for the widget. It runs without the app, so it holds the next days as they will be if nothing is done. */
+export interface Snapshot { level: number; dark: number; ai: boolean; chests: number; waves: [at: number, wave: number, part: number][]; days: { d: DateKey; streak: number; habits: WidgetHabit[] }[] }
+/** A tap on the widget: a finished habit, or one step of one that is counted. */
+export interface Tap { n: string; id: string; d: DateKey; add?: number }
+
+const COLORS = [0xff2f86ff, 0xfff2682a, 0xff00ad8a, 0xffd48c00, 0xfff0559b, 0xff22ad38, 0xff9a7dff, 0xfff2565c] // --s-1..8 in the dark theme
+const DAYS = 8, EVERY = 15 * 60_000
+
+/** Other apps only tick a habit when Streakblade can see them, so without that a tap is a plain tick. */
+function actOf(h: Habit, seen: (pkg: string) => boolean): [Act, string] {
+  switch (h.source.kind) {
+    case 'app': return seen(h.source.packageName) ? ['launch', h.source.packageName] : ['tick', '']
+    case 'food': return ['food', '']
+    case 'workout': return ['workout', '']
+    case 'steps': return ['home', '']
+    default: return [h.target > 1 ? 'add' : 'tick', '']
+  }
+}
+
+export function snapshot(s: State, now: number, o: { ai: boolean; dark: number; seen: (pkg: string) => boolean }): Snapshot {
+  const today = keyOf(new Date(now)), all = s.habits.filter(h => !h.archived), v = view(bank(s.game, now).game, streaksOf(s), today)
+  // The fight goes on for as long as he is paid for being away, then he waits.
+  const waves: Snapshot['waves'] = []
+  for (let g = s.game, t = now, end = now + v.away * 3600_000; t <= end; t += EVERY) {
+    g = bank(g, t).game; const last = waves[waves.length - 1], part = Math.round(g.run.part * 100) / 100
+    if (!last || last[1] !== g.run.wave || last[2] !== part) waves.push([t, g.run.wave, part])
+    if (!s.game.start) break
+  }
+  const days = Array.from({ length: DAYS }, (_, i) => {
+    const d = addDays(today, i)
+    // A weekly habit that has reached its goal can rest, and one that is not due does not need a button.
+    const due = all.filter(h => isDue(h, d) && !(h.schedule.type === 'weekly' && !isDone(s, h, d) && weekCount(s, h, weekStart(d)) >= h.schedule.times))
+    // Always in the person's own order. A button that moves after a tap gets the next tap wrong.
+    const habits = due.map((h): WidgetHabit => { const [act, to] = actOf(h, o.seen); return { id: h.id, name: h.name, icon: h.icon, color: COLORS[(h.color - 1) % 8], v: valueOn(s, h, d), goal: h.target, step: stepOf(h), act, to } })
+    return { d, streak: Math.max(0, ...all.map(h => streak(s, h, d)).filter(k => k.unit === 'day').map(k => k.current)), habits }
+  })
+  return { level: v.level, dark: o.dark, ai: o.ai, chests: v.rewards.length, waves, days }
+}
+
+/** Writes the taps into the log, on the day they were made. What another device already finished stays as it is. */
+export function applyTaps(s: State, taps: Tap[]): State {
+  let logs = s.logs
+  for (const t of taps) {
+    const h = s.habits.find(x => x.id === t.id), at = { ...s, logs }
+    if (!h || h.archived || isDone(at, h, t.d)) continue
+    const n = t.add ? Math.min(h.target, valueOn(at, h, t.d) + t.add) : h.target
+    logs = { ...logs, [t.d]: { ...logs[t.d], [h.id]: n } }
+  }
+  return logs === s.logs ? s : { ...s, logs }
+}

@@ -19,14 +19,18 @@ import { HeroScreen } from './game/ui/HeroScreen'
 import { Safe } from './game/ui/bits'
 import { Keeper } from './game/ui/useGame'
 import { AccountPrompts } from './screens/Account'
+import { HomeWidget, type Wish } from './widget/HomeWidget'
 
 type Tab = 'home' | 'habits' | 'hero' | 'food' | 'body' | 'settings'
-export type Go = (t: Tab, start?: string) => void
+/** given: a photo already taken or words already spoken, from the home screen widget. */
+export type Given = { photo?: string; text?: string }
+export type Go = (t: Tab, start?: string, given?: Given) => void
 const TABS = [['home', 'Today', 'tab-today'], ['habits', 'Habits', 'tab-habits'], ['hero', 'Hero', 'tab-hero'], ['food', 'Food', 'food'], ['body', 'Body', 'gym'], ['settings', 'Settings', 'tab-settings']] as const
 
 export function App() {
-  const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today())
-  const go: Go = (tab, start) => { setAt(a => ({ tab, start, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
+  const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today())
+  const go: Go = (tab, start, given) => { setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
+  const wish = (w: Wish) => { if (w.what === 'photo') go('food', 'photo', { photo: w.with || undefined }); else if (w.what === 'voice') go('food', 'voice', { text: w.with || undefined }); else if (w.what === 'workout') go('body', 'workout'); else go(w.what === 'food' ? 'food' : 'home') }
   useEffect(() => {
     setSaveErrorHandler(() => toast('This device would not save your last change. Free up some space and try again.'))
     const wake = () => { if (document.hidden) return; setDay(today()); syncAll() }
@@ -53,11 +57,12 @@ export function App() {
       {at.tab === 'home' && <Home s={s} go={go} />}
       {at.tab === 'habits' && <Habits s={s} />}
       {at.tab === 'hero' && <Safe><HeroScreen s={s} /></Safe>}
-      {at.tab === 'food' && <Food key={k} s={s} go={go} start={at.start} />}
+      {at.tab === 'food' && <Food key={k} s={s} go={go} start={at.start} given={at.given} />}
       {at.tab === 'body' && <Body key={k} s={s} start={at.start} />}
       {at.tab === 'settings' && <Settings s={s} />}
     </main>
     <Safe><Keeper s={s} /></Safe>
+    {isAndroid && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
     <AccountPrompts />
     <Toasts />
   </div>

@@ -11,7 +11,8 @@ import { preparePhoto, type Prepared } from '../lib/image'
 import { canListen, listen } from '../lib/speech'
 import { Glyph } from '../components/Glyph'
 import { Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
-import type { Go } from '../App'
+import type { Given, Go } from '../App'
+import { Capacitor } from '@capacitor/core'
 
 const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks']
 const mealNow = (): Meal => { const h = new Date().getHours(); return h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 17 ? 'Snacks' : h < 22 ? 'Dinner' : 'Snacks' }
@@ -65,8 +66,8 @@ function Review({ draft, date, onClose }: { draft: Draft; date: DateKey; onClose
   </Sheet>
 }
 
-function Describe({ s, voice, onDone, onClose }: { s: State; voice: boolean; onDone: (d: Omit<Draft, 'meal'>) => void; onClose: () => void }) {
-  const [text, setText] = useState(''), [on, setOn] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [spoke, setSpoke] = useState(false)
+function Describe({ s, voice, said = '', onDone, onClose }: { s: State; voice: boolean; said?: string; onDone: (d: Omit<Draft, 'meal'>) => void; onClose: () => void }) {
+  const [text, setText] = useState(said), [on, setOn] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [spoke, setSpoke] = useState(!!said)
   const stop = useRef<(() => void) | null>(null), before = useRef(''), alive = useRef(true)
   const start = async () => {
     setErr(''); before.current = text ? text.trim() + ' ' : ''; setOn(true); setSpoke(true)
@@ -75,7 +76,7 @@ function Describe({ s, voice, onDone, onClose }: { s: State; voice: boolean; onD
       if (alive.current) stop.current = off; else off()
     } catch (e) { setOn(false); setErr((e as Error).message) }
   }
-  useEffect(() => { alive.current = true; if (voice) start(); return () => { alive.current = false; stop.current?.() } }, [])
+  useEffect(() => { alive.current = true; if (said) go(); else if (voice) start(); return () => { alive.current = false; stop.current?.() } }, [])
   const go = async () => {
     stop.current?.(); setOn(false)
     if (!text.trim()) return setErr('Say or type what you ate first.')
@@ -99,8 +100,13 @@ function Describe({ s, voice, onDone, onClose }: { s: State; voice: boolean; onD
   </Sheet>
 }
 
-export function Food({ s, go, start }: { s: State; go: Go; start?: string }) {
-  const [date, setDate] = useState(today()), [mode, setMode] = useState<'photo' | 'voice' | 'text' | null>(start === 'photo' ? 'photo' : null)
+/** What came from the widget is used once, even if the screen is built again. */
+const used = new WeakSet<Given>()
+const fresh = (g?: Given) => { if (!g || used.has(g)) return undefined; used.add(g); return g }
+
+export function Food({ s, go, start, given }: { s: State; go: Go; start?: string; given?: Given }) {
+  const [got] = useState(() => fresh(given))
+  const [date, setDate] = useState(today()), [mode, setMode] = useState<'photo' | 'voice' | 'text' | null>(start === 'photo' || start === 'voice' ? start : null)
   const [draft, setDraft] = useState<Draft | null>(null), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [edit, setEdit] = useState<FoodEntry | null>(null), [hint, setHint] = useState(''), [like, setLike] = useState<{ pre: Prepared; found: Scan[] } | null>(null)
   const cam = useRef<HTMLInputElement>(null), pics = useRef<HTMLInputElement>(null)
   const day = s.foods.filter(f => f.date === date), t = sum(day), p = plan(s.profile, latestWeight(s))
@@ -117,7 +123,7 @@ export function Food({ s, go, start }: { s: State; go: Go; start?: string }) {
       setMode(null); setHint(''); setDraft({ ...r, via: 'photo', preview: pre.preview, thumb: pre.thumb, meal: mealNow(), scan: { id, sig: pre.sig } })
     } catch (e) { setErr((e as Error).message) } finally { setBusy('') }
   }
-  const photo = async (file?: File) => {
+  const photo = async (file?: Blob) => {
     if (!file) return
     setErr('')
     const pre = await preparePhoto(file).catch(() => null)
@@ -125,6 +131,11 @@ export function Food({ s, go, start }: { s: State; go: Go; start?: string }) {
     const found = lookAlikes(s, pre.sig)
     if (found.length) setLike({ pre, found }); else await send(pre)
   }
+  useEffect(() => {
+    if (!got?.photo || !aiReady(s)) return
+    const src = Capacitor.convertFileSrc(got.photo); setBusy(src)
+    fetch(src).then(r => r.blob()).then(photo).catch(() => setErr('That picture could not be opened. Try taking a new one.')).finally(() => setBusy(''))
+  }, [])
   const reuse = (x: Scan) => {
     const { pre } = like!
     countUse({ free: true }); setLike(null); setMode(null); setHint('')
@@ -167,7 +178,7 @@ export function Food({ s, go, start }: { s: State; go: Go; start?: string }) {
       <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={e => { photo(e.target.files?.[0]); e.target.value = '' }} />
       <input ref={pics} type="file" accept="image/*" hidden onChange={e => { photo(e.target.files?.[0]); e.target.value = '' }} />
     </Sheet>}
-    {(mode === 'voice' || mode === 'text') && <Describe key={mode} s={s} voice={mode === 'voice'} onClose={() => setMode(null)} onDone={d => { setMode(null); setDraft({ ...d, meal: mealNow() }) }} />}
+    {(mode === 'voice' || mode === 'text') && <Describe key={mode} s={s} voice={mode === 'voice'} said={mode === 'voice' ? got?.text : undefined} onClose={() => setMode(null)} onDone={d => { setMode(null); setDraft({ ...d, meal: mealNow() }) }} />}
     {draft && <Review draft={draft} date={date} onClose={() => setDraft(null)} />}
     {edit && <EditFood f={edit} onClose={() => setEdit(null)} />}
   </>

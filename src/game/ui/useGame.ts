@@ -8,10 +8,11 @@ import type { Game, Report, View } from '../rules/types'
 
 export type Art = typeof import('../art/index.js')
 let loaded: Art | null = null, loading: Promise<Art> | null = null
+export const loadArt = (): Promise<Art> => loaded ? Promise.resolve(loaded) : (loading ??= Promise.all([import('../art/index.js'), document.fonts?.load('20px "Lilita One"').catch(() => {})]).then(([m]) => (loaded = m)).catch(e => { loading = null; throw e }))
 /** The art engine arrives on its own, after the rest of the app. */
 export function useArt(): Art | null {
   const [a, setA] = useState(loaded)
-  useEffect(() => { if (!a) (loading ??= Promise.all([import('../art/index.js'), document.fonts?.load('20px "Lilita One"').catch(() => {})]).then(([m]) => (loaded = m))).then(setA, () => { loading = null }) }, [a])
+  useEffect(() => { if (!a) loadArt().then(setA, () => {}) }, [a])
   return a
 }
 /** Something the person chose. The fight is worked out up to now first, so it is never re-fought with the new strength. */

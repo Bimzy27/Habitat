@@ -47,3 +47,10 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 - Supabase pauses free projects after a week without use. The app keeps working offline and syncs once the project is resumed.
 
 The live fight takes a moment to start (long on slow devices), so `Stage` shows a still of the realm from `src/assets/realms/<number>.webp` until the first frame is drawn. If a realm's scenery changes, make its still again. The release check compares two pictures of the stage and fails when nothing moves.
+
+## The Android home screen widget
+
+- `src/widget/` is the app's side. `snapshot.ts` writes down how the next days go if nothing is done (waves every 15 minutes, habits and streak per day), so the widget moves on while the app is closed. `frames.ts` draws a short looping fight with the real engine, and `HomeWidget.tsx` passes both to Android and takes over what was tapped.
+- `android/.../StreakWidget.java` puts it together, `WidgetState` works out this moment, `WidgetStore` holds the files and the queue of taps, `WidgetArt` draws numbers and buttons, `QuickActivity` opens the camera or microphone straight from the home screen. The app picks up taps with `take()` and lets go of them in the same `save()` that contains them, so nothing is lost or counted twice.
+- Habit pictures for Android are copies in `android/app/src/main/assets/widget` (a test checks they are all there). Copy again after changing `src/assets/icons`.
+- Buttons keep the person's own order: one that moves after a tap gets the next tap wrong. Android limits a widget's pixels, so check `fight()` before making the loop longer or larger.

@@ -27,6 +27,8 @@ const server: Server = {
   },
   async push(changes) { const { error } = await db!.rpc('push_records', { changes }); if (error) throw error }
 }
+/** Calls a function on the server as the signed-in person. */
+export async function rpc(name: string, args: object): Promise<unknown> { const { data, error } = await db!.rpc(name, args); if (error) throw error; return data }
 const text = (e: unknown) => String((e as { message?: string })?.message ?? e)
 const offline = (e: unknown) => !navigator.onLine || /fetch|network|load failed|timeout/i.test(text(e))
 

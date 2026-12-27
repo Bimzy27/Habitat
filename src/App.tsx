@@ -16,16 +16,18 @@ import { Body } from './screens/Body'
 import { openUrl, Settings } from './screens/Settings'
 import { Welcome } from './screens/Welcome'
 import { HeroScreen } from './game/ui/HeroScreen'
+import { Herald, RanksScreen } from './game/ui/Ranks'
+import { cloudReady } from './lib/cloud'
 import { Safe } from './game/ui/bits'
 import { Keeper } from './game/ui/useGame'
 import { AccountPrompts } from './screens/Account'
 import { HomeWidget, type Wish } from './widget/HomeWidget'
 
-type Tab = 'home' | 'habits' | 'hero' | 'food' | 'body' | 'settings'
+type Tab = 'home' | 'habits' | 'hero' | 'ranks' | 'food' | 'body' | 'settings'
 /** given: a photo already taken or words already spoken, from the home screen widget. */
 export type Given = { photo?: string; text?: string }
 export type Go = (t: Tab, start?: string, given?: Given) => void
-const TABS = [['home', 'Today', 'tab-today'], ['habits', 'Habits', 'tab-habits'], ['hero', 'Hero', 'tab-hero'], ['food', 'Food', 'food'], ['body', 'Body', 'gym'], ['settings', 'Settings', 'tab-settings']] as const
+const TABS = [['home', 'Today', 'tab-today'], ['habits', 'Habits', 'tab-habits'], ['hero', 'Hero', 'tab-hero'], ['ranks', 'Ranks', 'tab-ranks'], ['food', 'Food', 'food'], ['body', 'Body', 'gym'], ['settings', 'Settings', 'tab-settings']] as const
 
 export function App() {
   const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today())
@@ -57,11 +59,13 @@ export function App() {
       {at.tab === 'home' && <Home s={s} go={go} />}
       {at.tab === 'habits' && <Habits s={s} />}
       {at.tab === 'hero' && <Safe><HeroScreen s={s} /></Safe>}
+      {at.tab === 'ranks' && <Safe><RanksScreen s={s} /></Safe>}
       {at.tab === 'food' && <Food key={k} s={s} go={go} start={at.start} given={at.given} />}
       {at.tab === 'body' && <Body key={k} s={s} start={at.start} />}
       {at.tab === 'settings' && <Settings s={s} />}
     </main>
     <Safe><Keeper s={s} /></Safe>
+    {cloudReady && <Safe><Herald s={s} /></Safe>}
     {isAndroid && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
     <AccountPrompts />
     <Toasts />

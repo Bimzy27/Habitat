@@ -3,6 +3,8 @@ import { Check, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react'
 import { choose, deleteAccount, newPassword, sendReset, signIn, signOut, signUp, skipRecovery, syncNow, unsent, useAccount } from '../lib/cloud'
 import { Field, Sheet, toast } from '../components/ui'
 import { Card } from './Home'
+import type { State } from '../lib/types'
+import { NameRow } from '../game/ui/Ranks'
 
 export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 'up' }) {
   const [mode, setMode] = useState<'in' | 'up' | 'forgot' | 'confirm' | 'sent'>(first), [email, setEmail] = useState(''), [pw, setPw] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('')
@@ -38,7 +40,7 @@ export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 
   </Sheet>
 }
 
-export function AccountCard() {
+export function AccountCard({ s }: { s: State }) {
   const a = useAccount(), [sheet, setSheet] = useState<'in' | 'up' | 'out' | 'delete' | null>(null), [busy, setBusy] = useState(false)
   const leave = async (clear: boolean) => {
     setBusy(true); await syncNow()
@@ -50,12 +52,13 @@ export function AccountCard() {
     {(sheet === 'in' || sheet === 'up') && <SignIn first={sheet} onClose={() => setSheet(null)} />}</Card>
   return <Card title="Account">
     <p className="email">{a.user.email}</p>
+    <NameRow s={s} />
     <p className="state" role="status">{a.phase === 'syncing' ? <><RefreshCw size={16} />Syncing</> : a.phase === 'offline' ? <><CloudOff size={16} />Offline. Changes are saved here and sync later.</> : a.phase === 'error' ? <><TriangleAlert size={16} />Sync stopped: {a.error}</> : <><Check size={16} />{a.last ? `Synced at ${new Date(a.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Signed in'}</>}</p>
     <div className="row"><button className="btn small" disabled={a.phase === 'syncing'} onClick={() => syncNow()}>Sync now</button><button className="btn small" onClick={() => setSheet('out')}>Sign out</button></div>
     <button className="link danger" onClick={() => setSheet('delete')}>Delete account</button>
     {sheet === 'out' && <Sheet title="Sign out" onClose={() => setSheet(null)}><p>Your account keeps everything. What should happen to the copy on this device?</p>
       <button className="btn full" disabled={busy} onClick={() => leave(false)}>Keep it here</button><button className="btn full danger" disabled={busy} onClick={() => leave(true)}>Remove it from this device</button></Sheet>}
-    {sheet === 'delete' && <Sheet title="Delete account" onClose={() => setSheet(null)}><p>This removes your account and everything stored in it, for good. The copy on this device stays.</p>
+    {sheet === 'delete' && <Sheet title="Delete account" onClose={() => setSheet(null)}><p>This removes your account and everything stored in it, for good. Your player name leaves the leaderboard too. The copy on this device stays.</p>
       <button className="btn full danger" disabled={busy} onClick={async () => { setBusy(true); try { await deleteAccount(); toast('Account deleted'); setSheet(null) } catch (e) { toast((e as Error).message) } setBusy(false) }}>Delete my account</button><button className="btn full" onClick={() => setSheet(null)}>Keep my account</button></Sheet>}
   </Card>
 }

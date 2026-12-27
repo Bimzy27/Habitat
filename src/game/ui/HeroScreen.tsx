@@ -10,6 +10,7 @@ import { canLearn, forget, inPath, learn, learnAll, PATHS, ROW, spent, TALENT } 
 import { TUNING } from '../rules/tuning'
 import type { Game, Kind, LayerView, Reward, View } from '../rules/types'
 import { today } from '../../lib/dates'
+import { useBoard } from '../../lib/ranks'
 import { Allegiance } from './Allegiance'
 import { Bar, Chest, Coin, Count, ItemIcon, PixelButton, PowerPop, RealmArt, span, tint } from './bits'
 import { Character } from './Character'
@@ -92,14 +93,14 @@ function Might({ power, onSeen, children }: { power: number; onSeen: (seen: bool
 }
 
 export function HeroScreen({ s }: { s: State }) {
-  const { g, v, now } = useToday(s, true), art = useArt(), [list, setList] = useState<Reward[] | null>(null), [shown, setShown] = useState(true), [pick, setPick] = useState(false), race = raceOf(g.race)
+  const { g, v, now } = useToday(s, true), art = useArt(), [list, setList] = useState<Reward[] | null>(null), [shown, setShown] = useState(true), [pick, setPick] = useState(false), race = raceOf(g.race), name = useBoard().me?.name
   // He celebrates what the person chose, or a new level, not the small steps the fight makes by itself.
   const joy = `${g.acted}/${v.level}`, cheer = useRef({ joy, n: 0, power: v.power }); if (cheer.current.joy !== joy) cheer.current = { joy, power: v.power, n: cheer.current.n + (v.power > cheer.current.power ? 1 : 0) }; else cheer.current.power = v.power
   const [tab, setTab] = useState(() => ['feathers', 'talents', 'train', 'study'].find(k => v.ready[k]) ?? 'gear'), layer = v.layers.find(l => l.id === tab)!, Panel = PANELS[tab], per = TUNING.wave.perFall * TUNING.wave.fallsPerRealm, base = v.lap * per * REALMS.length, next = Math.ceil(v.wave / TUNING.wave.perFall) * TUNING.wave.perFall
   return <div className="game hero" style={tint(art, v.realm)}>
     <header className="top"><div><h1>Your hero</h1><p>Wave {v.wave}{v.best > v.wave ? `, best ${v.best}` : ''} in {REALMS[v.realm].name}</p></div></header>
     <section className="sheet-hero">
-      <div className={'plate ' + race.side}><div><b>{race.name} {v.style.name}</b><small>{SIDES[race.side].name}. {v.style.about}</small></div><PixelButton main={!g.race} onClick={() => setPick(true)}>{g.race ? 'Change' : 'Choose'}</PixelButton></div>
+      <div className={'plate ' + race.side}><div><b>{name ? `${name}, ` : ''}{race.name} {v.style.name}</b><small>{SIDES[race.side].name}. {v.style.about}</small></div><PixelButton main={!g.race} onClick={() => setPick(true)}>{g.race ? 'Change' : 'Choose'}</PixelButton></div>
       <PaperDoll s={s} g={g} v={v} cheer={cheer.current.n} />
       <Might power={v.power} onSeen={setShown}><small>Clears wave {v.wave} in {span(v.secs)}</small></Might>
       <dl>

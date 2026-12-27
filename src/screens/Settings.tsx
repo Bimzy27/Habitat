@@ -91,7 +91,7 @@ export function Settings({ s }: { s: State }) {
   return <>
     <header className="top"><div><h1>Settings</h1><p>{account ? 'Synced with your account' : 'Everything is stored on this device'}</p></div></header>
     <div className="board plain">
-      {cloudReady && <div className="w"><AccountCard /></div>}
+      {cloudReady && <div className="w"><AccountCard s={s} /></div>}
       <div className="w"><Connections s={s} /></div>
       {isAndroid && <div className="w"><Card title="Home screen widget"><WidgetCard /></Card></div>}
       <div className="w" id="ai"><Ai s={s} /></div>

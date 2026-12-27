@@ -28,6 +28,7 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 
 /** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Bows, staves and wands go in the main hand. */
 export type ItemSlot = 'weapon' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
+export type Worn = Partial<Record<Slot, string>>
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 /** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */
@@ -43,7 +44,7 @@ export interface Game {
   gold: number
   at: number // the moment the fight has been worked out up to
   acted: number // when the person last chose something, such as an outfit. Settles which device wins.
-  worn: Partial<Record<Slot, string>>
+  worn: Worn
   // e: effort that day, p: average power it was done with, b: effort already turned into a surge, k: effort by kind of habit
   days: Record<DateKey, { e: number; p: number; b?: number; k?: Partial<Record<Kind, number>> }>
   loot: Record<string, Loot> // rewards already opened, by reward id

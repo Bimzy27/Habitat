@@ -58,16 +58,17 @@ import sys
 from PIL import Image, ImageChops
 a, b = (Image.open(f'shots/clock{n}.png').convert('L').crop((30, 40, 140, 95)) for n in (1, 2)); sys.exit(1 if ImageChops.difference(a, b).getbbox() else 0)" && { echo "The clock of the simulated phone has stopped"; touch shots/lost; }
 }
-# Looks a few times, because the screen cannot be read while it is changing.
-tap() {
+# Taps something if it is there. Looks a few times, because the screen cannot be read while it is changing.
+tap_if() {
   local b=""
-  for _ in $(seq 10); do
+  for _ in $(seq "$2"); do
     b=$(screen | grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ' || true)
     if [ -n "$b" ]; then break; fi; sleep 2
   done
-  [ -n "$b" ] || { echo "::error::Nothing called \"$1\" to tap"; why; exit 1; }
+  [ -n "$b" ] || return 1
   read -r x1 y1 x2 y2 <<< "$b"; echo "Tap: $1 at $b"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 1
 }
+tap() { tap_if "$1" 10 || { echo "::error::Nothing called \"$1\" to tap"; why; exit 1; }; }
 
 # Taps something and makes sure the next screen came; a slow emulator can swallow a tap.
 go() {
@@ -105,16 +106,18 @@ adb shell settings put global heads_up_notifications_enabled 0
 adb shell pm disable-user --user 0 com.google.android.gms || true; sleep 5
 adb install out/Streakblade.apk
 adb shell appops set "$APP" GET_USAGE_STATS allow
+adb shell "timeout 50 am wait-for-broadcast-barrier 2>&1 | tail -1" || true # lets the news of the new app reach everyone first
 adb logcat -c
 adb shell am start -W -n "$APP/.MainActivity"
 wait_for "What do you want to keep up?"; shot 1-welcome
-# Android starts a screen again when a phone that has just been set up puts its colours in place. The welcome then begins anew.
-for _ in 1 2 3; do
-  go "Continue" "Want a calorie target?"
-  for _ in 1 2 3 4 5; do now=$(screen); if grep -qF '"Skip for now"' <<< "$now"; then break 2; elif grep -qF '"Continue"' <<< "$now"; then echo "Android started the screen again:"; restarts; break; fi; sleep 2; done
+# Android starts the app again once it has told everyone that a new app is there, and the welcome then begins anew. So it goes by what is on screen.
+for _ in $(seq 20); do
+  now=$(screen)
+  if grep -qF "0 of 3 habits done" <<< "$now"; then break; elif grep -qF "Want a calorie target?" <<< "$now"; then tap_if "Skip for now" 1 || true; elif grep -qF '"Continue"' <<< "$now"; then tap_if "Continue" 1 || true; else sleep 2; fi
 done
+restarts
 # Not a habit name: the welcome screen lists those too, so it would pass without ever leaving it.
-go "Skip for now" "0 of 3 habits done"; shot 2-today
+wait_for "0 of 3 habits done"; shot 2-today
 go "Settings" "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
 wait_for 'text="On"' # access to app usage was seen. Health Connect has the same word, but is not connected here
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"

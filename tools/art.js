@@ -1,6 +1,8 @@
 /* The page behind `npm run art`. Draws straight from the source, so a changed drawing can be seen without playing up to it. */
 import '@fontsource/lilita-one'
 import { Fight } from '/src/game/art/fight.js'
+import { ICONS } from '/src/game/art/icons.js'
+import { TOKENS } from '/src/game/art/tokens.js'
 import { ITEMS } from '/src/game/rules/items.ts'
 
 document.body.style.cssText = 'margin:0;background:#8fa3b8;display:flex;flex-wrap:wrap;gap:6px'
@@ -22,6 +24,8 @@ const SHOWS = {
   styles: () => { for (const a of arms) for (const r of ['elf', 'orc', undefined]) stand(r, a) },
   /** Every item as its icon. */
   items: () => { const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const i of ITEMS) f.icon(mk(104, 104), i.id) },
+  /** The pictures for habits and tabs. `npm run art -- tokens --save tab-hero` writes that one to src/assets/icons. */
+  tokens: () => { for (const k in TOKENS) ICONS['t-' + k] = TOKENS[k]; const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in TOKENS) { const c = mk(144, 144); c.id = k; f.icon(c, 't-' + k, .965) } },
   /** Every realm in the middle of a fight, then its boss. */
   fights: () => { for (let r = 0; r < 7; r++) { battle(RACES[r % 6], { ...SET(r), ...arms[r % arms.length] }, r, false); battle(RACES[(r + 3) % 6], arms[(r + 2) % arms.length], r, true) } }
 }

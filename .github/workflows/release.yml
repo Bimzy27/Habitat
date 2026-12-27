@@ -40,6 +40,7 @@ jobs:
         run: echo "version=$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')").${{ github.run_number }}" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm test
+      - run: npm run db
       - run: npm run build
         env: { APP_VERSION: '${{ steps.v.outputs.version }}' }
       - uses: actions/upload-artifact@v4

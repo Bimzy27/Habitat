@@ -1,6 +1,6 @@
 {
   "name": "streakblade",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Idle hack-and-slash game driven by your daily habits, for web and Android",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "android": "npm run build && cap sync android",
     "smoke": "node tools/smoke.mjs",
     "smoke:all": "node tools/all.mjs",
-    "art": "node tools/art.mjs"
+    "art": "node tools/art.mjs",
+    "db": "bash tools/db.sh"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^9.0.0",

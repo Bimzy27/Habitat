@@ -50,6 +50,7 @@ export function Store({ s, g }: { s: State; g: Game }) {
       <div className="prow">{t === 'pause' && (paused ? <span className="wait">{paused}</span> : n > 0 && <PixelButton main onClick={() => setAsk(true)}>Use</PixelButton>)}
         {can === 'full' ? <span className="wait">You carry enough</span> : <PixelButton spark label={`Buy a ${name.toLowerCase()} for ${T[t].price} gems`} disabled={can === 'poor'} onClick={() => play(x => buy(x, t, uid(), Date.now()))}>Buy<Gem />{T[t].price}</PixelButton>}</div>
     </li> })}</ul>
+    <div className="panel soon"><ItemIcon id="gem" size={56} /><div><h3>Gem packs</h3><p>Everything here can also be earned by playing.</p></div><b>Coming soon</b></div>
     {ask && <PauseSheet s={s} onClose={() => setAsk(false)} />}
     {list && <Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} />}
   </>

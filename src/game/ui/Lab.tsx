@@ -4,7 +4,7 @@ import { fmt, today } from '../../lib/dates'
 import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab'
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
-import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toChapter, toCrafts, toFull, toStock, toTrade, toLevel, toMastery, toPurse, toRelic, toWave, undoToday } from '../rules/lab'
+import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toChapter, toCrafts, toFull, toStock, toTrade, toLevel, toMastery, toPurse, toRelic, toSpoils, toWave, undoToday } from '../rules/lab'
 import { sworn, VOWS } from '../rules/chapters'
 import { TRADES } from '../rules/trades'
 import { bank, forgeOf, tokensLeft, wearBest } from '../rules/game'
@@ -55,7 +55,7 @@ function Time({ run, busy }: { busy: string; run: (id: string, f: () => Promise<
     <Part title="Let time pass, doing nothing"><div className="prow">{[[1, '1 hour'], [8, '8 hours'], [24, '1 day'], [72, '3 days']].map(([n, name]) => <PixelButton key={n} onClick={() => { setClock(Date.now() + (n as number) * HOUR); lookAgain() }}>{name}</PixelButton>)}</div><p>A hero fights alone for {TUNING.gold.away} hours at most, longer with a Camp Lantern.</p></Part>
     <Part title="Today's habits"><div className="prow"><PixelButton onClick={() => set(s => doToday(s, Date.now()))}>Finish all</PixelButton><PixelButton onClick={() => set(s => undoToday(s, Date.now()))}>Untick all</PixelButton></div></Part></>
 }
-const JUMPS: [number, string][] = [[TUNING.opens.relics, 'Relics'], [TUNING.opens.mine, 'Mining'], [TUNING.opens.study, 'Workshop'], [TUNING.opens.wood, 'Woodcutting'], [TUNING.opens.fish, 'Fishing'], [TUNING.opens.feathers, 'Feathers'], [LAST, 'Second lap']]
+const JUMPS: [number, string][] = [[TUNING.opens.relics, 'Relics'], [TUNING.opens.dungeons, 'Dungeons'], [TUNING.opens.mine, 'Mining'], [TUNING.opens.study, 'Workshop'], [TUNING.opens.wood, 'Woodcutting'], [TUNING.opens.fish, 'Fishing'], [TUNING.opens.feathers, 'Feathers'], [LAST, 'Second lap']]
 function Hero({ s }: { s: State }) {
   const { g, v } = useToday(s, true), d = today(), rec = (key: 'train' | 'study', id: string, n: number) => play(x => ({ ...x, [key]: { ...x[key], [id]: n } })), per = TUNING.wave.perFall, realm = per * TUNING.wave.fallsPerRealm
   return <>
@@ -72,6 +72,7 @@ function Hero({ s }: { s: State }) {
       <div className="prow">{VOWS.map(o => <PixelButton key={o.id} main={sworn(g, o.id)} onClick={() => play(x => ({ ...x, vow: sworn(x, o.id) ? x.vow!.filter(y => y !== o.id) : [...x.vow ?? [], o.id] }))}>{o.name}</PixelButton>)}</div></Part>
     <Part title="Store"><ul className="rows"><Dial name="Gems" value={gemsOf(g)} step={100} max={1e6} set={n => play(x => toPurse(x, 'g', n - gemsOf(x)))} /><Dial name="Streak shields" value={tokensOf(g, 'shield')} max={99} set={n => play(x => toPurse(x, 's', n - tokensOf(x, 'shield')))} /><Dial name="Streak pauses" value={tokensOf(g, 'pause')} max={99} set={n => play(x => toPurse(x, 'p', n - tokensOf(x, 'pause')))} /></ul></Part>
     <Part title="Trainer"><ul className="rows">{TRACKS.map(t => <Dial key={t.id} name={t.name} value={g.train[t.id] ?? 0} set={n => rec('train', t.id, n)} />)}</ul></Part>
+    <Part title="Dungeons"><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 keys</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), true))}>Chest, side won</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), false))}>Chest, side lost</PixelButton></div></Part>
     <Part title="Professions"><ul className="rows">{TRADES.flatMap(t => { const x = v.trades.find(y => y.id === t.id)!; return [<Dial key={t.id} name={t.name} value={x.level} min={1} max={v.level + TUNING.trades.ahead} set={n => play(y => toTrade(y, t.id, n))} />, <Dial key={t.id + '-stock'} name={t.stuff[0].toUpperCase() + t.stuff.slice(1)} value={x.stock} step={1000} max={1e9} set={n => play(y => toStock(y, t.id, n))} />] })}</ul><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 strikes and bait, grown trees</PixelButton></div></Part>
     <Part title="Workshop"><ul className="rows">{TOPICS.map(t => <Dial key={t.id} name={t.name} value={g.study[t.id] ?? 0} set={n => rec('study', t.id, n)} />)}</ul>{g.lab && <div className="prow"><PixelButton onClick={() => play(finishWork)}>Finish the work now</PixelButton></div>}</Part>
     <Part title="Relics"><ul className="rows">{RELICS.map(r => <Dial key={r.id} name={r.name} value={v.relics[r.id] ?? 0} max={99} set={n => play(x => toRelic(x, r.id, n))} />)}</ul></Part>

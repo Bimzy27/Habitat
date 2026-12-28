@@ -13,10 +13,10 @@ import { num, pct, tr } from '../../lib/words'
 
 // ---- what is open. Old players keep what they had when the waves that open things moved.
 export type Opens = keyof typeof T.opens
-const EARLIER: Record<Opens, number> = { relics: 51, mine: 101, study: 151, wood: 251, fish: 401, feathers: 501 }
+const EARLIER: Partial<Record<Opens, number>> = { relics: 51, mine: 101, study: 151, wood: 251, fish: 401, feathers: 501 }
 const bestOf = (g: Game) => Math.max(g.run.wave, ...g.tops)
 /** What a hero from before had opened by the waves of that time. */
-export const keptOf = (g: Game): Opens[] => (g.rules ?? 1) >= 3 ? (g.kept ?? []) as Opens[] : (Object.keys(EARLIER) as Opens[]).filter(k => bestOf(g) >= EARLIER[k])
+export const keptOf = (g: Game): Opens[] => (g.rules ?? 1) >= 3 ? (g.kept ?? []) as Opens[] : (Object.keys(EARLIER) as Opens[]).filter(k => bestOf(g) >= EARLIER[k]!)
 export const isOpen = (g: Game, id: string): boolean => !(id in T.opens) || bestOf(g) >= T.opens[id as Opens] || keptOf(g).includes(id as Opens)
 
 // ---- vows

@@ -5,6 +5,8 @@ import { CLOUD_URL } from '../lib/cloudConfig'
 import { type Change, freshMeta, type Meta, type Row, type Server, syncOnce } from '../lib/engine'
 import { flatten, print } from '../lib/records'
 import { blank } from '../lib/store'
+import { settleRaid, weekOf } from '../game/rules/dungeon'
+import { lead } from '../game/rules/purse'
 import { standing } from '../game/rules/standing'
 import { type Bot, BOTS } from './people'
 import { catchUp, newBot } from './play'
@@ -44,6 +46,11 @@ async function move(ask: Ask, b: Bot, now: number, app: string, check: boolean, 
     // The days go first. If anything after them fails, the next run plays these visits again and comes to the same lines.
     for (let i = 0; i < r.lines.length; i += 100) await ask(b.id, 'days', { days: r.lines.slice(i, i + 100) })
     try { await ask(b.id, 'hero', { name: b.name, hero: standing(r.s, today, now) }) } catch (e) { notes.push(`${b.name} is not on the leaderboard: ${(e as Error).message}`) }
+    // What it did in the dungeons counts for its side, and a week that is over leaves it a chest.
+    if (r.s.game.delve) try {
+      const runs = r.s.game.delve.runs.filter(x => weekOf(x.at) === weekOf(now)); if (runs.length) await ask(b.id, 'strike', { hero: { ...standing(r.s, today, now), held: lead(r.s, today) }, runs: runs.slice(-100) })
+      const raid = await ask(b.id, 'raid') as { past?: { week: string; share: number; won: boolean }[] } | null; r.s = { ...r.s, game: settleRaid(r.s.game, raid?.past ?? []) }
+    } catch (e) { notes.push(`${b.name} could not join the raid: ${(e as Error).message}`) }
     d.s = r.s; await d.sync()
   }
   if (check) { const other = await device(ask, b.id, who), diff = same(d.s, other.s); if (diff.length) notes.push(`A second device of ${b.name} sees ${diff.length} records differently, such as ${diff[0]}.`) }

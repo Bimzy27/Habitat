@@ -49,7 +49,7 @@ export const TUNING = {
   spirit: { today: 0.15, perFlame: 0.01 },
   heart: 0.025, stone: 0.03, horn: 0.015, // all attributes, per level of these relics
   // The wave that brings each system in, one at a time. Whoever opened something under earlier numbers keeps it (keptOf in chapters.ts).
-  opens: { relics: 51, mine: 151, study: 231, wood: 401, fish: 551, feathers: 701 },
+  opens: { relics: 51, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551, feathers: 701 },
   later: { hand: 28, table: 45, old: 60, twin: 84 }, // and what comes after that, in full days of habits (LATER in chapters.ts)
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
   cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2) },
@@ -81,6 +81,11 @@ export const TUNING = {
   grove: { plots: [1, 1, 1, 8, 16], ring: 10, ancient: 1.25, ancientHeart: 2.5, mixed: 1.2, carve: [4, 3], totem: 0.015 },
   // Fishing. effort: what a bait takes. odds and rich: by kind, everyday to rare. unseen: how much likelier a kind he has not caught yet is. skill: how much of the size is his moment. plain: the moment when the rod is left alone.
   water: { effort: 25, start: 4, odds: [60, 30, 10], rich: [0.8, 1.2, 2.2], unseen: 1.6, skill: 0.5, plain: 0.4, stars: [0.6, 0.85], star: 0.0015, dawn: 6, dusk: 18 },
+
+  // Dungeons. effort: what a key takes, start: keys to begin with. needs: the Power at which a door gives `par` blows, and one more or less for each `step` times that. hours: of gold and goods for a perfect run.
+  // chest: what Monday's chest holds of the week's hours, at least and with the boss down. bonus: more of everything for the side that won. least: hours for whoever fought at all.
+  delve: { effort: 50, start: 2, blows: [3, 8], par: 4, step: 4, doors: [{ needs: 300, worth: 1, hours: 2 }, { needs: 1500, worth: 1.4, hours: 3 }, { needs: 10_000, worth: 2, hours: 5 }, { needs: 5_000_000, worth: 3, hours: 8 }],
+    edge: 0.3, flurry: 2, finish: 3, opening: 2.5, rising: 0.12, twin: 0.6, chest: [0.4, 0.6], bonus: 0.25, least: 3, weeks: 9 },
 
   tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.
   // The store. Gems come from the daily chest and from bosses, and buy shields and pauses. Nothing here may ever touch Power, chests or the leaderboard.

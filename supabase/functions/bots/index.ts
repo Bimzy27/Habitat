@@ -19,6 +19,8 @@ const OPS: Record<string, (tx: postgres.TransactionSql, x: Row) => Promise<unkno
   push: (tx, x) => tx`select public.push_records(${tx.json(x.changes as never)})`,
   days: (tx, x) => tx`select public.log_days(${tx.json(x.days as never)})`,
   hero: (tx, x) => tx`select public.claim_name(${String(x.name)}, ${tx.json(x.hero as never)})`,
+  strike: (tx, x) => tx`select public.raid_strike(${tx.json(x.hero as never)}, ${tx.json(x.runs as never)})`,
+  raid: async tx => (await tx`select public.raid() as raid`)[0].raid,
   board: async tx => (await tx`select public.leaderboard() as board`)[0].board
 }
 
@@ -35,6 +37,6 @@ Deno.serve(async req => {
     const [b] = await sql`select user_id from private.bots where id = ${bot}`; if (!b) return say(404, { error: 'No such bot' })
     // From here on with the rights of a signed-in player.
     const out = await sql.begin(async tx => { await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: b.user_id, role: 'authenticated' })}, true)`; await tx`set local role authenticated`; return await op(tx, x) })
-    return say(200, x.op === 'pull' || x.op === 'board' ? out : null)
+    return say(200, ['pull', 'board', 'raid'].includes(String(x.op)) ? out : null)
   } catch (e) { return say(400, { error: String((e as Error).message ?? e) }) }
 })

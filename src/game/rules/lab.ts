@@ -1,7 +1,7 @@
 import type { DateKey, State } from '../../lib/types'
 import { addDays, keyOf } from '../../lib/dates'
 import { blank, fromTemplate, TEMPLATES } from '../../lib/store'
-import { ascend, bank, begin, blankGame, forgeCost, forgeOf, open, settle, study, tradeAll, train, trainCost, upgrade, view, wearBest, workAll } from './game'
+import { ascend, bank, begin, blankGame, delve, forgeCost, forgeOf, open, settle, study, tradeAll, train, trainCost, upgrade, view, wearBest, workAll } from './game'
 import { HEIRS, isFull, offers, passAll } from './chapters'
 import { ownedItems } from './gear'
 import { ITEM, ITEMS, KINDS, REALMS, RELICS, STARTER, TOPICS, TRACKS } from './items'
@@ -9,6 +9,8 @@ import { gather } from './layers'
 import type { RaceId } from './races'
 import { deedsOn, streaksOf } from './signals'
 import { learnAll } from './talents'
+import { settleRaid, weekOf } from './dungeon'
+import { lead } from './purse'
 import { TUNING as T } from './tuning'
 import { DISHES, HALLS, TRADES } from './trades'
 import { STONES, stonesFor } from './mine'
@@ -75,7 +77,7 @@ export const toStock = (g: Game, id: TradeId, s: number): Game => ({ ...g, trade
 /** Something to do in every profession that is open: that many strikes and bait, and trees that are fully grown. */
 export function toCrafts(g: Game, today: DateKey, n: number): Game {
   const { effort } = gather(g, today)
-  return { ...g, dig: g.dig && { ...g.dig, from: effort - (g.dig.spent + n) * T.dig.effort }, water: g.water && { ...g.water, from: effort - (g.water.spent + n) * T.water.effort }, grove: g.grove && { ...g.grove, trees: g.grove.trees.map(t => t && { ...t, at: effort - 16 * T.fullDay }) } }
+  return { ...g, dig: g.dig && { ...g.dig, from: effort - (g.dig.spent + n) * T.dig.effort }, water: g.water && { ...g.water, from: effort - (g.water.spent + n) * T.water.effort }, delve: g.delve && { ...g.delve, from: effort - (g.delve.spent + n) * T.delve.effort }, grove: g.grove && { ...g.grove, trees: g.grove.trees.map(t => t && { ...t, at: effort - 16 * T.fullDay }) } }
 }
 /** A chapter that is ready to end: as many full days of habits in it as it takes. */
 export const toFull = (g: Game, today: DateKey): Game => ({ ...g, from: Math.min(g.from, gather(g, today).effort - T.feathers.full * T.fullDay) })
@@ -98,6 +100,8 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
 
 // ---- playing by itself
 type Streaks = Parameters<typeof view>[1]
+/** Monday's chest without the server: as if this week were over. */
+export const toSpoils = (g: Game, now: number, won: boolean): Game => settleRaid(g, [{ week: Array.from({ length: 99 }, (_, i) => weekOf(now - (i + 1) * 7 * 86400e3)).find(w => !g.delve?.weeks?.[w] && !g.loot[`raid-${w}`])!, share: won ? 1.1 : .7, won }])
 export function openAll(g: Game, streaks: Streaks, today: DateKey, now: number): Game { for (const r of view(g, streaks, today).rewards) g = open(g, r, now); return g }
 /** Spends like a sensible player: talents, the best outfit, a profession, then whatever upgrade is cheapest. */
 export function spend(g: Game, today: DateKey, now: number): Game {
@@ -121,7 +125,7 @@ const tomorrow = (now: number) => { const d = new Date(now); d.setDate(d.getDate
 /** Does today's habits, then sleeps until the same time tomorrow. smart: opens chests and spends along the way. */
 export function playDay({ s, now }: Moment, smart = true, keep = 1): Moment {
   const day = keyOf(new Date(now)), did = keep > 0 ? doToday(s, now, keep) : s, g = did.game, then = tomorrow(now)
-  return { now: then, s: { ...did, game: bank(smart ? spend(openAll(g, streaksOf(did, day), day, now), day, now) : g, then).game } }
+  return { now: then, s: { ...did, game: bank(smart ? spend(delve(openAll(g, streaksOf(did, day), day, now), lead(did, day), day, now), day, now) : g, then).game } }
 }
 export function playDays(m: Moment, days: number, smart = true, keep = 1): Moment { for (let i = 0; i < days; i++) m = playDay(m, smart, keep); return m }
 

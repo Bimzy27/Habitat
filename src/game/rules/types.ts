@@ -11,6 +11,7 @@ import type { TradeView } from './trades'
  *   gear.ts     items worn and in the bag  ->  Stats         what an item is worth, sets, and what is better to wear
  *   trades.ts   time + habits          ->  goods, Mods   mining, woodcutting and fishing beside the fight, and what their goods are for
  *   mine.ts, grove.ts, water.ts  effort -> stones, totems, records   what is played in each profession, and what only it can give
+ *   dungeon.ts  streak + effort     ->  runs, goods   doors that ask for a streak, and what a run does to the boss both sides race for
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
  *   waves.ts    Power + time               ->  waves, gold   knows nothing about where Power came from
  *   game.ts     ties them together         ->  View, rewards and what the person can do
@@ -56,6 +57,8 @@ export interface Grove { trees: (Tree | null)[]; heart: number; totems: Record<s
 export interface Water { from: number; spent: number; log: Record<string, { n: number; best: number }> }
 /** A chapter that is over. c: which climb, f: the feathers it brought, d: the full days of habits in it, v: its vows. */
 export interface Chapter { c: number; f: number; d: number; v: string[] }
+/** Dungeons. from: the effort from which keys are counted, spent: keys used, runs: those of the last weeks, weeks: how the ones that are over ended, s the share of the boss and w whether his side won. */
+export interface Delve { from: number; spent: number; runs: { at: number; door: number; score: number }[]; weeks?: Record<string, { s: number; w: number }> }
 export interface Run { wave: number; part: number } // part: 0 to 1 through this wave
 export interface Lab { id: string; until: number }
 
@@ -89,6 +92,7 @@ export interface Game {
   trades: Partial<Record<TradeId, { w: number; s: number }>> // professions: work done so far, and what is in the store
   tools: Record<string, number>; halls: Record<string, number>; dishes: Record<string, number> // what gold, timber and fish were spent on
   dig: Dig | null; grove: Grove | null; water: Water | null // what each profession has of its own. Empty until it opens (openCrafts in game.ts)
+  delve: Delve | null // the dungeons
   focus: string; feast: string // the profession that works harder, and the dish on the table. Empty for the first one
   rules?: number // which rules dressed him last
   title?: number // the highest title an outfit has given him (TUNING.ranks). The strongest outfit is not always the rarest, and nothing earned is taken away
@@ -96,7 +100,7 @@ export interface Game {
   remade?: number // change tokens spent on becoming someone else
   reset?: number // when everything was wiped to start over. Tells records from before apart from the new hero, on every device
 }
-export interface Reward { id: string; title: string; why: string; grade: 'chest' | 'streak' | 'boss' | 'daily' }
+export interface Reward { id: string; title: string; why: string; grade: 'chest' | 'streak' | 'boss' | 'daily' | 'raid' }
 /** One progression system. mult: how much stronger he is with it than without. */
 export interface LayerView { id: string; name: string; open: boolean; opens: number; mult: number }
 export interface View {
@@ -115,6 +119,7 @@ export interface View {
   relics: Record<string, number> // how many he has of each
   charms: Record<string, number> // what they count for, which a vow can double
   mastery: Record<Kind, { level: number; into: number; need: number }>
+  keys: number // runs waiting in the dungeons
   trades: TradeView[]; crafts: Record<TradeId, number> // professions, and what waits to be done in each: strikes, trees and plots, bait
   feast: boolean // whether today's habits put the feast on the table
   ascend: number // feathers waiting if he sets out again now

@@ -5,6 +5,8 @@ import { noLook } from '../game/rules/game'
 /** Splits the app's data into small records, so that two devices can change different things at once. */
 export function flatten(s: State): Map<string, unknown> {
   const m = new Map<string, unknown>()
+  // First, so it is in the first batch sent: another device has to know why everything after it is disappearing.
+  if (s.game.reset) m.set('reset', s.game.reset)
   for (const h of s.habits) m.set(`habit/${h.id}`, h)
   if (s.habits.length) m.set('order', s.habits.map(h => h.id))
   for (const d in s.logs) for (const id in s.logs[d]) m.set(`log/${d}/${id}`, s.logs[d][id])
@@ -22,7 +24,7 @@ export function flatten(s: State): Map<string, unknown> {
   for (const i in forge) m.set(`forge/${i}`, forge[i])
   return m
 }
-export const KNOWN = /^(habit|log|food|scan|weight|workout|daily|usage|gday|loot|forge)\/|^(order|profile|widgets|onboarded|hero)$/
+export const KNOWN = /^(habit|log|food|scan|weight|workout|daily|usage|gday|loot|forge)\/|^(order|profile|widgets|onboarded|hero|reset)$/
 
 /** Puts records back. A null value removes the record. */
 export function apply(s: State, changes: Map<string, unknown>): State {
@@ -41,13 +43,14 @@ export function apply(s: State, changes: Map<string, unknown>): State {
       case 'scan': put(scans, a, v); break
       case 'weight': put<Weight>(weights, a, v); break
       case 'workout': put<Workout>(workouts, key.slice(8), v); break
-      case 'log': { const day = { ...n.logs[a] }; if (v === null) delete day[b]; else day[b] = v as number; n.logs[a] = day; break }
+      case 'log': { const day = { ...n.logs[a] }; if (v === null) delete day[b]; else day[b] = v as number; if (Object.keys(day).length) n.logs[a] = day; else delete n.logs[a]; break }
       case 'daily': if (v === null) delete n.daily[a]; else n.daily[a] = v as State['daily'][string]; break
       case 'usage': { const use = { ...n.appUsage[a] }; if (v === null) delete use[b]; else use[b] = v as number; n.appUsage[a] = use; break }
       case 'order': order = v as string[] | null; break
       case 'profile': if (v) n.profile = { ...s.profile, ...(v as State['profile']) }; break
       case 'widgets': if (v) { const w = v as State['widgets']; const miss = s.widgets.filter(x => !w.some(y => y.id === x.id)); n.widgets = [...miss.filter(x => x.id === 'hero'), ...w, ...miss.filter(x => x.id !== 'hero')] } break
       case 'hero': if (v) { const h: Partial<Game> = noLook(v as Partial<Game>), mine = s.game.start; n.game = { ...n.game, ...h, start: mine && h.start && mine < h.start ? mine : h.start ?? mine } } break
+      case 'reset': if (v) n.game = { ...n.game, reset: v as number }; break
       case 'gday': slot(n.game.days, a, v); break
       case 'loot': slot(n.game.loot, a, v); break
       case 'forge': slot(n.game.forge, a, v); break

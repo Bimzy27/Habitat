@@ -49,7 +49,7 @@ export function Keeper({ s }: { s: State }) {
   useEffect(() => {
     if (!s.onboarded) return
     const d = today(), now = Date.now(), n = settle(begin(s.game, d, now), k => deedsOn(s, k), d, now)
-    if (n !== s.game) set(x => ({ ...x, game: n }))
+    if (n !== s.game) set(x => x.game === s.game ? { ...x, game: n } : x) // not onto a hero that was just reset
   }, [s])
   useEffect(() => { document.documentElement.toggleAttribute('data-still', !s.settings.motion) }, [s.settings.motion])
   useEffect(() => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { FoodEntry, State } from './types'
 import { blank } from './store'
 import { apply, flatten, print } from './records'
-import { combine, freshMeta, type Local, type Meta, type Row, type Server, stamp, syncOnce } from './engine'
+import { adopt, combine, freshMeta, merge, startOver, type Local, type Meta, type Row, type Server, stamp, syncOnce } from './engine'
 
 /** Behaves like push_records and the records table, including reordering keys the way jsonb does. */
 function cloud() {
@@ -108,5 +108,50 @@ describe('updating the app at different times', () => {
     const row = c.rows.get('hero')!, old = { ...(row.data as object), look: { hair: 'braid', skin: 3, lock: 0 } }
     await c.server.push([{ key: 'hero', data: old, edited_at: new Date(5000).toISOString() }]); await syncOnce(phone.l, c.server); await syncOnce(phone.l, c.server)
     expect('look' in phone.s.game).toBe(false); expect(phone.m!.dirty).toEqual({}); expect(c.rows.get('hero')!.data).toEqual(old)
+  })
+})
+
+describe('starting over', () => {
+  const T = Date.now(), hero = (day: string, gold: number, reset?: number) => (s: State): State => ({ ...s, onboarded: true, game: { ...s.game, start: day, gold, at: T, race: 'orc', ...(reset ? { reset } : {}), days: { [day]: { e: 100, p: 100 } } } })
+  const pair = async () => { const c = cloud(), phone = device(start()), web = device(blank()); phone.edit(hero('2026-12-20', 900), T - 9000); await syncOnce(phone.l, c.server); await syncOnce(web.l, c.server); return { c, phone, web } }
+  const reset = (d: ReturnType<typeof device>, at = T) => { const r = startOver(d.s, d.m, at); d.s = r.s; d.m = r.m }
+  const empty = (s: State) => { expect(s.onboarded).toBe(false); expect([s.habits, s.logs, s.foods, s.weights, s.scans]).toEqual([[], {}, [], [], []]); expect(s.game.start).toBeNull(); expect(s.game.days).toEqual({}) }
+  const live = (c: ReturnType<typeof cloud>) => [...c.rows.values()].filter(r => r.data !== null).map(r => r.key)
+  it('empties the account and the other device', async () => {
+    const { c, phone, web } = await pair(); reset(phone); empty(phone.s)
+    await syncOnce(phone.l, c.server); expect(live(c)).toEqual(['reset']); await syncOnce(web.l, c.server); await syncOnce(phone.l, c.server)
+    empty(web.s); empty(phone.s); expect(live(c)).toEqual(['reset']); expect(web.m!.dirty).toEqual({})
+    const fresh = device(blank()); await syncOnce(fresh.l, c.server); empty(fresh.s)
+  })
+  it('keeps settings and keys', () => { const s = { ...start(), settings: { ...blank().settings, claudeKey: 'k', theme: 'dark' as const } }; expect(startOver(s, null, T).s.settings).toEqual(s.settings) })
+  it('works without an account', () => { const r = startOver(start(), null, T); empty(r.s); expect(r.m).toBeNull() })
+  it('is not undone by a device that was offline, even with later edits', async () => {
+    const { c, phone, web } = await pair(); reset(phone); await syncOnce(phone.l, c.server)
+    phone.edit(hero('2026-12-28', 5), T + 10); phone.edit(s => ({ ...s, habits: [habit('n', 'Run')] }), T + 10); await syncOnce(phone.l, c.server)
+    web.edit(log('2026-12-26', 'b', 1), T + 5000); web.edit(hero('2026-12-20', 5000), T + 5000)
+    await syncOnce(web.l, c.server); await syncOnce(phone.l, c.server); await syncOnce(web.l, c.server)
+    for (const d of [phone, web]) { expect(d.s.habits.map(h => h.id)).toEqual(['n']); expect(d.s.logs).toEqual({}); expect([d.s.game.start, d.s.game.gold]).toEqual(['2026-12-28', 5]); expect(Object.keys(d.s.game.days)).toEqual(['2026-12-28']); expect(d.m!.dirty).toEqual({}) }
+  })
+  it('can itself happen offline and arrive later', async () => {
+    const { c, phone, web } = await pair(); reset(phone); web.edit(s => ({ ...s, foods: [...s.foods, food('late')] }), T - 5); await syncOnce(web.l, c.server)
+    await syncOnce(phone.l, c.server); await syncOnce(web.l, c.server); empty(phone.s); empty(web.s); expect(live(c)).toEqual(['reset'])
+  })
+  it('turns away the old hero when an older app sends it again', async () => {
+    const { c, phone } = await pair(), was = c.rows.get('hero')!.data; reset(phone); phone.edit(hero('2026-12-28', 5), T + 10); await syncOnce(phone.l, c.server)
+    await c.server.push([{ key: 'hero', data: was, edited_at: new Date(T + 9000).toISOString() }]); await syncOnce(phone.l, c.server)
+    expect(phone.s.game.gold).toBe(5); expect((c.rows.get('hero')!.data as { gold: number }).gold).toBe(5)
+  })
+  it('survives being sent in several batches while the other device reads along', async () => {
+    const c = cloud(), phone = device({ ...start(), foods: Array.from({ length: 700 }, (_, i) => food('x' + i)) }), web = device(blank()); phone.edit(hero('2026-12-20', 900), T - 9000); await syncOnce(phone.l, c.server); await syncOnce(web.l, c.server); reset(phone)
+    await syncOnce(phone.l, { ...c.server, push: async x => { await c.server.push(x); await syncOnce(web.l, c.server) } }); await syncOnce(phone.l, c.server); await syncOnce(web.l, c.server)
+    empty(phone.s); empty(web.s); expect(live(c)).toEqual(['reset'])
+  })
+  it('does not empty an account that is joined later', async () => {
+    const { c } = await pair(), rows = [...c.rows.values()], s = adopt(startOver(start(), null, T).s, rows), r = merge(s, stamp(s, freshMeta('u'), 0), rows, 0)
+    expect(r.s.habits).toHaveLength(2); expect(r.s.game.gold).toBe(900); expect(r.m.dirty).toEqual({})
+  })
+  it('can happen twice', async () => {
+    const { c, phone, web } = await pair(); reset(phone); await syncOnce(phone.l, c.server); await syncOnce(web.l, c.server)
+    web.edit(hero('2026-12-28', 7), T + 10); await syncOnce(web.l, c.server); reset(web, T + 20); await syncOnce(web.l, c.server); await syncOnce(phone.l, c.server); empty(phone.s); expect(live(c)).toEqual(['reset'])
   })
 })

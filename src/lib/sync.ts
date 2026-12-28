@@ -22,8 +22,11 @@ export async function connectHealth(): Promise<string | null> {
   return null
 }
 
+/** After a reset the phone still remembers earlier days. They stay out, or old streaks would be back at once. */
+const since = (d: string) => { const r = get().game.reset, day = r ? keyOf(new Date(r)) : d; return day > d ? day : d }
+
 async function syncHealth() {
-  const from = addDays(today(), -29), startDate = midnight(from).toISOString(), endDate = new Date().toISOString()
+  const life = get().game.reset, from = since(addDays(today(), -29)), startDate = midnight(from).toISOString(), endDate = new Date().toISOString()
   const ok = new Set((await Health.checkAuthorization({ read: READ, write: [] })).readAuthorized)
   // Buckets are 24 h long, so nudge past any daylight-saving shift before naming the day.
   const day = (iso: string) => keyOf(new Date(+new Date(iso) + 2 * 3600e3))
@@ -32,6 +35,7 @@ async function syncHealth() {
   const weights = ok.has('weight') ? (await Health.readSamples({ dataType: 'weight', startDate, endDate, limit: 200, ascending: true })).samples : []
   const sessions = ok.has('workouts') ? (await Health.queryWorkouts({ startDate, endDate, limit: 200, ascending: true })).workouts : null
   set(s => {
+    if (s.game.reset !== life) return s
     const daily = { ...s.daily }
     for (const x of steps) daily[day(x.startDate)] = { ...daily[day(x.startDate)], steps: Math.round(x.value) }
     for (const x of active) daily[day(x.startDate)] = { ...daily[day(x.startDate)], activeKcal: Math.round(x.value) }
@@ -52,15 +56,16 @@ async function syncHealth() {
 
 const packages = (s: State) => [...new Set(s.habits.flatMap(h => !h.archived && h.source.kind === 'app' ? [h.source.packageName] : []))]
 async function syncApps() {
-  const names = packages(get())
+  const names = packages(get()), life = get().game.reset, from = since('')
   if (!names.length || !(await AppUsage.hasAccess()).granted) return
   const { usage } = await AppUsage.dailyMinutes({ packageNames: names, days: 7 })
   set(s => {
+    if (s.game.reset !== life) return s
     const appUsage = { ...s.appUsage }
     for (const p of names) {
       appUsage[p] = { ...appUsage[p] }
       // Android forgets old usage, so a day never goes down once recorded.
-      for (const [d, m] of Object.entries(usage[p] ?? {})) appUsage[p][d] = Math.max(appUsage[p][d] ?? 0, Math.round(m * 10) / 10)
+      for (const [d, m] of Object.entries(usage[p] ?? {})) if (d >= from) appUsage[p][d] = Math.max(appUsage[p][d] ?? 0, Math.round(m * 10) / 10)
     }
     return { ...s, appUsage }
   })

@@ -30,5 +30,9 @@ select t.is('sides', public.leaderboard() -> 'sides', '{"maw": {"renown": 300, "
 select t.is('me', public.leaderboard() -> 'me' ->> 'place', '3'); select t.is('no ids', position('00000000-0000' in public.leaderboard()::text), 0);
 select public.show_player(false); select t.is('hidden', jsonb_array_length(public.leaderboard() -> 'rows'), 2); select t.is('still mine', public.leaderboard() -> 'me' ->> 'name', 'Snik');
 select public.report_player('grom'), public.report_player('Grom'), public.report_player('Snik'), public.report_player('nobody');
+-- Starting over. Only the caller's own entry, and only when the reset is a new one.
+select public.push_records('[{"key":"reset","data":5,"edited_at":"2026-12-28T00:00:00Z"},{"key":"habit/a","data":null,"edited_at":"2026-12-28T00:00:00Z"}]');
+select t.is('reset', (select (x ->> 'name') || (x ->> 'level') || (x ->> 'power') || (x ->> 'best') || (x ->> 'worn') from (select public.leaderboard() -> 'me' as x) q), 'Snik100{}'); select t.is('others stay', (select x ->> 'power' from jsonb_array_elements(public.leaderboard() -> 'rows') x where x ->> 'name' = 'Grom'), '800');
+select public.save_player(t.hero('orc', 50, 2)); select public.push_records('[{"key":"reset","data":5,"edited_at":"2026-12-28T00:00:01Z"},{"key":"habit/b","data":1,"edited_at":"2026-12-28T00:00:01Z"}]'); select t.is('same reset again', public.leaderboard() -> 'me' ->> 'power', '50');
 reset role; select t.is('one report', count(*), 1::bigint) from private.reports; delete from auth.users where id = '00000000-0000-0000-0000-000000000002'; select t.is('gone with the account', count(*), 0::bigint) from private.players where name = 'Grom';
 \echo All good (database)

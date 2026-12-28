@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import type { State } from '../../lib/types'
-import type { Go } from '../../App'
 import { addDays, fmt, today } from '../../lib/dates'
 import { labelled } from '../../lib/lab'
 import { uid } from '../../lib/store'
@@ -31,8 +30,11 @@ function PauseSheet({ s, onClose }: { s: State; onClose: () => void }) {
 }
 
 const GOODS: { t: Token; name: string; says: string }[] = [{ t: 'shield', name: 'Streak shield', says: 'Saves 1 missed day' }, { t: 'pause', name: 'Streak pause', says: `Holds every streak for ${T.pause.days} days` }]
-/** Gems in, streaks saved. Nothing here gives Power, and a chest is never for sale. */
-export function Store({ s, g }: { s: State; g: Game }) {
+/** The tab says what is coming, and nothing can be tapped. When it opens (TUNING.shop), what is for sale goes here. */
+export const Store = () => <div className="panel soon"><ItemIcon id="gem" size={132} /><h2>Coming soon</h2><p>Your gems are safe until it opens. A daily chest for finishing every habit brings more.</p></div>
+
+/** The daily chest, and what a streak earns to protect itself. Nothing here gives Power, and a chest is never for sale. */
+export function Daily({ s, g }: { s: State; g: Game }) {
   const { daily, v } = useToday(s), [list, setList] = useState<Reward[] | null>(null), [ask, setAsk] = useState(false), long = useMemo(() => lead(s, today()), facts(s)), paused = until(s)
   const asked = deedsOn(s, today()).filter(d => d.part >= 1 || !d.free), did = asked.filter(d => d.part >= 1).length, step = T.gems.every - toBig(g), got = !!g.loot[`daily-${today()}`]
   return <>
@@ -48,9 +50,8 @@ export function Store({ s, g }: { s: State; g: Game }) {
       <span className="own"><ItemIcon id={t} size={64} /><b aria-label={`You have ${n}`}>{n}</b></span>
       <div className="wide"><h3>{name}</h3><p>{says}</p><div className="barnum"><Bar kind="wave" value={into} max={every} label={`${into} of ${every} days to the next one`} /><small>{into}/{every} days</small></div></div>
       <div className="prow">{t === 'pause' && (paused ? <span className="wait">{paused}</span> : n > 0 && <PixelButton main onClick={() => setAsk(true)}>Use</PixelButton>)}
-        {can === 'full' ? <span className="wait">You carry enough</span> : <PixelButton spark label={`Buy a ${name.toLowerCase()} for ${T[t].price} gems`} disabled={can === 'poor'} onClick={() => play(x => buy(x, t, uid(), Date.now()))}>Buy<Gem />{T[t].price}</PixelButton>}</div>
+        {!T.shop ? null : can === 'full' ? <span className="wait">You carry enough</span> : <PixelButton spark label={`Buy a ${name.toLowerCase()} for ${T[t].price} gems`} disabled={can === 'poor'} onClick={() => play(x => buy(x, t, uid(), Date.now()))}>Buy<Gem />{T[t].price}</PixelButton>}</div>
     </li> })}</ul>
-    <div className="panel soon"><ItemIcon id="gem" size={56} /><div><h3>Gem packs</h3><p>Everything here can also be earned by playing.</p></div><b>Coming soon</b></div>
     {ask && <PauseSheet s={s} onClose={() => setAsk(false)} />}
     {list && <Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} />}
   </>
@@ -58,14 +59,19 @@ export function Store({ s, g }: { s: State; g: Game }) {
 
 const LET = labelled('streakbound-let-go')
 const letGo = (): string => { try { return localStorage.getItem(LET) ?? '' } catch { return '' } }
-/** Over the habits of today: a streak that can still be saved, or the pause that is running. Shows nothing on any other day. */
-export function StreakCare({ s, go }: { s: State; go: Go }) {
+/** Over the habits of today: a daily chest to open, a streak that can still be saved, or the pause that is running. Shows nothing on any other day. */
+export function StreakCare({ s }: { s: State }) {
+  const { daily, v } = useToday(s), [list, setList] = useState<Reward[] | null>(null)
+  return <>{daily.length > 0 && !list && <div className="care" role="status"><Chest grade="daily" size={64} /><div><h2>{daily.length > 1 ? `${daily.length} daily chests` : 'Daily chest'}</h2><p>For finishing every habit</p></div><div className="row"><button className="btn solid" onClick={() => setList(daily)}>Open the daily chest</button></div></div>}
+    <Saver s={s} />{list && <div className="game"><Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} /></div>}</>
+}
+function Saver({ s }: { s: State }) {
   const [gone, setGone] = useState(letGo), r = useMemo(() => rescue(s, today()), facts(s)), n = tokensOf(s.game, 'shield'), key = r?.days.join() ?? '', paused = until(s)
-  if (r && key !== gone) {
-    const need = r.days.length, enough = n >= need, when = need === 1 ? name(r.days[0]) : `${need} days`
+  if (r && key !== gone && n >= r.days.length) {
+    const need = r.days.length, when = need === 1 ? name(r.days[0]) : `${need} days`
     return <div className="care" role="status"><ItemIcon id="shield" size={52} />
-      <div><h2>Save your {r.streak} {r.unit} streak</h2><p>{r.name} was missed {need === 1 && r.days[0] < addDays(today(), -1) ? 'on ' : ''}{need === 1 ? when : `on ${when}`}. {enough ? `This uses ${need} of your ${n} shield${n === 1 ? '' : 's'}.` : `It takes ${need} shield${need === 1 ? '' : 's'}, and you have ${n}.`}</p></div>
-      <div className="row"><button className="btn solid" onClick={() => { if (!enough) return go('store'); play(g => useShields(g, r.days)); toast(`Your ${r.streak} ${r.unit} streak goes on`) }}>{enough ? `Use ${need === 1 ? 'a shield' : `${need} shields`}` : 'Go to the store'}</button>
+      <div><h2>Save your {r.streak} {r.unit} streak</h2><p>{r.name} was missed {need === 1 && r.days[0] < addDays(today(), -1) ? 'on ' : ''}{need === 1 ? when : `on ${when}`}. {`This uses ${need} of your ${n} shield${n === 1 ? '' : 's'}.`}</p></div>
+      <div className="row"><button className="btn solid" onClick={() => { play(g => useShields(g, r.days)); toast(`Your ${r.streak} ${r.unit} streak goes on`) }}>{`Use ${need === 1 ? 'a shield' : `${need} shields`}`}</button>
         <button className="btn" onClick={() => { try { localStorage.setItem(LET, key) } catch { /* asks again */ } setGone(key) }}>Let it go</button></div></div>
   }
   return paused ? <p className="care calm"><ItemIcon id="pause" size={34} /><b>{paused}</b></p> : null

@@ -4,6 +4,7 @@ import { isDone, isDue, streakOf } from '../lib/streaks'
 import type { DayLine } from '../game/rules/dayline'
 import { effortOf } from '../game/rules/game'
 import { deedsOn } from '../game/rules/signals'
+import { gemsOf } from '../game/rules/purse'
 import { bestStreak } from '../game/rules/standing'
 import { toolCost, TRADES, tradeView } from '../game/rules/trades'
 import { TUNING as T } from '../game/rules/tuning'
@@ -56,6 +57,9 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   // Finds should be few and each one better, so gear is a joy and not a chore.
   if (s && s.lines.length > 7) { const l = onDay(s, 30) ?? s.lines.at(-1)!, each = l.items / l.n; add('Gear is not a chore', each <= 2.2 && each >= .8, `${s.bot.name} found ${l.items} items in ${l.n} days, ${each.toFixed(1)} a day. Wanted: 0.8 to 2.2.`) }
   if (s) { const g = s.s.game, at = tradeView({ g, level: s.lines.at(-1)?.level ?? 1, best: s.lines.at(-1)?.wave ?? 1, feast: true }), lv = s.lines.at(-1)?.level ?? 1, open = at.filter(t => t.open); add('Professions keep pace with habits', open.length < 3 ? null : open.every(t => t.level >= lv * .5), `${s.bot.name} is level ${lv}, with ${at.map(t => `${TRADES.find(x => x.id === t.id)!.name.toLowerCase()} ${t.level}`).join(', ')}. Wanted: at least half his level.`) }
+
+  // The store has to work for someone who never pays: a shield now and then from play alone, but not so many that a streak means nothing.
+  if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, count = (f: (k: string) => boolean) => Object.keys(g.ledger).filter(f).length, bought = count(k => k.startsWith('buy-')), earned = count(k => k.startsWith('streak-shield')), used = Object.values(g.guards).filter(x => x.k === 'shield').length, worth = (gemsOf(g) + bought * T.shield.price) / T.shield.price, month = (earned + worth) / n * 30; add('Shields come from playing', n < 14 ? null : month >= 2 && month <= 8, `${s.bot.name} earned enough for ${month.toFixed(1)} shields a month without paying, and used ${used} in ${n} days. Wanted: 2 to 8.`) }
 
   const bad = faults(seen, today); add('Habit tracking adds up', !bad.length, bad.length ? bad.slice(0, 5).join(' ') : 'Ticks, synced workouts, steps, meals and app minutes all turned into effort and streaks as they should.')
   return out

@@ -17,7 +17,7 @@ export interface Meta {
 export interface Local { get(): State; meta(): Meta | null; save(s: State, m: Meta): void }
 const GONE = ''
 /** Raise this with KNOWN. An older app skips kinds of record it does not know, so after an update everything is read again once. */
-export const FORMAT = 3
+export const FORMAT = 4
 export const freshMeta = (user: string): Meta => ({ user, cursor: 0, base: {}, dirty: {}, v: FORMAT })
 
 /** Notes what changed here since the account last saw it, with the time of the change. */

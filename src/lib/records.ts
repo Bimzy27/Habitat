@@ -17,19 +17,21 @@ export function flatten(s: State): Map<string, unknown> {
   for (const d in s.daily) m.set(`daily/${d}`, s.daily[d])
   for (const p in s.appUsage) for (const d in s.appUsage[p]) m.set(`usage/${p}/${d}`, s.appUsage[p][d])
   if (s.onboarded) { m.set('profile', s.profile); m.set('widgets', s.widgets); m.set('onboarded', true) }
-  const { days, loot, forge, ...hero } = s.game
+  const { days, loot, forge, ledger, guards, ...hero } = s.game
   if (hero.start) m.set('hero', hero)
   for (const d in days) m.set(`gday/${d}`, days[d])
   for (const r in loot) m.set(`loot/${r}`, loot[r])
   for (const i in forge) m.set(`forge/${i}`, forge[i])
+  for (const l in ledger) m.set(`ledger/${l}`, ledger[l])
+  for (const d in guards) m.set(`guard/${d}`, guards[d])
   return m
 }
-export const KNOWN = /^(habit|log|food|scan|weight|workout|daily|usage|gday|loot|forge)\/|^(order|profile|widgets|onboarded|hero|reset)$/
+export const KNOWN = /^(habit|log|food|scan|weight|workout|daily|usage|gday|loot|forge|ledger|guard)\/|^(order|profile|widgets|onboarded|hero|reset)$/
 
 /** Puts records back. A null value removes the record. */
 export function apply(s: State, changes: Map<string, unknown>): State {
   if (!changes.size) return s
-  const n: State = { ...s, logs: { ...s.logs }, daily: { ...s.daily }, appUsage: { ...s.appUsage }, game: { ...s.game, days: { ...s.game.days }, loot: { ...s.game.loot }, forge: { ...s.game.forge } } }
+  const n: State = { ...s, logs: { ...s.logs }, daily: { ...s.daily }, appUsage: { ...s.appUsage }, game: { ...s.game, days: { ...s.game.days }, loot: { ...s.game.loot }, forge: { ...s.game.forge }, ledger: { ...s.game.ledger }, guards: { ...s.game.guards } } }
   const slot = <T,>(m: Record<string, T>, k: string, v: unknown) => { if (v === null) delete m[k]; else m[k] = v as T }
   const habits = new Map(s.habits.map(h => [h.id, h])), foods = new Map(s.foods.map(f => [f.id, f])), scans = new Map(s.scans.map(x => [x.id, x]))
   const weights = new Map(s.weights.map(w => [w.date, w])), workouts = new Map(s.workouts.map(w => [w.id, w]))
@@ -54,6 +56,8 @@ export function apply(s: State, changes: Map<string, unknown>): State {
       case 'gday': slot(n.game.days, a, v); break
       case 'loot': slot(n.game.loot, a, v); break
       case 'forge': slot(n.game.forge, a, v); break
+      case 'ledger': slot(n.game.ledger, a, v); break
+      case 'guard': slot(n.game.guards, a, v); break
       case 'onboarded': if (v) n.onboarded = true; break
     }
   }

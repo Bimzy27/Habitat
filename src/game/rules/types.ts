@@ -10,6 +10,7 @@ import type { TradeView } from './trades'
  *   stats.ts    Stats + Mods               ->  Sheet, Power  attributes, chances to hit and dodge, and one number for all of it
  *   gear.ts     items worn and in the bag  ->  Stats         what an item is worth, sets, and what is better to wear
  *   trades.ts   time + habits          ->  goods, Mods   mining, woodcutting and fishing beside the fight, and what their goods are for
+ *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
  *   waves.ts    Power + time               ->  waves, gold   knows nothing about where Power came from
  *   game.ts     ties them together         ->  View, rewards and what the person can do
  *   ../ui       View                       ->  screens       never works out a rule itself
@@ -40,7 +41,11 @@ export type TradeId = 'mine' | 'wood' | 'fish'
 /** Ore, timber and fish, by the profession that brings them in. */
 export type Mats = Partial<Record<TradeId, number>>
 /** v: which rules filled it. Chests from before there were this many slots are read as holding a little more. */
-export interface Loot { items: string[]; gold: number; at: number; relic?: string; mats?: Mats; v?: number }
+export interface Loot { items: string[]; gold: number; at: number; relic?: string; mats?: Mats; gems?: number; v?: number }
+/** One line in the purse: gems, streak shields and streak pauses that came in (above 0) or were paid (below 0). */
+export interface Entry { g?: number; s?: number; p?: number; at: number }
+/** A day on which no streak breaks. A pause covers a few days and remembers the first, so that it counts as one. */
+export type Guard = { k: 'shield' } | { k: 'pause'; from: DateKey }
 export interface Run { wave: number; part: number } // part: 0 to 1 through this wave
 export interface Lab { id: string; until: number }
 
@@ -54,6 +59,8 @@ export interface Game {
   // e: effort that day, p: average power it was done with, b: effort already turned into a surge, k: effort by kind of habit, r: 1 for a day of rest, when nothing was due
   days: Record<DateKey, { e: number; p: number; b?: number; k?: Partial<Record<Kind, number>>; r?: number }>
   loot: Record<string, Loot> // rewards already opened, by reward id
+  ledger: Record<string, Entry> // the purse, line by line. Only added up when read (purse.ts), so two devices can never lose each other's
+  guards: Record<DateKey, Guard> // days a shield or a pause was spent on
   forge: Record<string, number> // upgrades by item id. They count for the whole slot, see forgeOf in gear.ts
   run: Run
   climb: number // how many times he has set out again
@@ -72,7 +79,7 @@ export interface Game {
   remade?: number // change tokens spent on becoming someone else
   reset?: number // when everything was wiped to start over. Tells records from before apart from the new hero, on every device
 }
-export interface Reward { id: string; title: string; why: string; grade: 'chest' | 'streak' | 'boss' }
+export interface Reward { id: string; title: string; why: string; grade: 'chest' | 'streak' | 'boss' | 'daily' }
 /** One progression system. mult: how much stronger he is with it than without. */
 export interface LayerView { id: string; name: string; open: boolean; opens: number; mult: number }
 export interface View {

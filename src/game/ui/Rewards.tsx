@@ -8,7 +8,7 @@ import { itemLevel } from '../rules/gear'
 import { today } from '../../lib/dates'
 import { ITEM, NOUN, RARITIES, RELICS } from '../rules/items'
 import { Chest, Coin, Count, ItemIcon, PixelButton, RARITY, tint } from './bits'
-import { play, useArt, useToday } from './useGame'
+import { equip, play, useArt, useToday } from './useGame'
 
 const relicLevel = (s: State, id: string) => Object.values(s.game.loot).filter(l => l.relic === id).length
 const TEAL = '#5ff0c8'
@@ -34,7 +34,7 @@ export function Rewards({ s, list, realm, onClose }: { s: State; list: Reward[];
     return <Sheet title={`${got.length} chests opened`} onClose={onClose}><div className="game loot" ref={box} style={tint(art, realm)}>
       <ul className="many pile">{things.map((id, i) => <Thing key={id} id={id} level={level} size={64} i={i} />)}{relics.map((id, i) => <Relic key={id} s={s} id={id} size={64} i={things.length + i} />)}</ul>
       <p className="gold"><Coin /><span>+<Count from={0} to={got.reduce((a, l) => a + l.gold, 0)} /> gold</span></p>
-      <div className="prow">{better && <PixelButton main onClick={() => { play(g => wearBest(g, today())); onClose() }}>Wear strongest</PixelButton>}<PixelButton main={!better} onClick={onClose}>Done</PixelButton></div>
+      <div className="prow">{better && <PixelButton main onClick={() => { equip(g => wearBest(g, today())); onClose() }}>Wear strongest</PixelButton>}<PixelButton main={!better} onClick={onClose}>Done</PixelButton></div>
     </div></Sheet>
   }
   const next = () => more ? setI(i + 1) : onClose()
@@ -49,7 +49,7 @@ export function Rewards({ s, list, realm, onClose }: { s: State; list: Reward[];
         </ul>
         <p className="gold"><Coin /><span>+<Count key={r.id} from={0} to={loot.gold} /> gold</span></p>
         <div className="prow">
-          {items.length > 0 && !on && <PixelButton main={!more} onClick={() => play(put)}>{items.length > 2 ? 'Wear all' : items.length > 1 ? 'Wear both' : 'Wear it'}</PixelButton>}
+          {items.length > 0 && !on && <PixelButton main={!more} onClick={() => equip(put)}>{items.length > 2 ? 'Wear all' : items.length > 1 ? 'Wear both' : 'Wear it'}</PixelButton>}
           {(more > 0 || on || !items.length) && <PixelButton main onClick={next}>{more ? `Open next (${more})` : 'Done'}</PixelButton>}
           {more > 1 && <PixelButton onClick={() => { play(g => list.slice(i + 1).reduce((x, q) => open(x, q, Date.now()), g)); setAll(true) }}>Open all</PixelButton>}
           {!more && !on && items.length > 0 && <PixelButton onClick={onClose}>Keep in bag</PixelButton>}

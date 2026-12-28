@@ -50,6 +50,8 @@ export function wear(g: Game, id: string, at?: Slot): Game {
 export const takeOff = (g: Game, at: Slot): Game => { const worn = { ...g.worn }; delete worn[at]; return { ...g, worn } }
 export const wornItems = (worn: Game['worn']) => POSITIONS.flatMap(p => ITEM[worn[p] ?? ''] ? [ITEM[worn[p]!]] : [])
 
+/** How he fights with these in his hands. */
+export const styleWorn = (w: Game['worn']): Style => styleOf(ITEM[w.weapon ?? ''], ITEM[w.off ?? ''])
 export interface Worn { stats: Stats; all: number; proc: number; shield: boolean; style: Style; sets: { name: string; worn: number; bonus: number }[]; points: number }
 /** Reads outfits quickly: what each item gives, and the whole bag, are worked out once. The bag counts a little too, so nothing found is ever useless. */
 export function reader(g: Game, owned: Set<string>, level: number, boost: number): (worn: Game['worn']) => Worn {

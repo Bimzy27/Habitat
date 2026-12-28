@@ -1,6 +1,6 @@
 import type { State } from './types'
 import { apply, flatten, KNOWN, print } from './records'
-import { noLook, reconcile } from '../game/rules/game'
+import { noPicks, reconcile } from '../game/rules/game'
 import { wipe } from './store'
 
 export interface Row { key: string; data: unknown; edited_at: string; seq: number }
@@ -51,7 +51,7 @@ export function merge(s: State, before: Meta, rows: Row[], now = Date.now()): { 
     if (!KNOWN.test(r.key)) continue // from a newer version of the app
     // An older app still adds the hero's look. Leaving it out here means the two versions never keep correcting each other.
     const old = !!reset && r.key !== 'reset' && r.data !== null && (+new Date(r.edited_at) <= reset || r.key === 'hero' && ((r.data as Partial<State['game']>).reset ?? 0) !== reset)
-    const mine = dirty[r.key], h = r.data === null ? GONE : print(r.key === 'hero' ? noLook(r.data as object) : r.data)
+    const mine = dirty[r.key], h = r.data === null ? GONE : print(r.key === 'hero' ? noPicks(r.data as object) : r.data)
     if (h === GONE) delete base[r.key]; else base[r.key] = h
     if (old) { left = true; continue } // sent from before the reset, so it is deleted again below
     if (mine) {

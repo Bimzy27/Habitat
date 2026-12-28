@@ -125,7 +125,7 @@ describe('rewards', () => {
 })
 describe('gold', () => {
   it('pays for upgrades only when there is enough', () => {
-    const g = open(game(), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1), id = 'runeblade', cost = forgeCost(ITEM[id], 0)
+    const g = open(game(), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1), id = g.loot['chest-0'].items[0], cost = forgeCost(ITEM[id], 0)
     expect(upgrade({ ...g, gold: cost - 1 }, id).forge[id]).toBeUndefined(); const u = upgrade({ ...g, gold: cost }, id); expect(u.gold).toBe(0); expect(u.forge[id]).toBe(1)
     expect(upgrade({ ...g, gold: 1e6 }, 'dawn').gold).toBe(1e6)
   })

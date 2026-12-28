@@ -21,15 +21,15 @@ export const RACES: Race[] = [
 ]
 export const raceOf = (id?: string): Race => RACES.find(r => r.id === id) ?? RACES[0]
 
-/** How he fights. The weapon in his hand decides, and each way leans on other attributes. The five weights always add up to five. */
+/** How he fights. It is never chosen or saved: what he holds decides, and each way leans on other attributes. The five weights always add up to five. */
 export type StyleId = 'heavy' | 'shield' | 'swift' | 'bow' | 'staff'
-export interface Style { id: StyleId; name: string; about: string; lean: Record<'str' | 'agi' | 'sta' | 'int' | 'spi', number>; ap: number; sp: number; loves: string; first: string[] }
+export interface Style { id: StyleId; name: string; arms: string; about: string; lean: Record<'str' | 'agi' | 'sta' | 'int' | 'spi', number>; ap: number; sp: number; loves: string }
 export const STYLES: Style[] = [
-  { id: 'heavy', name: 'Vanguard', about: 'Two hands, one enormous weapon.', loves: 'Strength', lean: { str: 1.5, agi: .9, sta: 1, int: .7, spi: .9 }, ap: 1.2, sp: .5, first: ['runeblade'] },
-  { id: 'shield', name: 'Sentinel', about: 'Weapon and shield. Nothing gets past.', loves: 'Stamina', lean: { str: 1.2, agi: .8, sta: 1.5, int: .6, spi: .9 }, ap: 1, sp: .5, first: ['knight', 'of-plank'] },
-  { id: 'swift', name: 'Duelist', about: 'Light blades, quick hands.', loves: 'Agility', lean: { str: 1, agi: 1.5, sta: .9, int: .7, spi: .9 }, ap: 1.2, sp: .5, first: ['petal', 'of-dirk'] },
-  { id: 'bow', name: 'Ranger', about: 'Strikes first, from far away.', loves: 'Agility', lean: { str: .8, agi: 1.5, sta: .9, int: .8, spi: 1 }, ap: 1.2, sp: .5, first: ['bo-long'] },
-  { id: 'staff', name: 'Arcanist', about: 'Fire, frost and falling stars.', loves: 'Intellect', lean: { str: .6, agi: .75, sta: 1, int: 1.5, spi: 1.15 }, ap: .4, sp: 1.2, first: ['st-moon'] }
+  { id: 'heavy', name: 'Vanguard', arms: 'Any two-handed blade, axe or mace', about: 'Two hands, one enormous weapon.', loves: 'Strength', lean: { str: 1.5, agi: .9, sta: 1, int: .7, spi: .9 }, ap: 1.2, sp: .5 },
+  { id: 'shield', name: 'Sentinel', arms: 'One weapon and a shield', about: 'Weapon and shield. Nothing gets past.', loves: 'Stamina', lean: { str: 1.2, agi: .8, sta: 1.5, int: .6, spi: .9 }, ap: 1, sp: .5 },
+  { id: 'swift', name: 'Duelist', arms: 'One weapon, no shield', about: 'Light blades, quick hands.', loves: 'Agility', lean: { str: 1, agi: 1.5, sta: .9, int: .7, spi: .9 }, ap: 1.2, sp: .5 },
+  { id: 'bow', name: 'Ranger', arms: 'Bow or crossbow', about: 'Strikes first, from far away.', loves: 'Agility', lean: { str: .8, agi: 1.5, sta: .9, int: .8, spi: 1 }, ap: 1.2, sp: .5 },
+  { id: 'staff', name: 'Arcanist', arms: 'Staff or wand', about: 'Fire, frost and falling stars.', loves: 'Intellect', lean: { str: .6, agi: .75, sta: 1, int: 1.5, spi: 1.15 }, ap: .4, sp: 1.2 }
 ]
 export const styleById = (id?: string) => STYLES.find(s => s.id === id) ?? STYLES[0]
 export function styleOf(weapon?: Item, off?: Item): Style {

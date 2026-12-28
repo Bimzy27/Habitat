@@ -31,12 +31,12 @@ async function fighting(when) {
   const grab = () => page.evaluate(() => { const c = document.querySelector('.stage canvas'), t = document.createElement('canvas'); t.width = 40; t.height = 30; const g = t.getContext('2d'); g.drawImage(c, 0, 0, 40, 30); return [...g.getImageData(0, 0, 40, 30).data] }), x = await grab(); await pause(500); const y = await grab(); check(x.filter((v, i) => Math.abs(v - y[i]) > 24).length >= 20, `The fight does not move ${when}`)
 }
 /** Creates the hero, which everyone without one has to do before anything else. */
-const create = async (side, people, weapon, as) => {
-  await page.getByRole('heading', { name: 'Create your hero' }).waitFor(); if (as) { await pause(1200); await look(as, true) }
-  const pick = name => page.getByRole('radio', { name }).click(); await pick(new RegExp(side)); await pick(people); if (weapon) await pick(weapon); if (as) { await pause(900); await look(`${as}-${people.toLowerCase().replace(' ', '')}`) }
+const create = async (side, people, as) => {
+  await page.getByRole('heading', { name: 'Create your hero' }).waitFor(); check(!await page.getByRole('radiogroup', { name: 'First weapon' }).count(), 'Creating a hero asks how to fight'); if (as) { await pause(1200); await look(as, true) }
+  const pick = name => page.getByRole('radio', { name }).click(); await pick(new RegExp(side)); await pick(people); if (as) { await pause(900); await look(`${as}-${people.toLowerCase().replace(' ', '')}`) }
   await button(/^Create an? /).click(); await pause(400); if (as) await look(`${as}-sure`); await button(/^Fight as an? /).click(); await page.locator('.app').waitFor()
 }
-const start = async (...who) => { await page.goto(url); await button('Continue').click(); await button('Skip for now').click(); await create(...(who.length ? who : ['Unbroken', 'Human', 'Vanguard'])); await page.getByText('Stretch with Bend').first().waitFor(); await pause(1500) }
+const start = async (...who) => { await page.goto(url); await button('Continue').click(); await button('Skip for now').click(); await create(...(who.length ? who : ['Unbroken', 'Human'])); await page.getByText('Stretch with Bend').first().waitFor(); await pause(1500) }
 /** Opens a feature of the game from its tile, takes a picture and goes back. */
 const feature = async (name, then) => { await page.locator('.gtiles').getByRole('button', { name: new RegExp('^' + name) }).click(); await page.locator('.page').waitFor(); await pause(700); await then?.(); await button('Back').click(); await page.locator('.camp').waitFor() }, features = async (list, as = 'game') => { for (const t of list) await feature(t, () => look(`${as}-${t.toLowerCase()}`, true)) }
 /** Taps something that explains itself, takes a picture and closes it again. */
@@ -44,13 +44,13 @@ const hint = async (name, as) => { await button(name).click(); await page.locato
 
 const WALKS = {
   async new() {
-    await start('Relentless', 'Goblin', 'Arcanist', 'create'); await look('today'); await fighting('at the start')
+    await start('Relentless', 'Goblin', 'create'); await look('today'); await fighting('at the start')
     await page.getByRole('checkbox', { name: 'Stretch with Bend' }).click(); await button(/Open 2 chests/).waitFor(); await pause(1600); await look('surge')
-    await button(/Open 2 chests/).click(); await page.getByText('Ember Heart').waitFor(); await pause(700); await look('chest-boss'); await button(/Open next/).click(); await page.getByText('Moonlit Staff').waitFor(); await button(/Wear/).click(); await pause(300); await button('Done').click(); await pause(500)
+    await button(/Open 2 chests/).click(); await page.getByText('Ember Heart').waitFor(); await pause(700); await look('chest-boss'); await button(/Open next/).click(); await page.getByText(/^Common, Weapon/).waitFor(); await button(/Wear/).click(); await pause(300); await button('Done').click(); await pause(500)
     await hint(/^Stretch with Bend, gave/, 'hint-habit'); await tab('Game'); await page.getByText('Fed by your habits').waitFor(); await pause(1500); await look('game'); await fighting('in the game')
     for (const [n, as] of [[/^Level \d+, .* XP/, 'hint-level'], [/^Rested/, 'hint-rested'], [/^Next chest/, 'hint-chest'], [/^Level \d+, .* power/, 'hint-power'], [/opens at wave/, 'hint-locked']]) await hint(n, as)
     await button('How it works').click(); await pause(900); await look('how-it-works'); await close()
-    await feature('Gear', async () => { await look('game-gear', true); await hint('Your hero is locked', 'hint-token'); await button(/^Main hand/).click(); await pause(500); await look('slot'); await page.locator('.fits button').first().click(); await pause(800); await look('item'); await close(); await close(); await button(/^Bag/).click(); await pause(500); await look('bag'); await close() })
+    await feature('Gear', async () => { await look('game-gear', true); await hint('Your hero is locked', 'hint-token'); await hint('What decides how you fight', 'hint-ways'); await button(/^Main hand/).click(); await pause(500); await look('slot'); await page.locator('.fits button').first().click(); await pause(800); await look('item'); await close(); await close(); await button(/^Bag/).click(); await pause(500); await look('bag'); await close() })
     await features(['Talents', 'Trainer', 'Journey', 'Ranks', 'Stats']); await tab('Habits'); await pause(500); await look('today-done', true)
     for (const [t, as] of [[/^Food/, 'food'], [/^Body/, 'body'], [/^Calendar/, 'calendar'], [/^Trends/, 'trends']]) { await page.locator('.tiles').getByRole('button', { name: t }).click(); await pause(400); await look(as); await button('Back').click() }
     await button('Edit habits').click(); await pause(300); await look('habits'); await button('Drink water').click(); await button('Back').click(); await button('More, Drink water').click(); await pause(300); await look('today-count', true); for (const h of ['Drink water', 'Gym', 'Log my food']) await page.getByRole('checkbox', { name: h }).click(); await button(/4 of 4 habits done/).waitFor(); await pause(3500); await look('today-full'); await page.evaluate(() => scrollTo(0, 0)); await tab('Log'); await pause(400); await look('log'); await button('Exact').click(); await page.getByText('Check and save').waitFor(); await close(); await tab('Log'); await button('Weight').click(); await page.getByText('Save weight').waitFor(); await close(); await tab('Log'); await button('New habit').click(); await page.getByText('Add habit').waitFor(); await close()
@@ -58,7 +58,7 @@ const WALKS = {
     // Starting over: nothing happens without the confirmation, and afterwards everything is as on the first day.
     const reset = async () => { await button('Settings').click(); await button('Reset my progress').scrollIntoViewIfNeeded(); await pause(300); await look('settings-reset'); await button('Reset my progress').click(); await page.getByRole('dialog').waitFor(); await pause(400) }
     await reset(); await look('reset'); await button('Keep my progress').click(); await pause(300); await button('Back').click(); await button(/4 of 4 habits done/).waitFor(); await reset(); await button('Erase everything and start over').click(); await button('Continue').waitFor(); await pause(500); await look('reset-done')
-    await page.reload(); await button('Continue').click(); await button('Skip for now').click(); await create('Unbroken', 'Human', 'Vanguard'); await button(/0 of 3 habits done/).waitFor(); await pause(1500); await look('reset-today')
+    await page.reload(); await button('Continue').click(); await button('Skip for now').click(); await create('Unbroken', 'Human'); await button(/0 of 3 habits done/).waitFor(); await pause(1500); await look('reset-today')
   },
   async old() {
     await start()
@@ -76,7 +76,7 @@ const WALKS = {
     await button('Back').click(); await feature('Stats', async () => { await page.getByRole('tab', { name: 'Defense' }).click(); await page.getByRole('button', { name: /^Dodge/ }).click(); await look('old-stats') }); await features(['Trainer', 'Relics', 'Professions', 'Feathers', 'Journey'], 'old'); await tab('Habits'); await pause(2500); await look('old-fight'); await fighting('as an ogre')
   },
   async ranks() {
-    const ranks = async () => { await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Ranks/ }).click() }; await start('Relentless', 'Dark elf', 'Vanguard'); await ranks(); await page.getByText('Create account').waitFor(); await pause(300); await look('ranks-out')
+    const ranks = async () => { await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Ranks/ }).click() }; await start('Relentless', 'Dark elf'); await ranks(); await page.getByText('Create account').waitFor(); await pause(300); await look('ranks-out')
     // A pretend account service with twelve other players, two of whom send rubbish.
     let me = null, asked = null, taken = 'Grommash', saved = 0; const kept = new Map()
     const row = (name, race, style, power, streak, best, worn = {}) => ({ name, race, style, level: Math.round(Math.cbrt(power) / 2) + 1, power, wave: Math.round(Math.cbrt(power) * 14), streak, best, worn, joined: '2026-12-27T00:00:00Z', me: false }), renown = p => Math.round(100 * Math.cbrt(p.power / 100) * (1 + Math.min(100, p.streak) / 100)), side = p => ['orc', 'goblin', 'ogre'].includes(p.race) ? 'maw' : 'dawn'

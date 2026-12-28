@@ -5,7 +5,7 @@ import { ascend, bank, begin, blankGame, forgeCost, open, settle, study, train, 
 import { ownedItems } from './gear'
 import { ITEM, ITEMS, KINDS, REALMS, RELICS, TOPICS, TRACKS } from './items'
 import { gather } from './layers'
-import type { RaceId, StyleId } from './races'
+import type { RaceId } from './races'
 import { deedsOn, streaksOf } from './signals'
 import { learnAll } from './talents'
 import { TUNING as T } from './tuning'
@@ -127,12 +127,12 @@ export const PROFILES: Profile[] = [
 ]
 const HABITS = 5
 /** Plays a profile from its first day. now: the real time, which the last day ends close to. */
-export function build(p: Profile, now: number, who: { race?: RaceId; path?: StyleId } = {}): Moment {
+export function build(p: Profile, now: number, who: { race?: RaceId } = {}): Moment {
   if (p.id === 'boot') return { s: { ...blank(), game: blankGame() }, now }
   const d = new Date(now); d.setDate(d.getDate() - p.about); const first = d.getTime(), day = keyOf(d)
   const habits = TEMPLATES.slice(0, HABITS).map((t, i) => ({ ...fromTemplate(t, i + 1), id: `lab-${t.icon}`, created: day, source: { kind: 'manual' as const } })), b = blank()
   // The one place where a profile gets its character.
-  const game = begin({ ...blankGame(), race: who.race ?? 'human', path: who.path ?? 'heavy' }, day, first)
+  const game = begin({ ...blankGame(), race: who.race ?? 'human' }, day, first)
   let m: Moment = { s: { ...b, onboarded: true, habits, game }, now: first }
   if (p.until) for (let i = 0; i < 400 && !p.until(view(m.s.game, [], keyOf(new Date(m.now)))); i++) m = playDay(m, p.smart, p.keep)
   else if (p.id !== 'new') m = playDays(m, p.id === 'back' ? 30 : p.about, p.smart, p.keep)

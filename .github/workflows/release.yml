@@ -127,8 +127,19 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
           mkdir -p ../out && cp app/build/outputs/apk/release/app-release.apk ../out/Streakbound.apk
+      # The same app for Google Play: as a bundle, without the update button and the test lab. It is only uploaded there by hand.
+      - name: Build the bundle for Google Play
+        env:
+          STORE: play
+          KEYSTORE_FILE: ${{ needs.signing-key.result == 'success' && format('{0}/key/signing.p12', runner.temp) || '' }}
+          KEYSTORE_PASSWORD: ${{ needs.signing-key.result == 'success' && secrets.SIGNING_PASSWORD || '' }}
+        run: |
+          npm run build && npx cap sync android
+          cd android && ./gradlew --no-daemon :app:bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab ../out/Streakbound-google-play.aab
+          ls -l ../out
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: out/Streakbound.apk }
+        with: { name: apk, path: out/ }
       - uses: actions/upload-artifact@v4
         with:
           name: test-apks
@@ -170,7 +181,7 @@ jobs:
           if [ -n "$NEWEST" ] && [ "$(printf '%s\n%s\n' "$NEWEST" "$TAG" | sort -V | tail -1)" != "$TAG" ]; then echo "$NEWEST is already out and contains this."; exit 0; fi
           LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
           { echo "**On your phone:** tap \`Streakbound.apk\` below to download it, then open it to install or update."; echo; git log ${LAST:+$LAST..}HEAD --no-merges --format='- %s'; } > notes.md
-          gh release create "$TAG" --latest Streakbound.apk shots/old-fight.png shots/old-darkelf.png shots/widget.png --target "$GITHUB_SHA" --title "Streakbound ${TAG#v}" --notes-file notes.md
+          gh release create "$TAG" --latest Streakbound.apk Streakbound-google-play.aab shots/old-fight.png shots/old-darkelf.png shots/widget.png --target "$GITHUB_SHA" --title "Streakbound ${TAG#v}" --notes-file notes.md
 
   pages:
     needs: [web, screens]

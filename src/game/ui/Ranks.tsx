@@ -4,7 +4,8 @@ import { today } from '../../lib/dates'
 import { get } from '../../lib/store'
 import { LAB } from '../../lib/lab'
 import { useDayLine } from '../../lib/analytics'
-import { claimName, clearBoard, loadBoard, nameOk, nameRule, nextSend, report, sendHero, sendNow, showMe, type Sort, useAccount, useBoard } from '../../lib/ranks'
+import { claimName, clearBoard, hide, loadBoard, nameOk, nameRule, nextSend, report, sendHero, sendNow, showMe, type Sort, unhideAll, useAccount, useBoard } from '../../lib/ranks'
+import { openUrl, RULES } from '../../lib/links'
 import { Ask, Gives } from '../../components/Hint'
 import { Field, HabitIcon, Sheet, toast } from '../../components/ui'
 import { SignIn } from '../../screens/Account'
@@ -38,6 +39,7 @@ export function NamePicker({ s, onClose }: { s: State; onClose: () => void }) {
       <Field label="Username" hint={nameRule}><input value={name} maxLength={16} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} onChange={e => { setName(e.target.value); setErr('') }} /></Field>
       {err && <p className="callout" role="alert">{err}</p>}
       {!me && <p className="note">Everyone who is signed in can see your name, side, hero, gear, power and how long your streak is. Your email, your habits, your food and your weight stay private. You can hide yourself at any time.</p>}
+      <p className="note">Pick a name that is fine for everyone. By joining you agree to the <button type="button" className="link" onClick={() => openUrl(RULES)}>player rules</button>.</p>
     </form>
   </Sheet>
 }
@@ -55,7 +57,7 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
     </div>
     {p.me ? <><div className="row"><button className="btn" onClick={() => setEdit(true)}>Change name</button><Reshape s={s} className="btn" onDone={() => { if (user) act(() => sendNow(user, standing(get(), today(), Date.now()))) }} /></div>
       <label className="check"><input type="checkbox" checked={p.listed !== false} disabled={busy || !user} onChange={e => { const on = e.target.checked; act(() => showMe(user!, on)) }} />Show me on the leaderboard</label></>
-      : !p.bot && <button className="link" disabled={busy || told} onClick={() => act(async () => { await report(p.name); setTold(true) })}>{told ? 'Reported. Thank you.' : 'Report this name'}</button>}
+      : !p.bot && <div className="row between"><button className="link" disabled={busy || told} onClick={() => act(async () => { await report(p.name); setTold(true) })}>{told ? 'Reported. Thank you.' : 'Report this name'}</button><button className="link" onClick={() => { hide(p.name); onClose(); toast(`${p.name} is hidden on this device`) }}>Hide this player</button></div>}
     {edit && <NamePicker s={s} onClose={() => setEdit(false)} />}
   </Sheet>
 }
@@ -87,7 +89,8 @@ export function RanksScreen({ s }: { s: State }) {
       <div className="slots three sidepick" role="radiogroup" aria-label="Players">{([[null, 'Everyone'], ['dawn', 'Unbroken'], ['maw', 'Relentless']] as [Side | null, string][]).map(([k, n]) => <button key={n} role="radio" aria-checked={b.side === k} aria-selected={b.side === k} className={k ?? ''} onClick={() => see({ side: k })}>{k && <Crest side={k} size={20} />}{n}</button>)}</div>
       {b.error && <div className="callout" role="alert"><p>{b.error}</p><button className="link" onClick={() => see({})}>Try again</button></div>}
       {!b.at && b.busy ? <p className="wait" role="status">Calling the heralds…</p> : b.at && !b.rows.length && !b.error ? <p className="wait">{b.side ? `Nobody fights for ${SIDES[b.side].name} yet.` : 'Nobody is here yet. The first place is free.'}</p>
-        : <ol className={'plates' + (b.busy ? ' busy' : '')}>{b.rows.map(p => <li key={p.name}><Nameplate p={p} sort={b.sort} onClick={() => setOpen(p.name)} /></li>)}{below && <li className="mine"><Nameplate p={b.me!} sort={b.sort} onClick={() => setOpen(b.me!.name)} /></li>}</ol>}
+        : <ol className={'plates' + (b.busy ? ' busy' : '')}>{b.rows.filter(p => !b.hidden.includes(p.name)).map(p => <li key={p.name}><Nameplate p={p} sort={b.sort} onClick={() => setOpen(p.name)} /></li>)}{below && <li className="mine"><Nameplate p={b.me!} sort={b.sort} onClick={() => setOpen(b.me!.name)} /></li>}</ol>}
+      {b.hidden.length > 0 && <button className="link" onClick={unhideAll}>Show {b.hidden.length} hidden player{b.hidden.length === 1 ? '' : 's'} again</button>}
 </>}
     {enter && <SignIn first={enter} onClose={() => setEnter(null)} />}
     {naming && <NamePicker s={s} onClose={() => setNaming(false)} />}

@@ -10,6 +10,9 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 - The walk on a simulated Android phone takes 7 minutes more. It holds up a release only if `android/`, `src/widget`, `src/lib/sync.ts`, `src/lib/native.ts`, `.github` or a Capacitor package changed. Otherwise it runs alongside as `phone-alongside`: look at it after the release, and fix forward if it is red.
 - The version is `major.minor` from `package.json` plus the workflow run number. Bump `minor` for notable features.
 - Commit subjects become the release notes, so write them for the person using the app.
+- Google Play gets the same app as a bundle, `Streakbound-google-play.aab`, on every release (`STORE=play` at build time, `PLAY` in `src/lib/update.ts`). It has no update button and no test lab: Play does not allow an app to update itself. It is uploaded by hand, and only when the owner says so.
+- `public/privacypolicy.html`, `delete-account.html` and `rules.html` are the addresses Google Play and Google sign-in know. Never move them. When the app reads, stores or sends something new, change the privacy policy in the same change, and the Data safety form in Play Console before that version goes to Play.
+- Anything read from the phone needs a `Consent` sheet in `Settings.tsx` first, and only ask for Health Connect types that show up in the app.
 - CI adds `android/signing.p12` on the first run. Never delete or regenerate it: existing installs could no longer update.
 - The Android SDK is often not reachable from a Claude session. Let CI compile Android changes and read the run's result.
 

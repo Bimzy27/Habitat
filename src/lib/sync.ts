@@ -41,7 +41,7 @@ async function syncHealth() {
     for (const x of active) daily[day(x.startDate)] = { ...daily[day(x.startDate)], activeKcal: Math.round(x.value) }
     const synced = sessions?.map((w): Workout => ({
       id: 'hc-' + (w.platformId ?? w.startDate), date: keyOf(new Date(w.startDate)), type: w.workoutType, group: groupOf(w.workoutType),
-      label: title(w.workoutType), minutes: Math.round(w.duration / 60), kcal: Math.round(w.totalEnergyBurned ?? 0), from: 'health', app: w.sourceName ?? w.sourceId, dev: DEV
+      label: title(w.workoutType), minutes: Math.round(w.duration / 60), kcal: Math.round(w.totalEnergyBurned ?? 0), from: 'health', ...(w.totalDistance && w.totalDistance >= 100 ? { km: Math.round(w.totalDistance / 100) / 10 } : {}), app: w.sourceName ?? w.sourceId, dev: DEV
     }))
     const byDay = new Map(weights.map(w => [keyOf(new Date(w.startDate)), Math.round(w.value * 10) / 10]))
     const kept = s.weights.filter(w => w.from === 'manual' || !byDay.has(w.date))

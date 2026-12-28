@@ -6,6 +6,7 @@
      npm run smoke -- --walk android   the web side of the home screen widget, on a pretend phone
      npm run smoke -- --walk menus   every sheet the other walks pass by. All the walks run it on a small phone with large text
      npm run smoke -- --walk lab     the test lab: profiles, cheats, the clock, and that the real hero stays as it was
+     npm run smoke -- --walk google  signing in with Google on the web and on a pretend phone, with a pretend account service
      npm run smoke -- --walk speed   how busy the page is during a fight
      npm run smoke:all             all of them at once, about a minute. Every release has to pass this
      npm run smoke -- --wide       on a desktop      --narrow  on a small phone      --still  with reduced motion
@@ -150,6 +151,27 @@ const WALKS = {
     await tools('Time'); await press('Back to my real hero'); await page.waitForFunction(() => !document.querySelector('.lab-dock')); await page.getByText('Stretch with Bend').first().waitFor(); const is = JSON.parse(await real()), then = JSON.parse(was); check(is.game.run.wave < 20 && is.game.start === then.game.start && Object.keys(is.game.loot).length === 0 && JSON.stringify(is.logs) === JSON.stringify(then.logs), 'The lab changed the real hero')
   },
   /** How busy the page is while the hero fights. The fight has a thread of its own, so taps and scrolling should have this one to themselves. */
+  async google() {
+    const id = '22222222-2222-2222-2222-222222222222', enc = x => Buffer.from(JSON.stringify(x)).toString('base64url'), exp = Math.floor(Date.now() / 1000) + 36000, user = { id, email: 'player@example.com', aud: 'authenticated', app_metadata: { provider: 'google' }, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' }, session = { access_token: `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ sub: id, exp, role: 'authenticated' })}.eA`, refresh_token: 'r', token_type: 'bearer', expires_in: 36000, expires_at: exp, user }
+    const asked = []; let left = null
+    const pretend = p => p.route(/supabase\.co/, r => {
+      const q = r.request(), u = new URL(q.url()), send = x => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(x) }); if (q.method() === 'OPTIONS') return send({})
+      if (u.pathname.endsWith('/settings')) return send({ external: { google: true, email: true } }); if (u.pathname.endsWith('/authorize')) { left = u; return r.fulfill({ status: 200, contentType: 'text/html', body: 'Google' }) }
+      if (u.pathname.endsWith('/token')) { asked.push({ grant: u.searchParams.get('grant_type'), ...q.postDataJSON() }); return send(session) } if (u.pathname.endsWith('/user')) return send(user); return send(u.pathname.includes('/records') ? [] : null)
+    })
+    const out = async () => { await button('Sign out').click(); await button('Keep it here').click(); await button('Create account').waitFor() }
+    // The web: the page leaves for Google and comes back with a sign-in in its address.
+    await pretend(page); await start(); await button('Settings').click(); await button('Create account').click(); await button('Continue with Google').waitFor(); await pause(400); await look('google-new'); await button('Use an email and password').click(); await page.getByLabel('Email').waitFor(); await look('google-mail'); await button('Use Google instead').click()
+    await button('Continue with Google').click(); await page.getByText('Google', { exact: true }).waitFor(); check(left?.searchParams.get('provider') === 'google' && /github\.io/.test(left.searchParams.get('redirect_to')), 'The page did not leave for Google, or would not come back: ' + left)
+    await page.goto(`${url}#access_token=${session.access_token}&refresh_token=r&expires_in=36000&expires_at=${exp}&token_type=bearer`); await button('Settings').click(); await page.getByText('player@example.com').waitFor(); check(!page.url().includes('access_token'), 'The sign-in stayed in the address'); await look('google-in'); await out()
+    await page.goto('about:blank'); await page.goto(`${url}#error=server_error&error_description=It+broke`); await page.getByText('It broke').waitFor(); log('a failed return says why')
+    // A phone, through the browser.
+    const phone = await (await b.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' })).newPage(); phone.setDefaultTimeout(8000); phone.on('pageerror', e => bad.push('Script error: ' + e.message)); await phone.route(/api\.github\.com/, r => r.abort()); await pretend(phone); await phone.addInitScript({ content: readFileSync('tools/fake-android.js', 'utf8') })
+    const on = name => phone.getByRole('button', { name }).first(); await phone.goto(url); await on('I already have an account').click(); await on('Continue with Google').click(); await phone.waitForFunction(() => W.opened)
+    const to = new URL(await phone.evaluate(() => W.opened)); check(to.searchParams.get('code_challenge') && to.searchParams.get('redirect_to') === 'com.bimzy27.streakbound://signed-in', 'The browser would not find its way back to the app: ' + to)
+    await phone.evaluate(() => back('com.bimzy27.streakbound://signed-in?code=c0de')); await phone.getByText('Signed in as player@example.com').waitFor(); await phone.getByRole('dialog').waitFor({ state: 'detached' }); const pk = asked.find(a => a.grant === 'pkce'); check(pk?.auth_code === 'c0de' && pk.code_verifier, 'The code from the browser was not used'); check(await phone.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('streakbound-google'))), 'The sign-in was left lying around twice'); await phone.screenshot({ path: 'shots/google-phone.png' })
+    const n = asked.length; await phone.evaluate(() => back('com.bimzy27.streakbound://signed-in?code=stolen')); await pause(400); check(asked.length === n, 'A code nobody asked for was used'); log('through the browser on a phone')
+  },
   async speed() {
     await start(); await pause(4000); const c = await page.context().newCDPSession(page); await c.send('Performance.enable'); const read = async () => { const m = Object.fromEntries((await c.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value])); return [m.TaskDuration, m.ScriptDuration, m.Timestamp] }
     await page.evaluate(() => { window.gaps = []; let t = performance.now(); const f = n => { window.gaps.push(n - t); t = n; requestAnimationFrame(f) }; requestAnimationFrame(f) })

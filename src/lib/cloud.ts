@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { CLOUD_KEY, CLOUD_URL, WEB_APP } from './cloudConfig'
 import { LAB } from './lab'
+import { googleOn, listenForGoogle, withGoogle } from './google'
 import { adopt, combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, startOver, syncOnce } from './engine'
 import { blank, flush, get, getMeta, setBoth, subscribe } from './store'
 
@@ -14,12 +15,16 @@ export interface Account {
   last: number | null
   choose: boolean // this device and the account both have data
   recovering: boolean // arrived from a password reset email
+  google: boolean // the account service takes Google accounts
+  trouble: string // why coming back from Google or an emailed link did not sign in
 }
-let acc: Account = { user: null, phase: 'idle', error: '', last: null, choose: false, recovering: false }
+let acc: Account = { user: null, phase: 'idle', error: '', last: null, choose: false, recovering: false, google: false, trouble: '' }
 const subs = new Set<() => void>()
 const put = (p: Partial<Account>) => { acc = { ...acc, ...p }; subs.forEach(f => f()) }
 export const useAccount = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => acc, () => acc)
 
+// Read before the client below, which clears the address once it has looked at it.
+const came = typeof location === 'undefined' ? null : new URLSearchParams(location.hash.slice(1) || location.search)
 const db: SupabaseClient | null = cloudReady ? createClient(CLOUD_URL, CLOUD_KEY, { auth: { storageKey: 'streakbound-account', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null
 const server: Server = {
   async pull(after) {
@@ -68,8 +73,14 @@ export async function choose(how: 'combine' | 'account') {
 
 let timer: ReturnType<typeof setTimeout> | undefined
 const later = (ms = 1500) => { clearTimeout(timer); timer = setTimeout(syncNow, ms) }
+/** Asked when the app starts, and again when someone wants to sign in. Without an answer the button just stays away. */
+export const askGoogle = () => { if (db && !acc.google) googleOn().then(google => put({ google })).catch(() => {}) }
+export const clearTrouble = () => put({ trouble: '' })
 export function startCloud() {
   if (!db) return
+  askGoogle(); listenForGoogle(db, e => put({ trouble: say(e as Error) }))
+  const why = came?.get('error_description')
+  if (came?.get('error') && why) { if (!/denied/i.test(why)) put({ trouble: say({ message: why, code: came.get('error_code') ?? '' }) }); history.replaceState(null, '', location.pathname) }
   db.auth.onAuthStateChange((event, session) => {
     // Supabase asks that its own calls are not made inside this callback.
     setTimeout(() => {
@@ -103,6 +114,8 @@ const say = (e: { message: string; code?: string }) => {
 }
 const run = async (p: Promise<{ error: { message: string; code?: string } | null }>) => { const { error } = await p; if (error) throw new Error(say(error)) }
 export const signIn = (email: string, password: string) => run(db!.auth.signInWithPassword({ email, password }))
+/** True once signed in. False when the person changed their mind, or the page is leaving for Google. */
+export const signInWithGoogle = async () => { try { return await withGoogle(db!) } catch (e) { throw new Error(say(e as Error)) } }
 /** Returns true when signed in straight away, false when a confirmation email is on its way. */
 export async function signUp(email: string, password: string): Promise<boolean> {
   const { data, error } = await db!.auth.signUp({ email, password, options: { emailRedirectTo: WEB_APP } })

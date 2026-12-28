@@ -27,6 +27,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | `src/widget`, food by photo or voice | `npm run smoke -- --walk android` | `shots/widget.png` |
 | `game/art/show*`, `reel.js`, `ui/live.ts`, effects | `npm run smoke -- --walk speed` (16 s) | the numbers it prints, about 5 ms of scripts a second is normal |
 | Leaderboard, profiles, account | `npm run smoke -- --walk ranks` | it uses a pretend account service |
+| Signing in, `lib/google.ts` | `npm run smoke -- --walk google` | it uses a pretend account service. The accounts on a real phone can only be tried on one |
 | The test lab (`rules/lab.ts`, `ui/Lab.tsx`, `lib/lab.ts`) | `npm run smoke -- --walk lab` | it also checks that the real hero stays untouched |
 | `src/bots`, or how a changed number feels | `npm run bots` (25 s, add `-- --days 20` to look further ahead) | the report it prints: every check that says LOOK |
 | `supabase/` | `npm run db` (2 s, an empty throwaway Postgres) | then apply it to the live project, and keep the file name equal to the version it got |
@@ -60,6 +61,7 @@ How anything looks, moves or sounds is agreed on one whiteboard: https://claude.
 - `src/lib/streaks.ts` streak rules. Synced habits are worked out when read (`autoValue`). A hand-entered value in `logs` always wins. `null` clears it.
 - `src/lib/sync.ts` Health Connect and app usage. `android/.../UsageReader.java` turns Android usage events into minutes per day.
 - `src/lib/records.ts` splits the data into records. `engine.ts` syncs them: the newest edit of each record wins, longest app time wins. `cloud.ts` handles sign-in and timing. A new top-level field in `State` must be added to `flatten`, `apply` and `KNOWN`, or it will not sync. Raise `FORMAT` in `engine.ts` at the same time.
+- `src/lib/google.ts` signing in with Google. On the web the page leaves for Google and comes back. On Android `GoogleAccountPlugin.java` shows the phone's accounts, and anything but a clear "no" from the person falls back to the browser, which works whatever key the app was signed with. The button only shows when Supabase says Google is on. Supabase joins a Google account to the account with the same confirmed email, so nobody loses data: keep emails confirmed. Emailed links must keep working on another device, so the main client stays on the implicit flow and only the browser on Android uses PKCE.
 - Reset my progress (`resetProgress` in `cloud.ts`, `startOver` in `engine.ts`) leaves one record, `reset`, with the moment it happened (`game.reset`). Every device that sees a newer one wipes itself, and records from before it, or a hero without that mark, are deleted again. A trigger on `records` clears the leaderboard entry. Phone data from before that day stays out (`since` in `sync.ts`).
 - Data and sync notes (`Meta`) must always be saved in one write (`setBoth`). If they disagree, missing data looks like a deletion.
 - `supabase/migrations` is the database. Never edit an applied migration, add a new one. Keep row-level security on.

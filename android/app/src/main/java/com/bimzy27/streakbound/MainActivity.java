@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(AppUsagePlugin.class);
         registerPlugin(WidgetPlugin.class);
+        registerPlugin(GoogleAccountPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

@@ -45,7 +45,7 @@ nav .plus { flex: none; width: 62px; height: 62px; margin: -24px 0 -2px; display
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 8px; border: 2px solid var(--edge); background: var(--surface); box-shadow: inset 0 -3px 0 var(--sunk); font-weight: 700; white-space: nowrap; }
 .btn.small { min-height: 40px; padding: 0 13px; font-size: .875rem; border-radius: 7px; gap: 6px; }
-.btn.solid { background: var(--accent); color: var(--on-accent); border-color: var(--edge); box-shadow: inset 0 2px 0 rgb(255 255 255 / .28), inset 0 -4px 0 rgb(0 0 0 / .24); } .btn.full { width: 100%; } .btn.danger { color: var(--bad); }
+.btn.solid { background: var(--accent); color: var(--on-accent); border-color: var(--edge); box-shadow: inset 0 2px 0 rgb(255 255 255 / .28), inset 0 -4px 0 rgb(0 0 0 / .24); } .btn.google { background: #fff; color: #1f1f1f; border-color: #747775; box-shadow: none; gap: 12px; } .btn.full { width: 100%; } .btn.danger { color: var(--bad); }
 .link { display: inline-block; padding: 10px 0; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
 .icon-btn { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; color: var(--ink-2); flex: none; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

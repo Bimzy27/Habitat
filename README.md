@@ -56,6 +56,13 @@ Accounts and sync run on a Supabase project. The tables, access rules and functi
 
 In the Supabase dashboard, under Authentication, URL Configuration, set the Site URL to the web address above and add it as a redirect URL, so links in emails open the app. Supabase's built-in email sender only reaches members of your Supabase organization, so add your own SMTP before inviting anyone else.
 
+People can also sign in with Google. The button appears by itself once Google is switched on in Supabase:
+
+1. In [Google Cloud](https://console.cloud.google.com/auth/clients), make a client of the type **Web application** with the redirect address `https://aklggofogmuthsxealin.supabase.co/auth/v1/callback`, and one of the type **Android** with the package `com.bimzy27.streakbound` and the SHA-1 of the signing key.
+2. In Supabase, under Authentication, Sign In / Providers, Google, enter the web client's id and secret. The secret goes nowhere else.
+3. Under URL Configuration, add the redirect address `com.bimzy27.streakbound://signed-in`, so the Android app gets people back from the browser.
+4. Put the web client's id, which is public, in `GOOGLE_CLIENT` in `src/lib/cloudConfig.ts`. Android then shows the accounts on the phone instead of opening the browser.
+
 ## Working on it
 
 Needs Node 24. `npm run dev` starts it, `npm run check` runs everything a release has to pass. The small tools are in `tools/`.

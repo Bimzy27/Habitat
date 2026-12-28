@@ -23,6 +23,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- The way back from the browser after signing in with Google, see src/lib/google.ts. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.bimzy27.streakbound" android:host="signed-in" />
+            </intent-filter>
+
         </activity>
 
         <!-- The home screen widget. Nothing here is open to other apps. -->

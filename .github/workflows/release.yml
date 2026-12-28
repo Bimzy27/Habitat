@@ -137,6 +137,7 @@ jobs:
           npm run build && npx cap sync android
           cd android && ./gradlew --no-daemon :app:bundleRelease
           cp app/build/outputs/bundle/release/app-release.aab ../out/Streakbound-google-play.aab
+          if unzip -p ../out/Streakbound-google-play.aab base/manifest/AndroidManifest.xml | grep -aq 'permission.health'; then echo 'The Google Play bundle still asks for health data'; exit 1; fi
           ls -l ../out
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: out/ }

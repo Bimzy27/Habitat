@@ -3,13 +3,14 @@ import type { Estimate } from './ai'
 import { likeness } from './look'
 import { nameKey, parseFood, stem, type Index, type Parsed } from './parseFood'
 import { set, uid } from './store'
+import { inEnglish } from './foodWords'
 
 const KEEP = 250
 const FILLER = new Set('i ive im had have having ate eaten eating drank drink for my the of on in also just about around roughly maybe breakfast lunch dinner snack today this morning tonight afternoon evening was it some to at from then a an 1'.split(' '))
 const NUMBERS: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', half: '0.5', quarter: '0.25' }
 /** "I had two eggs and toast" and "toast, 2 eggs" are the same meal. Words such as fried or large still count. */
-export const textKey = (t: string) => t.toLowerCase().replace(/[’']/g, '').split(/[,;\n]|\.(?!\d)|\b(?:and|with|plus)\b/)
-  .map(p => p.replace(/(\d)([a-z])/g, '$1 $2').replace(/[^a-z0-9. ]/g, ' ').split(/\s+/).map(w => NUMBERS[w] ?? stem(w)).filter(w => w && !FILLER.has(w)).join(' '))
+export const textKey = (t: string) => inEnglish(t).toLowerCase().replace(/[’']/g, '').split(/[,;\n]|\.(?!\d)|\b(?:and|with|plus)\b/)
+  .map(p => p.replace(/(\d)(\p{L})/gu, '$1 $2').replace(/[^\p{L}\p{M}\p{N}. ]/gu, ' ').split(/\s+/).map(w => NUMBERS[w] ?? stem(w)).filter(w => w && !FILLER.has(w)).join(' '))
   .filter(Boolean).sort().join(' | ')
 
 /** Everything the person has logged with a weight, by name, using their own corrected numbers. */

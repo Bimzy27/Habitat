@@ -6,10 +6,11 @@ import { change } from './streaks'
 import { forgetOld, isOurs, oldSave } from './before'
 import { LAB, labelled } from './lab'
 import { blankGame, fillGame } from '../game/rules/game'
+import { tr } from './words'
 
 export const WIDGETS: Record<string, string> = {
-  hero: 'Your hero', today: "Today's habits", calendar: 'Streak calendar', calories: 'Calories today', eaten: 'Calories eaten',
-  streaks: 'Streaks', gym: 'Gym visits', bend: 'Linked apps', burned: 'Calories burned', weight: 'Weight', steps: 'Steps'
+  hero: tr('Your hero'), today: tr("Today's habits"), calendar: tr('Streak calendar'), calories: tr('Calories today'), eaten: tr('Calories eaten'),
+  streaks: tr('Streaks'), gym: tr('Gym visits'), bend: tr('Linked apps'), burned: tr('Calories burned'), weight: tr('Weight'), steps: tr('Steps')
 }
 export const blank = (): State => ({
   version: 1, onboarded: false,
@@ -109,20 +110,20 @@ export const patchSettings = (p: Partial<State['settings']>) => set(s => ({ ...s
 type T = Omit<Habit, 'id' | 'created' | 'color'>
 /** Ideas to start from. None of them needs another app: a link to one is always the person's own choice. The first eight are on the welcome screen. */
 export const TEMPLATES: T[] = [
-  { name: 'Stretch', icon: 'stretch', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
-  { name: 'Gym', icon: 'gym', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'workout', group: 'gym' } },
-  { name: 'Log my food', icon: 'food', schedule: { type: 'daily' }, target: 1, source: { kind: 'food' } },
-  { name: 'Drink water', icon: 'water', schedule: { type: 'daily' }, target: 8, unit: 'glasses', source: { kind: 'manual' } },
-  { name: 'Walk', icon: 'steps', schedule: { type: 'daily' }, target: 30, unit: 'minutes', source: { kind: 'manual' } },
-  { name: 'Read', icon: 'book', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
-  { name: 'Sleep by 11', icon: 'moon', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
-  { name: 'Meditate', icon: 'calm', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
-  { name: 'Journal', icon: 'pen', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
-  { name: 'Take vitamins', icon: 'pill', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
-  { name: 'Practise music', icon: 'music', schedule: { type: 'daily' }, target: 20, unit: 'minutes', source: { kind: 'manual' } },
-  { name: 'Time outside', icon: 'sun', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
-  { name: 'Bike ride', icon: 'bike', schedule: { type: 'weekly', times: 2 }, target: 1, source: { kind: 'manual' } },
-  { name: 'Draw', icon: 'brush', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'manual' } }
+  { name: tr('Stretch'), icon: 'stretch', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Gym'), icon: 'gym', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'workout', group: 'gym' } },
+  { name: tr('Log my food'), icon: 'food', schedule: { type: 'daily' }, target: 1, source: { kind: 'food' } },
+  { name: tr('Drink water'), icon: 'water', schedule: { type: 'daily' }, target: 8, unit: tr('glasses'), source: { kind: 'manual' } },
+  { name: tr('Walk'), icon: 'steps', schedule: { type: 'daily' }, target: 30, unit: tr('minutes'), source: { kind: 'manual' } },
+  { name: tr('Read'), icon: 'book', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Sleep by 11'), icon: 'moon', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Meditate'), icon: 'calm', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Journal'), icon: 'pen', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Take vitamins'), icon: 'pill', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Practise music'), icon: 'music', schedule: { type: 'daily' }, target: 20, unit: tr('minutes'), source: { kind: 'manual' } },
+  { name: tr('Time outside'), icon: 'sun', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Bike ride'), icon: 'bike', schedule: { type: 'weekly', times: 2 }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Draw'), icon: 'brush', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'manual' } }
 ]
 /** Whether someone already has a habit like this one, also under a longer name such as "Evening walk". */
 export const hasLike = (hs: Habit[], t: { name: string }) => hs.some(h => !h.archived && ` ${h.name.toLowerCase()} `.includes(` ${t.name.toLowerCase()} `))
@@ -135,6 +136,6 @@ export function exportJson() {
 }
 export function importJson(text: string) {
   const j = JSON.parse(text)
-  if (!isOurs(j?.app) || !Array.isArray(j.state?.habits)) throw new Error('That file is not a Streakbound backup.')
+  if (!isOurs(j?.app) || !Array.isArray(j.state?.habits)) throw new Error(tr('That file is not a Streakbound backup.'))
   set(s => { const n = migrate(j.state); return { ...n, game: { ...n.game, reset: s.game.reset }, settings: { ...n.settings, claudeKey: s.settings.claudeKey, geminiKey: s.settings.geminiKey, aiUse: s.settings.aiUse, health: false } } })
 }

@@ -3,6 +3,7 @@ import { addDays, range, weekStart } from '../../lib/dates'
 import { firstDay, isDone, isDue, isGuarded, streakOf } from '../../lib/streaks'
 import type { Deed, Entry, Game, Guard, Reward } from './types'
 import { TUNING as T } from './tuning'
+import { tr } from '../../lib/words'
 
 /**
  * The store: gems, streak shields and streak pauses. Gems and tokens keep a streak alive and do nothing else. They never reach Power, chests or
@@ -21,7 +22,7 @@ export const tokensOf = (g: Game, t: Token) => Math.max(0, sum(g, KEY[t]) - used
 export function fullDay(deeds: Deed[]) { const asked = deeds.filter(d => d.part >= 1 || !d.free); return asked.length > 0 && asked.every(d => d.part >= 1) }
 /** One chest for each full day. It waits as long as a late tick still counts, so an evening without the app costs nothing. */
 export const dailyChests = (g: Game, deedsOn: (d: DateKey) => Deed[], today: DateKey): Reward[] => !g.start ? [] : range([addDays(today, -T.backfillDays), g.start].sort()[1], today)
-  .filter(d => !g.loot[`daily-${d}`] && fullDay(deedsOn(d))).map(d => ({ id: `daily-${d}`, grade: 'daily' as const, title: 'Daily chest', why: d === today ? 'Every habit of today is done' : 'For a day with every habit done' }))
+  .filter(d => !g.loot[`daily-${d}`] && fullDay(deedsOn(d))).map(d => ({ id: `daily-${d}`, grade: 'daily' as const, title: tr('Daily chest'), why: d === today ? tr('Every habit of today is done') : tr('For a day with every habit done') }))
 const opened = (g: Game) => Object.keys(g.loot).filter(id => id.startsWith('daily-')).length
 /** How many daily chests are left up to the big one, that one included. */
 export const toBig = (g: Game) => T.gems.every - opened(g) % T.gems.every

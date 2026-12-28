@@ -9,6 +9,7 @@ import { today } from '../lib/dates'
 import { bank, view } from '../game/rules/game'
 import type { Look } from './scene.js'
 import { applyTaps, outdated, snapshot, type Snapshot, type Tap } from './snapshot'
+import { tr } from '../lib/words'
 
 /** Something the person asked for on the home screen. with: the path of a photo, or what they said. */
 export interface Wish { what: string; with: string }
@@ -83,8 +84,8 @@ export function WidgetCard() {
   const [info, setInfo] = useState<Info | null>(null)
   useEffect(() => { const look = () => { if (isAndroid && !document.hidden) Widget.info().then(setInfo).catch(() => {}) }; look(); document.addEventListener('visibilitychange', look); return () => document.removeEventListener('visibilitychange', look) }, [])
   return <>
-    <p className="note">See your hero fight, tick off habits, and log food by photo or voice without opening the app first.</p>
-    {info?.canAdd && <button className="btn small solid" onClick={() => Widget.add()}>{info.placed ? 'Add another' : 'Add to home screen'}</button>}
-    <p className="note">{info && !info.canAdd ? 'Hold an empty spot on your home screen, tap Widgets, and look for Streakbound.' : 'You can also hold an empty spot on your home screen and tap Widgets. Hold the widget to resize it: a bigger one has room for more habits.'}</p>
+    <p className="note">{tr('See your hero fight, tick off habits, and log food by photo or voice without opening the app first.')}</p>
+    {info?.canAdd && <button className="btn small solid" onClick={() => Widget.add()}>{info.placed ? tr('Add another') : tr('Add to home screen')}</button>}
+    <p className="note">{info && !info.canAdd ? tr('Hold an empty spot on your home screen, tap Widgets, and look for Streakbound.') : tr('You can also hold an empty spot on your home screen and tap Widgets. Hold the widget to resize it: a bigger one has room for more habits.')}</p>
   </>
 }

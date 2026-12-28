@@ -10,6 +10,7 @@ import { Gives, Hint } from './Hint'
 import { Chest } from '../game/ui/bits'
 import type { Worth } from '../game/ui/useGame'
 import { burst, punch } from './juice'
+import { locale, spell, tr } from '../lib/words'
 
 export const toggle = (s: State, h: Habit, d: DateKey) => {
   const done = isDone(s, h, d), hand = s.logs[d]?.[h.id]
@@ -20,9 +21,9 @@ export const toggle = (s: State, h: Habit, d: DateKey) => {
 }
 export const openApp = async (h: Habit) => {
   if (h.source.kind !== 'app') return
-  if (!(await AppUsage.launch({ packageName: h.source.packageName })).opened) toast(`${h.source.appName} is not installed on this phone.`)
+  if (!(await AppUsage.launch({ packageName: h.source.packageName })).opened) toast(tr('{app} is not installed on this phone.', { app: h.source.appName }))
 }
-export const sourceNote = (h: Habit) => h.source.kind === 'workout' ? 'From your workouts' : h.source.kind === 'steps' ? 'From your steps' : 'From your food log'
+export const sourceNote = (h: Habit) => h.source.kind === 'workout' ? tr('From your workouts') : h.source.kind === 'steps' ? tr('From your steps') : tr('From your food log')
 
 /** gives: what it is worth in the game. Only shown for today, where it can still be earned. */
 export function HabitRow({ s, h: habit, d, plain, gives }: { s: State; h: Habit; d: DateKey; plain?: boolean; gives?: Worth }) {
@@ -31,10 +32,10 @@ export function HabitRow({ s, h: habit, d, plain, gives }: { s: State; h: Habit;
   const tick = useRef<HTMLButtonElement>(null), was = useRef({ done, d })
   useEffect(() => { if (done && !was.current.done && was.current.d === d) { const c = `var(--s-${h.color})`; burst(tick.current, { colors: [c, '#ffd45c', c, '#fff3c0'], n: 18, reach: 44, ring: true, ms: 780, size: 23 }); punch(tick.current?.querySelector('.token') ?? null, 1.42, 520) } was.current = { done, d } }, [done, d])
   const step = stepOf(h)
-  const wk = h.schedule.type === 'weekly' ? `${weekCount(s, h, weekStart(d))} of ${h.schedule.times} this week` : ''
+  const wk = h.schedule.type === 'weekly' ? tr('{k} of {n} this week', { k: weekCount(s, h, weekStart(d)), n: h.schedule.times }) : ''
   // Time in a linked app shows whether it ticks the habit or not.
   const mins = h.source.kind === 'app' ? Math.floor(s.appUsage[h.source.packageName]?.[d] ?? 0) : 0
-  const sub = [h.source.kind === 'app' ? mins > 0 ? `${mins} min in ${h.source.appName}` : '' : isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? `${k.current} ${k.unit}${k.current > 1 ? 's' : ''}` : ''].filter(Boolean)
+  const sub = [h.source.kind === 'app' ? mins > 0 ? tr('{n} min in {app}', { n: mins, app: h.source.appName }) : '' : isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? spell(k.current, k.unit) : ''].filter(Boolean)
   return (
     <li className={'habit' + (done ? ' done' : '')} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
       <button ref={tick} className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, habit, d)}>
@@ -45,14 +46,14 @@ export function HabitRow({ s, h: habit, d, plain, gives }: { s: State; h: Habit;
       <div className="habit-t"><strong>{h.name}</strong>{sub.length > 0 && <small>{sub.map(x => <span key={x}>{x}</span>)}</small>}</div>
       {count ? (
         <div className="stepper">
-          <button aria-label={`Less, ${h.name}`} disabled={v <= 0} onClick={() => setLog(d, h.id, Math.max(0, v - step))}><Minus size={16} /></button>
-          <span><b>{v.toLocaleString()}</b>/{h.target.toLocaleString()}{plain && h.unit ? ` ${h.unit}` : ''}</span>
-          <button aria-label={`More, ${h.name}`} onClick={() => setLog(d, h.id, v + step)}><Plus size={16} /></button>
+          <button aria-label={tr('Less, {name}', { name: h.name })} disabled={v <= 0} onClick={() => setLog(d, h.id, Math.max(0, v - step))}><Minus size={16} /></button>
+          <span><b>{v.toLocaleString(locale)}</b>/{h.target.toLocaleString(locale)}{plain && h.unit ? ` ${h.unit}` : ''}</span>
+          <button aria-label={tr('More, {name}', { name: h.name })} onClick={() => setLog(d, h.id, v + step)}><Plus size={16} /></button>
         </div>
-      ) : h.source.kind === 'app' && isAndroid && !done && d === today() ? <button className="btn small" onClick={() => openApp(h)}>Open {h.source.appName}<ExternalLink size={14} /></button> : null}
-      {gives && <Hint className={'worth' + (done ? ' got' : '')} say={`${h.name}, ${done ? 'gave' : 'gives'} ${gives.xp} XP`} title={`${h.name} ${done ? 'gave' : 'gives'}`} tip={<Gives list={[
-        { art: <HabitIcon name="star" size={44} />, big: `+${gives.xp} XP`, small: 'levels' }, { art: <FastForward size={44} strokeWidth={0} fill="currentColor" />, big: `+${gives.hours < 1 ? gives.hours.toFixed(1) : Math.round(gives.hours)} h`, small: 'of fighting' }, { art: <Chest grade="chest" size={48} />, big: `+${gives.chest}%`, small: 'next chest' }]} />}>
-        {done ? <Check size={14} strokeWidth={4} /> : '+'}{gives.xp} XP</Hint>}
+      ) : h.source.kind === 'app' && isAndroid && !done && d === today() ? <button className="btn small" onClick={() => openApp(h)}>{tr('Open {app}', { app: h.source.appName })}<ExternalLink size={14} /></button> : null}
+      {gives && <Hint className={'worth' + (done ? ' got' : '')} say={tr(done ? '{name}, gave {xp} XP' : '{name}, gives {xp} XP', { name: h.name, xp: gives.xp })} title={tr(done ? '{name} gave' : '{name} gives', { name: h.name })} tip={<Gives list={[
+        { art: <HabitIcon name="star" size={44} />, big: tr('+{n} XP', { n: gives.xp }), small: tr('levels') }, { art: <FastForward size={44} strokeWidth={0} fill="currentColor" />, big: tr('+{n} h', { n: gives.hours < 1 ? Math.round(gives.hours * 10) / 10 : Math.round(gives.hours) }), small: tr('of fighting') }, { art: <Chest grade="chest" size={48} />, big: `+${gives.chest}%`, small: tr('next chest') }]} />}>
+        {done ? <Check size={14} strokeWidth={4} /> : '+'}{tr('{n} XP', { n: gives.xp })}</Hint>}
     </li>
   )
 }

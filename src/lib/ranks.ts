@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { rpc, useAccount } from './cloud'
 import { readPlayer, type Player, type Standing } from '../game/rules/standing'
 import type { Side } from '../game/rules/races'
+import { tr } from './words'
 
 export type Sort = 'renown' | 'power' | 'streak'
 export interface Board {
@@ -21,10 +22,10 @@ export const useBoard = () => useSyncExternalStore(f => { subs.add(f); return ()
 export { useAccount }
 
 const SAYS: Record<string, string> = {
-  name_shape: 'Use 3 to 16 letters, numbers or underscores, and start with a letter.', name_barred: 'That name is not allowed. Try another one.', name_taken: 'Someone already has that name. Try another one.',
-  name_wait: 'You can change your name once a day. Try again tomorrow.', sign_in: 'Sign in first.', too_many: 'That is enough reports for one day.'
+  name_shape: tr('Use 3 to 16 letters, numbers or underscores, and start with a letter.'), name_barred: tr('That name is not allowed. Try another one.'), name_taken: tr('Someone already has that name. Try another one.'),
+  name_wait: tr('You can change your name once a day. Try again tomorrow.'), sign_in: tr('Sign in first.'), too_many: tr('That is enough reports for one day.')
 }
-const say = (e: unknown) => { const t = String((e as { message?: string })?.message ?? e); return new Error(Object.entries(SAYS).find(([k]) => t.includes(k))?.[1] ?? (/fetch|network|load failed|timeout/i.test(t) || !navigator.onLine ? 'You are offline. The leaderboard comes back when you are connected.' : 'The leaderboard did not answer. Try again in a moment.')) }
+const say = (e: unknown) => { const t = String((e as { message?: string })?.message ?? e); return new Error(Object.entries(SAYS).find(([k]) => t.includes(k))?.[1] ?? (/fetch|network|load failed|timeout/i.test(t) || !navigator.onLine ? tr('You are offline. The leaderboard comes back when you are connected.') : tr('The leaderboard did not answer. Try again in a moment.'))) }
 const call = async (name: string, args: object) => { try { return await rpc(name, args) } catch (e) { throw say(e) } }
 export const nameOk = (n: string) => /^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(n)
 export const nameRule = SAYS.name_shape

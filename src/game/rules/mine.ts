@@ -3,6 +3,7 @@ import { ATTRS, type Attr } from './stats'
 import { seed } from './luck'
 import { type Crew, earn } from './trades'
 import { TUNING as T } from './tuning'
+import { tr } from '../../lib/words'
 
 /**
  * Mining is a dig, and a matter of reading the rock. Habits give strikes, and each breaks one block of the floor he stands on. A broken block tells how much
@@ -11,7 +12,7 @@ import { TUNING as T } from './tuning'
  */
 export type Block = 'rock' | 'vein' | 'geode' | 'down'
 export const SIDE = 5, BLOCKS = SIDE * SIDE
-export const STONES: { attr: Attr; name: string }[] = [{ attr: 'str', name: 'War Garnet' }, { attr: 'agi', name: 'Viper Jade' }, { attr: 'sta', name: 'Bulwark Amber' }, { attr: 'int', name: 'Seer Sapphire' }, { attr: 'spi', name: 'Moon Opal' }]
+export const STONES: { attr: Attr; name: string }[] = [{ attr: 'str', name: tr('War Garnet') }, { attr: 'agi', name: tr('Viper Jade') }, { attr: 'sta', name: tr('Bulwark Amber') }, { attr: 'int', name: tr('Seer Sapphire') }, { attr: 'spi', name: tr('Moon Opal') }]
 /** A floor that holds more geodes than others. */
 export const isVault = (floor: number) => floor % T.dig.vault === 0
 export function faceOf(g: Game, floor: number): Block[] {

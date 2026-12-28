@@ -1,5 +1,7 @@
 import type { FoodItem } from './types'
 import { FOODS, type FoodRow } from './foods'
+import { inEnglish, localName, LOCAL } from './foodWords'
+import { lang } from './words'
 
 export interface Parsed extends FoodItem { known: boolean }
 
@@ -9,9 +11,9 @@ export const stem = (w: string) =>
       : /ies$/.test(w) ? w.slice(0, -3) + 'y'
         : /(ch|sh|x|oe)s$/.test(w) || /(ch|sh|x|o)es$/.test(w) ? w.replace(/es$/, '')
           : w.replace(/s$/, '')
-const norm = (t: string) => t.toLowerCase().replace(/[’']/g, '').replace(/-/g, ' ')
+const norm = (t: string) => inEnglish(t).toLowerCase().replace(/[’']/g, '').replace(/-/g, ' ')
   .replace(/(\d)\s*\/\s*(\d)/g, (_, a, b) => String(+a / +b))
-  .replace(/(\d)([a-z])/g, '$1 $2').replace(/[^a-z0-9.,;\n ]/g, ' ')
+  .replace(/(\d)(\p{L})/gu, '$1 $2').replace(/[^\p{L}\p{M}\p{N}.,;\n ]/gu, ' ')
   .replace(/([,;\n])/g, ' $1 ').replace(/\.(?!\d)/g, ' , ')
 const words = (t: string) => norm(t).split(/\s+/).filter(Boolean)
 
@@ -21,7 +23,7 @@ export const nameKey = (t: string) => words(t).map(stem).join(' ')
 const INDEX: Index = new Map()
 let LONGEST = 1
 for (const row of FOODS) for (const name of row[0].split('|')) {
-  const w = words(name).map(stem)
+  const w = name.replace(/-/g, ' ').split(' ').map(stem)
   LONGEST = Math.max(LONGEST, w.length)
   INDEX.set(w.join(' '), { label: name, row })
 }
@@ -63,7 +65,7 @@ export function parseFood(text: string, mine?: Index): Parsed[] {
       const cup = kcal < 100 && serve >= 230 ? 250 : Math.min(serve, 180)
       const grams = (unit && unit in GRAMS ? (qty ?? 1) * (unit === 'cup' ? cup : GRAMS[unit]) : (qty ?? 1) * serve) * size
       const r = (x: number) => Math.round(x * grams / 10) / 10
-      out.push({ name: cap(hit.label), grams: Math.round(grams), kcal: Math.round(kcal * grams / 100), protein: r(p), carbs: r(c), fat: r(f), known: true })
+      out.push({ name: cap(FOODS.includes(hit.row) ? localName(hit) : hit.label), grams: Math.round(grams), kcal: Math.round(kcal * grams / 100), protein: r(p), carbs: r(c), fat: r(f), known: true })
       reset(); i += n - 1; continue
     }
     const t = w[i]
@@ -80,7 +82,7 @@ export function parseFood(text: string, mine?: Index): Parsed[] {
 }
 export const searchFoods = (q: string, n = 6) => {
   const t = q.trim().toLowerCase()
-  if (t.length < 2) return []
-  return FOODS.flatMap(r => { const m = r[0].split('|').find(x => x.includes(t)); return m ? [{ m, r }] : [] })
-    .sort((a, b) => a.m.indexOf(t) - b.m.indexOf(t) || a.m.length - b.m.length).slice(0, n).map(x => parseFood(x.m)[0])
+  if (t.length < (/^zh|ja|ko/.test(lang) ? 1 : 2)) return []
+  return (LOCAL ?? FOODS.map(r => r[0].split('|'))).flatMap(names => { const m = names.find(x => x.toLowerCase().includes(t)); return m ? [{ m }] : [] })
+    .sort((a, b) => a.m.indexOf(t) - b.m.indexOf(t) || a.m.length - b.m.length).slice(0, n).flatMap(x => parseFood(x.m)[0] ?? [])
 }

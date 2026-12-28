@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { tr } from './words'
 declare const __APP_VERSION__: string
 declare const __REPO__: string
 declare const __PLAY__: boolean
@@ -17,7 +18,7 @@ export interface Update { version: string; url: string; notes: string }
 export async function checkForUpdate(): Promise<Update | null> {
   if (PLAY || !Capacitor.isNativePlatform() || !REPO) return null
   const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { cache: 'no-store' })
-  if (!r.ok) throw new Error(`GitHub answered ${r.status}`)
+  if (!r.ok) throw new Error(tr('GitHub answered {code}', { code: String(r.status) }))
   const j = await r.json()
   const apk = j.assets?.find((a: { name: string }) => a.name.endsWith('.apk'))
   return apk && newer(j.tag_name, VERSION) ? { version: j.tag_name.replace(/^v/, ''), url: apk.browser_download_url, notes: j.body ?? '' } : null

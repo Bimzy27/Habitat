@@ -1,6 +1,7 @@
 import type { Game, Mats, TradeId } from './types'
 import { REALMS } from './items'
 import { TUNING as T } from './tuning'
+import { pct, tr } from '../../lib/words'
 
 /**
  * Professions: mining, woodcutting and fishing go on beside the fight, all at once, day and night, without anyone looking after them.
@@ -12,22 +13,21 @@ import { TUNING as T } from './tuning'
 export interface Trade { id: TradeId; name: string; stuff: string; icon: string; tool: string; bonus: string; opens: number; spots: string[]; finds: string[] }
 /** One spot and one keepsake for each realm. A keepsake is found on the way to the next spot, stays for good and never needs looking after. */
 export const TRADES: Trade[] = [
-  { id: 'mine', name: 'Mining', stuff: 'ore', icon: 'mat-ore', tool: 'Pickaxe', bonus: 'damage', opens: T.opens.mine, spots: ['Rootbound Seam', 'Brine Shaft', 'Red Mesa Quarry', 'Glowcap Hollow', 'Bluefrost Vein', 'Ember Pit', 'Eclipse Fault'], finds: ['Moss Agate', 'Drowned Pearl', 'Sunstone', 'Violet Geode', 'Frozen Tear', 'Living Coal', 'Splinter of Night'] },
-  { id: 'wood', name: 'Woodcutting', stuff: 'timber', icon: 'mat-wood', tool: 'Felling axe', bonus: 'toughness', opens: T.opens.wood, spots: ['Elder Grove', 'Driftwood Bay', 'Thornscrub Flats', 'Towering Caps', 'Whitepine Ridge', 'Charred Stand', 'Starless Copse'], finds: ['First Acorn', 'Carved Figurehead', 'Petrified Thorn', 'Singing Spore', 'Icebound Cone', 'Smouldering Root', 'Black Sapling'] },
-  { id: 'fish', name: 'Fishing', stuff: 'fish', icon: 'mat-fish', tool: 'Fishing rod', bonus: 'recovery', opens: T.opens.fish, spots: ['Willow Brook', 'Sunken Arches', 'Oasis Pool', 'Lantern Lake', 'The Ice Hole', 'Lava Shallows', 'Mirror of Stars'], finds: ['Old Whiskers', 'Anchorjaw', 'Sand Eel King', 'Lantern Lurker', 'Glassfin', 'Magma Pike', 'The One That Got Away'] }
+  { id: 'mine', name: tr('Mining'), stuff: tr('ore'), icon: 'mat-ore', tool: tr('Pickaxe'), bonus: tr('damage'), opens: T.opens.mine, spots: [tr('Rootbound Seam'), tr('Brine Shaft'), tr('Red Mesa Quarry'), tr('Glowcap Hollow'), tr('Bluefrost Vein'), tr('Ember Pit'), tr('Eclipse Fault')], finds: [tr('Moss Agate'), tr('Drowned Pearl'), tr('Sunstone'), tr('Violet Geode'), tr('Frozen Tear'), tr('Living Coal'), tr('Splinter of Night')] },
+  { id: 'wood', name: tr('Woodcutting'), stuff: tr('timber'), icon: 'mat-wood', tool: tr('Felling axe'), bonus: tr('toughness'), opens: T.opens.wood, spots: [tr('Elder Grove'), tr('Driftwood Bay'), tr('Thornscrub Flats'), tr('Towering Caps'), tr('Whitepine Ridge'), tr('Charred Stand'), tr('Starless Copse')], finds: [tr('First Acorn'), tr('Carved Figurehead'), tr('Petrified Thorn'), tr('Singing Spore'), tr('Icebound Cone'), tr('Smouldering Root'), tr('Black Sapling')] },
+  { id: 'fish', name: tr('Fishing'), stuff: tr('fish'), icon: 'mat-fish', tool: tr('Fishing rod'), bonus: tr('recovery'), opens: T.opens.fish, spots: [tr('Willow Brook'), tr('Sunken Arches'), tr('Oasis Pool'), tr('Lantern Lake'), tr('The Ice Hole'), tr('Lava Shallows'), tr('Mirror of Stars')], finds: [tr('Old Whiskers'), tr('Anchorjaw'), tr('Sand Eel King'), tr('Lantern Lurker'), tr('Glassfin'), tr('Magma Pike'), tr('The One That Got Away')] }
 ]
 export const TRADE = Object.fromEntries(TRADES.map(t => [t.id, t])) as Record<TradeId, Trade>
 /** What timber builds. */
 export const HALLS = [
-  { id: 'hall', name: 'Great Hall', icon: 'hall-hall', effect: (n: number) => `+${pct(n * T.halls.all)} all attributes` }, { id: 'war', name: 'War Table', icon: 'hall-war', effect: (n: number) => `+${pct(n * T.halls.boss)} power against bosses` },
-  { id: 'shed', name: 'Toolshed', icon: 'hall-shed', effect: (n: number) => `Professions work ${pct(n * T.halls.work)} faster` }, { id: 'bank', name: 'Counting House', icon: 'hall-bank', effect: (n: number) => `+${pct(n * T.halls.gold)} gold` }
+  { id: 'hall', name: tr('Great Hall'), icon: 'hall-hall', effect: (n: number) => tr('+{p} all attributes', { p: pct(n * T.halls.all) }) }, { id: 'war', name: tr('War Table'), icon: 'hall-war', effect: (n: number) => tr('+{p} power against bosses', { p: pct(n * T.halls.boss) }) },
+  { id: 'shed', name: tr('Toolshed'), icon: 'hall-shed', effect: (n: number) => tr('Professions work {p} faster', { p: pct(n * T.halls.work) }) }, { id: 'bank', name: tr('Counting House'), icon: 'hall-bank', effect: (n: number) => tr('+{p} gold', { p: pct(n * T.halls.gold) }) }
 ]
 /** What fish are cooked into. The one he picked is on the table every day that has a habit in it. */
 export const DISHES = [
-  { id: 'stew', name: "Hunter's Stew", icon: 'dish-stew', effect: (n: number) => `+${pct(dish('all', n))} all attributes` }, { id: 'roast', name: 'Giant Roast', icon: 'dish-roast', effect: (n: number) => `+${pct(dish('boss', n))} power against bosses` },
-  { id: 'pie', name: "Digger's Pie", icon: 'dish-pie', effect: (n: number) => `Professions work ${pct(dish('work', n))} faster` }, { id: 'plate', name: "Merchant's Platter", icon: 'dish-plate', effect: (n: number) => `+${pct(dish('gold', n))} gold` }
+  { id: 'stew', name: tr("Hunter's Stew"), icon: 'dish-stew', effect: (n: number) => tr('+{p} all attributes', { p: pct(dish('all', n)) }) }, { id: 'roast', name: tr('Giant Roast'), icon: 'dish-roast', effect: (n: number) => tr('+{p} power against bosses', { p: pct(dish('boss', n)) }) },
+  { id: 'pie', name: tr("Digger's Pie"), icon: 'dish-pie', effect: (n: number) => tr('Professions work {p} faster', { p: pct(dish('work', n)) }) }, { id: 'plate', name: tr("Merchant's Platter"), icon: 'dish-plate', effect: (n: number) => tr('+{p} gold', { p: pct(dish('gold', n)) }) }
 ]
-const pct = (n: number) => `${Math.round(n * 1000) / 10}%`
 /** A dish does something from the start, and more with every improvement. */
 export const dish = (what: keyof typeof T.dishes, n: number) => T.dishes[what][0] + T.dishes[what][1] * n
 

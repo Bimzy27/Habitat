@@ -4,6 +4,7 @@ import { addDays, keyOf, midnight, today } from './dates'
 import { AppUsage, isAndroid } from './native'
 import { flush, get, set } from './store'
 import { HEALTH } from './update'
+import { tr } from './words'
 
 /** Tells this phone's workouts apart from another phone's on the same account. */
 const DEV = (() => { try { return (localStorage.streakboundDevice ??= crypto.randomUUID().slice(0, 8)) as string } catch { return 'phone' } })()
@@ -15,9 +16,9 @@ const title = (t: string) => { const s = t.replace(/([A-Z])/g, ' $1').toLowerCas
 
 export async function connectHealth(): Promise<string | null> {
   const a = await Health.isAvailable()
-  if (!a.available) return 'Health Connect is not available on this phone. On Android 13 and older, install "Health Connect" from the Play Store first.'
+  if (!a.available) return tr('Health Connect is not available on this phone. On Android 13 and older, install "Health Connect" from the Play Store first.')
   const r = await Health.requestAuthorization({ read: READ, write: [], requestHistoryAccess: false })
-  if (!r.readAuthorized.length) return 'No access was given. You can allow it in Health Connect, under App permissions.'
+  if (!r.readAuthorized.length) return tr('No access was given. You can allow it in Health Connect, under App permissions.')
   set(s => ({ ...s, settings: { ...s.settings, health: true } }))
   await syncAll()
   return null
@@ -79,8 +80,8 @@ export function syncAll(): Promise<string[]> {
   return (running ??= (async () => {
     const errors: string[] = []
     const run = async (name: string, f: () => Promise<void>) => { try { await f() } catch (e) { errors.push(`${name}: ${e instanceof Error ? e.message : String(e)}`) } }
-    await run('App usage', syncApps)
-    if (HEALTH && get().settings.health) await run('Health Connect', syncHealth)
+    await run(tr('App usage'), syncApps)
+    if (HEALTH && get().settings.health) await run(tr('Health Connect'), syncHealth)
     if (!errors.length) set(s => ({ ...s, settings: { ...s.settings, lastSync: new Date().toISOString() } }))
     await flush()
     return errors

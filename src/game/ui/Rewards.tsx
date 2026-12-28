@@ -15,6 +15,7 @@ import { TRADES } from '../rules/trades'
 import { TUNING } from '../rules/tuning'
 import { equip, play, useArt, useToday } from './useGame'
 import './trades.css'
+import { locale, tr, tx } from '../../lib/words'
 
 /** Ore, timber and fish that came with the gold, the most first. */
 const matsIn = (from: Loot[]) => TRADES.map(t => ({ t, n: Math.round(from.reduce((a, l) => a + (l.mats?.[t.id] ?? 0), 0)) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
@@ -28,9 +29,9 @@ const shine = (id: string) => Math.max(0, RARITIES.indexOf(ITEM[id].rarity) - 1)
 const place = (color: string, i: number) => ({ ['--r' as string]: color, ['--i' as string]: i }) as CSSProperties
 function Relic({ s, id, size, i = 0 }: { s: State; id: string; size: number; i?: number }) {
   const r = RELICS.find(x => x.id === id); if (!r) return null
-  const n = relicLevel(s, id); return <li style={place('#7ff0c8', i)}><Prize id={`relic-${id}`} size={size} color={TEAL} level={2} /><strong>{r.name}</strong><span>Relic, level {n}. {r.effect(n)}</span></li>
+  const n = relicLevel(s, id); return <li style={place('#7ff0c8', i)}><Prize id={`relic-${id}`} size={size} color={TEAL} level={2} /><strong>{r.name}</strong><span>{tr('Relic, level {n}', { n })}. {r.effect(n)}</span></li>
 }
-const Thing = ({ id, size, level, i = 0, by, on }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong><span>{RARITY[ITEM[id].rarity].name}, {NOUN[ITEM[id].slot]}<br />Item level {itemLevel(ITEM[id], 0, level)}</span>{on ? <em className="by">Worn</em> : by !== undefined && by > 0 && <em className="by">+{by.toLocaleString()} Power</em>}</li>
+const Thing = ({ id, size, level, i = 0, by, on }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong><span>{RARITY[ITEM[id].rarity].name}, {NOUN[ITEM[id].slot]}<br />{tr('Item level {n}', { n: itemLevel(ITEM[id], 0, level) })}</span>{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
 
 type Find = { item: string } | { relic: string } | { gems: number } | { gold: number; mats: Mats }
 const rankOfFind = (f: Find) => 'item' in f ? shine(f.item) : 'relic' in f ? 2 : 'gems' in f ? f.gems >= TUNING.gems.big ? 3 : 1 : 0, colorOfFind = (f: Find) => 'item' in f ? RARITY[ITEM[f.item].rarity].color : 'relic' in f ? TEAL : 'gems' in f ? RUBY : '#ffd45c'
@@ -43,11 +44,11 @@ const findsIn = (s: State, list: Reward[]): Find[] => { const got = list.flatMap
 function Goods({ mats, size, i }: { mats: Mats; size: number; i: number }) {
   const [most, ...rest] = matsIn([{ items: [], gold: 0, at: 0, mats }]), color = '#ffd45c'
   return <li style={place(color, i)}>{most ? <Prize id={most.t.icon} size={size} color={color} level={1} /> : <span className="prize" style={{ width: size, height: size }}><Glory color={color} level={1} /><Coin size={size * .8} /></span>}
-    <strong>{most ? `+${most.n.toLocaleString()} ${most.t.stuff}` : 'A purse of gold'}</strong><span>{rest.length ? rest.map(x => `+${x.n.toLocaleString()} ${x.t.stuff}`).join(', ') : 'To spend on your upgrades'}</span></li>
+    <strong>{most ? `+${most.n.toLocaleString(locale)} ${most.t.stuff}` : tr('A purse of gold')}</strong><span>{rest.length ? rest.map(x => `+${x.n.toLocaleString(locale)} ${x.t.stuff}`).join(', ') : tr('To spend on your upgrades')}</span></li>
 }
 
 /** What a daily chest is full of. */
-const Gems = ({ n, size, i }: { n: number; size: number; i: number }) => <li style={place('#ffb3c6', i)}><Prize id="gem" size={size} color={RUBY} level={n >= TUNING.gems.big ? 3 : 1} /><strong>+{n} gems</strong><span>For streak shields and pauses</span></li>
+const Gems = ({ n, size, i }: { n: number; size: number; i: number }) => <li style={place('#ffb3c6', i)}><Prize id="gem" size={size} color={RUBY} level={n >= TUNING.gems.big ? 3 : 1} /><strong>{tr('+{n} gem|+{n} gems', { n })}</strong><span>{tr('For streak shields and pauses')}</span></li>
 
 /** Opens chests one after another, over the whole screen. The first waits for a tap. What is inside is saved the moment the lock gives way, so closing early loses nothing.
  *  wait: the chest stands there. charge: it strains and light gets out. out: each find on its own. done: everything together, and what to do with it. */
@@ -79,28 +80,28 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   const put = (g: State['game']) => many ? wearBest(g, today()) : items.reduce((x, id) => wear(x, id), g), key = (g: State['game']) => JSON.stringify(Object.entries(g.worn).sort()), on = key(put(s.game)) === key(s.game), wears = (id: string) => Object.values(s.game.worn).includes(id)
   const score = trying(s.game, today()), power = opened ? score(s.game.worn) : 0, gain = (id: string) => many ? undefined : score(wear(s.game, id).worn) - power, gold = now.reduce((a, x) => a + (s.game.loot[x.id]?.gold ?? 0), 0), gems = now.reduce((a, x) => a + (s.game.loot[x.id]?.gems ?? 0), 0), goods = matsIn(now.flatMap(x => s.game.loot[x.id] ?? []))
   const card = (f: Find, size: number, i: number) => 'item' in f ? <Thing key={f.item + i} id={f.item} level={level} i={i} by={gain(f.item)} on={!many && wears(f.item)} size={size} /> : 'relic' in f ? <Relic key={f.relic} s={s} id={f.relic} i={i} size={size} /> : 'gems' in f ? <Gems key="gems" n={f.gems} size={size} i={i} /> : <Goods key="gold" mats={f.mats} size={size} i={i} />
-  const title = many ? `${turn.n} chests opened` : r.grade === 'boss' ? `${r.title} falls` : r.title, size = finds.length > 4 ? 60 : finds.length > 1 ? 76 : 120
+  const title = many ? tr('{n} chest opened|{n} chests opened', { n: turn.n }) : r.grade === 'boss' ? tr('{foe} falls', { foe: r.title }) : r.title, size = finds.length > 4 ? 60 : finds.length > 1 ? 76 : 120
   return <dialog ref={box} className={`game trove at-${phase}`} aria-label={title} style={tint(art, realm)} onCancel={e => { e.preventDefault(); onClose() }}>
     {picture && <img className="far" src={picture} alt="" />}
     <div className="in">
       <canvas ref={cv} aria-hidden />
-      {phase !== 'done' && <button className="tap" onClick={tap} aria-label={opened ? 'Go on' : 'Open the chest'} />}
-      <header><div><h2>{title}</h2>{phase === 'done' && first ? <p className="first" style={{ color: RARITY[first].color }}>Your first {RARITY[first].name.toLowerCase()} find</p> : <p>{many ? 'All at once' : r.why}</p>}</div><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={22} /></button></header>
+      {phase !== 'done' && <button className="tap" onClick={tap} aria-label={opened ? tr('Go on') : tr('Open the chest')} />}
+      <header><div><h2>{title}</h2>{phase === 'done' && first ? <p className="first" style={{ color: RARITY[first].color }}>{tr('Your first find of this quality: {quality}', { quality: RARITY[first].name })}</p> : <p>{many ? tr('All at once') : r.why}</p>}</div><button className="icon-btn" onClick={onClose} aria-label={tr('Close')}><X size={22} /></button></header>
       <div className="show" ref={show} aria-live="polite">
         {one && <ul className="single" key={`${turn.i}/${at}`}>{card(one, 168, 0)}</ul>}
         {phase === 'done' && <ul className={finds.length > 6 ? 'many calm' : finds.length > 1 ? 'many' : 'one'}>{[...finds].reverse().map((f, i) => card(f, size, i))}</ul>}
       </div>
-      <div className="nook" ref={nook}>{phase === 'wait' && turn.i === 0 && <b>Tap to open</b>}{one && stars.length > 1 && <span className="togo" aria-hidden>{stars.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</span>}</div>
+      <div className="nook" ref={nook}>{phase === 'wait' && turn.i === 0 && <b>{tr('Tap to open')}</b>}{one && stars.length > 1 && <span className="togo" aria-hidden>{stars.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</span>}</div>
       {phase === 'done' && <footer>
-        {items.length > 0 && <div className="wearer"><Portrait worn={s.game.worn} race={s.game.race} realm={realm} tier={v.tier} shot={[1.9, -12, -52]} motion={s.settings.motion} label="Your hero in current gear" cheer={on ? turn.i + 1 : 0} /><div><p>Power <Count to={power} bump /></p><Rank worn={s.game.worn} /></div></div>}
-        {gold > 0 && <p className="gold"><Coin size={20} /><span>+<Count key={turn.i} from={0} to={gold} /> gold</span></p>}
-        {!('gems' in finds[0]) && gems > 0 && <p className="gold ruby"><Gem size={20} /><span>+{gems} gems</span></p>}
-        {!('gold' in finds[0]) && goods.length > 0 && <p className="haul">{goods.map(({ t, n }) => <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString()} {t.stuff}</span>)}</p>}
+        {items.length > 0 && <div className="wearer"><Portrait worn={s.game.worn} race={s.game.race} realm={realm} tier={v.tier} shot={[1.9, -12, -52]} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={on ? turn.i + 1 : 0} /><div><p>{tx('Power {n}', { n: <Count key="n" to={power} bump /> })}</p><Rank worn={s.game.worn} /></div></div>}
+        {gold > 0 && <p className="gold"><Coin size={20} /><span>{tx('+{n} gold', { n: <Count key={turn.i} from={0} to={gold} /> })}</span></p>}
+        {!('gems' in finds[0]) && gems > 0 && <p className="gold ruby"><Gem size={20} /><span>{tr('+{n} gem|+{n} gems', { n: gems })}</span></p>}
+        {!('gold' in finds[0]) && goods.length > 0 && <p className="haul">{goods.map(({ t, n }) => <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString(locale)} {t.stuff}</span>)}</p>}
         <div className="prow">
-          {items.length > 0 && !on && <PixelButton main={!more} onClick={() => equip(put)}>{many ? 'Wear strongest' : items.length > 2 ? 'Wear all' : items.length > 1 ? 'Wear both' : 'Wear it'}</PixelButton>}
-          {(more > 0 || on || !items.length) && <PixelButton main onClick={() => more ? next() : onClose()}>{more ? `Open next (${more})` : 'Done'}</PixelButton>}
-          {more > 1 && <PixelButton onClick={() => next(more)}>Open all</PixelButton>}
-          {!more && !on && items.length > 0 && <PixelButton onClick={onClose}>Keep in bag</PixelButton>}
+          {items.length > 0 && !on && <PixelButton main={!more} onClick={() => equip(put)}>{many ? tr('Wear strongest') : items.length > 2 ? tr('Wear all') : items.length > 1 ? tr('Wear both') : tr('Wear it')}</PixelButton>}
+          {(more > 0 || on || !items.length) && <PixelButton main onClick={() => more ? next() : onClose()}>{more ? tr('Open next ({n})', { n: more }) : tr('Done')}</PixelButton>}
+          {more > 1 && <PixelButton onClick={() => next(more)}>{tr('Open all')}</PixelButton>}
+          {!more && !on && items.length > 0 && <PixelButton onClick={onClose}>{tr('Keep in bag')}</PixelButton>}
         </div>
       </footer>}
     </div>

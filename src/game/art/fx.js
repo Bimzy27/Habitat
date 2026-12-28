@@ -2,6 +2,7 @@ import { TAU, H, GY, ZOOM, TOP, $r, mix, clamp, EASE } from './util.js'
 import { oval, poly } from './brush.js'
 import { Painted } from './painted.js'
 import { ART } from './gear.js'
+import { tr } from '../../lib/words'
 /* Effects: everything that sparkles, bursts and flies. Glows and twinkles are small pictures made once per colour and stamped with added
    light, so hundreds of them cost very little. Fight extends this class. Nothing here changes how a fight goes. */
 const KIND = { // what each kind of habit looks like when it fires: [core, light, main, deep]
@@ -75,8 +76,8 @@ class Fx extends Painted {
     for (let i = 0; i < 3; i++) this.p({ k: 'ring', x, y: GY - 40, c: c[2], s: 10 + i * 12, life: .45 + i * .14, wait: i * .07 }); this.many(34, () => { const a = $r(TAU), v = $r(180, 900); return { k: 'twinkle', x, y: GY - 44, c: Math.random() < .65 ? c[2] : '#ffffff', vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 120, d: 4, s: $r(7, 20), life: $r(.5, 1.2), rot: $r(-.4, .4), vr: $r(-2, 2) } })
   }
   levelup(text) { const x = this.hx; this.shout(text, GOLD); this.aura = { t: 0, life: 2, c: GOLD }; this.flash = .4; this.zoom = 1.4; this.shake = 8; this.p({ k: 'beam', x, y: GY, c: GOLD[2], s: 44, life: 1.5 }); this.p({ k: 'circle', x, y: GY + 2, c: GOLD[2], s: 74, life: 1.8, vr: -1.4 }); this.p({ k: 'rays', x, y: GY - 48, c: GOLD[1], s: 260, life: 1.3, vr: .7, n: 14 }); for (let i = 0; i < 4; i++) this.p({ k: 'ring', x, y: GY - 40, c: GOLD[2], s: 8 + i * 12, life: .7, wait: i * .12 }); this.confetti(46) }
-  surge(n) { this.shout(`+${n} wave${n === 1 ? '' : 's'}`, this.fx); this.rush = Math.min(2.2, .9 + n * .03); this.zoom = 1.2; this.shake = 6; this.p({ k: 'lance', x: this.hx - 20, y: GY - 42, s: 260, life: .35, rot: 0 }) }
-  fell(name) { this.shout(`${name} falls!`, GOLD); this.confetti(70) }
+  surge(n) { this.shout(tr('+{n} wave|+{n} waves', { n }), this.fx); this.rush = Math.min(2.2, .9 + n * .03); this.zoom = 1.2; this.shake = 6; this.p({ k: 'lance', x: this.hx - 20, y: GY - 42, s: 260, life: .35, rot: 0 }) }
+  fell(name) { this.shout(tr('{foe} falls!', { foe: name }), GOLD); this.confetti(70) }
   cheer() { this.still = false; const x = this.hx, c = GOLD; this.p({ k: 'glow', x, y: GY - 50, c: c[2], s: 190, life: .5 }); this.p({ k: 'rays', x, y: GY - 50, c: c[1], s: 130, life: .6, vr: 1, rot: $r(TAU), n: 12 }); this.p({ k: 'ring', x, y: GY - 46, c: c[2], s: 14, life: .45 }); this.many(30, () => { const a = $r(TAU), v = $r(140, 560); return { k: 'twinkle', x, y: GY - 48, c: Math.random() < .7 ? c[2] : '#ffffff', vx: Math.cos(a) * v, vy: Math.sin(a) * v, d: 4.4, s: $r(6, 15), life: $r(.4, 1), rot: $r(-.4, .4) } }) }
   shout(s, c) { this.say = { s, t: 0, c: c || GOLD } }
 

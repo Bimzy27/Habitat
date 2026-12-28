@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
 import { Token } from './tokens'
+import { tr } from '../lib/words'
 
 export const HabitIcon = Token
 
@@ -10,7 +11,7 @@ export const closeTopSheet = () => { const f = stack[stack.length - 1]; f?.(); r
 
 /** Lets something on top of the page close with the back button. Give the result back to an effect. */
 export const onBack = (f: () => void) => { stack.push(f); return () => { stack.splice(stack.indexOf(f), 1) } }
-export const Back = ({ onClick }: { onClick: () => void }) => <button className="icon-btn back" aria-label="Back" onClick={onClick}><ChevronLeft size={26} strokeWidth={2.6} /></button>
+export const Back = ({ onClick }: { onClick: () => void }) => <button className="icon-btn back" aria-label={tr('Back')} onClick={onClick}><ChevronLeft size={26} strokeWidth={2.6} /></button>
 
 export function Sheet({ title, onClose, children, foot }: { title: string; onClose: () => void; children: ReactNode; foot?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null), close = useRef(onClose)
@@ -23,7 +24,7 @@ export function Sheet({ title, onClose, children, foot }: { title: string; onClo
   return (
     <dialog ref={ref} className="sheet" aria-label={title} onCancel={e => { e.preventDefault(); onClose() }} onClick={e => { if (e.target === ref.current) onClose() }}>
       <div className="sheet-in">
-        <header><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={20} /></button></header>
+        <header><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label={tr('Close')}><X size={20} /></button></header>
         <div className="sheet-body">{children}</div>
         {foot && <footer>{foot}</footer>}
       </div>
@@ -50,5 +51,5 @@ export function Toasts() {
   const [t, setT] = useState<{ m: string; undo?: () => void; id: number } | null>(null)
   push = (m, undo) => setT({ m, undo, id: Date.now() })
   useEffect(() => { if (!t) return; const h = setTimeout(() => setT(null), t.undo ? 6000 : 3500); return () => clearTimeout(h) }, [t])
-  return <div className="toasts" role="status">{t && <div className="toast" key={t.id}>{t.m}{t.undo && <button onClick={() => { t.undo!(); setT(null) }}>Undo</button>}</div>}</div>
+  return <div className="toasts" role="status">{t && <div className="toast" key={t.id}>{t.m}{t.undo && <button onClick={() => { t.undo!(); setT(null) }}>{tr('Undo')}</button>}</div>}</div>
 }

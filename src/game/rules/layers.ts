@@ -11,6 +11,7 @@ import { stoneBoost } from './mine'
 import { totemBoost } from './grove'
 import { bookBoost } from './water'
 import type { Game, Kind, LayerView, Slot, TradeId } from './types'
+import { tr } from '../../lib/words'
 
 /** Everything the layers read, worked out once from the saved facts. */
 export interface Facts {
@@ -50,18 +51,18 @@ export interface Total { stats: Stats; mods: Mods & { surge: number; gold: numbe
 interface Layer { id: string; name: string; opens: number; does: (t: Total, f: Facts) => void }
 const every = (n: number): Stats => Object.fromEntries(ATTRS.map(a => [a, n]))
 export const LAYERS: Layer[] = [
-  { id: 'level', name: 'Level', opens: 1, does: (t, f) => { t.stats = add(t.stats, every(T.power.attribute + T.power.perLevel * (f.level - 1))) } },
-  { id: 'gear', name: 'Gear', opens: 1, does: (t, f) => wearing(t, gearFor(f)) },
-  { id: 'talents', name: 'Talents', opens: 1, does: (t, f) => { const m = { ...noMods(), surge: 1, gold: 1 }; applyTalents(f.g, m); for (const a of ATTRS) t.mods.attr[a] *= m.attr[a]; for (const k of ['all', 'off', 'tough', 'rec', 'boss', 'surge', 'gold'] as const) t.mods[k] *= m[k]; for (const k of ['crit', 'hit', 'dodge', 'guard'] as const) t.mods[k] += m[k] } },
-  { id: 'mastery', name: 'Habits', opens: 1, does: (t, f) => { for (const a of ATTRS) t.mods.attr[a] *= habitBoost(f, a) } },
-  { id: 'spirit', name: 'Rested', opens: 1, does: (t, f) => { t.mods.all *= 1 + (T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame } },
-  { id: 'train', name: 'Trainer', opens: 1, does: (t, f) => { for (const x of TRACKS) for (const a of x.attrs) t.mods.attr[a] *= trained(f.g.train[x.id] ?? 0) } },
-  { id: 'relics', name: 'Relics', opens: T.opens.relics, does: (t, f) => { t.mods.all *= 1 + (f.relics.heart ?? 0) * T.heart; t.mods.boss *= 1 + (f.relics.tooth ?? 0) * .1 } },
-  { id: 'mine', name: 'Mining', opens: T.opens.mine, does: (t, f) => { t.mods.off *= skill(f, 'mine'); t.mods.all *= keepsakes(f, 'mine'); for (const a of ATTRS) t.mods.attr[a] *= stoneBoost(f.g, a) } },
-  { id: 'study', name: 'Workshop', opens: T.opens.study, does: (t, f) => { t.mods.all *= 1 + (f.g.study.blade ?? 0) * T.study.enchant; t.mods.boss *= 1 + (f.g.study.lore ?? 0) * .1 } },
-  { id: 'wood', name: 'Woodcutting', opens: T.opens.wood, does: (t, f) => { t.mods.tough *= skill(f, 'wood') * totemBoost(f.g, 'bear'); t.mods.off *= totemBoost(f.g, 'wolf'); t.mods.surge *= totemBoost(f.g, 'raven'); t.mods.all *= keepsakes(f, 'wood') * (1 + (f.g.halls.hall ?? 0) * T.halls.all); t.mods.boss *= 1 + (f.g.halls.war ?? 0) * T.halls.boss; t.mods.gold *= 1 + (f.g.halls.bank ?? 0) * T.halls.gold } },
-  { id: 'fish', name: 'Fishing', opens: T.opens.fish, does: (t, f) => { t.mods.rec *= skill(f, 'fish'); t.mods.all *= keepsakes(f, 'fish') * bookBoost(f.g); if (!f.feast) return; const d = dishOf(f.g), n = f.g.dishes[d] ?? 0; if (d === 'stew') t.mods.all *= 1 + dish('all', n); if (d === 'roast') t.mods.boss *= 1 + dish('boss', n); if (d === 'plate') t.mods.gold *= 1 + dish('gold', n) } },
-  { id: 'feathers', name: 'Feathers', opens: T.opens.feathers, does: (t, f) => { t.mods.all *= feathered(f.g.feathers) } }
+  { id: 'level', name: tr('Level'), opens: 1, does: (t, f) => { t.stats = add(t.stats, every(T.power.attribute + T.power.perLevel * (f.level - 1))) } },
+  { id: 'gear', name: tr('Gear'), opens: 1, does: (t, f) => wearing(t, gearFor(f)) },
+  { id: 'talents', name: tr('Talents'), opens: 1, does: (t, f) => { const m = { ...noMods(), surge: 1, gold: 1 }; applyTalents(f.g, m); for (const a of ATTRS) t.mods.attr[a] *= m.attr[a]; for (const k of ['all', 'off', 'tough', 'rec', 'boss', 'surge', 'gold'] as const) t.mods[k] *= m[k]; for (const k of ['crit', 'hit', 'dodge', 'guard'] as const) t.mods[k] += m[k] } },
+  { id: 'mastery', name: tr('Habits'), opens: 1, does: (t, f) => { for (const a of ATTRS) t.mods.attr[a] *= habitBoost(f, a) } },
+  { id: 'spirit', name: tr('Rested'), opens: 1, does: (t, f) => { t.mods.all *= 1 + (T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame } },
+  { id: 'train', name: tr('Trainer'), opens: 1, does: (t, f) => { for (const x of TRACKS) for (const a of x.attrs) t.mods.attr[a] *= trained(f.g.train[x.id] ?? 0) } },
+  { id: 'relics', name: tr('Relics'), opens: T.opens.relics, does: (t, f) => { t.mods.all *= 1 + (f.relics.heart ?? 0) * T.heart; t.mods.boss *= 1 + (f.relics.tooth ?? 0) * .1 } },
+  { id: 'mine', name: tr('Mining'), opens: T.opens.mine, does: (t, f) => { t.mods.off *= skill(f, 'mine'); t.mods.all *= keepsakes(f, 'mine'); for (const a of ATTRS) t.mods.attr[a] *= stoneBoost(f.g, a) } },
+  { id: 'study', name: tr('Workshop'), opens: T.opens.study, does: (t, f) => { t.mods.all *= 1 + (f.g.study.blade ?? 0) * T.study.enchant; t.mods.boss *= 1 + (f.g.study.lore ?? 0) * .1 } },
+  { id: 'wood', name: tr('Woodcutting'), opens: T.opens.wood, does: (t, f) => { t.mods.tough *= skill(f, 'wood') * totemBoost(f.g, 'bear'); t.mods.off *= totemBoost(f.g, 'wolf'); t.mods.surge *= totemBoost(f.g, 'raven'); t.mods.all *= keepsakes(f, 'wood') * (1 + (f.g.halls.hall ?? 0) * T.halls.all); t.mods.boss *= 1 + (f.g.halls.war ?? 0) * T.halls.boss; t.mods.gold *= 1 + (f.g.halls.bank ?? 0) * T.halls.gold } },
+  { id: 'fish', name: tr('Fishing'), opens: T.opens.fish, does: (t, f) => { t.mods.rec *= skill(f, 'fish'); t.mods.all *= keepsakes(f, 'fish') * bookBoost(f.g); if (!f.feast) return; const d = dishOf(f.g), n = f.g.dishes[d] ?? 0; if (d === 'stew') t.mods.all *= 1 + dish('all', n); if (d === 'roast') t.mods.boss *= 1 + dish('boss', n); if (d === 'plate') t.mods.gold *= 1 + dish('gold', n) } },
+  { id: 'feathers', name: tr('Feathers'), opens: T.opens.feathers, does: (t, f) => { t.mods.all *= feathered(f.g.feathers) } }
 ]
 const tradeLevel = (f: Facts, id: TradeId) => levelOf(f.g.trades[id]?.w ?? 0, f.level), skill = (f: Facts, id: TradeId) => 1 + tradeLevel(f, id) * T.trades.skill, keepsakes = (f: Facts, id: TradeId) => 1 + findsAt(tradeLevel(f, id)) * T.trades.find
 const gearBoost = (f: Facts) => 1 + (f.relics.stone ?? 0) * T.stone + (f.g.study.smith ?? 0) * T.study.each

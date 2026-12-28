@@ -5,6 +5,7 @@ import { LAB } from './lab'
 import { googleOn, listenForGoogle, withGoogle } from './google'
 import { adopt, combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, startOver, syncOnce } from './engine'
 import { blank, flush, get, getMeta, setBoth, subscribe } from './store'
+import { tr } from './words'
 
 /** Never in the test lab, so nothing cheated there can reach an account or the leaderboard. */
 export const cloudReady = !LAB && !!CLOUD_URL && !!CLOUD_KEY
@@ -105,12 +106,12 @@ export function startCloud() {
 
 const say = (e: { message: string; code?: string }) => {
   const c = `${e.code ?? ''} ${e.message}`
-  return /invalid_credentials|invalid login/i.test(c) ? 'That email and password do not match.'
-    : /not_confirmed|not confirmed/i.test(c) ? 'Open the link in your confirmation email first, then sign in.'
-      : /rate|too many/i.test(c) ? 'Too many tries in a short time. Wait a while, then try again.'
-        : /weak_password|at least/i.test(c) ? 'Choose a longer password, with at least 8 characters.'
-          : /same_password/i.test(c) ? 'Choose a password that is different from your old one.'
-            : /fetch|network|load failed/i.test(c) ? 'Could not reach the account service. Check your connection.' : e.message
+  return /invalid_credentials|invalid login/i.test(c) ? tr('That email and password do not match.')
+    : /not_confirmed|not confirmed/i.test(c) ? tr('Open the link in your confirmation email first, then sign in.')
+      : /rate|too many/i.test(c) ? tr('Too many tries in a short time. Wait a while, then try again.')
+        : /weak_password|at least/i.test(c) ? tr('Choose a longer password, with at least 8 characters.')
+          : /same_password/i.test(c) ? tr('Choose a password that is different from your old one.')
+            : /fetch|network|load failed/i.test(c) ? tr('Could not reach the account service. Check your connection.') : e.message
 }
 const run = async (p: Promise<{ error: { message: string; code?: string } | null }>) => { const { error } = await p; if (error) throw new Error(say(error)) }
 export const signIn = (email: string, password: string) => run(db!.auth.signInWithPassword({ email, password }))
@@ -119,8 +120,8 @@ export const signInWithGoogle = async () => { try { return await withGoogle(db!)
 /** Returns true when signed in straight away, false when a confirmation email is on its way. */
 export async function signUp(email: string, password: string): Promise<boolean> {
   const { data, error } = await db!.auth.signUp({ email, password, options: { emailRedirectTo: WEB_APP } })
-  if (error) throw new Error(/already/i.test(error.message) ? 'That email already has an account. Sign in instead.' : say(error))
-  if (data.user && !data.user.identities?.length) throw new Error('That email already has an account. Sign in instead.')
+  if (error) throw new Error(/already/i.test(error.message) ? tr('That email already has an account. Sign in instead.') : say(error))
+  if (data.user && !data.user.identities?.length) throw new Error(tr('That email already has an account. Sign in instead.'))
   return !!data.session
 }
 export const sendReset = (email: string) => run(db!.auth.resetPasswordForEmail(email, { redirectTo: WEB_APP }))
@@ -138,7 +139,7 @@ export const linked = () => !!getMeta()
 /** Wipes habits, logs and hero, here and in the account, which itself stays. Without a connection the account follows with the next sync. */
 export async function resetProgress() {
   const m = getMeta()
-  if (acc.user && m?.user !== acc.user.id) throw new Error('Your account has not loaded on this device yet. Connect to the internet and try again.')
+  if (acc.user && m?.user !== acc.user.id) throw new Error(tr('Your account has not loaded on this device yet. Connect to the internet and try again.'))
   const r = startOver(get(), m, Math.max(Date.now(), (get().game.reset ?? 0) + 1))
   setBoth(r.s, r.m); await flush(); syncNow()
 }

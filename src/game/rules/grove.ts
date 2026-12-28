@@ -1,6 +1,7 @@
 import type { Game, Grove, Tree } from './types'
 import { type Crew, earn, levelOf } from './trades'
 import { TUNING as T } from './tuning'
+import { pct, tr } from '../../lib/words'
 
 /**
  * Woodcutting is a grove, and a matter of patience. He plants, and every full day of habits adds a ring to each tree that stands. A ripe tree can be felled,
@@ -9,12 +10,11 @@ import { TUNING as T } from './tuning'
  */
 export type WoodId = 'birch' | 'oak' | 'iron'
 export interface Wood { id: WoodId; name: string; rings: number; rich: number; heart: number; opens: number }
-export const WOODS: Wood[] = [{ id: 'birch', name: 'Birch', rings: 2, rich: 1, heart: 1, opens: 1 }, { id: 'oak', name: 'Oak', rings: 4, rich: 1.2, heart: 3, opens: 4 }, { id: 'iron', name: 'Ironwood', rings: 8, rich: 1.45, heart: 8, opens: 10 }]
+export const WOODS: Wood[] = [{ id: 'birch', name: tr('Birch'), rings: 2, rich: 1, heart: 1, opens: 1 }, { id: 'oak', name: tr('Oak'), rings: 4, rich: 1.2, heart: 3, opens: 4 }, { id: 'iron', name: tr('Ironwood'), rings: 8, rich: 1.45, heart: 8, opens: 10 }]
 export const WOOD = Object.fromEntries(WOODS.map(w => [w.id, w])) as Record<WoodId, Wood>
-const pct = (n: number) => `${Math.round(n * 1000) / 10}%`
 export const TOTEMS = [
-  { id: 'bear', name: 'Bear totem', effect: (n: number) => `+${pct(n * T.grove.totem)} toughness` }, { id: 'wolf', name: 'Wolf totem', effect: (n: number) => `+${pct(n * T.grove.totem)} damage` },
-  { id: 'raven', name: 'Raven totem', effect: (n: number) => `Habits push you ${pct(n * T.grove.totem)} further` }
+  { id: 'bear', name: tr('Bear totem'), effect: (n: number) => tr('+{p} toughness', { p: pct(n * T.grove.totem) }) }, { id: 'wolf', name: tr('Wolf totem'), effect: (n: number) => tr('+{p} damage', { p: pct(n * T.grove.totem) }) },
+  { id: 'raven', name: tr('Raven totem'), effect: (n: number) => tr('Habits push you {p} further', { p: pct(n * T.grove.totem) }) }
 ]
 const skillOf = (f: Crew) => levelOf(f.g.trades.wood?.w ?? 0, f.level)
 export const plotsOf = (f: Crew) => T.grove.plots.filter(l => skillOf(f) >= l).length

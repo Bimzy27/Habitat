@@ -4,6 +4,8 @@ import { Fight } from '/src/game/art/fight.js'
 import { REEL } from '/src/game/art/reel.js'
 import { ICONS } from '/src/game/art/icons.js'
 import { TOKENS } from '/src/game/art/tokens.js'
+import { Trove } from '/src/game/ui/trove.ts'
+import { layers } from '/src/game/ui/chest.ts'
 import { ITEMS, STARTER } from '/src/game/rules/items.ts'
 
 document.body.style.cssText = 'margin:0;background:#8fa3b8;display:flex;flex-wrap:wrap;gap:6px'
@@ -49,10 +51,19 @@ const SHOWS = {
     }
     Object.assign(REEL, { add, draw }); if (cut.length) throw Error('cut off\n' + cut.join('\n'))
   },
+  /** A chest opening, moment by moment: a plain one, a rare one from a streak and a legend from a boss. */
+  chests: async () => {
+    document.body.style.background = '#0d1330'; const C = ['#e8ebf2', '#52e05c', '#5fa8ff', '#c98aff', '#ff9a3c']
+    for (const [grade, rank] of [['chest', 0], ['streak', 2], ['boss', 4]]) {
+      await layers(grade); const { requestAnimationFrame: raf } = window; window.requestAnimationFrame = () => 0; const cv = document.createElement('canvas'), t = new Trove(cv, document.createElement('div'), false); window.requestAnimationFrame = raf
+      t.place(245, 520, 122, 440, 180); t.drop(grade); await layers(grade); let at = 0; const to = s => { for (; at < s; at += 1 / 60) t.move(1 / 60); t.draw(); const c = mk(245, 520); c.getContext('2d').drawImage(cv, 0, 0, 245, 520) }
+      to(.3); to(.7); t.charge(C.slice(0, rank + 1)); const full = (rank + 1) * .34; to(.7 + full * .5); to(.7 + full); t.burst(C[rank], rank); for (const s of [.1, .25, .5, 2.5]) to(.7 + full + s); t.stop()
+    }
+  },
   /** The empty realms. `npm run art -- realms --save all` makes the stills in src/assets/realms, shown until the fight has started. */
   realms: () => { for (let r = 0; r < 7; r++) { const c = mk(570, 480), f = new Fight(c, { fixed: 1, app: true, realm: r, lite: true }); f.sharp = 1.6; f.g = c.getContext('2d'); f.g.setTransform(f.u, 0, 0, f.u, 0, 0); f.scenery(); f.tile(f.set.front, 0); c.id = r } },
   /** Every realm in the middle of a fight, then its boss. */
   fights: () => { for (let r = 0; r < 7; r++) { battle(RACES[r % 6], { ...SET(r), ...arms[r % arms.length] }, r, false); battle(RACES[(r + 3) % 6], arms[(r + 2) % arms.length], r, true) } }
 }
 await document.fonts.load('20px "Lilita One"')
-SHOWS[new URLSearchParams(location.search).get('show') || 'heroes'](); document.title = 'ready'
+await SHOWS[new URLSearchParams(location.search).get('show') || 'heroes'](); document.title = 'ready'

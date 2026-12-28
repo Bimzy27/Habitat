@@ -1,6 +1,7 @@
 import type { State } from './types'
 import { apply, flatten, KNOWN, print } from './records'
 import { noLook, reconcile } from '../game/rules/game'
+import { wipe } from './store'
 
 export interface Row { key: string; data: unknown; edited_at: string; seq: number }
 export interface Change { key: string; data: unknown; edited_at: string }
@@ -16,11 +17,12 @@ export interface Meta {
 export interface Local { get(): State; meta(): Meta | null; save(s: State, m: Meta): void }
 const GONE = ''
 /** Raise this with KNOWN. An older app skips kinds of record it does not know, so after an update everything is read again once. */
-export const FORMAT = 2
+export const FORMAT = 3
 export const freshMeta = (user: string): Meta => ({ user, cursor: 0, base: {}, dirty: {}, v: FORMAT })
 
 /** Notes what changed here since the account last saw it, with the time of the change. */
 export function stamp(s: State, m: Meta, now = Date.now()): Meta {
+  now = Math.max(now, (s.game.reset ?? 0) + 1) // nothing here is older than the last reset
   const flat = flatten(s), dirty = { ...m.dirty }
   const mark = (k: string, h: string) => {
     if ((m.base[k] ?? GONE) === h) delete dirty[k]
@@ -31,16 +33,27 @@ export function stamp(s: State, m: Meta, now = Date.now()): Meta {
   return { ...m, dirty }
 }
 
+const resetIn = (rows: Row[]) => Math.max(0, ...rows.filter(r => r.key === 'reset').map(r => Number(r.data) || 0))
+/** Everything starts over here. Whatever the account had is marked as deleted, so the reset reaches it and every other device. */
+export const startOver = (s: State, m: Meta | null, at: number): { s: State; m: Meta | null } => { const n = wipe(s, at); return { s: n, m: m && stamp(n, { ...m, dirty: {} }, at) } }
+/** For a device that joins an account: only the account's own reset counts, or one made here before signing in would wipe the account. */
+export const adopt = (s: State, rows: Row[]): State => rows.length ? { ...s, game: { ...s.game, reset: resetIn(rows) || undefined } } : s
+
 /** Merges rows from the account. The newer edit of each record wins. */
 export function merge(s: State, before: Meta, rows: Row[], now = Date.now()): { s: State; m: Meta } {
+  // Another device started over: what is here is from before that, even if it was changed later without a connection.
+  const reset = Math.max(s.game.reset ?? 0, resetIn(rows)); let left = false
+  if (reset > (s.game.reset ?? 0)) { const o = startOver(s, before, reset); s = o.s; before = o.m! }
   const m = stamp(s, before, now), base = { ...m.base }, dirty = { ...m.dirty }, take = new Map<string, unknown>()
   let cursor = m.cursor
   for (const r of rows) {
     cursor = Math.max(cursor, r.seq)
     if (!KNOWN.test(r.key)) continue // from a newer version of the app
     // An older app still adds the hero's look. Leaving it out here means the two versions never keep correcting each other.
+    const old = !!reset && r.key !== 'reset' && r.data !== null && (+new Date(r.edited_at) <= reset || r.key === 'hero' && ((r.data as Partial<State['game']>).reset ?? 0) !== reset)
     const mine = dirty[r.key], h = r.data === null ? GONE : print(r.key === 'hero' ? noLook(r.data as object) : r.data)
     if (h === GONE) delete base[r.key]; else base[r.key] = h
+    if (old) { left = true; continue } // sent from before the reset, so it is deleted again below
     if (mine) {
       const usage = r.key.startsWith('usage/')
       const [, p, d] = r.key.split('/')
@@ -58,7 +71,8 @@ export function merge(s: State, before: Meta, rows: Row[], now = Date.now()): { 
     }
     take.set(r.key, r.data)
   }
-  return { s: apply(s, take), m: { ...m, cursor, base, dirty } }
+  const n = apply(s, take), done = { ...m, cursor, base, dirty }
+  return { s: n, m: left ? stamp(n, done, Math.max(now, ...rows.map(r => +new Date(r.edited_at) + 1))) : done }
 }
 
 export async function syncOnce(l: Local, server: Server) {

@@ -10,11 +10,11 @@ import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
 import { checkForUpdate, REPO, VERSION, type Update } from '../lib/update'
 import { today } from '../lib/dates'
 import { enterLab, LAB, leaveLab } from '../lib/lab'
-import { cloudReady, useAccount } from '../lib/cloud'
+import { cloudReady, linked, resetProgress, useAccount } from '../lib/cloud'
 import { AccountCard } from './Account'
 import { checkClaudeKey } from '../lib/ai'
 import { forgetMeals, useNow } from '../lib/memory'
-import { Back, Field, Num, Pick, toast } from '../components/ui'
+import { Back, Field, Num, Pick, Sheet, toast } from '../components/ui'
 import { Card } from './Trends'
 import { WidgetCard } from '../widget/HomeWidget'
 
@@ -79,6 +79,20 @@ function Updates() {
 const LabCard = () => <Card title="Test lab"><p className="note">{LAB ? 'You are in the test lab. Your real hero, habits and streaks are untouched and wait outside.' : 'Try any stage of the game on a separate hero: ready-made profiles, any item, any wave, and a clock you can move. Your real hero is not touched.'}</p>
   <button className={'btn small' + (LAB ? ' solid' : '')} onClick={async () => { await flush(); if (LAB) leaveLab(); else enterLab() }}>{LAB ? 'Back to my real hero' : 'Open the test lab'}</button></Card>
 
+function Reset({ onBackup, onDone }: { onBackup: () => Promise<void>; onDone: () => void }) {
+  const [ask, setAsk] = useState(false), [busy, setBusy] = useState(false)
+  const go = async () => { setBusy(true); try { await resetProgress(); onDone(); toast('Your progress was reset') } catch (e) { toast((e as Error).message); setBusy(false); setAsk(false) } }
+  return <Card title="Start over"><p className="note">Begin again with new habits and a new hero.</p>
+    <button className="link danger" onClick={() => setAsk(true)}>Reset my progress</button>
+    {ask && <Sheet title="Reset my progress?" onClose={() => setAsk(false)}>
+      <p>This erases your habits, streaks, food, weight, workouts and hero for good{linked() ? ', on every device that uses your account' : ''}.</p>
+      <p className="note">{linked() ? 'You keep your account, your player name and your settings.' : 'You keep your settings.'} Only a backup can bring the rest back.</p>
+      <button className="btn full" disabled={busy} onClick={onBackup}>Save a backup first</button>
+      <button className="btn full danger" disabled={busy} onClick={go}>Erase everything and start over</button>
+      <button className="btn full" disabled={busy} onClick={() => setAsk(false)}>Keep my progress</button></Sheet>}
+  </Card>
+}
+
 export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
   const account = useAccount().user, file = useRef<HTMLInputElement>(null), [pending, setPending] = useState('')
   const backup = async () => {
@@ -108,6 +122,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
         {s.settings.lastBackup && <p className="note">Last backup {new Date(s.settings.lastBackup).toLocaleDateString()}</p>}
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPending(await f.text()) }} />
       </Card></div>}
+      {!LAB && <div className="w"><Reset onBackup={backup} onDone={onBack} /></div>}
       <div className="w"><Card title="Appearance"><Pick label="Theme" value={s.settings.theme} options={[{ v: 'auto', label: 'Match phone' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} onChange={theme => patchSettings({ theme })} />
         <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />Animate the hero</label><p className="note">Turn this off to save battery. Habits still count.</p>
         <button className="link" onClick={() => set(x => ({ ...x, onboarded: false }))}>Run the setup again</button></Card></div>

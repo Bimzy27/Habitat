@@ -25,7 +25,7 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 16px/1.45 'Figtree Variable', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 h1, h2, p, ul, dl, dd { margin: 0; padding: 0; } ul { list-style: none; }
 /* Long words of other languages break where that language allows it, rather than run out of a button. */
-html { overflow-wrap: break-word; } html:not([lang='en']) { hyphens: auto; hyphenate-limit-chars: 11 4 4; } html:not([lang='en']) :is(.bag, .gtiles, .choose) { hyphenate-limit-chars: 7 3 3; }
+html { overflow-wrap: break-word; } html[lang^='ja'] { word-break: auto-phrase; } html[lang^='ko'] { word-break: keep-all; } html:not([lang='en']) { hyphens: auto; hyphenate-limit-chars: 11 4 4; } html:not([lang='en']) :is(.bag, .gtiles, .choose) { hyphenate-limit-chars: 7 3 3; }
 .langs { display: inline-flex; align-items: center; gap: 6px; justify-self: center; align-self: center; min-height: 44px; color: var(--ink-2); } .langs select { width: auto; min-height: 44px; padding: 0 30px 0 6px; border: 0; background-color: transparent; color: inherit; font-weight: 600; }
 h1 { font: 400 1.6875rem/1.1 'Lilita One', var(--head); letter-spacing: .01em; text-wrap: balance; }
 h2 { font: 600 1.0625rem/1.25 var(--head); }

@@ -667,7 +667,7 @@
  "first chance to change": "cơ hội đổi đầu tiên",
  "Change your hero": "Đổi anh hùng của bạn",
  "You are {hero} now": "Anh hùng của bạn giờ là {hero}",
- "You are {hero}": "Anh hùng của bạn đã là {hero}",
+ "You are {hero}": "Bạn đang là {hero}",
  "Spend 1 token, become {hero}": "Dùng 1 huy hiệu: {hero}",
  "Change your hero, {n} token|Change your hero, {n} tokens": "Đổi anh hùng, {n} huy hiệu",
  "Change": "Đổi",

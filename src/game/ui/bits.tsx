@@ -59,9 +59,9 @@ export function Bar({ value, max, label, kind }: { value: number; max: number; l
   useEffect(() => { const up = kind === 'boss' ? was.current > .02 && at > was.current + .3 : (at >= 1 && was.current < 1) || (at < was.current - .15 && was.current > .3); if (up) { flash(ref.current); if (kind === 'xp') burst(ref.current, { n: 9, reach: 34, size: 11, ms: 600 }) } was.current = at }, [at, kind])
   return <div ref={ref} className={'gbar ' + kind} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}><i style={{ transform: `translateX(${(at - 1) * 100}%)` }} /></div>
 }
-/** What his outfit makes of him, and how far the next title is. A new title is a moment of its own. */
-export function Rank({ worn }: { worn: Game['worn'] }) {
-  const ref = useRef<HTMLDivElement>(null), r = rankOf(worn), was = useRef(r.n)
+/** The highest title his outfits have earned him, and how far the next title is. A new title is a moment of its own. */
+export function Rank({ worn, title }: Pick<Game, 'worn' | 'title'>) {
+  const ref = useRef<HTMLDivElement>(null), r = rankOf(worn, title), was = useRef(r.n)
   useEffect(() => { if (r.n > was.current) { punch(ref.current, 1.2, 520); flash(ref.current, 900); party(ref.current) } was.current = r.n }, [r.n])
   return <div ref={ref} className="rank"><b>{r.name}</b>{r.to && <><Bar value={Math.round(r.next * 100)} max={100} label={tr('Gear on the way to {rank}', { rank: r.to })} kind="xp" /><small>{r.to}</small></>}</div>
 }

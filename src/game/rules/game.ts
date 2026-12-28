@@ -3,7 +3,7 @@ import { addDays, keyOf, range } from '../../lib/dates'
 import type { Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
 import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, TOPICS, TRACKS, WEIGHT } from './items'
 import { bestWave, type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
-import { forgeOf, gearOf, ownedItems, PIECES, styleWorn } from './gear'
+import { forgeOf, gearOf, ownedItems, PIECES, rankOf, styleWorn } from './gear'
 import { type RaceId, styleOf } from './races'
 import { canLearn, pointsLeft, TALENT } from './talents'
 import { DISHES, dishCost, goods, HALLS, hallCost, raise, season, sharpen, stock, store, toolCost, TRADES, tradeView, work } from './trades'
@@ -104,7 +104,7 @@ export function bank(g: Game, now: number): { game: Game; report: Report } {
     n = openCrafts(n, keyOf(day)); const f = gather(n, keyOf(day)), { power, boss, gold } = powerOf(f)
     n = finishLab({ ...n, trades: work(f, (stop - t) / HOUR), ...push(n, (stop - t) / 1000, power, boss, rateOf(f, power, gold)) }, stop); t = stop
   }
-  n = finishLab({ ...n, at: now }, now)
+  const title = rankOf(n.worn, n.title).n; n = finishLab({ ...n, at: now, ...(title && { title }) }, now)
   return { game: n, report: { hours: (end - g.at) / HOUR, waves: n.run.wave - g.run.wave, bosses: bossesBefore(n.run.wave) - bossesBefore(g.run.wave), gold: Math.floor(n.gold - g.gold) } }
 }
 
@@ -279,5 +279,5 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...hero } = own
   // Who he is follows the device where a token was spent, so a change is never undone and never paid twice.
   const spent = (x: Game) => x.race ? x.remade ?? 0 : -1, who = spent(other) > spent(own) ? other : own
-  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...(own.rules || !other.rules ? {} : { rules: other.rules }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
+  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...(own.rules || !other.rules ? {} : { rules: other.rules }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
 }

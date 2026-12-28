@@ -126,9 +126,9 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
-          mkdir -p ../out && cp app/build/outputs/apk/release/app-release.apk ../out/Streakblade.apk
+          mkdir -p ../out && cp app/build/outputs/apk/release/app-release.apk ../out/Streakbound.apk
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: out/Streakblade.apk }
+        with: { name: apk, path: out/Streakbound.apk }
       - uses: actions/upload-artifact@v4
         with:
           name: test-apks
@@ -169,9 +169,8 @@ jobs:
           NEWEST=$(git ls-remote --tags origin 'v*' | sed 's#.*/##' | sort -V | tail -1)
           if [ -n "$NEWEST" ] && [ "$(printf '%s\n%s\n' "$NEWEST" "$TAG" | sort -V | tail -1)" != "$TAG" ]; then echo "$NEWEST is already out and contains this."; exit 0; fi
           LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
-          for old in Streakbound Habitat; do cp Streakblade.apk $old.apk; done # Streakblade and Habitat are the old names, kept so links and installs from before keep working
           { echo "**On your phone:** tap \`Streakbound.apk\` below to download it, then open it to install or update."; echo; git log ${LAST:+$LAST..}HEAD --no-merges --format='- %s'; } > notes.md
-          gh release create "$TAG" --latest Streakbound.apk Streakblade.apk Habitat.apk shots/old-fight.png shots/old-darkelf.png shots/widget.png --target "$GITHUB_SHA" --title "Streakbound ${TAG#v}" --notes-file notes.md
+          gh release create "$TAG" --latest Streakbound.apk shots/old-fight.png shots/old-darkelf.png shots/widget.png --target "$GITHUB_SHA" --title "Streakbound ${TAG#v}" --notes-file notes.md
 
   pages:
     needs: [web, screens]

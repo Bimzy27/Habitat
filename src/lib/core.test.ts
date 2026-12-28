@@ -5,6 +5,9 @@ import { addDays, range, weekStart } from './dates'
 import { plan } from './nutrition'
 import { parseFood } from './parseFood'
 import { newer } from './update'
+import { isOurs } from './before'
+import { exportJson } from './store'
+import { WEB_APP } from './cloudConfig'
 
 const H = (schedule: Habit['schedule']): Habit => ({ id: 'h', name: 'H', icon: 'x', color: 1, schedule, target: 1, source: { kind: 'manual' }, created: '2026-01-01' })
 const on = (...d: string[]) => (k: string) => d.includes(k)
@@ -82,4 +85,11 @@ describe('updates', () => {
     expect(newer('1.0.9', '1.0.9')).toBe(false)
     expect(newer('1.1.0', '1.0.40')).toBe(true)
   })
+})
+
+describe('the name of the app', () => {
+  it('opens its own backups, those from before the rename, and nothing else', () => {
+    expect([JSON.parse(exportJson()).app, 'habitat', 'other', undefined].map(isOurs)).toEqual([true, true, false, false])
+  })
+  it('finds the web version from the name of the repo', () => { expect(WEB_APP).toMatch(/^https:\/\/bimzy27\.github\.io\/[A-Za-z]+\/$/) })
 })

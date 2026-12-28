@@ -105,7 +105,7 @@ echo "== Release APK"
 adb shell settings put global heads_up_notifications_enabled 0
 adb shell pm disable-user --user 0 com.google.android.gms || true; sleep 5
 adb logcat -c
-adb install out/Streakblade.apk
+adb install out/Streakbound.apk
 adb shell appops set "$APP" GET_USAGE_STATS allow
 # Android tells every part of itself about a new app, a slow phone up to a minute later, and then starts the app again if it is already open.
 # That throws the walk back to the first screen, so wait until the news is out.

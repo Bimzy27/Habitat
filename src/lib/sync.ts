@@ -5,7 +5,7 @@ import { AppUsage, isAndroid } from './native'
 import { flush, get, set } from './store'
 
 /** Tells this phone's workouts apart from another phone's on the same account. */
-const DEV = (() => { try { return (localStorage.habitatDevice ??= crypto.randomUUID().slice(0, 8)) as string } catch { return 'phone' } })()
+const DEV = (() => { try { return (localStorage.streakboundDevice ??= crypto.randomUUID().slice(0, 8)) as string } catch { return 'phone' } })()
 const READ: HealthDataType[] = ['workouts', 'steps', 'calories', 'distance', 'weight']
 const GYM = /strength|weightlift|crossTraining|functional|highIntensity|bootCamp|calisthenics|core|press|deadlift|curl|squat|lunge|crunch|plank|raise|extension|pull|burpee|exerciseClass|elliptical|rowingMachine|stairClimbingMachine|gymnastics/i
 const STRETCH = /stretch|flexib|yoga|pilates|barre|mindAndBody|cooldown|preparationAndRecovery/i

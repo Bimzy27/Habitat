@@ -21,6 +21,8 @@ const wash = (b, how, colour, al = 1) => { const c = canvas(b.width, b.height), 
 // How much of a realm's colour its monsters take on. Fire is at home in Cinder, so there it keeps its own.
 const TINT = { wolf: .42, spider: .5, bat: .45, skeleton: .22, ghost: .4, golem: .34, elemental: .85 }
 const FAR = [[/^(human|dwarf|elf)-/, '#ecd6d2'], [/^(orc|goblin)-/, '#ccd6b8'], [/^darkelf-/, '#cfc4e2'], [/./, '#a9a6c4']]
+/** The painter keeps the pieces at half their size. They are painted several times larger than the fight shows them, so it looks the same, and four times as many fit. */
+export const THRIFT = { on: false }
 const fetched = async n => {
   const url = URLS[`../../assets/pieces/${n}.webp`]; if (!url) throw Error('No picture of ' + n)
   const r = await fetch(new URL(url, import.meta.url)); if (!r.ok) throw Error(n + ' ' + r.status); return createImageBitmap(await r.blob())
@@ -28,6 +30,7 @@ const fetched = async n => {
 const load = async name => {
   const [n, realm] = name.split('@'); let c = await fetched(n)
   if (realm) { const k = n.split('-')[0], al = k === 'elemental' && realm === '5' ? 0 : TINT[k]; if (al) { const b = c; c = wash(b, 'color', BEAST[REALMS[realm].id][0], al); b.close() } }
+  if (THRIFT.on && T[n].w) { const b = c; c = canvas(Math.ceil(b.width / 2), Math.ceil(b.height / 2)); const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, c.width, c.height); b.close() }
   got.set(name, c); bytes += size(c)
 }
 /** Gets these pictures ready. Whatever was asked for last stays, older ones make room. */
@@ -116,7 +119,7 @@ export class Painted extends Figure {
     const n = this.gear.back, t = T[n], i = t && !PACKS.includes(n) && picture(n); if (!i || this.sil || this.emit) return; const g = this.g, C = this.cloak, N = 14, h = i.height / N, w = t.h / N, wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), far = C[C.length - 1], mid = C[C.length >> 1], q0 = clamp(wrap(Math.atan2(mid.y - C[0].y, mid.x - C[0].x) - Math.PI / 2), -.5, 1.7), q1 = q0 + clamp(wrap(Math.atan2(far.y - mid.y, far.x - mid.x) - Math.PI / 2 - q0), -.5, .5)
     // One smooth bend from the neck to the hem: following every point of the cloth would fold the picture over itself.
     const top = this.spot(p, p.neck); let x = top[0] - 7, y = top[1] - 3
-    for (let j = 0; j < N; j++) { const q = mix(q0, q1, j / N), H = Math.min(h + 9, i.height - j * h); g.save(); g.translate(x, y); g.rotate(q); if (this.mark) this.reach({ cx: 0, cy: 0, w: t.w, h: t.w }, 0); g.drawImage(i, 0, j * h, i.width, H, t.x, 0, t.w, w * H / h); g.restore(); x -= Math.sin(q) * w; y += Math.cos(q) * w }
+    for (let j = 0; j < N; j++) { const q = mix(q0, q1, j / N), H = Math.min(h * 1.5, i.height - j * h); g.save(); g.translate(x, y); g.rotate(q); if (this.mark) this.reach({ cx: 0, cy: 0, w: t.w, h: t.w }, 0); g.drawImage(i, 0, j * h, i.width, H, t.x, 0, t.w, w * H / h); g.restore(); x -= Math.sin(q) * w; y += Math.cos(q) * w }
   }
   /** Where the weapon's bone goes: its grip in the fist, its length along the pose. */
   arms(p) {

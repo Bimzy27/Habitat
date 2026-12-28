@@ -3,6 +3,7 @@ import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { get } from '../../lib/store'
 import { LAB } from '../../lib/lab'
+import { useDayLine } from '../../lib/analytics'
 import { claimName, clearBoard, loadBoard, nameOk, nameRule, nextSend, report, sendHero, sendNow, showMe, type Sort, useAccount, useBoard } from '../../lib/ranks'
 import { Ask, Gives } from '../../components/Hint'
 import { Field, HabitIcon, Sheet, toast } from '../../components/ui'
@@ -13,9 +14,9 @@ import { Reshape } from './Allegiance'
 import { PixelButton, Portrait } from './bits'
 import { Bolt, Crest, days, Flame, Nameplate, short } from './Nameplate'
 
-/** Sends the hero to the leaderboard when something changed, and only for someone who chose a name. */
+/** Sends the hero to the leaderboard when something changed, and only for someone who chose a name. Also sends the day's numbers for the analytics. */
 export function Herald({ s }: { s: State }) {
-  const user = useAccount().user?.id, b = useBoard(), named = !!b.me
+  const user = useAccount().user?.id, b = useBoard(), named = !!b.me; useDayLine(s)
   useEffect(() => { if (user) loadBoard(user); else clearBoard() }, [user])
   useEffect(() => {
     if (!named || !s.game.race) return
@@ -49,11 +50,12 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
       <div className="banner"><Crest side={p.side} size={150} /><Portrait className="big-hero" worn={p.worn} race={p.race} realm={p.side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} label={`${p.name}'s hero`} shot={[1.3, -8, -72]} />
         <h3>{p.name}</h3><p>Level {p.level} {race.name} {styleById(p.style).name}</p><p className="of"><Crest side={p.side} size={20} />{SIDES[p.side].name}</p></div>
       <dl><div><dt>Renown</dt><dd>{p.renown.toLocaleString()}</dd></div><div><dt>Place</dt><dd>{p.place ? `#${p.place}` : p.listed === false ? 'Hidden' : 'Not on this list'}</dd></div><div><dt>Power</dt><dd><Bolt />{short(p.power)}</dd></div><div><dt>Wave</dt><dd>{p.wave.toLocaleString()}</dd></div><div><dt>Streak</dt><dd><Flame />{days(p.streak)}</dd></div><div><dt>Best streak</dt><dd>{days(p.best)}</dd></div></dl>
+      {p.bot && <p className="since"><i className="bot">Bot</i>A pretend player, here while the game is being tested</p>}
       {!isNaN(+joined) && <p className="since">Joined {joined.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>}
     </div>
     {p.me ? <><div className="row"><button className="btn" onClick={() => setEdit(true)}>Change name</button><Reshape s={s} className="btn" onDone={() => { if (user) act(() => sendNow(user, standing(get(), today(), Date.now()))) }} /></div>
       <label className="check"><input type="checkbox" checked={p.listed !== false} disabled={busy || !user} onChange={e => { const on = e.target.checked; act(() => showMe(user!, on)) }} />Show me on the leaderboard</label></>
-      : <button className="link" disabled={busy || told} onClick={() => act(async () => { await report(p.name); setTold(true) })}>{told ? 'Reported. Thank you.' : 'Report this name'}</button>}
+      : !p.bot && <button className="link" disabled={busy || told} onClick={() => act(async () => { await report(p.name); setTold(true) })}>{told ? 'Reported. Thank you.' : 'Report this name'}</button>}
     {edit && <NamePicker s={s} onClose={() => setEdit(false)} />}
   </Sheet>
 }

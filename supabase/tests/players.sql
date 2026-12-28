@@ -1,6 +1,6 @@
 -- Stops at the first thing that is wrong. See tools/db.sh.
 \set ON_ERROR_STOP on
-insert into auth.users select ('00000000-0000-0000-0000-00000000000' || n)::uuid from generate_series(1, 6) n;
+insert into auth.users (id) select ('00000000-0000-0000-0000-00000000000' || n)::uuid from generate_series(1, 6) n;
 insert into private.barred_names values ('darn', false);
 create schema t;
 create function t.fails(q text, why text) returns void language plpgsql as $$ begin execute q; raise exception 'should have failed: %', q; exception when others then if sqlerrm not like '%' || why || '%' then raise exception 'wanted %, got: % (%)', why, sqlerrm, q; end if; end $$;
@@ -35,4 +35,14 @@ select public.push_records('[{"key":"reset","data":5,"edited_at":"2026-12-28T00:
 select t.is('reset', (select (x ->> 'name') || (x ->> 'level') || (x ->> 'power') || (x ->> 'best') || (x ->> 'worn') from (select public.leaderboard() -> 'me' as x) q), 'Snik100{}'); select t.is('others stay', (select x ->> 'power' from jsonb_array_elements(public.leaderboard() -> 'rows') x where x ->> 'name' = 'Grom'), '800');
 select public.save_player(t.hero('orc', 50, 2)); select public.push_records('[{"key":"reset","data":5,"edited_at":"2026-12-28T00:00:01Z"},{"key":"habit/b","data":1,"edited_at":"2026-12-28T00:00:01Z"}]'); select t.is('same reset again', public.leaderboard() -> 'me' ->> 'power', '50');
 reset role; select t.is('one report', count(*), 1::bigint) from private.reports; delete from auth.users where id = '00000000-0000-0000-0000-000000000002'; select t.is('gone with the account', count(*), 0::bigint) from private.players where name = 'Grom';
+-- Analytics and bots.
+create function t.day(d date, n int, done int) returns jsonb language sql as $$ select jsonb_build_object('day', d, 'n', n, 'due', 4, 'done', done, 'effort', 50, 'flame', 2, 'streak', 3, 'level', 5, 'power', 100, 'wave', 60, 'climb', 0, 'rank', 1, 'items', 9, 'opened', 3, 'waiting', 0, 'gold', 10, 'app', '1.0.0', 'platform', 'web') $$;
+select set_config('t.bot', private.bot('steady')::text, false); select t.is('same bot, same account', private.bot('steady')::text, current_setting('t.bot'));
+set role authenticated; set request.uid = ''; select t.fails('select public.log_days(''[]'')', 'sign_in'); select t.fails('select private.bot(''x1'')', 'permission denied'), t.fails('select * from private.days', 'permission denied'), t.fails('select * from private.activity', 'permission denied');
+select set_config('request.uid', current_setting('t.bot'), false); select public.claim_name('Botsy', t.hero('orc', 900, 1)); select public.log_days(jsonb_build_array(t.day(current_date - 1, 1, 4), t.day(current_date, 2, 1))); select public.log_days(jsonb_build_array(t.day(current_date, 2, 4)));
+set request.uid = '00000000-0000-0000-0000-000000000003'; select public.log_days(jsonb_build_array(t.day(current_date, 1, 2))); select t.fails('select public.log_days(jsonb_build_array(t.day(current_date, -1, 2)))', 'check'); select t.fails('select public.log_days(''{}'')', 'too_many');
+select t.is('bots are marked', (select jsonb_object_agg(x ->> 'name', x -> 'bot') from jsonb_array_elements(public.leaderboard() -> 'rows') x), '{"ARIA": false, "Botsy": true}'::jsonb);
+reset role; select t.is('bots apart from players', (select jsonb_agg(array[bot::text, players::text, kept::text] order by bot) from private.daily where day = current_date), '[["false", "1", "0.50"], ["true", "1", "1.00"]]'::jsonb);
+update private.switches set on_now = false where name = 'show_bots'; set role authenticated; select t.is('bots can be hidden', jsonb_array_length(public.leaderboard() -> 'rows'), 1); select t.is('and leave the sums', public.leaderboard() -> 'sides' -> 'maw', null::jsonb);
+select t.is('takes part', public.share_days(), true), t.is('leaves', public.share_days(false), false); select public.log_days(jsonb_build_array(t.day(current_date, 1, 2))); reset role; select t.is('forgotten', count(*), 0::bigint) from private.days where user_id = '00000000-0000-0000-0000-000000000003'; set role authenticated; select t.is('comes back', public.share_days(true), true); reset role; delete from auth.users where id = current_setting('t.bot')::uuid; select t.is('a deleted bot leaves nothing', (select count(*) from private.days) + (select count(*) from private.bots), 0::bigint);
 \echo All good (database)

@@ -1,0 +1,91 @@
+import type { DateKey, State } from '../lib/types'
+import { addDays, keyOf, range } from '../lib/dates'
+import { isDone, isDue, streakOf } from '../lib/streaks'
+import type { DayLine } from '../game/rules/dayline'
+import { effortOf } from '../game/rules/game'
+import { deedsOn } from '../game/rules/signals'
+import { bestStreak } from '../game/rules/standing'
+import { TUNING as T } from '../game/rules/tuning'
+import type { Bot } from './people'
+
+/** What the bots show about the game, in words and numbers a person can act on. Every check says what it compares, so its bounds can be argued with. */
+export interface Played { bot: Bot; s: State; lines: DayLine[] } // lines: every day so far, oldest first
+export interface Check { state: 'ok' | 'look' | 'early'; name: string; says: string }
+
+const num = (n: number) => n < 1e5 ? Math.round(n).toLocaleString('en') : new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n), pct = (n: number) => `${Math.round(n * 100)}%`, times = (n: number) => `${n >= 10 ? num(n) : n.toFixed(1)}x`
+const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / (l.length || 1), rank = (n: number) => T.ranks[n]?.[0] ?? '?'
+/** The share of planned habits that got done, up to yesterday. Weekly goals count by finished week. */
+export function keptOf({ s }: Pick<Played, 's'>, today: DateKey): number {
+  if (!s.game.start) return 0; let due = 0, done = 0
+  for (const h of s.habits) {
+    if (h.schedule.type === 'weekly') { const n = Math.floor(range(s.game.start, addDays(today, -1)).length / 7) * h.schedule.times; due += n; done += Math.min(n, range(s.game.start, addDays(today, -1)).filter(d => isDone(s, h, d)).length) }
+    else for (const d of range(s.game.start, addDays(today, -1))) if (isDue(h, d)) { due++; if (isDone(s, h, d)) done++ }
+  }
+  return due ? done / due : 0
+}
+/** Where a bot stood on its n-th day, or on the last visit in the two days before. */
+export const onDay = (p: Played, n: number) => [...p.lines].reverse().find(l => l.n <= n && l.n > n - 3)
+const reached = (p: Played, is: (l: DayLine) => boolean) => p.lines.find(is)?.n
+
+export function checks(all: Played[], today: DateKey): Check[] {
+  const by = Object.fromEntries(all.map(p => [p.bot.id, p])), out: Check[] = [], add = (name: string, ok: boolean | null, says: string) => out.push({ name, state: ok === null ? 'early' : ok ? 'ok' : 'look', says })
+  /** Compares two bots on the latest of these days that both have reached. */
+  const both = (a: string, b: string, days = [30, 21, 14, 7]) => { for (const n of days) { const x = by[a] && onDay(by[a], n), y = by[b] && onDay(by[b], n); if (x && y) return { n, x, y } } return null }
+  const pair = (name: string, a: string, b: string, f: (x: DayLine, y: DayLine, n: number) => [boolean, string]) => { const c = both(a, b); if (c) add(name, ...f(c.x, c.y, c.n)); else add(name, null, 'Not enough days yet.') }
+
+  // Do habits decide? Every pair of bots on the same day: the one that kept clearly more should not be behind.
+  const at = [30, 14, 7].map(n => ({ n, l: all.filter(p => !p.bot.climbs && p.bot.opens !== 'never' && p.bot.spends !== 'gear').flatMap(p => { const l = onDay(p, n); return l && l.climb === 0 ? [{ who: p.bot.name, kept: mean(range(p.s.game.start!, l.day).map(d => p.s.game.days[d]?.e ?? 0)), wave: l.wave }] : [] }) })).find(x => x.l.length >= 5)
+  if (at) { let good = 0, n = 0; const odd: string[] = []; at.l.forEach((a, i) => at.l.slice(i + 1).forEach(b => { const [more, less] = a.kept > b.kept ? [a, b] : [b, a]; if (more.kept - less.kept < 10) return; n++; if (more.wave >= less.wave) good++; else odd.push(`${more.who} behind ${less.who}`) })); add('More effort means more progress', !n ? null : good / n >= .9, `On day ${at.n}, ${good} of ${n} pairs are in the right order.${odd.length ? ` Not: ${odd.slice(0, 3).join(', ')}.` : ''}`) } else add('More effort means more progress', null, 'Not enough days yet.')
+  pair('Half the habits still feels worth it', 'half', 'perfect', (x, y, n) => [x.wave / y.wave >= .5 && x.wave / y.wave <= .9, `On day ${n}, ${by.half.bot.name} (half) is at wave ${num(x.wave)} against ${num(y.wave)} for ${by.perfect.bot.name} (everything): ${pct(x.wave / y.wave)}. Wanted: 50 to 90%.`])
+  pair('Doing nothing gets you little', 'idle', 'perfect', (x, y, n) => [x.wave / y.wave < .3, `On day ${n}, ${by.idle.bot.name} is at wave ${num(x.wave)} without a single habit, ${pct(x.wave / y.wave)} of the best. Wanted: under 30%.`])
+  pair('The number of habits does not decide', 'one', 'eight', (x, y, n) => [x.level / y.level > .7 && x.level / y.level < 1.3, `On day ${n}, one habit gives level ${x.level} and eight give level ${y.level}. Wanted: within 30%.`])
+  pair('A weekly goal is worth keeping', 'gym-only', 'half', (x, y, n) => [x.level >= y.level * .7, `On day ${n}, three gym visits a week (all kept) give level ${x.level}. Half of five habits gives level ${y.level}. Wanted: at least 70% of that.`])
+  pair('Setting out again is a choice, not a must', 'perfect-climber', 'perfect', (x, y, n) => [x.power / y.power < 5, `On day ${n}, with the same habits, setting out again gives ${times(x.power / y.power)} the power (level ${x.level} against ${y.level}). Wanted: under 5x.`])
+  pair('Upgrades matter, but not too much', 'casual-gear', 'steady', (x, y, n) => [x.wave / y.wave > .5, `On day ${n}, wearing the best without any upgrades reaches wave ${num(x.wave)} against ${num(y.wave)}: ${pct(x.wave / y.wave)}. Wanted: over 50%.`])
+
+  // Pace, for someone who keeps nearly everything
+  const s = by.steady; if (s) {
+    const legend = reached(s, l => l.rank >= T.ranks.length - 1), day = s.lines.at(-1)?.n ?? 0; add('Legend takes about a month', legend ? legend >= 25 && legend <= 45 : day > 45 ? false : null, legend ? `${s.bot.name} became a Legend on day ${legend}. Wanted: day 25 to 45.` : `${s.bot.name} is ${rank(s.lines.at(-1)?.rank ?? 0)} on day ${day}.`)
+    const opens = ([['relics', T.opens.relics], ['professions', T.opens.study], ['feathers', T.opens.feathers]] as const).map(([n, w]) => [n, reached(s, l => l.wave >= w)] as const); add('Something new opens every week', opens[2][1] ? opens[2][1] <= 21 && opens[2][1] >= 7 : null, `${s.bot.name} got ${opens.map(([n, d]) => `${n} ${d ? `on day ${d}` : 'not yet'}`).join(', ')}. After that nothing new opens. Wanted: the last one between day 7 and 21.`)
+  }
+  const stuck = all.filter(p => { const now = p.lines.at(-1), was = now && [...p.lines].reverse().find(l => l.day <= addDays(now.day, -7)); return now && was && now.day >= addDays(today, -1) && mean(p.lines.filter(l => l.day > was.day).map(l => l.effort)) >= 40 && now.level === was.level && now.rank === was.rank })
+  add('Nobody who tries is stuck', !stuck.length, stuck.length ? `No new level or rank for a week in spite of habits: ${stuck.map(p => p.bot.name).join(', ')}.` : 'Everyone who kept habits this week gained a level or a rank.')
+  const rich = all.filter(p => p.bot.spends !== 'never' && p.bot.spends !== 'gear' && (p.lines.at(-1)?.gold ?? 0) > 50_000); add('Gold has a use', rich.length < 3, rich.length ? `${rich.length} bots who buy every upgrade still hold over 50,000 gold: ${rich.map(p => `${p.bot.name} ${num(p.lines.at(-1)!.gold)}`).slice(0, 4).join(', ')}.` : 'Nobody who spends is sitting on a pile.')
+
+  const bad = faults(all, today); add('Habit tracking adds up', !bad.length, bad.length ? bad.slice(0, 5).join(' ') : 'Ticks, synced workouts, steps, meals and app minutes all turned into effort and streaks as they should.')
+  return out
+}
+/** Counts everything a second time, in a plain way, and tells where the app comes to something else. */
+export function faults(all: Played[], today: DateKey): string[] {
+  const out: string[] = []
+  for (const p of all) {
+    const { s, bot } = p, g = s.game; if (!g.start) continue
+    const last = g.acted ? keyOf(new Date(g.acted)) : g.start
+    // Days that were settled for good before the last visit: what was done has to be in the hero's effort.
+    for (const d of range(g.start, addDays(last, -1))) { const e = effortOf(deedsOn(s, d)); if (e > (g.days[d]?.e ?? 0)) { out.push(`${bot.name}: ${d} is worth ${e} effort but counted as ${g.days[d]?.e ?? 0}.`); break } }
+    for (const h of s.habits) if (h.schedule.type === 'daily') {
+      let run = isDone(s, h, today) ? 1 : 0; for (let d = addDays(today, -1); d >= h.created && isDone(s, h, d); d = addDays(d, -1)) run++
+      const says = streakOf(h, d => isDone(s, h, d), h.created, today).current; if (says !== run) out.push(`${bot.name}: ${h.name} has a streak of ${run} days but shows ${says}.`)
+    }
+    const seen = new Set<DateKey>(); for (const l of p.lines) { if (seen.has(l.day)) out.push(`${bot.name}: ${l.day} was counted twice.`); seen.add(l.day); if (l.done > l.due) out.push(`${bot.name}: more done than planned on ${l.day}.`) }
+  }
+  return out
+}
+
+const MARK = { ok: 'OK', look: '**LOOK**', early: 'too early' }
+export function report(all: Played[], now: number, notes: string[] = []): string {
+  const today = keyOf(new Date(now)), list = checks(all, today), look = list.filter(c => c.state === 'look'), rows = all.map(p => ({ p, l: p.lines.at(-1), kept: keptOf(p, today) })).sort((a, b) => (b.l?.power ?? 0) - (a.l?.power ?? 0))
+  const news = rows.flatMap(({ p, l }) => {
+    const was = l && [...p.lines].reverse().find(x => x.day < l.day); if (!l || !was || l.day < addDays(today, -1)) return []
+    const n = [l.level > was.level && `level ${l.level}`, l.rank > was.rank && `now ${rank(l.rank)}`, l.climb > was.climb && 'set out again', was.streak > 6 && l.streak < was.streak && `lost a ${was.streak} day streak`, ...T.streakDays.filter(d => l.streak >= d && was.streak < d && d > 6).map(d => `${d} days in a row`)].filter(Boolean); return n.length ? [`- ${p.bot.name}: ${n.join(', ')}`] : []
+  })
+  const pace = [3, 7, 14, 21, 30, 45, 60, 90].flatMap(n => { const g = [['Keeps 80% or more', .8, 1.01], ['50 to 80%', .5, .8], ['Under 50%', 0, .5]].map(([name, a, b]) => { const l = rows.filter(r => r.kept >= +a && r.kept < +b).flatMap(r => onDay(r.p, n) ?? []); return l.length ? `| ${n} | ${name} | ${l.length} | ${Math.round(mean(l.map(x => x.level)))} | ${num([...l].sort((x, y) => x.wave - y.wave)[Math.floor(l.length / 2)].wave)} | ${rank(Math.round(mean(l.map(x => x.rank))))} |` : '' }).filter(Boolean); return g })
+  const past = all.reduce((a, p) => a + p.bot.before, 0)
+  return [`# Bots, ${today}`, '', `${all.length} pretend players, none of them real. ${look.length ? `${look.length} of ${list.length} checks need a look.` : 'All checks are fine.'}`, ...notes.map(n => `\n> ${n}`), '',
+    '## Checks', '', '| | Check | What the bots show |', '|---|---|---|', ...[...list].sort((a, b) => +(b.state === 'look') - +(a.state === 'look')).map(c => `| ${MARK[c.state]} | ${c.name} | ${c.says} |`), '',
+    '## Since the day before', '', ...(news.length ? news : ['Nothing big.']), '',
+    '## Pace, by how much they keep', '', '| Day | Players who | Bots | Level | Wave | Outfit |', '|---|---|---|---|---|---|', ...pace, '',
+    '## Everyone', '', '| Name | Plays like | Day | Kept | Streak | Level | Best wave | Power | Outfit | Gold | Last seen |', '|---|---|---|---|---|---|---|---|---|---|---|',
+    ...rows.map(({ p, l, kept }) => l ? `| ${p.bot.name} | ${p.bot.who} | ${l.n} | ${pct(kept)} | ${bestStreak(p.s, today).days} | ${l.level} | ${num(l.wave)}${l.climb ? `, climb ${l.climb + 1}` : ''} | ${num(l.power)} | ${rank(l.rank)} | ${num(l.gold)} | ${l.day} |` : `| ${p.bot.name} | ${p.bot.who} | | | | | | | | | not started |`), '',
+    `Days before 28 December 2026 were played in one go when the bots started (${past} days between them), by the same rules.`, ''].join('\n')
+}

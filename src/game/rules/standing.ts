@@ -10,7 +10,7 @@ import type { Slot, Worn } from './types'
 /** What other players see of a hero. Game facts only: no habit names, no food, no weight. */
 export interface Standing { race: RaceId; style: StyleId; level: number; power: number; wave: number; streak: number; best: number; ends: string; worn: Worn }
 /** A player as the leaderboard shows them. */
-export interface Player extends Omit<Standing, 'ends'> { name: string; side: Side; renown: number; place: number | null; joined: string; me: boolean; listed?: boolean }
+export interface Player extends Omit<Standing, 'ends'> { name: string; side: Side; renown: number; place: number | null; joined: string; me: boolean; listed?: boolean; bot?: boolean }
 
 /** The longest streak that is running now, in days, and when it breaks if nothing more is done. A week that was kept counts as seven days. */
 export function bestStreak(s: State, today: DateKey) {
@@ -39,5 +39,5 @@ export function readPlayer(x: Record<string, unknown> | null | undefined): Playe
   if (!x || typeof x.name !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(x.name)) return null
   const race = RACES.find(r => r.id === x.race) ?? RACES[0], worn: Worn = {}
   for (const [k, id] of Object.entries((x.worn ?? {}) as Record<string, unknown>)) if (typeof id === 'string' && Object.hasOwn(ITEM, id) && slotsFor(ITEM[id]).includes(k as Slot)) worn[k as Slot] = id
-  return { name: x.name, race: race.id, side: race.side, style: STYLES.find(t => t.id === x.style)?.id ?? 'heavy', level: count(x.level) || 1, power: count(x.power), wave: count(x.wave) || 1, streak: count(x.streak), best: count(x.best), renown: count(x.renown), place: count(x.place) || null, joined: String(x.joined ?? ''), me: x.me === true, listed: x.listed !== false, worn }
+  return { name: x.name, race: race.id, side: race.side, style: STYLES.find(t => t.id === x.style)?.id ?? 'heavy', level: count(x.level) || 1, power: count(x.power), wave: count(x.wave) || 1, streak: count(x.streak), best: count(x.best), renown: count(x.renown), place: count(x.place) || null, joined: String(x.joined ?? ''), me: x.me === true, listed: x.listed !== false, bot: x.bot === true, worn }
 }

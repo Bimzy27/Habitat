@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on an emulator: checks that app-usage tracking works, then that the real release APK opens and shows its screens.
 set -euo pipefail
-APP=com.bimzy27.habitat
+APP=com.bimzy27.streakbound
 A=android/app/build/outputs/apk
 mkdir -p shots
 python3 -c "import PIL" 2>/dev/null || pip install --quiet --break-system-packages pillow
@@ -105,7 +105,7 @@ echo "== Release APK"
 adb shell settings put global heads_up_notifications_enabled 0
 adb shell pm disable-user --user 0 com.google.android.gms || true; sleep 5
 adb logcat -c
-adb install out/Streakblade.apk
+adb install out/Streakbound.apk
 adb shell appops set "$APP" GET_USAGE_STATS allow
 # Android tells every part of itself about a new app, a slow phone up to a minute later, and then starts the app again if it is already open.
 # That throws the walk back to the first screen, so wait until the news is out.
@@ -146,7 +146,8 @@ tap "Stretch with Bend, not done yet"; wait_for "Stretch with Bend, done"; shot 
 adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"
 # The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
 wait_for "Open 2 chests"; sleep 5; shot 5-surge
-tap "Open 2 chests"; wait_for "Ember Heart"; tap "Open next \(1\)"; wait_for "Runeblade"; tap "Wear (it|both|all)"; tap "Done"
+# Only the last chest offers "Keep in bag", whatever item is in it.
+tap "Open 2 chests"; wait_for "Ember Heart"; tap "Open next \(1\)"; wait_for "Keep in bag"; tap "Wear (it|both|all)"; tap "Done"
 tap 'Game[^"]*'; wait_for "Fed by your habits"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1

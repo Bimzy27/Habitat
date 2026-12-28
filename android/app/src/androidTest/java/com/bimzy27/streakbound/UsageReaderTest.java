@@ -1,4 +1,4 @@
-package com.bimzy27.habitat;
+package com.bimzy27.streakbound;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -17,7 +17,7 @@ import java.util.Map;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** Opens another app for a while and checks that Habitat sees the time, which is how Bend is tracked. */
+/** Opens another app for a while and checks that Streakbound sees the time, which is how Bend is tracked. */
 @RunWith(AndroidJUnit4.class)
 public class UsageReaderTest {
 

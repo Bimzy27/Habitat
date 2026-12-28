@@ -1,4 +1,4 @@
-package com.bimzy27.habitat;
+package com.bimzy27.streakbound;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

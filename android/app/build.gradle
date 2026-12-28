@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "com.bimzy27.habitat"
+    namespace = "com.bimzy27.streakbound"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.bimzy27.habitat"
+        applicationId "com.bimzy27.streakbound"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode Integer.parseInt(System.getenv("APP_VERSION_CODE") ?: "1")
         versionName System.getenv("APP_VERSION") ?: "0.0.0-dev"
@@ -24,12 +24,18 @@ android {
     }
     // The key lives in GitHub secrets. Updates only install over the old app when the key is the same.
     def keystore = System.getenv("KEYSTORE_FILE")
+    // The key has the name it was made with, so ask the file for it.
+    def keyIn = { path ->
+        def store = java.security.KeyStore.getInstance("PKCS12")
+        new File(path).withInputStream { store.load(it, System.getenv("KEYSTORE_PASSWORD").toCharArray()) }
+        store.aliases().nextElement()
+    }
     signingConfigs {
         release {
             if (keystore) {
                 storeFile file(keystore)
                 storePassword System.getenv("KEYSTORE_PASSWORD")
-                keyAlias "habitat"
+                keyAlias keyIn(keystore)
                 keyPassword System.getenv("KEYSTORE_PASSWORD")
             }
         }

@@ -39,7 +39,6 @@ Bend has no public API and does not list Health Connect support on Android, whic
 
 ## Releases
 
-The app was called Habitat until version 1.2 and Streakblade until 1.10. The repo, web address and Android app id keep the first name so that installs and data carry over.
 
 Every push to `main` is tested, walked through in a browser, signed and published as a release, and tried on a simulated Android phone. The app tells you when a new one is out.
 

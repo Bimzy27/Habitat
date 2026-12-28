@@ -45,7 +45,7 @@ export function useToday(s: State, live = false): Today {
 }
 
 // When this device last showed the fight. Only used to tell what happened since.
-const SEEN = labelled('habitat-seen')
+const SEEN = labelled('streakbound-seen')
 export const markSeen = () => { try { localStorage.setItem(SEEN, String(Date.now())) } catch { /* only costs the report */ } }
 export function whileAway(g: Game): Report | null {
   let last = 0; try { last = Number(localStorage.getItem(SEEN)) } catch { /* no report */ }

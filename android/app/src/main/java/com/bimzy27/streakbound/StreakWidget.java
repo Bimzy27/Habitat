@@ -1,4 +1,4 @@
-package com.bimzy27.habitat;
+package com.bimzy27.streakbound;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -41,7 +41,7 @@ import org.json.JSONObject;
  */
 public class StreakWidget extends AppWidgetProvider {
 
-    static final String TOUCH = "com.bimzy27.habitat.TOUCH";
+    static final String TOUCH = "com.bimzy27.streakbound.TOUCH";
     static final int ROW = 60, PAD = 4, CELL = 56, WIDE = 340, HIGH = 180;
     /** The habit buttons: the first row has room for eight beside the two for food, the second for ten. */
     private static final int[] CELLS = {
@@ -252,7 +252,7 @@ public class StreakWidget extends AppWidgetProvider {
         b.picture(id, art.habit(icon(c, h.icon), h.color, h.done(), counts ? (float) (h.value / h.goal) : 0, counts ? short_(h.value) + "/" + short_(h.goal) : null, h.id.equals(burst), cell));
         b.views.setContentDescription(id, h.name + ", " + so);
         if (here && (!h.done() || h.ticked)) {
-            Intent i = new Intent(c, StreakWidget.class).setAction(TOUCH).setData(Uri.parse("streakblade://touch/" + Uri.encode(h.id))).putExtra("habit", h.id);
+            Intent i = new Intent(c, StreakWidget.class).setAction(TOUCH).setData(Uri.parse("streakbound://touch/" + Uri.encode(h.id))).putExtra("habit", h.id);
             b.views.setOnClickPendingIntent(id, PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         } else b.views.setOnClickPendingIntent(id, here ? go(c, "home", "") : go(c, h.act, h.target));
     }
@@ -267,7 +267,7 @@ public class StreakWidget extends AppWidgetProvider {
     }
 
     private static PendingIntent go(Context c, String what, String to) {
-        Intent i = new Intent(c, QuickActivity.class).setData(Uri.parse("streakblade://" + what + "/" + Uri.encode(to))).putExtra("what", what).putExtra("to", to).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        Intent i = new Intent(c, QuickActivity.class).setData(Uri.parse("streakbound://" + what + "/" + Uri.encode(to))).putExtra("what", what).putExtra("to", to).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 

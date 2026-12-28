@@ -60,7 +60,7 @@
     <!-- Reads how long apps such as Bend were open. The person turns this on in Android settings. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 
-    <!-- Habitat only reads the few Health Connect types it shows, so drop the rest of what the plugin asks for. -->
+    <!-- Streakbound only reads the few Health Connect types it shows, so drop the rest of what the plugin asks for. -->
     <uses-permission android:name="android.permission.health.WRITE_STEPS" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_DISTANCE" tools:node="remove" />
     <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" tools:node="remove" />

@@ -20,7 +20,7 @@ const subs = new Set<() => void>()
 const put = (p: Partial<Account>) => { acc = { ...acc, ...p }; subs.forEach(f => f()) }
 export const useAccount = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => acc, () => acc)
 
-const db: SupabaseClient | null = cloudReady ? createClient(CLOUD_URL, CLOUD_KEY, { auth: { storageKey: 'habitat-account', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null
+const db: SupabaseClient | null = cloudReady ? createClient(CLOUD_URL, CLOUD_KEY, { auth: { storageKey: 'streakbound-account', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null
 const server: Server = {
   async pull(after) {
     const { data, error } = await db!.from('records').select('key,data,edited_at,seq').gt('seq', after).order('seq').limit(PAGE)

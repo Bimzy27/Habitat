@@ -3,7 +3,9 @@
  * hero: it opens another database, and accounts, the leaderboard, reminders, the widget and phone data are all switched off.
  * It lasts as long as this tab, so an app that is closed and opened again always comes back to the real hero.
  */
-const KEY = 'habitat-lab', CLOCK = 'habitat-lab-clock'
+import './before'
+
+const KEY = 'streakbound-lab', CLOCK = 'streakbound-lab-clock'
 const read = (f: () => boolean) => { try { return f() } catch { return false } }
 export const LAB = typeof location !== 'undefined' && read(() => new URLSearchParams(location.search).has('debug') || sessionStorage.getItem(KEY) === '1')
 /** Small notes in localStorage and the database go by another name in the lab. */

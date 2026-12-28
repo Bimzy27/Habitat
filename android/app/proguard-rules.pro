@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Android looks this one up by name to show the Google accounts on the phone.
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }

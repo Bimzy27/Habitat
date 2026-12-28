@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, midnight } from '../../lib/dates'
 import { bank, become, begin, blankGame, fillGame, nextToken, open, ownedItems, reconcile, settle, takeOff, tokensLeft, trainAll, trying, view, wear, wearBest } from './game'
-import { itemStats } from './gear'
-import { DOLL, ITEM, ITEMS, POSITIONS, slotsFor } from './items'
+import { itemPoints, itemStats, rankOf } from './gear'
+import { DOLL, ITEM, ITEMS, POSITIONS, RARITIES, slotsFor, STARTER } from './items'
 import { raceOf, RACES, STYLES } from './races'
 import { BUILDS, derive, noMods, type Stats } from './stats'
 import { canLearn, forget, inPath, learn, learnAll, PATHS, pointsLeft, spent } from './talents'
@@ -33,19 +33,29 @@ describe('gear', () => {
   it('gives every slot something to find and every item a place', () => { for (const p of POSITIONS) expect(ITEMS.some(i => slotsFor(i).includes(p))).toBe(true); expect(DOLL.left.length).toBe(DOLL.right.length); for (const i of ITEMS) { expect(Object.values(itemStats(i, 3, 20)).every(v => v! > 0), i.id).toBe(true); expect(Object.values(BUILDS[i.build]).reduce((a, b) => a! + b!, 0)).toBeCloseTo(1) } })
   it('gives each realm a set of ten', () => { for (let r = 0; r < 7; r++) expect(ITEMS.filter(i => i.realm === r)).toHaveLength(10) })
   it('keeps both hands honest', () => {
-    const g = having(['dawn', 'knight', 'of-kite']); let x = wear(wear(g, 'knight'), 'of-kite'); expect(x.worn).toEqual({ weapon: 'knight', off: 'of-kite' }); x = wear(x, 'dawn'); expect(x.worn).toEqual({ weapon: 'dawn' }); x = wear(x, 'of-kite'); expect(x.worn).toEqual({ off: 'of-kite' }); expect(takeOff(x, 'off').worn).toEqual({})
+    const g = having(['dawn', 'knight', 'of-kite']); let x = wear(wear(g, 'knight'), 'of-kite'); expect(x.worn).toEqual({ ...STARTER, weapon: 'knight', off: 'of-kite' }); x = wear(x, 'dawn'); expect(x.worn).toEqual({ ...STARTER, weapon: 'dawn' }); x = wear(x, 'of-kite'); expect(x.worn).toEqual({ ...STARTER, off: 'of-kite' }); expect(takeOff(x, 'off').worn).toEqual(STARTER)
   })
-  it('fills both fingers and never wears one ring twice', () => { let g = having(['ri-jade', 'ri-bone']); g = wear(wear(g, 'ri-jade'), 'ri-bone'); expect(g.worn).toEqual({ ring1: 'ri-jade', ring2: 'ri-bone' }); expect(wear(g, 'ri-jade', 'ring2').worn).toEqual({ ring1: 'ri-bone', ring2: 'ri-jade' }) })
+  it('fills both fingers and never wears one ring twice', () => { let g = having(['ri-jade', 'ri-bone'], { worn: {} }); g = wear(wear(g, 'ri-jade'), 'ri-bone'); expect(g.worn).toEqual({ ring1: 'ri-jade', ring2: 'ri-bone' }); expect(wear(g, 'ri-jade', 'ring2').worn).toEqual({ ring1: 'ri-bone', ring2: 'ri-jade' }) })
   it('finds an outfit nothing can improve by swapping one piece', () => {
     const g = having(ITEMS.filter((_, i) => i % 3 === 0).map(i => i.id)), best = wearBest(g, D), score = trying(best, D), top = score(best.worn)
     for (const id of ownedItems(best)) for (const p of slotsFor(ITEM[id])) if (ITEM[id].slot !== 'weapon' && ITEM[id].slot !== 'off') expect(score(wear(best, id, p).worn)).toBeLessThanOrEqual(top)
   })
-  it('makes old chests hold more, the same every time', () => { const g = game({ loot: { 'b0-1': { items: ['antler'], gold: 0, at: 1 }, 'chest-3': { items: ['knight'], gold: 0, at: 1 } } }), o = ownedItems(g); expect([...o].filter(i => ITEM[i].realm === 0).sort()).toEqual(['antler', 'ha-wood', 'sh-wood']); expect(o.size).toBe(5); expect([...ownedItems(g)]).toEqual([...o]) })
+  it('makes old chests hold more, the same every time', () => { const g = game({ loot: { 'b0-1': { items: ['antler'], gold: 0, at: 1 }, 'chest-3': { items: ['knight'], gold: 0, at: 1 } } }), o = ownedItems(g); expect([...o].filter(i => ITEM[i].realm === 0).sort()).toEqual(['antler', 'ha-wood', 'sh-wood']); expect([...o].filter(i => ITEM[i].rarity !== 'poor')).toHaveLength(5); expect([...ownedItems(g)]).toEqual([...o]) })
   it('lets nothing but the gear in hand decide how he fights', () => {
     const g = having(['ax-wood', 'knight', 'of-kite', 'da-shiv', 'bo-short', 'st-oak']), as = (...ids: string[]) => view(ids.reduce((x, i) => wear(x, i), g), [], D).style.id
     expect([as('ax-wood'), as('knight', 'of-kite'), as('da-shiv'), as('bo-short'), as('st-oak')]).toEqual(['heavy', 'shield', 'swift', 'bow', 'staff']); expect(as('knight', 'of-kite', 'bo-short', 'da-shiv')).toBe('swift')
   })
   it('finds a plain weapon first', () => { const [first] = open(game(), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1).loot['chest-0'].items; expect(ITEM[first]).toMatchObject({ slot: 'weapon', rarity: 'common' }) })
+  it('starts everyone in rags with a club, and leaves nobody without a weapon', () => {
+    const g = game(); expect(g.worn).toEqual(STARTER); expect(rankOf(g.worn).name).toBe('Nobody'); for (const id of Object.values(STARTER)) { expect(ITEM[id].rarity).toBe('poor'); expect(ownedItems(g).has(id)).toBe(true) }
+    const x = wear(having(['knight']), 'knight'); expect(takeOff(x, 'weapon').worn.weapon).toBe('club'); expect(begin(x, D, T0).worn).toEqual(x.worn)
+  })
+  it('makes every better quality clearly better, in any slot', () => { for (let i = 1; i < RARITIES.length; i++) for (const s of ['weapon', 'body', 'ring'] as const) { const [a, b] = [i - 1, i].map(n => itemPoints({ ...ITEM.rags, slot: s, rarity: RARITIES[n] })); expect(b / a).toBeGreaterThan(1.4) } })
+  it('fills early chests with plain things and late ones with great ones', () => {
+    const find = (from: number) => Array.from({ length: 60 }, (_, i) => open(game({ start: addDays(D, i) }), { id: `chest-${from + i % 3}`, title: '', why: '', grade: 'chest' }, 1)).flatMap(g => Object.values(g.loot).flatMap(l => l.items)).map(id => RARITIES.indexOf(ITEM[id].rarity)), mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
+    const early = find(0), late = find(45); expect(Math.max(...early)).toBeLessThan(3); expect(Math.min(...early)).toBeGreaterThan(0); expect(mean(late)).toBeGreaterThan(mean(early) + 1.5)
+  })
+  it('names an outfit by its quality', () => { const all = (q: string) => Object.fromEntries(POSITIONS.map(p => [p, ITEMS.find(i => slotsFor(i).includes(p) && i.rarity === q && !i.two)?.id])); expect(['common', 'uncommon', 'rare', 'legendary'].map(q => rankOf(all(q)).name)).toEqual(['Recruit', 'Fighter', 'Veteran', 'Legend']) })
   it('forgets the way of fighting that could once be picked', () => { const g = fillGame({ race: 'elf', path: 'bow' } as Partial<Game>); expect(g.race).toBe('elf'); expect('path' in g).toBe(false) })
 })
 describe('talents', () => {

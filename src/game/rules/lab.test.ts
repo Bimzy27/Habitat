@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { keyOf, midnight } from '../../lib/dates'
 import { view } from './game'
-import { ITEM, ITEMS } from './items'
+import { ITEM, ITEMS, STARTER } from './items'
 import { build, finishWork, give, LAST, maxed, openAll, playDays, PROFILES, take, toLevel, toMastery, toRelic, toWave } from './lab'
 import { deedsOn, streaksOf } from './signals'
 import { TUNING } from './tuning'
@@ -14,7 +14,7 @@ describe('profiles', () => {
   it('stand where they say', () => {
     expect(made.boot.s.onboarded).toBe(false); expect([see('new').wave, see('new').level]).toEqual([1, 1])
     for (const [id, opens] of [['relics', TUNING.opens.relics], ['study', TUNING.opens.study], ['feathers', TUNING.opens.feathers], ['end', LAST]] as const) expect(see(id).wave, id).toBe(opens - 2)
-    expect(see('hoard').rewards.length).toBeGreaterThan(10); expect(see('hoard').owned.size).toBe(0); expect(see('back').flame).toBe(0); expect(see('ascend').ready.feathers).toBe(true); expect(made.second.s.game.climb).toBe(1); expect(see('max').level).toBe(60); expect(see('max').owned.size).toBe(ITEMS.length)
+    expect(see('hoard').rewards.length).toBeGreaterThan(10); expect([...see('hoard').owned]).toEqual(Object.values(STARTER)); expect(see('back').flame).toBe(0); expect(see('ascend').ready.feathers).toBe(true); expect(made.second.s.game.climb).toBe(1); expect(see('max').level).toBe(60); expect(see('max').owned.size).toBe(ITEMS.length)
   })
   it('end close to today, with a character and a new day to play', () => { for (const p of PROFILES) if (p.id !== 'boot') { const m = made[p.id]; expect(Math.abs(m.now - NOW) / 864e5, `${p.id}: change "about" in PROFILES`).toBeLessThan(6); expect(m.s.game.race).toBe('orc'); expect(deedsOn(m.s, day(p.id)).every(d => !d.part), p.id).toBe(true) } })
   it('are not changed by opening them', () => { for (const p of PROFILES) if (p.id !== 'boot') { const { s, now } = made[p.id]; expect(settle(s.game, d => deedsOn(s, d), day(p.id), now), p.id).toBe(s.game) } })
@@ -22,8 +22,8 @@ describe('profiles', () => {
 describe('cheats', () => {
   it('set the level both ways, and habits do not undo it', () => { for (const n of [30, 5]) { const g = toLevel(made.end.s.game, day('end'), n + 20); expect(view(g, [], day('end')).level).toBe(n + 20); expect(settle(g, d => deedsOn(made.end.s, d), day('end'), made.end.now)).toBe(g) } expect(view(toLevel(week, D, 30), [], D).level).toBe(30); expect(view(toLevel(made.new.s.game, day('new'), 12), [], day('new')).level).toBe(12) })
   it('set what habits built', () => { for (const n of [0, 7, 20]) expect(view(toMastery(week, D, 'gym', Math.max(n, 7)), [], D).mastery.gym.level).toBe(Math.max(n, 7)) })
-  it('give and take items', () => { const g = give(week, ['dawn', 'nonsense']), o = (x: typeof g) => view(x, [], D).owned; expect(o(g).has('dawn')).toBe(true); expect(o(g).size).toBe(o(week).size + 1); expect(o(take(g, ['dawn']))).toEqual(o(week)); const worn = take(week, [week.worn.weapon!]); expect(worn.worn.weapon).toBeUndefined(); expect(o(take(week, ITEMS.map(i => i.id))).size).toBe(0) })
-  it('take only what was asked from old chests', () => { const old = { ...week, loot: { 'b0-1': { items: ['antler'], gold: 0, at: 1 } } }, o = view(take(old, ['antler']), [], D).owned; expect([...o].map(i => ITEM[i].realm)).toEqual([0, 0]) })
+  it('give and take items', () => { const g = give(week, ['dawn', 'nonsense']), o = (x: typeof g) => view(x, [], D).owned; expect(o(g).has('dawn')).toBe(true); expect(o(g).size).toBe(o(week).size + 1); expect(o(take(g, ['dawn']))).toEqual(o(week)); const worn = take(week, [week.worn.weapon!]); expect(worn.worn.weapon).toBe(STARTER.weapon); expect([...o(take(week, ITEMS.map(i => i.id)))]).toEqual(Object.values(STARTER)) })
+  it('take only what was asked from old chests', () => { const old = { ...week, loot: { 'b0-1': { items: ['antler'], gold: 0, at: 1 } } }, o = view(take(old, ['antler']), [], D).owned; expect([...o].map(i => ITEM[i]).filter(i => i.rarity !== 'poor').map(i => i.realm)).toEqual([0, 0]) })
   it('set relics both ways', () => { for (const n of [5, 0]) expect(view(toRelic(toRelic(week, 'coin', 3), 'coin', n), [], D).relics.coin ?? 0).toBe(n) })
   it('let bosses be beaten again after going back', () => { const g = toWave(made.end.s.game, 51), v = view(g, [], day('end')); expect(v.wave).toBe(51); expect(Object.keys(g.loot).filter(k => k[0] === 'b')).toEqual(['b0-1']); expect(Object.values(g.worn).every(id => v.owned.has(id!))).toBe(true); const again = toWave(g, 151); expect(view(openAll(again, [], D, NOW), [], D).owned.has('thorn')).toBe(true) })
   it('finish work and max everything', () => { expect(finishWork({ ...week, lab: { id: 'lore', until: 9e15 } })).toMatchObject({ lab: null, study: { lore: 1 } }); expect(view(maxed(week, D, NOW), [], D).power).toBeGreaterThan(see('end').power) })

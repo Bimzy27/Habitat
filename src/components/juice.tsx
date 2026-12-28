@@ -31,9 +31,9 @@ export function burst(el: Element | null, { colors = ['#ffd45c', '#fff6d0', '#5f
 export const punch = (el: Element | null, to = 1.14, ms = 380) => { if (el && !isStill()) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.93)', offset: .16 }, { transform: `scale(${to})`, offset: .46 }, { transform: 'scale(.98)', offset: .74 }, { transform: 'scale(1)' }], { duration: ms, easing: 'ease-out' }) }
 export const flash = (el: Element | null, ms = 620) => { if (el && !isStill()) el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(2.3) saturate(1.2)', offset: .2 }, { filter: 'brightness(1)' }], { duration: ms, easing: 'ease-out' }) }
 /** Everything for today is done: a shower of stars and confetti over the page. */
-export function party() {
+export function party(near: Element | null = null) {
   if (isStill()) return
-  const l = layer(null, 2500), W = innerWidth, H = innerHeight, C = ['#ffd45c', '#5ff0da', '#93a0e0', '#ff6f8c', '#ffffff', '#ff9a3a'], n = Math.min(90, 46 + W / 18)
+  const l = layer(near, 2500), W = innerWidth, H = innerHeight, C = ['#ffd45c', '#5ff0da', '#93a0e0', '#ff6f8c', '#ffffff', '#ff9a3a'], n = Math.min(90, 46 + W / 18)
   for (let i = 0; i < n; i++) {
     const star = i % 3 === 0, s = star ? r(14, 28) : r(7, 12), p = piece(star ? 'star' : i % 3 === 1 ? 'chip' : 'dot', s, C[i % C.length]), side = i % 2 ? 1 : -1, x0 = side > 0 ? -20 : W + 20, x1 = W / 2 + r(-.52, .52) * W, y1 = r(.04, .42) * H; if (!star && i % 3 === 1) p.style.height = `${s * .6}px`; l.append(p)
     p.animate([{ transform: `translate(${x0}px, ${H * .8}px) rotate(0) scale(.6)`, opacity: 1, easing: 'cubic-bezier(.1, .75, .4, 1)' }, { transform: `translate(${x1}px, ${y1}px) rotate(${r(-300, 300)}deg) scale(1.1)`, opacity: 1, offset: .36, easing: 'cubic-bezier(.45, .05, .8, .6)' }, { transform: `translate(${x1 + r(-60, 60)}px, ${H * r(.75, 1.05)}px) rotate(${r(-900, 900)}deg) scale(.7)`, opacity: 0 }], { duration: r(1700, 2400), delay: r(0, 160), fill: 'both' })
@@ -46,5 +46,5 @@ export function useParty(all: boolean, day: string) { const was = useRef({ all, 
 const spot = (i: number) => { const a = i * 2.4, d = 40 + (i * 37 % 17); return { left: `${50 + Math.cos(a) * d}%`, top: `${50 + Math.sin(a) * d}%`, animationDelay: `${-(i * .61 % 2.2)}s` } }
 /** Turning rays of light. A plain drawing on purpose: masks and blurs here are hard work for weak graphics chips. */
 export const Rays = () => { const id = useId(); return <svg className="rays" viewBox="0 0 100 100" aria-hidden><radialGradient id={id} gradientUnits="userSpaceOnUse" cx="50" cy="50" r="50"><stop offset=".1" stopColor="currentColor" /><stop offset=".95" stopColor="currentColor" stopOpacity="0" /></radialGradient><path fill={`url(#${id})`} d="M50 50L99.7 44.8L99.7 55.2zM50 50L95.7 70.3L90.5 79.4zM50 50L79.4 90.5L70.3 95.7zM50 50L55.2 99.7L44.8 99.7zM50 50L29.7 95.7L20.6 90.5zM50 50L9.5 79.4L4.3 70.3zM50 50L0.3 55.2L0.3 44.8zM50 50L4.3 29.7L9.5 20.6zM50 50L20.6 9.5L29.7 4.3zM50 50L44.8 0.3L55.2 0.3zM50 50L70.3 4.3L79.4 9.5zM50 50L90.5 20.6L95.7 29.7z" /></svg> }
-/** Slowly turning light and twinkling stars behind a prize. Rarer things get more of both. */
-export const Glory = ({ color, level }: { color: string; level: number }) => <span className={`glory g${level}`} style={{ color }} aria-hidden><Rays /><i className="halo" />{Array.from({ length: [4, 6, 9, 14][level] }, (_, i) => <Sparkle key={i} className="twinkle" size={[13, 19, 10, 15][i % 4]} style={spot(i)} />)}</span>
+/** Slowly turning light and twinkling stars behind a prize. Rarer things get more of both. level: 0 for plain things to 4 for legends. */
+export const Glory = ({ color, level }: { color: string; level: number }) => <span className={`glory g${level}`} style={{ color }} aria-hidden><Rays /><i className="halo" />{Array.from({ length: [4, 6, 9, 14, 22][level] }, (_, i) => <Sparkle key={i} className="twinkle" size={[13, 19, 10, 15][i % 4]} style={spot(i)} />)}</span>

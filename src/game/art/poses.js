@@ -4,7 +4,7 @@ import { Figure, REST, RIVALS } from './figure.js'
 /* Draws one pose of a hero or a monster from a plain description, so it does not matter which thread does it: the fight itself, or the
    painter beside it (painter.js). The same description always gives the same picture. A pose that comes round again needs a cape that does
    too, so the cape swings through everything that leads up to the pose first. */
-const ROOM = [-225, GY - 300, 470, 320], LAIR_ROOM = [-215, -235, 430, 250] // the most room a hero and a monster can take, checked by `npm run art -- foes`
+const ROOM = [-290, GY - 340, 600, 360], LAIR_ROOM = [-215, -235, 430, 250] // the most room a hero and a monster can take, checked by `npm run art -- foes`
 const RUNS = 1 / 2.8, BREATH = TAU / 2.1 // seconds for one round of steps, and for one breath
 const stand = way => ({ ...REST, sw: way === 'bow' ? .5 : way === 'staff' ? -1.32 : -2.45, re: way === 'bow' ? 14 : way === 'staff' ? 15 : 9 })
 

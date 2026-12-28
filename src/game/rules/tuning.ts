@@ -13,20 +13,25 @@ export const TUNING = {
   flame: { max: 10, lose: 2, perDay: 0.05 },
   xpToNext: (level: number) => 60 + 18 * level,
 
-  power: { attribute: 20, perLevel: 2.1, unworn: 0.08, perForge: 0.05, gear: 0.28, gearGrows: 0.065 }, // every attribute starts at 20 and grows with the level
+  power: { attribute: 20, perLevel: 2.1, unworn: 0.08, perForge: 0.07, perRealm: 0.05, gear: 0.28, gearGrows: 0.065 }, // every attribute starts at 20 and grows with the level
   // Points an item brings at full weight, and its item level. The sixteen other slots are why this is less than half of what four slots once gave.
-  itemPoints: { common: 6, uncommon: 9, rare: 12, epic: 17, legendary: 24 } as Record<Rarity, number>,
-  itemLevel: { common: 1, uncommon: 3, rare: 6, epic: 10, legendary: 15 } as Record<Rarity, number>,
+  // Each quality is worth about half as much again as the one before, so a better colour is always felt.
+  itemPoints: { poor: 1.5, common: 5, uncommon: 8, rare: 12, epic: 18, legendary: 27 } as Record<Rarity, number>,
+  itemLevel: { poor: 0, common: 2, uncommon: 5, rare: 9, epic: 14, legendary: 20 } as Record<Rarity, number>,
   // How many pieces of a realm's set, and what they add to every attribute
   sets: [[2, 0.02], [4, 0.04], [6, 0.06], [8, 0.08], [10, 0.1]] as [number, number][],
 
   effortPerChest: 120,
   streakDays: [3, 7, 21, 50, 100, 200, 365],
   streakWeeks: [2, 5, 10, 20, 40],
-  odds: {
-    chest: { common: 34, uncommon: 30, rare: 22, epic: 11, legendary: 3 },
-    streak: { common: 0, uncommon: 0, rare: 55, epic: 33, legendary: 12 }
-  } as Record<'chest' | 'streak', Record<Rarity, number>>,
+  // What chests hold gets better with the full days behind him: plain iron first, legends for those who stay. A streak chest is one line ahead.
+  // It goes by when a chest was earned, so there is nothing to gain by keeping it shut.
+  odds: [
+    [0, { common: 88, uncommon: 12 }], [4, { common: 40, uncommon: 50, rare: 10 }], [10, { common: 12, uncommon: 40, rare: 42, epic: 6 }],
+    [18, { common: 4, uncommon: 20, rare: 46, epic: 28, legendary: 2 }], [32, { uncommon: 8, rare: 32, epic: 48, legendary: 12 }], [45, { uncommon: 4, rare: 20, epic: 50, legendary: 26 }]
+  ] as [number, Partial<Record<Rarity, number>>][],
+  // What people call him, by the average quality of what he wears: 0 for rags and nothing, 5 for all legendary.
+  ranks: [['Nobody', 0], ['Recruit', 0.35], ['Fighter', 1], ['Veteran', 2.05], ['Champion', 3.05], ['Legend', 3.95]] as [string, number][],
   chestGold: 60, streakGold: 150, bossGold: 80, bossGoldGrows: 1.12, nothingNew: 4, // gold is multiplied when there is nothing left to find
 
   // Waves. Every tenth is a boss. The realm's boss comes back each time and falls for good on the fiftieth, which is what fills a boss chest.
@@ -45,7 +50,7 @@ export const TUNING = {
   feathers: { each: 0.03, per: 500, worthIt: 10 },
 
   gold: { base: 8, power: 0.55, away: 24, startWith: 80, perWave: 0.016, perBoss: 0.12 }, // an hour, growing with power. Clearing waves pays extra hours.
-  forgeCost: { common: 20, uncommon: 30, rare: 45, epic: 75, legendary: 120 } as Record<Rarity, number>,
+  forgeCost: { poor: 10, common: 20, uncommon: 30, rare: 45, epic: 75, legendary: 120 } as Record<Rarity, number>,
   forgeGrowth: 1.7,
 
   tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.

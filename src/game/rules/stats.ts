@@ -71,4 +71,4 @@ export const BUILDS: Record<Build, Stats> = {
 /** Points a stat costs. An attribute costs one. */
 const PRICE: Partial<Record<StatKey, number>> = { ap: .5, sp: .8, heal: .5, armor: .1 }
 export const spread = (points: number, build: Stats): Stats => Object.fromEntries(Object.entries(build).map(([k, share]) => [k, points * share! / (PRICE[k as StatKey] ?? 1)]))
-export const QUALITY: Record<Rarity, { name: string; color: string }> = { common: { name: 'Common', color: '#e8ebf2' }, uncommon: { name: 'Uncommon', color: '#52e05c' }, rare: { name: 'Rare', color: '#5fa8ff' }, epic: { name: 'Epic', color: '#c98aff' }, legendary: { name: 'Legendary', color: '#ff9a3c' } }
+export const QUALITY: Record<Rarity, { name: string; color: string }> = { poor: { name: 'Shabby', color: '#a89f8f' }, common: { name: 'Common', color: '#e8ebf2' }, uncommon: { name: 'Uncommon', color: '#52e05c' }, rare: { name: 'Rare', color: '#5fa8ff' }, epic: { name: 'Epic', color: '#c98aff' }, legendary: { name: 'Legendary', color: '#ff9a3c' } }

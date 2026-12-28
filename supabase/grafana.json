@@ -1,0 +1,1011 @@
+{
+ "__inputs": [
+  {
+   "name": "DS_STREAKBOUND",
+   "label": "Streakbound database",
+   "description": "The PostgreSQL connection to Supabase",
+   "type": "datasource",
+   "pluginId": "grafana-postgresql-datasource",
+   "pluginName": "PostgreSQL"
+  }
+ ],
+ "uid": "streakbound-players",
+ "title": "Streakbound players",
+ "tags": [
+  "streakbound"
+ ],
+ "editable": true,
+ "schemaVersion": 39,
+ "version": 1,
+ "timezone": "Australia/Adelaide",
+ "refresh": "",
+ "time": {
+  "from": "now-60d",
+  "to": "now"
+ },
+ "graphTooltip": 0,
+ "templating": {
+  "list": [
+   {
+    "name": "who",
+    "label": "Show",
+    "type": "custom",
+    "query": "Bots : bots, Real players : real",
+    "current": {
+     "text": "Bots",
+     "value": "bots",
+     "selected": true
+    },
+    "options": [
+     {
+      "text": "Bots",
+      "value": "bots",
+      "selected": true
+     },
+     {
+      "text": "Real players",
+      "value": "real",
+      "selected": false
+     }
+    ],
+    "multi": false,
+    "includeAll": false,
+    "hide": 0
+   }
+  ]
+ },
+ "annotations": {
+  "list": []
+ },
+ "links": [],
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Here in the last 7 days",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#d48c00"
+     },
+     "unit": "none",
+     "noValue": "–"
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "with last as (select distinct on (user_id) * from private.activity where bot = ('${who}' = 'bots') order by user_id, day desc)\nselect count(*) from last where day >= (now() at time zone 'Australia/Adelaide')::date - 7"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Here today so far",
+   "description": "",
+   "gridPos": {
+    "x": 4,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#2f86ff"
+     },
+     "unit": "none",
+     "noValue": "–"
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "with last as (select distinct on (user_id) * from private.activity where bot = ('${who}' = 'bots') order by user_id, day desc)\nselect count(*) from last where day >= (now() at time zone 'Australia/Adelaide')::date"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Kept, last 7 days",
+   "description": "Share of all planned habits. Today is left out, it is not over yet.",
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#00ad8a"
+     },
+     "unit": "percent",
+     "noValue": "–"
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "select round(100.0 * sum(done) / nullif(sum(due), 0)) from private.activity where bot = ('${who}' = 'bots') and day between (now() at time zone 'Australia/Adelaide')::date - 7 and (now() at time zone 'Australia/Adelaide')::date - 1"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Kept, week before",
+   "description": "",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#00ad8a"
+     },
+     "unit": "percent",
+     "noValue": "–"
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "select round(100.0 * sum(done) / nullif(sum(due), 0)) from private.activity where bot = ('${who}' = 'bots') and day between (now() at time zone 'Australia/Adelaide')::date - 14 and (now() at time zone 'Australia/Adelaide')::date - 8"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Middle level",
+   "description": "The level of the middle player. Half are higher, half are lower.",
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#2f86ff"
+     },
+     "unit": "none",
+     "noValue": "–"
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "with last as (select distinct on (user_id) * from private.activity where bot = ('${who}' = 'bots') order by user_id, day desc)\nselect percentile_disc(.5) within group (order by level) from last"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "stat",
+   "title": "Longest streak",
+   "description": "Days in a row, of players who were here today or yesterday.",
+   "gridPos": {
+    "x": 20,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "textMode": "value"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#f2682a"
+     },
+     "unit": "none",
+     "noValue": "–"
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "with last as (select distinct on (user_id) * from private.activity where bot = ('${who}' = 'bots') order by user_id, day desc)\nselect max(streak) from last where day >= (now() at time zone 'Australia/Adelaide')::date - 1"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Players each day",
+   "description": "Up to yesterday.",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": false,
+      "axisBorderShow": false
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Opened the app"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#2f86ff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kept a habit"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00ad8a"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "select day::timestamp as time, count(*) as \"Opened the app\", count(*) filter (where done > 0) as \"Kept a habit\"\nfrom private.activity where bot = ('${who}' = 'bots') and day < (now() at time zone 'Australia/Adelaide')::date and $__timeFilter(day::timestamp) group by day order by day"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Planned habits kept",
+   "description": "All players together. A habit ticked off the next morning is not counted.",
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": false,
+      "axisBorderShow": false
+     },
+     "min": 0,
+     "max": 100,
+     "unit": "percent",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#00ad8a"
+     }
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "select day::timestamp as time, round(100.0 * sum(done) / nullif(sum(due), 0)) as \"Kept\"\nfrom private.activity where bot = ('${who}' = 'bots') and day < (now() at time zone 'Australia/Adelaide')::date and $__timeFilter(day::timestamp) group by day order by day"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "type": "trend",
+   "title": "Level by day in the game",
+   "description": "The middle player of each group, by how many of their planned habits they keep. Only days that at least three players reached.",
+   "gridPos": {
+    "x": 0,
+    "y": 13,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "xField": "Day",
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": false,
+      "axisBorderShow": false
+     },
+     "min": 0,
+     "decimals": 0,
+     "noValue": "Shows up once three players have reached the same day"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Keeps 80% or more"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#2f86ff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "50 to 80%"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00ad8a"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Under 50%"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f2682a"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "with kept as (\n  select user_id, 1.0 * sum(done) / nullif(sum(due), 0) as share from private.activity where bot = ('${who}' = 'bots') group by user_id\n), mid as (\n  select a.n, case when k.share >= .8 then 'high' when k.share >= .5 then 'mid' else 'low' end as keeps, percentile_disc(.5) within group (order by a.level) as v\n  from private.activity a join kept k using (user_id) where a.n <= 60 and a.day < (now() at time zone 'Australia/Adelaide')::date\n  group by 1, 2 having count(*) >= 3\n)\nselect n as \"Day\", max(v) filter (where keeps = 'high') as \"Keeps 80% or more\", max(v) filter (where keeps = 'mid') as \"50 to 80%\", max(v) filter (where keeps = 'low') as \"Under 50%\"\nfrom mid group by n\nunion all select 1, null, null, null where not exists (select from mid) -- an empty chart instead of an error\norder by 1"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "type": "trend",
+   "title": "Best wave by day in the game",
+   "description": "The middle player of each group, by how many of their planned habits they keep. Only days that at least three players reached.",
+   "gridPos": {
+    "x": 12,
+    "y": 13,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "xField": "Day",
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": false,
+      "axisBorderShow": false
+     },
+     "min": 0,
+     "decimals": 0,
+     "noValue": "Shows up once three players have reached the same day"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Keeps 80% or more"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#2f86ff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "50 to 80%"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00ad8a"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Under 50%"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f2682a"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "with kept as (\n  select user_id, 1.0 * sum(done) / nullif(sum(due), 0) as share from private.activity where bot = ('${who}' = 'bots') group by user_id\n), mid as (\n  select a.n, case when k.share >= .8 then 'high' when k.share >= .5 then 'mid' else 'low' end as keeps, percentile_disc(.5) within group (order by a.wave) as v\n  from private.activity a join kept k using (user_id) where a.n <= 60 and a.day < (now() at time zone 'Australia/Adelaide')::date\n  group by 1, 2 having count(*) >= 3\n)\nselect n as \"Day\", max(v) filter (where keeps = 'high') as \"Keeps 80% or more\", max(v) filter (where keeps = 'mid') as \"50 to 80%\", max(v) filter (where keeps = 'low') as \"Under 50%\"\nfrom mid group by n\nunion all select 1, null, null, null where not exists (select from mid) -- an empty chart instead of an error\norder by 1"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "type": "trend",
+   "title": "Who is still playing",
+   "description": "Share of players who opened the app on that day in the game or later. Needs at least three players, and allows three days for someone who skips a day.",
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "xField": "Day",
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": false,
+      "axisBorderShow": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Still playing"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#2f86ff"
+        }
+       },
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "max",
+        "value": 100
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "with p as (\n  select max(n) as last_n, (now() at time zone 'Australia/Adelaide')::date - (max(day) - max(n) + 1) as age from private.activity where bot = ('${who}' = 'bots') and day < (now() at time zone 'Australia/Adelaide')::date group by user_id\n)\nselect d.n as \"Day\", case when count(p.age) >= 3 then round(100.0 * count(*) filter (where p.last_n >= d.n) / count(*)) end as \"Still playing\"\nfrom generate_series(1, 60) as d(n) left join p on p.age >= d.n + 3 group by d.n having count(p.age) >= 3 or d.n = 1 order by d.n"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "type": "barchart",
+   "title": "Running streaks",
+   "description": "Players by the length of their longest running streak.",
+   "gridPos": {
+    "x": 12,
+    "y": 22,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "xField": "Streak",
+    "orientation": "vertical",
+    "showValue": "always",
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "single",
+     "sort": "none"
+    },
+    "barWidth": 0.6,
+    "groupWidth": 0.7,
+    "stacking": "none"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "fillOpacity": 90,
+      "lineWidth": 0,
+      "axisGridShow": false
+     },
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#f2682a"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Players"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f2682a"
+        }
+       },
+       {
+        "id": "custom.axisPlacement",
+        "value": "hidden"
+       },
+       {
+        "id": "min",
+        "value": 0
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "with last as (select distinct on (user_id) * from private.activity where bot = ('${who}' = 'bots') order by user_id, day desc), s as (select case when day >= (now() at time zone 'Australia/Adelaide')::date - 1 then streak else 0 end as streak from last)\nselect b.name as \"Streak\", count(s.streak) as \"Players\"\nfrom (values (1, 'None', 0, 0), (2, '1 to 6 days', 1, 6), (3, '7 to 13', 7, 13), (4, '14 to 29', 14, 29), (5, '30 or more', 30, 40000)) as b(o, name, a, z) left join s on s.streak between b.a and b.z\ngroup by b.o, b.name order by b.o"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "type": "table",
+   "title": "Everyone",
+   "description": "The last day each player opened the app. Press a heading to sort.",
+   "gridPos": {
+    "x": 0,
+    "y": 31,
+    "w": 24,
+    "h": 14
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "filterable": false
+     },
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kept"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Power"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Gold"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "with last as (select distinct on (user_id) * from private.activity where bot = ('${who}' = 'bots') order by user_id, day desc), kept as (\n  select user_id, round(100.0 * sum(done) / nullif(sum(due), 0)) as kept from private.activity where bot = ('${who}' = 'bots') group by user_id\n)\nselect coalesce(l.name, 'No name yet') as \"Name\", coalesce(l.bot_id, l.platform) as \"Type\", l.n as \"Day\", k.kept as \"Kept\",\n  case when l.day >= (now() at time zone 'Australia/Adelaide')::date - 1 then l.streak else 0 end as \"Streak\", l.level as \"Level\", l.wave as \"Best wave\", l.power as \"Power\",\n  (array['Nobody', 'Recruit', 'Fighter', 'Veteran', 'Champion', 'Legend'])[l.rank + 1] as \"Outfit\", l.gold as \"Gold\", to_char(l.day, 'YYYY-MM-DD') as \"Last seen\"\nfrom last l join kept k using (user_id) order by l.level desc, l.wave desc"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "type": "text",
+   "title": "",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 45,
+    "w": 24,
+    "h": 3
+   },
+   "options": {
+    "mode": "markdown",
+    "content": "Only signed-in players who left “Help balance the game” on are counted. Balance checks: [daily bot report](https://github.com/Bimzy27/Streakbound/blob/bots/README.md)."
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   }
+  }
+ ]
+}

@@ -5,7 +5,7 @@ insert into private.barred_names values ('darn', false);
 create schema t;
 create function t.fails(q text, why text) returns void language plpgsql as $$ begin execute q; raise exception 'should have failed: %', q; exception when others then if sqlerrm not like '%' || why || '%' then raise exception 'wanted %, got: % (%)', why, sqlerrm, q; end if; end $$;
 create function t.is(what text, got anyelement, want anyelement) returns void language plpgsql as $$ begin if got is distinct from want then raise exception '%: got %, wanted %', what, got, want; end if; end $$;
-grant usage on schema t to anon, authenticated;
+grant usage on schema t to anon, authenticated, grafana_reader;
 create function t.hero(race text, power bigint, streak int, ends interval default '1 day') returns jsonb language sql as $$ select jsonb_build_object('race', race, 'style', 'bow', 'level', 5, 'power', power, 'wave', 60, 'streak', streak, 'best', streak, 'ends', now() + ends, 'worn', '{"weapon":"dawn"}'::jsonb) $$;
 
 set role anon; select t.fails('select public.leaderboard()', 'permission denied'); select t.fails('select public.claim_name(''Abc'', ''{}'')', 'permission denied'); reset role;
@@ -43,6 +43,8 @@ select set_config('request.uid', current_setting('t.bot'), false); select public
 set request.uid = '00000000-0000-0000-0000-000000000003'; select public.log_days(jsonb_build_array(t.day(current_date, 1, 2))); select t.fails('select public.log_days(jsonb_build_array(t.day(current_date, -1, 2)))', 'check'); select t.fails('select public.log_days(''{}'')', 'too_many');
 select t.is('bots are marked', (select jsonb_object_agg(x ->> 'name', x -> 'bot') from jsonb_array_elements(public.leaderboard() -> 'rows') x), '{"ARIA": false, "Botsy": true}'::jsonb);
 reset role; select t.is('bots apart from players', (select jsonb_agg(array[bot::text, players::text, kept::text] order by bot) from private.daily where day = current_date), '[["false", "1", "0.50"], ["true", "1", "1.00"]]'::jsonb);
+set role grafana_reader; select t.fails('select * from private.' || x, 'permission denied') from unnest(array['days', 'players', 'bots', 'reports', 'barred_names', 'private_players']) x; select t.fails('select * from public.records', 'permission denied'), t.fails('select * from auth.users', 'permission denied'), t.fails('select private.bot(''x'')', 'permission denied'), t.fails('select public.leaderboard()', 'permission denied');
+select t.is('the dashboard reads the statistics', count(*) > 0, true) from private.activity; select t.is('and the days', count(*) > 0, true) from private.daily; reset role;
 update private.switches set on_now = false where name = 'show_bots'; set role authenticated; select t.is('bots can be hidden', jsonb_array_length(public.leaderboard() -> 'rows'), 1); select t.is('and leave the sums', public.leaderboard() -> 'sides' -> 'maw', null::jsonb);
 select t.is('takes part', public.share_days(), true), t.is('leaves', public.share_days(false), false); select public.log_days(jsonb_build_array(t.day(current_date, 1, 2))); reset role; select t.is('forgotten', count(*), 0::bigint) from private.days where user_id = '00000000-0000-0000-0000-000000000003'; set role authenticated; select t.is('comes back', public.share_days(true), true); reset role; delete from auth.users where id = current_setting('t.bot')::uuid; select t.is('a deleted bot leaves nothing', (select count(*) from private.days) + (select count(*) from private.bots), 0::bigint);
 \echo All good (database)

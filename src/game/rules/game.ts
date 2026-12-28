@@ -8,10 +8,11 @@ import { type RaceId, styleOf } from './races'
 import { canLearn, pointsLeft, TALENT } from './talents'
 import { DISHES, dishCost, goods, HALLS, hallCost, raise, season, sharpen, stock, store, toolCost, TRADES, tradeView, work } from './trades'
 import { TUNING as T } from './tuning'
+import { gemsIn } from './purse'
 import { bossesBefore, fallsBefore, fight, isBoss, seconds } from './waves'
 export { forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
 
-export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, focus: '', feast: '' })
+export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, ledger: {}, guards: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, focus: '', feast: '' })
 /** Fills in what a newer version added, and leaves out what is gone. */
 export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noPicks(g)) })
 /** Hair and skin (look) and a way of fighting (path) could once be picked. Old saves and older apps still send them: they are ignored everywhere. */
@@ -133,12 +134,13 @@ function having(owned: Iterable<string>) {
  * better than what he has, for one of the slots that need it most. Only when nothing better is left does it fill the collection.
  */
 export function roll(r: Reward, g: Game, now: number): Loot {
+  if (r.grade === 'daily') return { items: [], gold: 0, gems: gemsIn(r, g), at: now, v: 3 }
   const owned = ownedItems(g), rnd = seed(`${r.id}/${g.start}`), has = having(owned), one = <X,>(l: X[]): X | undefined => l[Math.floor(rnd() * l.length)], n = +r.id.split('-').pop()!
   const least = (l: Item[]) => { const low = Math.min(...l.map(i => has(i.slot))); return l.filter(i => has(i.slot) === low) }
   if (r.grade === 'boss') {
     // One piece of the realm's set. What the other laps and bosses left behind comes later.
     const left = ITEMS.filter(i => i.realm === realmAt(n) && !owned.has(i.id)), own = left.filter(i => PIECES[(n - 1) % PER].includes(i.slot)), piece = one(least(own.length ? own : left))
-    return { items: piece ? [piece.id] : [], relic: RELICS[r.id === 'b0-1' ? 0 : Math.floor(rnd() * RELICS.length)].id, gold: Math.round(T.bossGold * T.bossGoldGrows ** n), at: now, v: 3 }
+    return { items: piece ? [piece.id] : [], relic: RELICS[r.id === 'b0-1' ? 0 : Math.floor(rnd() * RELICS.length)].id, gold: Math.round(T.bossGold * T.bossGoldGrows ** n), gems: T.gems.boss, at: now, v: 3 }
   }
   const gold = r.grade === 'streak' ? T.streakGold : T.chestGold, luck = Object.values(g.loot).filter(l => l.relic === 'clover').length, know = { g, level: levelNow(g), best: bestWave(g) }
   if (r.grade === 'streak' && n < T.streakFind) return { items: [], gold, mats: goods(know, T.chestHours.streak), at: now, v: 3 }
@@ -229,7 +231,7 @@ export function ascend(g: Game, today: DateKey): Game {
 export const wearBest = (g: Game, today: DateKey): Game => { const f = gather(g, today), worn = bestOutfit(f); return sameOutfit(worn, g.worn) ? g : { ...g, worn } }
 
 // ---- two devices
-type Hero = Partial<Omit<Game, 'days' | 'loot' | 'forge'>>
+type Hero = Partial<Omit<Game, 'days' | 'loot' | 'forge' | 'ledger' | 'guards'>>
 const most = (a: Record<string, number>, b: Record<string, number>) => { const m = { ...a }; for (const k in b) m[k] = Math.max(m[k] ?? 0, b[k]); return m }
 /** Work never goes down. The store follows the device used last, because that is where goods were spent. */
 const joined = (own: Game, other: Game): Game['trades'] => Object.fromEntries(TRADES.flatMap(({ id }) => { const a = own.trades[id], b = other.trades[id]; return a || b ? [[id, { w: Math.max(a?.w ?? 0, b?.w ?? 0), s: a && (own.acted !== other.acted || !b) ? a.s : Math.max(a?.s ?? 0, b?.s ?? 0) }]] : [] }))
@@ -242,7 +244,7 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const order = (x: Game, y: Game) => (x.start ?? '9').localeCompare(y.start ?? '9') || y.acted - x.acted || y.climb - x.climb || y.run.wave - x.run.wave || y.run.part - x.run.part || JSON.stringify(x.worn).localeCompare(JSON.stringify(y.worn))
   const further = (x: Game, y: Game) => y.climb - x.climb || y.run.wave - x.run.wave || y.run.part - x.run.part
   const [own, other] = order(a, b) <= 0 ? [a, b] : [b, a], far = further(own, other) <= 0 ? own : other, study = most(own.study, other.study)
-  const { days: _d, loot: _l, forge: _f, ...hero } = own
+  const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...hero } = own
   // Who he is follows the device where a token was spent, so a change is never undone and never paid twice.
   const spent = (x: Game) => x.race ? x.remade ?? 0 : -1, who = spent(other) > spent(own) ? other : own
   return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...(own.rules || !other.rules ? {} : { rules: other.rules }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }

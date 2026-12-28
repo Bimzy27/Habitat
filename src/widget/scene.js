@@ -3,10 +3,11 @@ import { oval, poly } from '../game/art/brush.js'
 import { REALMS } from '../game/art/realms.js'
 import { paintScene, TW } from '../game/art/scenes.js'
 import { MOVES } from '../game/art/moves.js'
-import { Figure, FOE, LAIR, REST, RIVALS } from '../game/art/figure.js'
+import { FOE, LAIR, REST, RIVALS } from '../game/art/figure.js'
+import { foePieces, heroPieces, need, Painted } from '../game/art/painted.js'
 /* The fight on the home screen. A widget gets a sliver of the phone's memory and has to be kind to the battery, so this is not a small
    copy of the live fight but a flip book made for the purpose: one still backdrop, and a handful of key poses cut out tightly around the
-   fighters. Heroes and monsters are drawn by the same hand as in the app (figure.js), everything else here is the widget's own.
+   fighters. Heroes and monsters are the same paintings as in the app (painted.js), everything else here is the widget's own.
    Making the game richer never makes this heavier. The limits are in budget.js. */
 const TOP = GY - 146, TALL = 176 // the strip of the picture that is shown, in the game's own units
 const WIDEST = 680, SHARPEST = 1.6 // the most pixels across, and the most pixels for one unit
@@ -24,7 +25,7 @@ const pause = () => new Promise(r => setTimeout(r))
 const up16 = v => Math.ceil(v / 16) * 16, even = v => Math.ceil(v / 2) * 2, SPARE = 4 // painted round every cut-out, because a JPEG smears a little across edges
 const dark = realm => REALMS[realm].body
 
-class Scene extends Figure {
+class Scene extends Painted {
   constructor(o) { super(o); this.hx = 0; this.trail = []; this.t = 4 }
   /** His eight key poses. What moves by itself, such as a cape, goes round twice first, so the end joins the beginning. */
   *poses() {
@@ -38,10 +39,10 @@ class Scene extends Figure {
     }
   }
   swordsman(p) { const g = this.g, q = new Path2D(); q.rect(-400, -400, 800, GY + 403); g.save(); g.clip(q); this.outlined(() => this.man(p)); g.restore() }
-  monster(e, t) { const g = this.g; g.save(); g.translate(0, GY); g.scale(e.s, e.s); this.outlined(() => RIVALS[this.side][e.k] ? this.rival(e, t, true) : this.beastie(e, t, 0, true)); g.restore() }
+  monster(e, i) { if (e.boss || !RIVALS[this.side][e.k]) return this.creature({ ...e, id: 0, age: i ? 1.06 : .4 }, 0, e.s, true); const g = this.g; g.save(); g.translate(0, GY); g.scale(e.s, e.s); this.rival(e, i ? .52 : .2, true); g.restore() }
   /** Who he meets here: two of the realm's monsters, or its boss. */
   foes(boss) {
-    const l = LAIR[this.realm]; if (boss) return [{ k: l.boss === 'golem' ? RIVALS[this.side].boss : l.boss, boss: true, s: 1.08, x: 88 }]
+    const l = LAIR[this.realm]; if (boss) return [{ k: l.boss, boss: true, s: 1.08, x: 88 }]
     let x = this.far ? 112 : 96; return l.waves[0].filter(k => !FOE[k].fly).slice(0, 2).map(k => { const e = { k, s: k === 'wolf' ? 1.1 : 1, x }; x += FOE[k].r * 2.3; return e })
   }
   /** A swing leaves a wide crescent in the weapon's glow colour. */
@@ -72,9 +73,10 @@ async function drawScene(w, h, o) {
   const COLS = 5, count = used.length + kinds.length * (o.still ? 1 : 2), sheet = canvas(cw * COLS, h2 * Math.ceil(count / COLS)), g = s.g = sheet.getContext('2d')
   const draw = fn => { const n = place(), x = n % COLS * cw, y = (n / COLS | 0) * h2; g.setTransform(1, 0, 0, 1, 0, 0); g.save(); g.beginPath(); g.rect(x, y, cw, h2); g.clip(); g.setTransform(k, 0, 0, k, x + FEET * k, y - TOP * k); fn(); g.restore(); return n }
   try {
+    await need([...heroPieces(s.hero, s.gear), ...kinds.flatMap(e => foePieces(s.side, e.k, e.boss, s.realm))])
     // ---- every figure once, side by side
     const hero = {}; for (const i of used) { const q = poses[i], m = q.n && MOVES[q.n]; hero[i] = draw(() => { s.t = 4 + i * .11; s.atk = q.n ? { n: q.n, m, t: q.u } : null; s.low = q.n ? 0 : 1; s.blink = 1; s.swordsman(q.p) }); if (i % 3 === 2) await pause() }
-    for (const [i, e] of kinds.entries()) { e.pics = (o.still ? [1.3] : [.2, .52]).map(t => draw(() => s.monster(e, t + i * .1))); await pause() }
+    for (const [i, e] of kinds.entries()) { e.pics = (o.still ? [0] : [0, 1]).map(t => draw(() => s.monster(e, t))); await pause() }
     // ---- how much room each of them really takes, read from a small copy
     const Q = 8, tiny = canvas(Math.ceil(sheet.width / Q), Math.ceil(sheet.height / Q)), tg = tiny.getContext('2d', { willReadFrequently: true }); made.push(tiny); tg.imageSmoothingQuality = 'medium'; tg.drawImage(sheet, 0, 0, sheet.width / Q, sheet.height / Q)
     const px = tg.getImageData(0, 0, tiny.width, tiny.height).data, box = rows.map(() => [1e9, 1e9, -1e9, -1e9])

@@ -8,6 +8,7 @@ export default defineConfig({
     __PLAY__: JSON.stringify(process.env.STORE === 'play'),
     __REPO__: JSON.stringify(process.env.GITHUB_REPOSITORY ?? 'Bimzy27/Streakbound')
   },
-  build: { target: 'es2022', chunkSizeWarningLimit: 800 },
+  // The pieces of the painted figures stay files of their own, however small: they are loaded when they are needed, by three threads.
+  build: { target: 'es2022', chunkSizeWarningLimit: 800, assetsInlineLimit: f => /assets\/(pieces|items)\//.test(f) ? false : undefined },
   test: { include: ['src/**/*.test.ts'] }
 })

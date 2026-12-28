@@ -3,7 +3,7 @@
    a twentieth of the room and loses nothing. Whoever shows a figure says which poses come next, so those are unpacked in time.
    New pictures are drawn by a painter in a thread of its own (painter.js) where there is one, so the fight never waits for a drawing.
    All fights on screen share this, so coming back to the stage costs nothing. */
-const ROOM = 20e6, SHELF = 36e6 // bytes for pictures ready to show, and for packed ones. All drawing surfaces together should stay under about 40 MB, or phones run into trouble.
+const ROOM = 14e6, SHELF = 36e6 // bytes for pictures ready to show, and for packed ones. All drawing surfaces together should stay under about 40 MB, or phones run into trouble.
 const PAD = 5, LIGHT = .25 // room round a cut-out for curves that swing out a little, and how coarse its light is
 
 export class Reel {
@@ -54,7 +54,7 @@ export class Reel {
    */
   draw(f, k, [x, y, w, h], paint, glow, facts) {
     const W = Math.ceil(w * k), H = Math.ceil(h * k), t = this.table ||= document.createElement('canvas'), q = this.pen ||= t.getContext('2d', this.soft), was = f.g; if (t.width < W || t.height < H) { t.width = Math.max(t.width, W); t.height = Math.max(t.height, H) } else { q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, t.width, t.height) }
-    q.setTransform(k, 0, 0, k, -x * k, -y * k); f.mark = [1e9, 1e9, -1e9, -1e9]; f.g = q; paint(); const m = f.mark; f.mark = null
+    q.setTransform(k, 0, 0, k, -x * k, -y * k); q.imageSmoothingQuality = 'high' /* the pieces are painted large */; f.mark = [1e9, 1e9, -1e9, -1e9]; f.g = q; paint(); const m = f.mark; f.mark = null
     const l = Math.max(0, Math.floor(m[0] - PAD * k)), u = Math.max(0, Math.floor(m[1] - PAD * k)), r = Math.min(W, Math.ceil(m[2] + PAD * k)), b = Math.min(H, Math.ceil(m[3] + PAD * k)), cw = Math.max(1, r - l), ch = Math.max(1, b - u)
     const s = { c: this.surface(cw, ch), x: x + l / k, y: y + u / k, w: cw / k, h: ch / k, l: null, bytes: cw * ch * 4, ...facts }; s.c.getContext('2d', this.soft).drawImage(t, l, u, cw, ch, 0, 0, cw, ch)
     if (glow) { const z = k * LIGHT, lw = Math.ceil(s.w * z), lh = Math.ceil(s.h * z), c = s.l = this.surface(lw, lh), g = f.g = c.getContext('2d', this.soft); g.setTransform(z, 0, 0, z, -s.x * z, -s.y * z); f.emit = 1; glow(); f.emit = 0; s.lw = lw / z; s.lh = lh / z; s.bytes += lw * lh * 4 }

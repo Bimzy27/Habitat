@@ -15,14 +15,14 @@ export class Safe extends Component<{ children: ReactNode; quiet?: boolean; onBa
 }
 /** Text and colour for each quality. The word always comes with the colour. */
 export const RARITY = QUALITY
-const cache = new Map<string, HTMLCanvasElement>()
+const cache = new Map<string, Promise<HTMLCanvasElement>>()
 export function ItemIcon({ id, size = 64, hidden }: { id: string; size?: number; hidden?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null), art = useArt()
   useEffect(() => {
     const c = ref.current; if (!c || !art) return
     const n = Math.round(size * Math.min(3, devicePixelRatio || 1)), k = `${id}/${n}`; c.width = c.height = n
-    let p = cache.get(k); if (!p) { p = document.createElement('canvas'); p.width = p.height = n; art.drawItem(p, id); cache.set(k, p) }
-    c.getContext('2d')!.drawImage(p, 0, 0)
+    let p = cache.get(k), over = false; if (!p) { const own = document.createElement('canvas'); own.width = own.height = n; p = art.drawItem(own, id).then(() => own); p.catch(() => cache.delete(k)); cache.set(k, p) }
+    p.then(p => { if (!over) c.getContext('2d')!.drawImage(p, 0, 0) }, () => {}); return () => { over = true }
   }, [id, size, art])
   return <canvas ref={ref} className={'item' + (hidden ? ' shade' : '')} style={{ width: size, height: size }} aria-hidden />
 }
@@ -33,12 +33,12 @@ export function Portrait({ worn, race, realm, tier, shot, motion, label, classNa
   if (had.current !== cheer) { had.current = cheer; joy.current = true }
   useEffect(() => {
     const c = ref.current; if (!c || !art) return
-    const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches; let f: ReturnType<Art['stand']> | null = null, id = 0, last = 0, busy = 0
+    let over = false; const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches; let f: ReturnType<Art['stand']> | null = null, id = 0, last = 0, busy = 0
     // A sheet has no size until it has opened, so wait for one.
-    const size = new ResizeObserver(() => { const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f?.dispose(); f = art.stand(c, { worn, race, realm, tier, shot }) }); size.observe(c)
-    if (still) return () => { size.disconnect(); f?.dispose() }
+    const size = new ResizeObserver(() => { if (over) return; const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f?.dispose(); f = art.stand(c, { worn, race, realm, tier, shot }) }); art.dress(race, worn).then(() => { if (!over) size.observe(c) }, e => console.warn(e))
+    if (still) return () => { over = true; size.disconnect(); f?.dispose() }
     const tick = (t: number) => { id = requestAnimationFrame(tick); if (!f || t - last < (busy > 0 ? 16 : 45) || document.hidden) return; if (joy.current) { joy.current = false; f.cheer(); busy = 1.6 } busy -= (t - last) / 1000; f.idle(Math.min(.08, (t - last) / 1000)); last = t; f.draw() }
-    id = requestAnimationFrame(tick); return () => { cancelAnimationFrame(id); size.disconnect(); f?.dispose() }
+    id = requestAnimationFrame(tick); return () => { over = true; cancelAnimationFrame(id); size.disconnect(); f?.dispose() }
   }, [art, JSON.stringify(worn), race, realm, tier, motion, shot?.join()])
   return <canvas ref={ref} className={className} role="img" aria-label={label} />
 }

@@ -1,4 +1,8 @@
 import { Fight } from './fight.js'
+import { heroPieces, lairPieces, need, sideOf } from './painted.js'
+import { FIGURE } from './heroes.js'
+/** What a fight needs before it can show itself: him, and the monsters of this realm. Soldiers come a moment later. */
+const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, realm }) => need([...heroPieces(hero, gear), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])
 /* Runs one live fight on a canvas: the clock, what waits its turn, and how fine it is drawn on this phone. It is told things in plain
    messages and never asked anything back, so it works the same in a thread of its own (show-worker.js) as on the page. */
 export class Show {
@@ -6,16 +10,16 @@ export class Show {
   constructor(cv, { look, size, wave, still, started }) {
     this.still = still; this.size = size; this.queue = []; this.seen = true
     const f = this.f = new Fight(cv, { app: true, calm: still, ...look, room: size }); f.sheet = look.sheet; f.on(...wave); this.next = f.realm
-    for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); started?.(); if (!still) this.run()
+    this.stocked = stock(look).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); started?.(); if (!still) this.run() })
   }
-  /** He changed: other gear, more power, another realm. */
-  look({ realm, ...o }) { Object.assign(this.f, o); this.next = realm; if (this.still) { this.f.realm = realm; this.f.draw() } }
+  /** He changed: other gear, more power, another realm. Shown once the pictures for it are there. The last word counts. */
+  look(l) { const mine = this.newest = l; stock({ hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l; Object.assign(this.f, o, race ? { race, hero: FIGURE[race] || 'wanderer' } : {}); this.next = realm; if (this.still) { this.f.realm = realm; this.f.draw() } }, e => console.warn(e)) }
   wave(...w) { this.f.on(...w); if (this.still) this.f.draw() }
   /** A big moment: cast, shout, surge, fell or levelup. They play one after another. */
   moment(name, ...a) { this.queue.push([name, a]) }
   resize(size) { this.size = this.f.room = size; if (this.f.resize()) this.f.draw() }
   see(on) { this.seen = on }
-  stop() { cancelAnimationFrame(this.id); this.f.dispose() }
+  stop() { this.over = true; cancelAnimationFrame(this.id); this.f.dispose() }
   run() {
     const f = this.f; let last = performance.now(), wait = 0, busy = 0, seen = [], calm = 0, second = false; const rest = 30, from0 = last; let since = last
     const tick = t => {

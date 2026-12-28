@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Habit, State } from '../../lib/types'
 import { addDays, midnight, weekStart } from '../../lib/dates'
@@ -144,6 +145,10 @@ describe('gold', () => {
 })
 describe('fits the rest of the app', () => {
   it('has a drawing for every item and an item for every drawing', () => expect(Object.keys(ART).filter(k => k !== 'own').sort()).toEqual(ITEMS.map(i => i.id).sort()))
+  it('has a painting of every item, and one of it worn if it shows', () => {
+    const at = (p: string) => readdirSync(new URL('../../assets/' + p, import.meta.url)).map(f => f.replace('.webp', '')), items = new Set(at('items')), pieces = new Set(at('pieces'))
+    for (const { id, slot } of ITEMS) { expect(items.has(id), id).toBe(true); if (!['ring', 'trinket'].includes(slot)) expect([id, 'w-' + id, 'leg-' + id.slice(3)].some(n => pieces.has(n)), id + ' worn').toBe(true) }
+  })
   it('draws every item as grand as its quality', () => { for (const i of ITEMS) expect((ART as Record<string, { g?: number }>)[i.id].g, i.id).toBe(RARITIES.indexOf(i.rarity)) })
   it('loads data saved before the game existed, with the hero on top', () => { const { game: _, ...old } = app([]), s = migrate({ ...old, widgets: [{ id: 'calendar', on: true }, { id: 'today', on: false }] }); expect(s.game).toEqual(blankGame()); expect(s.widgets.slice(0, 3)).toEqual([{ id: 'hero', on: true }, { id: 'calendar', on: true }, { id: 'today', on: false }]) })
   it('carries over a hero from before there were waves', () => {

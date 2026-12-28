@@ -1,0 +1,62 @@
+/* The hero as a jointed puppet, and the player that draws him. All our own: no library, nothing to license.
+   Bones carry pictures. Stiff pieces hang on one bone. Arms and legs are one painting on a mesh, every point shared out between the bones it lies between, so a joint bends without a seam.
+   The game says where hips, head, hands and feet are. The player finds the knees and elbows, and draws the layers in the order the pose asks for. Down is plus, angles are clockwise, as everywhere in the game. */
+import { bend, mix, clamp } from './util.js'
+const soft = v => { v = clamp(v); return v * v * (3 - 2 * v) }
+/** Length of one half of a leg or an arm. The painting is stretched over the bones. */
+export const LEN = { leg: 11.6, arm: 11.6 }
+/** Layers, back to front. A pose may move them about. */
+export const ORDER = ['back', 'leg-far', 'greave-far', 'boot-far', 'arm-far', 'cuff-far', 'hand-far', 'pad-far', 'body', 'seat', 'leg-near', 'greave-near', 'boot-near', 'chest', 'belt', 'neck', 'shield', 'arm-near', 'cuff-near', 'pad-near', 'head', 'helm', 'ear', 'weapon', 'string-a', 'string-b', 'hand-near']
+const SIDE = ['near', 'far']
+/* Bones and what they hang on. The halves of each limb are placed by reach(), not by hand. */
+const TREE = [['hip'], ['torso', 'hip'], ['collar', 'torso'], ['head'], ['helm', 'head'], ['weapon'], ['shield'], ['string-a'], ['string-b'], ...SIDE.flatMap(s => [['plate-' + s, 'torso'], ['hipjoint-' + s, 'hip'], ['shoulder-' + s, 'torso'], ['ankle-' + s], ['hand-' + s], ['wrist-' + s, 'hand-' + s], ...['thigh', 'knee', 'shin', 'upper', 'elbow', 'fore'].map(b => [b + '-' + s, 'reach'])])]
+const HANGS = { body: 'torso', seat: 'torso', chest: 'collar', back: 'collar', belt: 'hip', neck: 'collar', ear: 'head' }, boneOf = l => { const [a, s] = l.split('-'); return HANGS[l] || { boot: 'ankle-', cuff: 'fore-', pad: 'plate-' }[a]?.concat(s) || l }
+// What would vanish behind his body and big head stands out over a shoulder.
+const PACK = { banner: { x: -20, y: -4, z: 1.45, a: -.3 }, jar: { x: -21, y: 9, z: 1.1, a: -.12 }, twin: { x: -4, y: 1, z: 1.25 } }
+/** Sorts every picture into its layer: where it sits on its bone, or how its mesh follows two. */
+export function build(T, { weapons, who }) {
+  const n = who.n, A = {}, far = (s, p) => s === 'far' ? p + '~far' : p, put = (layer, name, o) => { (A[layer] ||= {})[name] = o }
+  /** A stiff piece, held at its own point. */
+  const rigid = (layer, name, { s = '', z = 1, sx = 1, key = name, x = 0, y = 0, a = 0 } = {}) => { const t = T[name]; if (!t) return; put(layer, key, { img: far(s, name), bone: boneOf(layer), x: t.x * z * sx + x, y: t.y * z + y, w: t.w * z * sx, h: t.h * z, a }) }
+  /** A whole limb. Points: which bones pull at it, where it lies for each of them, and how strongly. */
+  const skin = (layer, name, s, [up, pad, low, end], L, bare) => { const t = T[name]; if (!t) return; const H = bare ? t.ankle + 1.5 - t.y : t.h, rows = 14, cols = 3, pts = [], ka = L / t.knee, kb = L / (t.ankle - t.knee)
+    for (let j = 0; j <= rows; j++) for (let c = 0; c <= cols; c++) { const x = t.x + t.w * c / cols, y = t.y + H * j / rows, past = y - t.knee, m = soft(past / 8 + .5), mid = 1 - Math.abs(m * 2 - 1), foot = end && !bare ? soft((y - t.ankle) / 5 + .5) : 0
+      const pull = [[up, y * ka, -x, m < .5 ? 1 - mid : 0], [pad, past * (past < 0 ? ka : kb), -x, mid], [low, past * kb, -x, m >= .5 ? 1 - mid : 0]].map(q => (q[3] *= 1 - foot, q)); if (end) pull.push([end, x, y - t.ankle, foot]); pts.push({ u: c / cols, v: H * j / rows / t.h, pull: pull.filter(q => q[3] > .001).map(q => [q[0] + '-' + s, ...q.slice(1)]) }) }
+    const tri = []; for (let j = 0; j < rows; j++) for (let c = 0; c < cols; c++) { const a = j * (cols + 1) + c, d = a + cols + 1; tri.push([a, a + 1, d], [a + 1, d + 1, d]) } put(layer, bare ? name + '-shin' : name, { img: far(s, name), pts, tri }) }
+  const LEG = ['thigh', 'knee', 'shin', 'ankle'], ARM = ['upper', 'elbow', 'fore'], L0 = T[n + '-leg'], sole = L0.y + L0.h - L0.ankle - 3
+  for (const s of SIDE) {
+    skin('leg-' + s, n + '-leg', s, LEG, LEN.leg); skin('leg-' + s, n + '-leg', s, LEG, LEN.leg, true); for (const o of ['', '0']) skin('arm-' + s, n + '-arm' + o, s, ARM, LEN.arm); for (const g of ['hammer', 'thrust', 'fist']) rigid('hand-' + s, `${n}-${s}-${g}`, { s, z: s === 'far' ? .9 : 1, key: g })
+    for (const k in T) { const t = T[k], z = .74 * who.w; if (/^leg-/.test(k)) skin('greave-' + s, k, s, LEG, LEN.leg); else if (/^sleeve-/.test(k)) skin('arm-' + s, k, s, ARM, LEN.arm); else if (/^fe-/.test(k)) rigid('boot-' + s, k, { s, z: .92, x: 2, y: sole }); else if (/^wr-/.test(k)) put('cuff-' + s, k, { img: far(s, k), bone: 'fore-' + s, x: -t.w * z / 2, y: -t.h * z / 2, w: t.w * z, h: t.h * z, a: -Math.PI / 2, at: [LEN.arm * .42, 0] }); else if (/^sh-/.test(k)) rigid('pad-' + s, k, { s, z: (s === 'far' ? .72 : .86) * who.w }) }
+  }
+  for (const k in T) { if (/^hb-/.test(k)) rigid('hand-near', k, { z: who.w }); else if (/^ha-/.test(k)) rigid('hand-far', k, { s: 'far', z: .86 * who.w }); else if (/^seat-/.test(k)) rigid('seat', k, { z: .8, sx: who.w }); else if (/^wa-/.test(k)) rigid('belt', k, { z: .84, sx: who.w }); else if (/^ne-/.test(k)) rigid('neck', k, { z: .8 * who.w }); else if (/^of-/.test(k)) rigid('shield', k) }
+  rigid('body', n + '-body'); for (const k of who.packs) rigid('back', k, { x: -3, y: 7, ...PACK[k] }); for (const k of who.chests) rigid('chest', k, { z: .82, sx: who.w }); for (const k of who.heads) rigid(/-ear$/.test(k) ? 'ear' : 'head', k); for (const k of who.helms) rigid('helm', k)
+  // Weapons lie along their bone, with the grip at its foot. So does a second blade in the other hand.
+  for (const k in weapons) { const { a, b, at, l } = weapons[k]; const l1 = /^w-of-/.test(k) ? 'shield' : 'weapon'; put(l1, k, { img: k, bone: l1, x: -a[0], y: -a[1], w: 512, h: 512, a: -Math.atan2(b[1] - a[1], b[0] - a[0]), at: [-l * at, 0] }) }
+  for (const s of 'ab') put('string-' + s, 'string', { img: 'string', bone: 'string-' + s, x: 0, y: -1.5, w: 1, h: 3 }); return A
+}
+const ONE = [1, 0, 0, 1, 0, 0], times = (p, q) => [p[0] * q[0] + p[2] * q[1], p[1] * q[0] + p[3] * q[1], p[0] * q[2] + p[2] * q[3], p[1] * q[2] + p[3] * q[3], p[0] * q[4] + p[2] * q[5] + p[4], p[1] * q[4] + p[3] * q[5] + p[5]], place = (x, y, a = 0, sx = 1, sy = 1) => { const c = Math.cos(a), s = Math.sin(a); return [c * sx, s * sx, -s * sy, c * sy, x, y] }, on = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
+export class Rig {
+  constructor(has, image) { this.has = has; this.image = image; this.own = {}; this.W = {}; this.worn = {} }
+  set(n, x, y, a = 0, sx = 1, sy = 1) { this.own[n] = place(x, y, a, sx, sy) }
+  wear(layer, n) { this.worn[layer] = n && this.has[layer]?.[n] || null }
+  /** Works out where every bone is. */
+  settle() {
+    const W = this.W; for (const [n, up] of TREE) if (up !== 'reach') W[n] = times(up ? W[up] : ONE, this.own[n] || ONE)
+    for (const s of SIDE) { this.reach('hipjoint-' + s, 'ankle-' + s, ['thigh', 'knee', 'shin'].map(b => b + '-' + s), LEN.leg, 1); this.reach('shoulder-' + s, 'wrist-' + s, ['upper', 'elbow', 'fore'].map(b => b + '-' + s), LEN.arm, -1) }
+  }
+  /** Knees bend forward, elbows back. Too far away, both halves get a little longer. The joint itself turns half as far as the bone after it, which keeps the limb as thick in the bend as elsewhere. */
+  reach(from, to, [up, pad, low], L, side) { const W = this.W, a = W[from].slice(4), b = W[to].slice(4), d = Math.hypot(b[0] - a[0], b[1] - a[1]), e = bend(a, b, Math.max(L, d / 2 + .02), side), q1 = Math.atan2(e[1] - a[1], e[0] - a[0]), q2 = q1 + Math.atan2(Math.sin(Math.atan2(b[1] - e[1], b[0] - e[0]) - q1), Math.cos(Math.atan2(b[1] - e[1], b[0] - e[0]) - q1)), z = Math.hypot(e[0] - a[0], e[1] - a[1]) / L; W[up] = place(...a, q1, z); W[pad] = place(...e, mix(q1, q2, .5), z); W[low] = place(...e, q2, z); (this.long ||= {})[up] = z }
+  /** Draws him, and tells how much room he took. */
+  draw(g, order) {
+    this.settle(); const B = [1e9, 1e9, -1e9, -1e9], seen = (x, y) => { B[0] = Math.min(B[0], x); B[1] = Math.min(B[1], y); B[2] = Math.max(B[2], x); B[3] = Math.max(B[3], y) }
+    for (const layer of order) { const o = this.worn[layer]; if (!o) continue; const img = this.image(o.img); if (!img) continue; if (o.pts) { this.mesh(g, img, o, seen); continue } let m = times(this.W[o.bone], place(...(o.at || [0, 0]), o.a)); for (const [x, y] of [[0, 0], [o.w, 0], [0, o.h], [o.w, o.h]]) seen(...on(m, o.x + x, o.y + y)); g.save(); g.transform(...m); g.drawImage(img, o.x, o.y, o.w, o.h); g.restore() }
+    return { cx: (B[0] + B[2]) / 2, cy: (B[1] + B[3]) / 2, w: B[2] - B[0], h: B[3] - B[1] }
+  }
+  mesh(g, img, o, seen) {
+    const P = o.pts.map(p => { let x = 0, y = 0; for (const [b, u, v, k] of p.pull) { const q = on(this.W[b], u, v); x += q[0] * k; y += q[1] * k } seen(x, y); return [x, y, p.u * img.width, p.v * img.height] })
+    for (const t of o.tri) { const [p, q, r] = t.map(i => P[i]), a = q[0] - p[0], b = q[1] - p[1], c = r[0] - p[0], d = r[1] - p[1], u = q[2] - p[2], v = q[3] - p[3], s = r[2] - p[2], w = r[3] - p[3], k = u * w - s * v; if (!k) continue
+      const m = [(a * w - c * v) / k, (b * w - d * v) / k, (c * u - a * s) / k, (d * u - b * s) / k], cx = p[0] + (a + c) / 3, cy = p[1] + (b + d) / 3
+      // Neighbours overlap by a hair, or the ground shows through the seams.
+      g.save(); g.beginPath(); for (const [x, y] of [p, q, r]) { const l = Math.hypot(x - cx, y - cy) || 1, z = 1 + .7 / l; g.lineTo(cx + (x - cx) * z, cy + (y - cy) * z) } g.clip(); g.transform(...m, p[0] - m[0] * p[2] - m[2] * p[3], p[1] - m[1] * p[2] - m[3] * p[3]); g.drawImage(img, 0, 0); g.restore() }
+  }
+}

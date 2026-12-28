@@ -88,7 +88,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
       </div>
       <div className="nook" ref={nook}>{phase === 'wait' && turn.i === 0 && <b>Tap to open</b>}{one && stars.length > 1 && <span className="togo" aria-hidden>{stars.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</span>}</div>
       {phase === 'done' && <footer>
-        {items.length > 0 && <div className="wearer"><Portrait worn={s.game.worn} race={s.game.race} realm={realm} tier={v.tier} shot={[1.5, -8, -66]} motion={s.settings.motion} label="Your hero in current gear" cheer={on ? turn.i + 1 : 0} /><div><p>Power <Count to={power} bump /></p><Rank worn={s.game.worn} /></div></div>}
+        {items.length > 0 && <div className="wearer"><Portrait worn={s.game.worn} race={s.game.race} realm={realm} tier={v.tier} shot={[1.9, -12, -52]} motion={s.settings.motion} label="Your hero in current gear" cheer={on ? turn.i + 1 : 0} /><div><p>Power <Count to={power} bump /></p><Rank worn={s.game.worn} /></div></div>}
         <p className="gold"><Coin size={20} /><span>+<Count key={turn.i} from={0} to={gold} /> gold</span></p>
         {!('gold' in finds[0]) && goods.length > 0 && <p className="haul">{goods.map(({ t, n }) => <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString()} {t.stuff}</span>)}</p>}
         <div className="prow">

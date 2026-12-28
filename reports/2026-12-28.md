@@ -1,6 +1,6 @@
 # Bots, 2026-12-28
 
-25 pretend players, none of them real. 5 of 12 checks need a look.
+25 pretend players, none of them real. 2 of 14 checks need a look.
 
 > The leaderboard shows 24 bots.
 
@@ -11,17 +11,19 @@ The first days up to now, played again by the rules as they are today. Faults ar
 | | Check | What the bots show |
 |---|---|---|
 | **LOOK** | A weekly goal is worth keeping | On day 30, three gym visits a week (all kept) give level 10. Half of five habits gives level 15. Wanted: at least 70% of that. |
-| **LOOK** | Setting out again is a choice, not a must | On day 30, with the same habits, setting out again gives 16x the power (level 25 against 20). Wanted: under 5x. |
-| **LOOK** | Upgrades matter, but not too much | On day 30, wearing the best without any upgrades reaches wave 580 against 1,196: 48%. Wanted: over 50%. |
-| **LOOK** | Gold has a use | 13 bots who buy every upgrade still hold over 50,000 gold: Halvard 37.4M, NeverMissed 5.5M, Ashka_Vey 159.2M, Tomkin 423.4K. |
-| **LOOK** | Habit tracking adds up | Morgath: 2026-11-27 is worth 100 effort but counted as 50. |
+| **LOOK** | Habit tracking adds up | Morgath: 2026-12-22 is worth 100 effort but counted as 50. |
 | OK | More effort means more progress | On day 30, 40 of 40 pairs are in the right order. |
-| OK | Half the habits still feels worth it | On day 30, Tomkin (half) is at wave 748 against 1,027 for NeverMissed (everything): 73%. Wanted: 50 to 90%. |
-| OK | Doing nothing gets you little | On day 30, Snorri is at wave 132 without a single habit, 13% of the best. Wanted: under 30%. |
-| OK | The number of habits does not decide | On day 30, one habit gives level 17 and eight give level 21. Wanted: within 30%. |
-| OK | Legend takes about a month | Halvard became a Legend on day 35. Wanted: day 25 to 45. |
-| OK | Something new opens every week | Halvard got relics on day 1, professions on day 4, feathers on day 13. After that nothing new opens. Wanted: the last one between day 7 and 21. |
+| OK | Half the habits still feels worth it | On day 30, Tomkin (half) is at wave 818 against 1,183 for NeverMissed (everything): 69%. Wanted: 50 to 90%. |
+| OK | Doing nothing gets you little | On day 30, Snorri is at wave 122 without a single habit, 10% of the best. Wanted: under 30%. |
+| OK | The number of habits does not decide | On day 30, one habit gives level 17 and eight give level 19. Wanted: within 30%. |
+| OK | Setting out again is a choice, not a must | On day 30, with the same habits, setting out again gives 3.0x the power (level 21 against 21). Wanted: under 5x. |
+| OK | Upgrades matter, but not too much | On day 30, wearing the best without any upgrades reaches wave 620 against 1,149: 54%. Wanted: over 50%. |
+| OK | Legend takes about a month | Halvard became a Legend on day 26. Wanted: day 25 to 45. |
+| OK | Something new opens every week | Halvard got relics on day 1, mining on day 1, the workshop on day 4, woodcutting on day 8, fishing on day 11, feathers on day 12. After that nothing new opens. Wanted: the last one between day 7 and 21. |
 | OK | Nobody who tries is stuck | Everyone who kept habits this week gained a level or a rank. |
+| OK | Gold has a use | Nobody who spends is sitting on more than their next tool costs. |
+| OK | Gear is not a chore | Halvard found 53 items in 30 days, 1.8 a day. Wanted: 0.8 to 2.2. |
+| OK | Professions keep pace with habits | Halvard is level 25, with mining 28, woodcutting 21, fishing 21. Wanted: at least half his level. |
 
 ## Since the day before
 
@@ -35,22 +37,22 @@ The first days up to now, played again by the rules as they are today. Faults ar
 
 | Day | Players who | Bots | Level | Wave | Outfit |
 |---|---|---|---|---|---|
-| 3 | Keeps 80% or more | 13 | 3 | 146 | Fighter |
-| 3 | 50 to 80% | 5 | 3 | 147 | Fighter |
-| 3 | Under 50% | 6 | 2 | 130 | Recruit |
-| 7 | Keeps 80% or more | 12 | 6 | 283 | Fighter |
-| 7 | 50 to 80% | 5 | 6 | 240 | Fighter |
-| 7 | Under 50% | 4 | 5 | 230 | Fighter |
-| 14 | Keeps 80% or more | 12 | 11 | 571 | Veteran |
-| 14 | 50 to 80% | 5 | 9 | 454 | Veteran |
-| 14 | Under 50% | 4 | 7 | 427 | Fighter |
-| 21 | Keeps 80% or more | 10 | 15 | 815 | Veteran |
-| 21 | 50 to 80% | 5 | 12 | 626 | Veteran |
-| 21 | Under 50% | 4 | 9 | 556 | Veteran |
-| 30 | Keeps 80% or more | 8 | 19 | 1,027 | Champion |
-| 30 | 50 to 80% | 2 | 15 | 766 | Champion |
-| 30 | Under 50% | 4 | 10 | 706 | Veteran |
-| 45 | Keeps 80% or more | 2 | 31 | 1,851 | Legend |
+| 3 | Keeps 80% or more | 13 | 3 | 135 | Recruit |
+| 3 | 50 to 80% | 5 | 3 | 136 | Recruit |
+| 3 | Under 50% | 6 | 2 | 120 | Nobody |
+| 7 | Keeps 80% or more | 12 | 6 | 232 | Fighter |
+| 7 | 50 to 80% | 5 | 6 | 189 | Recruit |
+| 7 | Under 50% | 4 | 5 | 183 | Recruit |
+| 14 | Keeps 80% or more | 12 | 11 | 606 | Veteran |
+| 14 | 50 to 80% | 5 | 9 | 425 | Veteran |
+| 14 | Under 50% | 4 | 7 | 409 | Fighter |
+| 21 | Keeps 80% or more | 10 | 14 | 830 | Veteran |
+| 21 | 50 to 80% | 5 | 12 | 674 | Veteran |
+| 21 | Under 50% | 4 | 9 | 608 | Fighter |
+| 30 | Keeps 80% or more | 8 | 18 | 1,149 | Champion |
+| 30 | 50 to 80% | 2 | 15 | 851 | Champion |
+| 30 | Under 50% | 4 | 10 | 741 | Veteran |
+| 45 | Keeps 80% or more | 2 | 27 | 1,561 | Legend |
 
 ## Everyone
 

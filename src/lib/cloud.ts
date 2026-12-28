@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { CLOUD_KEY, CLOUD_URL, WEB_APP } from './cloudConfig'
 import { LAB } from './lab'
-import { combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, syncOnce } from './engine'
+import { adopt, combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, startOver, syncOnce } from './engine'
 import { blank, flush, get, getMeta, setBoth, subscribe } from './store'
 
 /** Never in the test lab, so nothing cheated there can reach an account or the leaderboard. */
@@ -54,13 +54,13 @@ async function join() {
   for (;;) { const page = await server.pull(rows.length ? rows[rows.length - 1].seq : 0); rows.push(...page); if (page.length < PAGE) break }
   if (acc.user?.id !== id) return false
   if (rows.some(r => r.data !== null) && hasData(get())) { waiting = rows; put({ choose: true, phase: 'idle' }); return false }
-  const r = merge(get(), stamp(get(), freshMeta(id), rows.length ? 0 : Date.now()), rows, 0)
+  const s = adopt(get(), rows), r = merge(s, stamp(s, freshMeta(id), rows.length ? 0 : Date.now()), rows, 0)
   setBoth(r.s, r.m)
   return true
 }
 export async function choose(how: 'combine' | 'account') {
   if (!waiting || !acc.user) return
-  const id = acc.user.id, s = get()
+  const id = acc.user.id, s = adopt(get(), waiting)
   const r = how === 'combine' ? combine(s, id, waiting) : merge({ ...blank(), settings: s.settings }, freshMeta(id), waiting)
   waiting = null; setBoth(r.s, r.m); put({ choose: false })
   await syncNow()
@@ -119,6 +119,15 @@ export async function signOut(clear: boolean) {
   await db!.auth.signOut({ scope: 'local' })
   waiting = null; put({ user: null, choose: false, phase: 'idle', error: '', last: null })
   setBoth(clear ? { ...blank(), settings: { ...get().settings, health: false } } : get(), null)
+}
+/** Whether a reset here also empties an account. */
+export const linked = () => !!getMeta()
+/** Wipes habits, logs and hero, here and in the account, which itself stays. Without a connection the account follows with the next sync. */
+export async function resetProgress() {
+  const m = getMeta()
+  if (acc.user && m?.user !== acc.user.id) throw new Error('Your account has not loaded on this device yet. Connect to the internet and try again.')
+  const r = startOver(get(), m, Math.max(Date.now(), (get().game.reset ?? 0) + 1))
+  setBoth(r.s, r.m); await flush(); syncNow()
 }
 export async function deleteAccount() {
   const { error } = await db!.rpc('delete_account'); if (error) throw new Error(say(error))

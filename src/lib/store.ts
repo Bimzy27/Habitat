@@ -17,6 +17,8 @@ export const blank = (): State => ({
   widgets: Object.keys(WIDGETS).map(id => ({ id, on: true })), game: blankGame(),
   settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', motion: true, lastBackup: null, lastSync: null }
 })
+/** Everything gone, as on a new phone. Settings and keys stay. The moment is kept, so that no other device brings the old life back. */
+export const wipe = (s: State, at: number): State => ({ ...blank(), settings: s.settings, game: { ...blankGame(), reset: at } })
 /** Adds widgets that a saved list has never heard of. The hero goes on top, anything else at the end. */
 export const allWidgets = (saved: State['widgets'], known: State['widgets']) => { const miss = known.filter(w => !saved.some(x => x.id === w.id)); return [...miss.filter(w => w.id === 'hero'), ...saved, ...miss.filter(w => w.id !== 'hero')] }
 /** Fills in anything a newer app version added, so old data and backups keep working. */
@@ -115,5 +117,5 @@ export function exportJson() {
 export function importJson(text: string) {
   const j = JSON.parse(text)
   if (j?.app !== 'habitat' || !Array.isArray(j.state?.habits)) throw new Error('That file is not a Streakbound backup.')
-  set(s => { const n = migrate(j.state); return { ...n, settings: { ...n.settings, claudeKey: s.settings.claudeKey, geminiKey: s.settings.geminiKey, aiUse: s.settings.aiUse, health: false } } })
+  set(s => { const n = migrate(j.state); return { ...n, game: { ...n.game, reset: s.game.reset }, settings: { ...n.settings, claudeKey: s.settings.claudeKey, geminiKey: s.settings.geminiKey, aiUse: s.settings.aiUse, health: false } } })
 }

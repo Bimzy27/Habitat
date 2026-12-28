@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, midnight } from '../../lib/dates'
-import { bank, become, begin, blankGame, fillGame, open, ownedItems, reconcile, settle, takeOff, trainAll, trying, view, wear, wearBest } from './game'
+import { bank, become, begin, blankGame, fillGame, nextToken, open, ownedItems, reconcile, settle, takeOff, tokensLeft, trainAll, trying, view, wear, wearBest } from './game'
 import { itemStats } from './gear'
 import { DOLL, ITEM, ITEMS, POSITIONS, slotsFor } from './items'
 import { raceOf, RACES, STYLES, styleOf } from './races'
@@ -51,6 +51,15 @@ describe('talents', () => {
   it('can spend themselves', () => { const g = learnAll(game(), lv); expect(pointsLeft(g, lv)).toBe(0); expect(PATHS.map(p => inPath(g, p))).toEqual([13, 13, 13]) })
 })
 describe('two devices', () => { it('keep a side that only one of them knows about', () => { const a = game({ race: 'orc', acted: 1 }), b = game({ acted: 2 }), { days: _d, loot: _l, forge: _f, ...ra } = a, { days: _e, loot: _m, forge: _g, ...rb } = b; expect(reconcile(b, ra).race).toBe('orc'); expect(reconcile(a, rb).race).toBe('orc') }) })
+describe('who you are', () => {
+  const days = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [addDays(D, i), { e: 100, p: 0 }]))
+  it('is chosen once, and changed only for a token that habits earned', () => {
+    const g = become(game(), 'orc', 'bow'); expect(g).toMatchObject({ race: 'orc', path: 'bow' }); expect(become(g, 'elf')).toBe(g); expect(nextToken(g)).toBe(10)
+    const on = { ...g, days: days(12) }; expect(tokensLeft(on)).toBe(1); expect(become(on, 'orc')).toBe(on); const e = become(on, 'elf'); expect(e).toMatchObject({ race: 'elf', path: 'bow', remade: 1 }); expect(tokensLeft(e)).toBe(0); expect(become(e, 'orc')).toBe(e); expect(nextToken(e)).toBe(20)
+    expect(nextToken({ ...g, days: days(1200), remade: 99 })).toBeNull()
+  })
+  it('stays changed when an older device was used last', () => { const old = game({ race: 'orc', path: 'bow', acted: 9 }), now = game({ race: 'elf', path: 'bow', remade: 1, acted: 2 }); for (const [x, y] of [[old, now], [now, old]]) expect(reconcile(x, y)).toMatchObject({ race: 'elf', remade: 1 }) })
+})
 describe('peoples', () => { it('keep the hero of someone who was an ogre, now a dark elf', () => { expect(raceOf('ogre')).toMatchObject({ name: 'Dark elf', side: 'maw' }) }); it('are worth about the same', () => { const p = RACES.map(r => view(game({ race: r.id }), [], D).power); expect(Math.max(...p) / Math.min(...p)).toBeLessThan(1.05) }) })
 
 // The guard rail for every change to a number: a month of play has to stay inside these bounds. Look at the values before moving them.

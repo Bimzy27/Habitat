@@ -9,7 +9,7 @@ import { Field, HabitIcon, Sheet, toast } from '../../components/ui'
 import { SignIn } from '../../screens/Account'
 import { raceOf, SIDES, styleById, type Side } from '../rules/races'
 import { renownOf, standing, type Player } from '../rules/standing'
-import { Allegiance } from './Allegiance'
+import { Reshape } from './Allegiance'
 import { PixelButton, Portrait } from './bits'
 import { Bolt, Crest, days, Flame, Nameplate, short } from './Nameplate'
 
@@ -24,10 +24,9 @@ export function Herald({ s }: { s: State }) {
   return null
 }
 
-/** Choosing a name. Someone without a side picks that first, because the plate needs its colors. */
+/** Choosing a name. */
 export function NamePicker({ s, onClose }: { s: State; onClose: () => void }) {
   const user = useAccount().user?.id, me = useBoard().me, [name, setName] = useState(me?.name ?? ''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), side = raceOf(s.game.race).side, mine = standing(s, today(), Date.now())
-  if (!s.game.race) return <Allegiance s={s} onClose={() => { if (!get().game.race) onClose() }} />
   const save = async (e?: FormEvent) => {
     e?.preventDefault(); const n = name.trim(); if (!nameOk(n)) return setErr(nameRule); if (!user) return
     setBusy(true); setErr(''); try { await claimName(user, n, standing(get(), today(), Date.now())); toast(me ? 'Name changed' : 'You are on the leaderboard'); onClose() } catch (x) { setErr((x as Error).message); setBusy(false) }
@@ -43,7 +42,7 @@ export function NamePicker({ s, onClose }: { s: State; onClose: () => void }) {
 }
 
 export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () => void }) {
-  const user = useAccount().user?.id, [edit, setEdit] = useState<'name' | 'side' | null>(null), [busy, setBusy] = useState(false), [told, setTold] = useState(false), race = raceOf(p.race), joined = new Date(p.joined)
+  const user = useAccount().user?.id, [edit, setEdit] = useState(false), [busy, setBusy] = useState(false), [told, setTold] = useState(false), race = raceOf(p.race), joined = new Date(p.joined)
   const act = async (f: () => Promise<unknown>) => { setBusy(true); try { await f() } catch (x) { toast((x as Error).message) } setBusy(false) }
   return <Sheet title={p.me ? 'Your profile' : 'Profile'} onClose={onClose}>
     <div className={'game ranks profile ' + p.side}>
@@ -52,10 +51,10 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
       <dl><div><dt>Renown</dt><dd>{p.renown.toLocaleString()}</dd></div><div><dt>Place</dt><dd>{p.place ? `#${p.place}` : p.listed === false ? 'Hidden' : 'Not on this list'}</dd></div><div><dt>Power</dt><dd><Bolt />{short(p.power)}</dd></div><div><dt>Wave</dt><dd>{p.wave.toLocaleString()}</dd></div><div><dt>Streak</dt><dd><Flame />{days(p.streak)}</dd></div><div><dt>Best streak</dt><dd>{days(p.best)}</dd></div></dl>
       {!isNaN(+joined) && <p className="since">Joined {joined.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</p>}
     </div>
-    {p.me ? <><div className="row"><button className="btn" onClick={() => setEdit('name')}>Change name</button><button className="btn" onClick={() => setEdit('side')}>Change side</button></div>
+    {p.me ? <><div className="row"><button className="btn" onClick={() => setEdit(true)}>Change name</button><Reshape s={s} className="btn" onDone={() => { if (user) act(() => sendNow(user, standing(get(), today(), Date.now()))) }} /></div>
       <label className="check"><input type="checkbox" checked={p.listed !== false} disabled={busy || !user} onChange={e => { const on = e.target.checked; act(() => showMe(user!, on)) }} />Show me on the leaderboard</label></>
       : <button className="link" disabled={busy || told} onClick={() => act(async () => { await report(p.name); setTold(true) })}>{told ? 'Reported. Thank you.' : 'Report this name'}</button>}
-    {edit === 'name' && <NamePicker s={s} onClose={() => setEdit(null)} />}{edit === 'side' && <Allegiance s={s} onClose={() => { setEdit(null); if (user && get().game.race !== p.race) act(() => sendNow(user, standing(get(), today(), Date.now()))) }} />}
+    {edit && <NamePicker s={s} onClose={() => setEdit(false)} />}
   </Sheet>
 }
 

@@ -5,7 +5,7 @@ import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
 import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toLevel, toMastery, toRelic, toWave, undoToday } from '../rules/lab'
-import { bank, wearBest } from '../rules/game'
+import { bank, tokensLeft, wearBest } from '../rules/game'
 import { ITEMS, KINDS, NOUN, RARITIES, REALMS, RELICS, TOPICS, TRACKS } from '../rules/items'
 import { type RaceId, RACES, type StyleId, STYLES } from '../rules/races'
 import { streaksOf } from '../rules/signals'
@@ -59,9 +59,11 @@ function Hero({ s }: { s: State }) {
     <Part title="Waves"><ul className="rows"><Dial name="Wave" value={g.run.wave} min={1} max={9999} set={n => play(x => toWave(x, n))} /></ul>
       <div className="prow"><PixelButton onClick={() => play(x => toWave(x, Math.ceil(x.run.wave / 10) * 10 + (x.run.wave % 10 ? 0 : 10)))}>Next boss</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / per + 1) * per + 1))}>Next boss chest</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / realm + 1) * realm + 1))}>Next realm</PixelButton></div>
       <div className="prow">{JUMPS.map(([n, name]) => <PixelButton key={n} onClick={() => play(x => toWave(x, n))}>{name} {n}</PixelButton>)}</div></Part>
-    <Part title="Hero"><ul className="rows"><Dial name="Level" value={v.level} min={1} max={150} set={n => play(x => toLevel(x, d, n))} /><Dial name="Gold" value={Math.floor(g.gold)} step={1000} max={1e12} set={n => play(x => ({ ...x, gold: n }))} /><Dial name="Feathers" value={g.feathers} step={10} max={9999} set={n => play(x => ({ ...x, feathers: n }))} /></ul>
+    <Part title="Hero"><ul className="rows"><Dial name="Level" value={v.level} min={1} max={150} set={n => play(x => toLevel(x, d, n))} /><Dial name="Gold" value={Math.floor(g.gold)} step={1000} max={1e12} set={n => play(x => ({ ...x, gold: n }))} /><Dial name="Feathers" value={g.feathers} step={10} max={9999} set={n => play(x => ({ ...x, feathers: n }))} />
+      {/* Tokens are what the level earned less what was spent, so a gift is written down as spending less. */}
+      <Dial name="Change tokens" value={tokensLeft(g)} max={99} set={n => play(x => ({ ...x, remade: (x.remade ?? 0) + tokensLeft(x) - n }))} /></ul>
       <p>A level comes with the effort behind it, so raising it fills chests too. Habits of the last week always count.</p>
-      <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>
+      <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton onClick={() => play(x => ({ ...x, race: undefined }))}>Create hero again</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>
     <Part title="Trainer"><ul className="rows">{TRACKS.map(t => <Dial key={t.id} name={t.name} value={g.train[t.id] ?? 0} set={n => rec('train', t.id, n)} />)}</ul></Part>
     <Part title="Professions"><ul className="rows">{TOPICS.map(t => <Dial key={t.id} name={t.name} value={g.study[t.id] ?? 0} set={n => rec('study', t.id, n)} />)}</ul>{g.lab && <div className="prow"><PixelButton onClick={() => play(finishWork)}>Finish the work now</PixelButton></div>}</Part>
     <Part title="Relics"><ul className="rows">{RELICS.map(r => <Dial key={r.id} name={r.name} value={v.relics[r.id] ?? 0} max={99} set={n => play(x => toRelic(x, r.id, n))} />)}</ul></Part>

@@ -11,7 +11,6 @@ import { fallsBefore, isBoss } from '../rules/waves'
 import type { Reward } from '../rules/types'
 import { Bar, Chest, Coin, Count, PixelButton, span, tint } from './bits'
 import { Rewards } from './Rewards'
-import { Allegiance } from './Allegiance'
 import { markSeen, useArt, useToday, whileAway } from './useGame'
 import { start, type Live, type Look, type Moment, type Size } from './live'
 import { get } from '../../lib/store'
@@ -28,7 +27,7 @@ const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stri
 /** The hero, fighting on his own. Finished habits fire their power here. Tapping the power opens the game, or explains it when the game is already open. */
 export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip?: ReactNode }) {
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Live | null>(null), seen = useRef(true), level = useRef(v.level)
-  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), [pick, setPick] = useState(false), [away, setAway] = useState(() => whileAway(s.game)), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(false), shown = useRef(v.realm)
+  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), [away, setAway] = useState(() => whileAway(s.game)), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(false), shown = useRef(v.realm)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
   const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) toast(text); else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
   const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn, race: s.game.race, sheet: v.sheet }
@@ -61,7 +60,7 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
     const had = readSeen(), fresh = deeds.filter(d => d.done && !had.includes(d.id)); saveSeen(done ? done.split(',') : []); if (fresh.length) surge.current = true
     for (const d of fresh) { const label = `${d.name} +${d.xp} XP`; if (still || !seen.current) toast(label); else fight.current?.moment('cast', d.kind, label) }
   }, [done])
-  useEffect(() => { if (v.level > level.current) { const text = `Level ${v.level}`; say(text, 'levelup', text); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
+  useEffect(() => { if (v.level > level.current) { const text = `Level ${v.level}`; say(text, 'levelup', text); if (TUNING.tokens.some(l => l > level.current && l <= v.level)) toast('You earned a change token'); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
 
   const left = v.secs * (1 - v.part), step = (v.wave - 1) % TUNING.wave.perBoss, badge = <><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>power</small></strong><Bar kind="xp" value={v.into} max={v.need} label="Level progress" /></span></>
   return <div className="game stage" ref={box} style={tint(art, v.realm)}>
@@ -82,10 +81,8 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
       <p><Coin />{away.gold.toLocaleString()} in {span(away.hours * 3600)}</p>
       <PixelButton main onClick={() => setAway(null)}>Carry on</PixelButton>
     </div> : <div className="prow acts">
-      {!s.game.race && !v.rewards.length && <PixelButton main onClick={() => setPick(true)}>Choose your side</PixelButton>}
       {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}</PixelButton>}
     </div>}
-    {pick && <Allegiance s={s} onClose={() => setPick(false)} />}
     {list && <Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} />}
   </div>
 }

@@ -14,7 +14,7 @@ import { STAT } from '../rules/stats'
 import { canLearn, forget, inPath, learn, learnAll, PATHS, ROW, spent, TALENT } from '../rules/talents'
 import { TUNING } from '../rules/tuning'
 import type { Game, Item, Kind, View } from '../rules/types'
-import { Allegiance } from './Allegiance'
+import { Reshape } from './Allegiance'
 import { Bar, Chest, Coin, Count, ItemIcon, PixelButton, Portrait, PowerPop, RARITY, RealmArt, span, tint } from './bits'
 import { Character } from './Character'
 import { ItemSheet, PaperDoll } from './Items'
@@ -45,7 +45,8 @@ export function PowerTip({ v }: { v: View }) {
     <p className="key"><em className="teal" />From habits<em className="gold" />From the game</p></div>
 }
 export const LevelTip = ({ v }: { v: View }) => <><Gives list={[
-  { art: <ItemIcon id="of-tome" size={44} />, big: '+1', small: 'talent point' }, { art: <ItemIcon id="layer-train" size={44} />, big: `to ${TUNING.cap.train(v.level + 1)}`, small: 'lessons' }, { art: <ItemIcon id="layer-gear" size={44} />, big: `to +${TUNING.cap.forge(v.level + 1)}`, small: 'gear upgrades' }]} />
+  { art: <ItemIcon id="of-tome" size={44} />, big: '+1', small: 'talent point' }, { art: <ItemIcon id="layer-train" size={44} />, big: `to ${TUNING.cap.train(v.level + 1)}`, small: 'lessons' }, { art: <ItemIcon id="layer-gear" size={44} />, big: `to +${TUNING.cap.forge(v.level + 1)}`, small: 'gear upgrades' },
+  ...(TUNING.tokens.includes(v.level + 1) ? [{ art: <ItemIcon id="token" size={44} />, big: '+1', small: 'change token' }] : [])]} />
   <Tag art="tab-habits">{(v.need - v.into).toLocaleString()} XP to go, from habits only</Tag></>
 export const RestedTip = ({ v }: { v: View }) => <><Pips kind="teal" n={v.flame} of={TUNING.flame.max} label={`Rested ${v.flame} of ${TUNING.flame.max}`} />
   <div className="plusminus"><b className="up">Active day +1</b><b className="down">Missed day −{TUNING.flame.lose}</b></div><div className="plusminus"><b>+{pct(v.flame * TUNING.flame.perDay)} XP</b><b>+{pct(v.flame * TUNING.spirit.perFlame)} attributes</b></div></>
@@ -74,11 +75,11 @@ function Bag({ s, g, v, onClose }: PageProps & { onClose: () => void }) {
   </div></Sheet>
 }
 function Gear({ s, g, v }: PageProps) {
-  const [shown, setShown] = useState(true), [pick, setPick] = useState(false), [bag, setBag] = useState(false), race = raceOf(g.race), name = useBoard().me?.name, best = wearBest(g, today()), by = best === g ? 0 : trying(g, today())(best.worn) - v.power
+  const [shown, setShown] = useState(true), [bag, setBag] = useState(false), race = raceOf(g.race), name = useBoard().me?.name, best = wearBest(g, today()), by = best === g ? 0 : trying(g, today())(best.worn) - v.power
   // He celebrates what the person chose, or a new level, not the small steps the fight makes by itself.
   const joy = `${g.acted}/${v.level}`, cheer = useRef({ joy, n: 0, power: v.power }); if (cheer.current.joy !== joy) cheer.current = { joy, power: v.power, n: cheer.current.n + (v.power > cheer.current.power ? 1 : 0) }; else cheer.current.power = v.power
   return <>
-    <div className={'plate ' + race.side}><b>{name ? `${name}, ` : ''}{race.name} {v.style.name}</b><PixelButton main={!g.race} onClick={() => setPick(true)}>{g.race ? 'Change' : 'Choose'}</PixelButton></div>
+    <div className={'plate ' + race.side}><b>{name ? `${name}, ` : ''}{race.name} {v.style.name}</b><Reshape s={s} className="pbtn" /></div>
     <section className="sheet-hero">
       <PaperDoll s={s} g={g} v={v} cheer={cheer.current.n} />
       <Might power={v.power} onSeen={setShown}><Ask say="What makes your power" title="Where power comes from" tip={<PowerTip v={v} />} /></Might>
@@ -86,7 +87,7 @@ function Gear({ s, g, v }: PageProps) {
       <div className="prow two">{best !== g && <PixelButton main spark onClick={() => play(x => wearBest(x, today()))}>Wear strongest{by > 0 ? ` +${by.toLocaleString()}` : ''}</PixelButton>}<PixelButton onClick={() => setBag(true)}>Bag {v.owned.size}</PixelButton></div>
     </section>
     <PowerPop power={v.power} hidden={shown} />
-    {pick && <Allegiance s={s} onClose={() => setPick(false)} />}{bag && <Bag s={s} g={g} v={v} now={0} onClose={() => setBag(false)} />}
+    {bag && <Bag s={s} g={g} v={v} now={0} onClose={() => setBag(false)} />}
   </>
 }
 const TICON: Record<string, string> = { heavy: 'ha-giant', keen: 'da-shiv', nimble: 'fe-road', sure: 'ha-hide', giant: 'relic-tooth', whirl: 'ax-doom', iron: 'ne-heart', hide: 'sh-hide', side: 'fe-hide', stead: 'of-kite', breath: 'relic-horn', unbroken: 'sh-iron', mind: 'of-tome', calm: 'of-lamp', rune: 'runeblade', echo: 'relic-glass', gold: 'relic-coin', kindle: 'tr-phoenix' }

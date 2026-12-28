@@ -59,7 +59,8 @@ export interface Game {
   talents: Record<string, number>
   lab: Lab | null
   rules?: number // which rules dressed him last
-  race?: string // who he is. Not chosen yet: the human everyone starts as
+  race?: string // who he is, chosen once when the hero is created. Without it the app asks before anything else
+  remade?: number // change tokens spent on becoming someone else
   path?: string // the way of fighting picked at the start, which decides the first weapon
 }
 export interface Reward { id: string; title: string; why: string; grade: 'chest' | 'streak' | 'boss' }

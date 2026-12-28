@@ -90,8 +90,9 @@ export function bank(g: Game, now: number): { game: Game; report: Report } {
 }
 
 // ---- costs
+export const levelNow = (g: Game) => gather(g, Object.keys(g.days).sort().pop() ?? g.start ?? '2000-01-01').level
 /** The highest upgrade his level allows. */
-export const capOf = (g: Game, what: keyof typeof T.cap) => T.cap[what](gather(g, Object.keys(g.days).sort().pop() ?? g.start ?? '2000-01-01').level)
+export const capOf = (g: Game, what: keyof typeof T.cap) => T.cap[what](levelNow(g))
 /** The level that allows the upgrade after the n-th one, or null when there is none. */
 export const levelFor = (what: keyof typeof T.cap, n: number) => { for (let l = 1; l < 200; l++) if (T.cap[what](l) > n) return l; return null }
 export const forgeCost = (i: { rarity: Rarity }, forge: number) => Math.round(T.forgeCost[i.rarity] * T.forgeGrowth ** forge / 5) * 5
@@ -161,8 +162,16 @@ export function view(g: Game, streaks: Streak[], today: DateKey): View {
 
 // ---- what the person can do. Call bank() first, so time already fought is not paid at the new strength.
 export const open = (g: Game, r: Reward, now: number): Game => { if (g.loot[r.id]) return g; const l = roll(r, g, now); return { ...g, gold: g.gold + l.gold, loot: { ...g.loot, [r.id]: l } } }
-/** Who he is, and how he would like to fight. The style only decides the first weapon: after that it follows the weapon in his hand. */
-export const become = (g: Game, race: RaceId, path?: StyleId): Game => ({ ...g, race, path: path ?? g.path })
+/** Change tokens left. They are worked out from the level and never saved, so only the ones spent can be counted wrong. */
+export const tokensLeft = (g: Game) => Math.max(0, T.tokens.filter(l => l <= levelNow(g)).length - (g.remade ?? 0))
+/** The level that brings the next token to someone who has none left, or null after the last one. */
+export const nextToken = (g: Game): number | null => T.tokens.find((l, i) => l > levelNow(g) && i >= (g.remade ?? 0)) ?? null
+/** Who he is, and how he would like to fight. This is chosen once: after that another people costs a change token.
+ *  The style only decides the first weapon: after that it follows the weapon in his hand. */
+export function become(g: Game, race: RaceId, path?: StyleId): Game {
+  if (!g.race) return { ...g, race, path: path ?? g.path }
+  return race === g.race || !tokensLeft(g) ? g : { ...g, race, remade: (g.remade ?? 0) + 1 }
+}
 /** His power in another outfit, for comparing before putting something on. */
 export function trying(g: Game, today: DateKey): (worn: Game['worn']) => number { return fitting(gather(g, today)) }
 export function upgrade(g: Game, id: string): Game {
@@ -200,5 +209,7 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const further = (x: Game, y: Game) => y.climb - x.climb || y.run.wave - x.run.wave || y.run.part - x.run.part
   const [own, other] = order(a, b) <= 0 ? [a, b] : [b, a], far = further(own, other) <= 0 ? own : other, study = most(own.study, other.study)
   const { days: _d, loot: _l, forge: _f, ...hero } = own
-  return { ...hero, ...(own.race || !other.race ? {} : { race: other.race, path: own.path ?? other.path }), ...(own.rules || !other.rules ? {} : { rules: other.rules }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
+  // Who he is follows the device where a token was spent, so a change is never undone and never paid twice.
+  const spent = (x: Game) => x.race ? x.remade ?? 0 : -1, who = spent(other) > spent(own) ? other : own
+  return { ...hero, ...(who.race ? { race: who.race, ...(own.path ?? other.path ? { path: own.path ?? other.path } : {}), ...(who.remade ? { remade: who.remade } : {}) } : {}), ...(own.rules || !other.rules ? {} : { rules: other.rules }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
 }

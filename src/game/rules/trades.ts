@@ -4,6 +4,7 @@ import { TUNING as T } from './tuning'
 
 /**
  * Professions: mining, woodcutting and fishing go on beside the fight, all at once, day and night, without anyone looking after them.
+ * What sets them apart is what he does there: mine.ts, grove.ts and water.ts. This file holds what they share.
  * A finished habit is worth many hours of work, and no profession or upgrade gets far past his level, so habits stay in charge.
  * Everything that comes in has one use: ore hardens gear, timber builds the stronghold, fish make the feast.
  * Only two facts are saved for each: the work done so far, which never goes down, and what is in the store. The rest follows from them.
@@ -33,7 +34,7 @@ export const dish = (what: keyof typeof T.dishes, n: number) => T.dishes[what][0
 // ---- levels
 /** Work it takes to reach a level. */
 const START = [0, 0]; const start = (level: number) => { while (START.length <= level) START.push(START[START.length - 1] + T.trades.next(START.length - 1)); return START[level] }
-const yieldAt = (level: number) => T.trades.yield * T.trades.richer ** spotAt(level)
+export const yieldAt = (level: number) => T.trades.yield * T.trades.richer ** spotAt(level)
 export const spotAt = (level: number) => { let n = 0; while (n + 1 < T.trades.spots.length && level >= T.trades.spots[n + 1]) n++; return n }
 export const findsAt = (level: number) => T.trades.spots.filter(l => level >= l + T.trades.findAfter).length
 /** The highest level a profession can have. Work beyond it still fills the store, but teaches nothing more. */
@@ -42,6 +43,8 @@ export function levelOf(work: number, hero: number) { const cap = skillCap(hero)
 
 export interface TradeView { id: TradeId; open: boolean; level: number; into: number; need: number; capped: boolean; spot: number; found: number; stock: number; rate: number; tool: number }
 type Knows = { g: Game; level: number; best: number; feast: boolean }
+/** What the rules of a single profession need to know. effort: all of it, from the first day on. */
+export type Crew = Knows & { effort: number }
 /** Hours of work done in an hour. */
 export const speedOf = ({ g, best, feast }: Knows, id: TradeId) => (1 + (g.tools[id] ?? 0) * T.trades.tool) * (1 + (g.halls.shed ?? 0) * T.halls.work) * (feast && best >= T.opens.fish && dishOf(g) === 'pie' ? 1 + dish('work', g.dishes.pie ?? 0) : 1) * (focusOf(g) === id ? T.trades.focus : 1)
 export const focusOf = (g: Game): TradeId => TRADE[g.focus as TradeId]?.id ?? 'mine'
@@ -60,6 +63,11 @@ export function work(f: Knows, hours: number): Game['trades'] {
     out[t.id] = { w, s }
   }
   return out
+}
+/** Hours of work done by hand. rich: the hours of goods it brings, when that is another number. The better tool counts, and no focus: that is for when nobody is there. */
+export function earn(f: Knows, id: TradeId, hours: number, rich = hours): Game['trades'] {
+  const x = f.g.trades[id] ?? { w: 0, s: 0 }, by = speedOf(f, id) / (focusOf(f.g) === id ? T.trades.focus : 1), full = start(skillCap(f.level) + 1)
+  return { ...f.g.trades, [id]: { w: Math.max(x.w, Math.min(full, x.w + hours * by)), s: x.s + rich * by * yieldAt(levelOf(x.w, f.level)) } }
 }
 /** What some hours of plain work are worth in goods, for chests. */
 export function goods(f: Pick<Knows, 'g' | 'level' | 'best'>, hours: number): Mats | undefined {

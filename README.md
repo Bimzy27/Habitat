@@ -10,7 +10,7 @@ Your habits hold the line. An idle hack-and-slash game driven by your daily habi
 ## What it does
 
 - An idle RPG on top of your habits: your hero clears wave after wave, every tenth is a boss, and every habit you finish pushes him ahead. Pick a side and a people, then build a hero from 176 items, talents and relics, with stats in the spirit of the classic role-playing games. How you fight follows your weapon: two-handers, shields, light blades, bows or staves. Lifting builds Strength, stretching Agility, steps and meals Stamina, focus Intellect, rest and water Spirit
-- Mining, woodcutting and fishing that go on by themselves, also while the app is closed. Ore hardens your gear, timber builds your stronghold and fish make a feast. A full day of habits is worth two days of work
+- Three professions, each played its own way with what your habits bring: dig through the mine and read the rock, grow a grove and decide when to fell, and pull at the right moment to fill a book of fish. They also go on by themselves while the app is closed. Ore hardens your gear, timber builds your stronghold and fish make a feast. A full day of habits is worth two days of work
 - A leaderboard for signed-in players, ordered by renown, power or streak. You choose a name, and your nameplate wears the colors and crest of your side. Your habits, food and email are never shown, and you can hide yourself at any time
 - Streak calendar where every habit is a ribbon that stays joined for as long as the streak lasts
 - Widgets for calories eaten and burned, gym visits, minutes in linked apps, weight, steps and streaks, which you can hide and reorder

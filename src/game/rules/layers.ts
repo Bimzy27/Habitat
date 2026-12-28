@@ -7,6 +7,9 @@ import { raceOf, STYLES, type Style } from './races'
 import { applyTalents } from './talents'
 import { TUNING as T } from './tuning'
 import { dish, dishOf, findsAt, levelOf } from './trades'
+import { stoneBoost } from './mine'
+import { totemBoost } from './grove'
+import { bookBoost } from './water'
 import type { Game, Kind, LayerView, Slot, TradeId } from './types'
 
 /** Everything the layers read, worked out once from the saved facts. */
@@ -54,10 +57,10 @@ export const LAYERS: Layer[] = [
   { id: 'spirit', name: 'Rested', opens: 1, does: (t, f) => { t.mods.all *= 1 + (T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame } },
   { id: 'train', name: 'Trainer', opens: 1, does: (t, f) => { for (const x of TRACKS) for (const a of x.attrs) t.mods.attr[a] *= trained(f.g.train[x.id] ?? 0) } },
   { id: 'relics', name: 'Relics', opens: T.opens.relics, does: (t, f) => { t.mods.all *= 1 + (f.relics.heart ?? 0) * T.heart; t.mods.boss *= 1 + (f.relics.tooth ?? 0) * .1 } },
-  { id: 'mine', name: 'Mining', opens: T.opens.mine, does: (t, f) => { t.mods.off *= skill(f, 'mine'); t.mods.all *= keepsakes(f, 'mine') } },
+  { id: 'mine', name: 'Mining', opens: T.opens.mine, does: (t, f) => { t.mods.off *= skill(f, 'mine'); t.mods.all *= keepsakes(f, 'mine'); for (const a of ATTRS) t.mods.attr[a] *= stoneBoost(f.g, a) } },
   { id: 'study', name: 'Workshop', opens: T.opens.study, does: (t, f) => { t.mods.all *= 1 + (f.g.study.blade ?? 0) * T.study.enchant; t.mods.boss *= 1 + (f.g.study.lore ?? 0) * .1 } },
-  { id: 'wood', name: 'Woodcutting', opens: T.opens.wood, does: (t, f) => { t.mods.tough *= skill(f, 'wood'); t.mods.all *= keepsakes(f, 'wood') * (1 + (f.g.halls.hall ?? 0) * T.halls.all); t.mods.boss *= 1 + (f.g.halls.war ?? 0) * T.halls.boss; t.mods.gold *= 1 + (f.g.halls.bank ?? 0) * T.halls.gold } },
-  { id: 'fish', name: 'Fishing', opens: T.opens.fish, does: (t, f) => { t.mods.rec *= skill(f, 'fish'); t.mods.all *= keepsakes(f, 'fish'); if (!f.feast) return; const d = dishOf(f.g), n = f.g.dishes[d] ?? 0; if (d === 'stew') t.mods.all *= 1 + dish('all', n); if (d === 'roast') t.mods.boss *= 1 + dish('boss', n); if (d === 'plate') t.mods.gold *= 1 + dish('gold', n) } },
+  { id: 'wood', name: 'Woodcutting', opens: T.opens.wood, does: (t, f) => { t.mods.tough *= skill(f, 'wood') * totemBoost(f.g, 'bear'); t.mods.off *= totemBoost(f.g, 'wolf'); t.mods.surge *= totemBoost(f.g, 'raven'); t.mods.all *= keepsakes(f, 'wood') * (1 + (f.g.halls.hall ?? 0) * T.halls.all); t.mods.boss *= 1 + (f.g.halls.war ?? 0) * T.halls.boss; t.mods.gold *= 1 + (f.g.halls.bank ?? 0) * T.halls.gold } },
+  { id: 'fish', name: 'Fishing', opens: T.opens.fish, does: (t, f) => { t.mods.rec *= skill(f, 'fish'); t.mods.all *= keepsakes(f, 'fish') * bookBoost(f.g); if (!f.feast) return; const d = dishOf(f.g), n = f.g.dishes[d] ?? 0; if (d === 'stew') t.mods.all *= 1 + dish('all', n); if (d === 'roast') t.mods.boss *= 1 + dish('boss', n); if (d === 'plate') t.mods.gold *= 1 + dish('gold', n) } },
   { id: 'feathers', name: 'Feathers', opens: T.opens.feathers, does: (t, f) => { t.mods.all *= feathered(f.g.feathers) } }
 ]
 const tradeLevel = (f: Facts, id: TradeId) => levelOf(f.g.trades[id]?.w ?? 0, f.level), skill = (f: Facts, id: TradeId) => 1 + tradeLevel(f, id) * T.trades.skill, keepsakes = (f: Facts, id: TradeId) => 1 + findsAt(tradeLevel(f, id)) * T.trades.find

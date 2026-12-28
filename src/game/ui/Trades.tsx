@@ -6,10 +6,14 @@ import { burst, party } from '../../components/juice'
 import { HabitIcon } from '../../components/ui'
 import { capOf, dishCost, hallCost, levelFor, tradeAll, toolCost } from '../rules/game'
 import { REALMS } from '../rules/items'
+import { carve, TOTEMS, totemCost } from '../rules/grove'
 import { DISHES, dishOf, focusOf, HALLS, raise, season, sharpen, spotName, TRADE, TRADES, type TradeView } from '../rules/trades'
 import { TUNING } from '../rules/tuning'
 import type { Game, TradeId, View } from '../rules/types'
 import { Bar, Coin, Count, ItemIcon, PixelButton, RealmArt } from './bits'
+import { MineFace } from './Mine'
+import { GroveField } from './Grove'
+import { WaterSide } from './Water'
 import { play } from './useGame'
 import './trades.css'
 
@@ -34,24 +38,29 @@ const Row = ({ id, name, says, children, on, pick }: { id: string; name: string;
   return <li className={on ? 'on' : ''}>{pick ? <button className="pick" role="radio" aria-checked={!!on} onClick={pick}>{words}</button> : <div className="pick">{words}</div>}{children}</li>
 }
 
-/** Mining, woodcutting and fishing: one tab each, with the place, what comes in and the one thing it is for. */
+/** What a full day of habits brings to do in each. */
+const GIVEN: Record<TradeId, { icon: string; says: string }> = { mine: { icon: 'tool-mine', says: `${TUNING.fullDay / TUNING.dig.effort} strikes` }, wood: { icon: 'tree-oak-ripe', says: '1 ring on every tree' }, fish: { icon: 'bait', says: `${TUNING.fullDay / TUNING.water.effort} bait` } }
+/** Mining, woodcutting and fishing: one tab each, with the place, what is played there (Mine, Grove, Water), what comes in and what it is for. */
 export function Trades({ g, v, gear }: { g: Game; v: View; gear: () => void }) {
   const [id, setId] = useState<TradeId>(focusOf(g)), t = v.trades.find(x => x.id === id)!, d = TRADE[id], busy = focusOf(g) === id, tools = capOf(g, 'tool'), cap = capOf(g, 'hall'), know = { level: v.level, best: v.best }, next = TUNING.trades.spots[t.spot + 1]
   const late = (what: 'tool' | 'hall', n: number, top: number) => n >= top ? `Lv ${levelFor(what, n)}` : null
   return <>
-    <div className="slots trade-tabs" role="tablist" aria-label="Professions">{TRADES.map(x => { const w = v.trades.find(y => y.id === x.id)!; return <button key={x.id} role="tab" aria-selected={id === x.id} disabled={!w.open} aria-label={w.open ? `${x.name}, level ${w.level}` : `${x.name}, opens at wave ${x.opens}`} onClick={() => setId(x.id)}><ItemIcon id={w.open ? `tool-${x.id}` : 'lock'} size={34} /><span>{w.open ? x.name : `Wave ${x.opens}`}</span></button> })}</div>
+    <div className="slots trade-tabs" role="tablist" aria-label="Professions">{TRADES.map(x => { const w = v.trades.find(y => y.id === x.id)!; return <button key={x.id} role="tab" aria-selected={id === x.id} disabled={!w.open} aria-label={w.open ? `${x.name}, level ${w.level}${v.crafts[x.id] ? `, ${v.crafts[x.id]} to do` : ''}` : `${x.name}, opens at wave ${x.opens}`} onClick={() => setId(x.id)}><ItemIcon id={w.open ? `tool-${x.id}` : 'lock'} size={34} /><span>{w.open ? x.name : `Wave ${x.opens}`}</span>{w.open && v.crafts[x.id] > 0 && <em aria-hidden>{Math.min(99, v.crafts[x.id])}</em>}</button> })}</div>
     <Found key={'f' + id} t={t} />
     <section className="spot"><RealmArt i={t.spot} /><div className="over">
       <h2>{d.spots[t.spot]}</h2>
       <div className="level"><b>{t.level}</b><Bar kind="xp" value={t.into} max={t.need} label={`${d.name} level ${t.level}`} /></div>
       <p className="stock"><ItemIcon id={d.icon} size={40} /><strong><Count to={t.stock} /></strong><small>+{t.rate < 10 ? Math.round(t.rate * 10) / 10 : big(t.rate)} an hour</small></p>
     </div></section>
-    {t.capped ? <p className="cap"><span className="teal"><HabitIcon name="star" size={24} />Level {v.level + 1}</span><ChevronsRight size={20} /><span>{d.name} {t.level + 1}</span></p> : <p className="cap"><span className="teal"><HabitIcon name="tab-habits" size={24} />Full day</span><ChevronsRight size={20} /><span>{TUNING.trades.habit} h of work at once</span></p>}
+    <p className="cap"><span className="teal"><HabitIcon name={t.capped ? 'star' : 'tab-habits'} size={24} />{t.capped ? `Level ${v.level + 1}` : 'Full day'}</span><ChevronsRight size={20} />{t.capped ? <span>{d.name} {t.level + 1}</span> : <span className="brings"><ItemIcon id={GIVEN[id].icon} size={26} />{GIVEN[id].says}</span>}</p>
+    {id === 'mine' ? <MineFace g={g} /> : id === 'wood' ? <GroveField g={g} /> : <WaterSide g={g} />}
+    <h2><ItemIcon id={d.icon} size={28} />While you are away</h2>
     <div className="prow two">{busy ? <span className="infocus">Twice as fast</span> : <PixelButton onClick={() => play(x => ({ ...x, focus: id }))}>Work here twice as fast</PixelButton>}
       <Hint className="perk" say={`${d.name} gives ${pct(t.level * TUNING.trades.skill)} ${d.bonus}`} title={`${d.name} ${t.level}`} tip={<Gives list={[{ art: <ItemIcon id={`tool-${id}`} size={44} />, big: `+${pct(TUNING.trades.skill)}`, small: `${d.bonus} each level` }, ...(next ? [{ art: <ItemIcon id={d.icon} size={44} />, big: `Level ${next}`, small: 'a richer spot' }] : []), { art: <HabitIcon name="star" size={44} />, big: `To ${v.level + TUNING.trades.ahead}`, small: `at your level ${v.level}` }]} />}>+{pct(t.level * TUNING.trades.skill)} {d.bonus}</Hint></div>
 
     <ul className="rows work-list"><Row id={`tool-${id}`} name={`${d.tool}${t.tool ? ` +${t.tool}` : ''}`} says={t.tool ? `${pct(t.tool * TUNING.trades.tool)} faster` : `+${pct(TUNING.trades.tool)} speed each`}><Buy label={`Improve your ${d.tool.toLowerCase()}`} cost={toolCost(t.tool)} have={g.gold} wait={late('tool', t.tool, tools)} onClick={() => play(x => sharpen(x, id, capOf(x, 'tool')))} /></Row></ul>
     {id === 'mine' && <section><h2><ItemIcon id="layer-gear" size={28} />Ore hardens your gear</h2><div className="panel use"><p>Upgrades stay with the slot, whatever you put there.</p><div className="prow"><PixelButton main onClick={gear}>Go to Gear</PixelButton></div></div></section>}
+    {id === 'wood' && g.grove && <section><h2><ItemIcon id="heartwood" size={28} />Carve totems<span className="purse" aria-label={`${g.grove.heart} heartwood`}><ItemIcon id="heartwood" size={20} />{g.grove.heart}</span></h2><ul className="rows work-list">{TOTEMS.map(x => { const n = g.grove!.totems[x.id] ?? 0; return <Row key={x.id} id={`totem-${x.id}`} name={`${x.name}${n ? ` ${n}` : ''}`} says={n ? x.effect(n) : `${x.effect(1)} each`}><Buy label={`Carve the ${x.name.toLowerCase()}`} icon="heartwood" cost={totemCost(n)} have={g.grove!.heart} wait={late('hall', n, cap)} onClick={() => play(y => carve(y, x.id, capOf(y, 'hall')))} /></Row> })}</ul></section>}
     {id === 'wood' && <section><h2><ItemIcon id="hall-hall" size={28} />Build your stronghold</h2><ul className="rows work-list">{HALLS.map(h => { const n = g.halls[h.id] ?? 0; return <Row key={h.id} id={h.icon} name={`${h.name}${n ? ` ${n}` : ''}`} says={n ? h.effect(n) : `${h.effect(1)} each`}><Buy label={`Build ${h.name}`} icon={d.icon} cost={hallCost(n)} have={t.stock} wait={late('hall', n, cap)} onClick={() => play(x => raise(x, h.id, capOf(x, 'hall')))} /></Row> })}</ul></section>}
     {id === 'fish' && <section><h2><ItemIcon id="dish-stew" size={28} />Pick your feast</h2><p className={'cap served' + (v.feast ? ' now' : '')}><span className="teal"><HabitIcon name="tab-habits" size={24} />First habit</span><ChevronsRight size={20} /><span>{v.feast ? 'Served today' : 'Served all day'}</span></p>
       <ul className="rows work-list" role="radiogroup" aria-label="Feast">{DISHES.map(x => { const n = g.dishes[x.id] ?? 0; return <Row key={x.id} id={x.icon} name={`${x.name}${n ? ` ${n}` : ''}`} says={x.effect(n)} on={dishOf(g) === x.id} pick={() => play(y => ({ ...y, feast: x.id }))}><Buy label={`Improve ${x.name}`} icon={d.icon} cost={dishCost(n)} have={t.stock} wait={late('hall', n, cap)} onClick={() => play(y => season(y, x.id, capOf(y, 'hall')))} /></Row> })}</ul></section>}

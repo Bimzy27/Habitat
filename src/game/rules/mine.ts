@@ -1,0 +1,59 @@
+import type { Dig, Game } from './types'
+import { ATTRS, type Attr } from './stats'
+import { seed } from './luck'
+import { type Crew, earn } from './trades'
+import { TUNING as T } from './tuning'
+
+/**
+ * Mining is a dig, and a matter of reading the rock. Habits give strikes, and each breaks one block of the floor he stands on. A broken block tells how much
+ * lies hidden around it, and whether the way down is near. Going down costs nothing and leaves behind what was not found, and deeper floors hold more.
+ * What only the mine has: stones, each of which raises one attribute.
+ */
+export type Block = 'rock' | 'vein' | 'geode' | 'down'
+export const SIDE = 5, BLOCKS = SIDE * SIDE
+export const STONES: { attr: Attr; name: string }[] = [{ attr: 'str', name: 'War Garnet' }, { attr: 'agi', name: 'Viper Jade' }, { attr: 'sta', name: 'Bulwark Amber' }, { attr: 'int', name: 'Seer Sapphire' }, { attr: 'spi', name: 'Moon Opal' }]
+/** A floor that holds more geodes than others. */
+export const isVault = (floor: number) => floor % T.dig.vault === 0
+export function faceOf(g: Game, floor: number): Block[] {
+  const rnd = seed(`${g.start}/dig/${floor}`), out: Block[] = Array(BLOCKS).fill('rock'), left = out.map((_, i) => i), put = (b: Block, n: number) => { for (; n > 0; n--) out[left.splice(Math.floor(rnd() * left.length), 1)[0]] = b }
+  put('down', 1); put('geode', isVault(floor) ? T.dig.vaultGeodes : 1); put('vein', T.dig.veins); return out
+}
+/** The blocks around one, corners too. */
+export const around = (i: number) => { const x = i % SIDE, y = Math.floor(i / SIDE), out: number[] = []; for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) if (a >= 0 && b >= 0 && a < SIDE && b < SIDE && (a !== x || b !== y)) out.push(b * SIDE + a); return out }
+export const isBroken = (d: Dig, i: number) => !!(d.open & 1 << i)
+/** The stone a geode holds. */
+export const stoneIn = (g: Game, floor: number, i: number) => STONES[Math.floor(seed(`${g.start}/stone/${floor}/${i}`)() * STONES.length)].attr
+/** near: finds still hidden around a broken block. draft: the way down is one of its neighbours and not found yet. */
+export interface Spot { broken: boolean; block?: Block; stone?: Attr; near: number; draft: boolean }
+export interface DigView { strikes: number; floor: number; vault: boolean; spots: Spot[]; way: boolean; left: number; more: number }
+export const strikesOf = ({ g, effort }: Crew) => g.dig ? Math.max(0, Math.floor((effort - g.dig.from) / T.dig.effort) - g.dig.spent) : 0
+/** What a vein is worth on a floor, against the first one. */
+export const depthOf = (floor: number) => 1 + Math.min(T.dig.deepest, floor - 1) * T.dig.deeper
+export function digView(f: Crew): DigView | null {
+  const d = f.g.dig; if (!d) return null
+  const face = faceOf(f.g, d.floor), hidden = (i: number) => !isBroken(d, i) && (face[i] === 'vein' || face[i] === 'geode')
+  return { strikes: strikesOf(f), floor: d.floor, vault: isVault(d.floor), way: face.some((b, i) => b === 'down' && isBroken(d, i)), left: face.filter((_, i) => hidden(i)).length, more: depthOf(d.floor),
+    spots: face.map((b, i) => isBroken(d, i) ? { broken: true, block: b, stone: b === 'geode' ? stoneIn(f.g, d.floor, i) : undefined, near: around(i).filter(hidden).length, draft: around(i).some(n => face[n] === 'down' && !isBroken(d, n)) } : { broken: false, near: 0, draft: false }) }
+}
+export function strike(f: Crew, i: number): Game {
+  const { g } = f, d = g.dig; if (!d || i < 0 || i >= BLOCKS || isBroken(d, i) || strikesOf(f) < 1) return g
+  const b = faceOf(g, d.floor)[i], stone = b === 'geode' ? stoneIn(g, d.floor, i) : null, goods = b === 'vein' ? T.dig.vein * depthOf(d.floor) : T.dig.rubble
+  return { ...g, trades: earn(f, 'mine', T.trades.play * T.dig.effort / T.fullDay, goods), dig: { ...d, spent: d.spent + 1, open: d.open | 1 << i, stones: stone ? { ...d.stones, [stone]: (d.stones[stone] ?? 0) + 1 } : d.stones } }
+}
+export function descend(g: Game): Game { const d = g.dig; return d && faceOf(g, d.floor).some((b, i) => b === 'down' && isBroken(d, i)) ? { ...g, dig: { ...d, floor: d.floor + 1, open: 0 } } : g }
+/** Uses every strike without much thought: block after block, and down as soon as he can. Someone who reads the rock finds more. */
+export function digAll(f: Crew): Game {
+  let g = f.g
+  for (let n = strikesOf(f); n > 0; n--) { g = descend(g); const d = g.dig!, rnd = seed(`${g.start}/blind/${d.floor}/${d.open}`), l = Array.from({ length: BLOCKS }, (_, i) => i).filter(i => !isBroken(d, i)); g = strike({ ...f, g }, l[Math.floor(rnd() * l.length)]) }
+  return g
+}
+/** A stone grows with each one like it: the first level takes one, the second two more, the third three more. */
+export const stoneLevel = (n: number) => Math.floor((Math.sqrt(8 * n + 1) - 1) / 2)
+export const stonesFor = (level: number) => level * (level + 1) / 2
+export const stoneBoost = (g: Game, a: Attr) => 1 + stoneLevel(g.dig?.stones[a] ?? 0) * T.dig.stone
+/** Two devices: the deeper dig counts, and no stone is lost. */
+export function joinDig(a: Dig | null, b: Dig | null): Dig | null {
+  if (!a || !b) return a ?? b
+  const deep = b.floor > a.floor || b.floor === a.floor && b.spent > a.spent ? b : a
+  return { from: Math.min(a.from, b.from), spent: Math.max(a.spent, b.spent), floor: deep.floor, open: a.floor === b.floor ? a.open | b.open : deep.open, stones: Object.fromEntries(ATTRS.flatMap(k => { const n = Math.max(a.stones[k] ?? 0, b.stones[k] ?? 0); return n ? [[k, n]] : [] })) }
+}

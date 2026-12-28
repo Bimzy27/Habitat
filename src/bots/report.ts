@@ -7,6 +7,7 @@ import { deedsOn } from '../game/rules/signals'
 import { gemsOf } from '../game/rules/purse'
 import { bestStreak } from '../game/rules/standing'
 import { toolCost, TRADES, tradeView } from '../game/rules/trades'
+import { bookStars, FISH } from '../game/rules/water'
 import { TUNING as T } from '../game/rules/tuning'
 import type { Bot } from './people'
 
@@ -57,6 +58,8 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   // Finds should be few and each one better, so gear is a joy and not a chore.
   if (s && s.lines.length > 7) { const l = onDay(s, 30) ?? s.lines.at(-1)!, each = l.items / l.n; add('Gear is not a chore', each <= 2.2 && each >= .8, `${s.bot.name} found ${l.items} items in ${l.n} days, ${each.toFixed(1)} a day. Wanted: 0.8 to 2.2.`) }
   if (s) { const g = s.s.game, at = tradeView({ g, level: s.lines.at(-1)?.level ?? 1, best: s.lines.at(-1)?.wave ?? 1, feast: true }), lv = s.lines.at(-1)?.level ?? 1, open = at.filter(t => t.open); add('Professions keep pace with habits', open.length < 3 ? null : open.every(t => t.level >= lv * .5), `${s.bot.name} is level ${lv}, with ${at.map(t => `${TRADES.find(x => x.id === t.id)!.name.toLowerCase()} ${t.level}`).join(', ')}. Wanted: at least half his level.`) }
+  // Each profession has a road of its own: floors, totems and the fish book. All three should move at a pace that can be felt, and none be over in a month.
+  if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, floor = g.dig?.floor ?? 0, totems = Object.values(g.grove?.totems ?? {}).reduce((a, b) => a + b, 0), stars = bookStars(g); add('Every profession has a road of its own', n < 25 || !g.water ? null : floor >= n / 4 && floor <= n * 2 && totems >= 3 && stars >= 5 && stars < FISH.length * 3 * .8, `${s.bot.name} is on floor ${floor} of the mine, carved ${totems} totem levels and has ${stars} of ${FISH.length * 3} stars in the fish book after ${n} days. Wanted: a floor every half day to four days, 3 totem levels, 5 stars, and the book not full.`) }
 
   // The store has to work for someone who never pays: a shield now and then from play alone, but not so many that a streak means nothing.
   if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, count = (f: (k: string) => boolean) => Object.keys(g.ledger).filter(f).length, bought = count(k => k.startsWith('buy-')), earned = count(k => k.startsWith('streak-shield')), used = Object.values(g.guards).filter(x => x.k === 'shield').length, worth = T.shop ? (gemsOf(g) + bought * T.shield.price) / T.shield.price : 0, least = T.shop ? 2 : 1, month = (earned + worth) / n * 30; add('Shields come from playing', n < 14 ? null : month >= least && month <= 8, `${s.bot.name} earned enough for ${month.toFixed(1)} shields a month without paying, and used ${used} in ${n} days. Wanted: ${least} to 8.`) }

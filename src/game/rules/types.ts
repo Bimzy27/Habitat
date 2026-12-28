@@ -1,5 +1,5 @@
 import type { DateKey } from '../../lib/types'
-import type { Build, Sheet } from './stats'
+import type { Attr, Build, Sheet } from './stats'
 import type { Style } from './races'
 import type { TradeView } from './trades'
 
@@ -10,6 +10,7 @@ import type { TradeView } from './trades'
  *   stats.ts    Stats + Mods               ->  Sheet, Power  attributes, chances to hit and dodge, and one number for all of it
  *   gear.ts     items worn and in the bag  ->  Stats         what an item is worth, sets, and what is better to wear
  *   trades.ts   time + habits          ->  goods, Mods   mining, woodcutting and fishing beside the fight, and what their goods are for
+ *   mine.ts, grove.ts, water.ts  effort -> stones, totems, records   what is played in each profession, and what only it can give
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
  *   waves.ts    Power + time               ->  waves, gold   knows nothing about where Power came from
  *   game.ts     ties them together         ->  View, rewards and what the person can do
@@ -46,6 +47,13 @@ export interface Loot { items: string[]; gold: number; at: number; relic?: strin
 export interface Entry { g?: number; s?: number; p?: number; at: number }
 /** A day on which no streak breaks. A pause covers a few days and remembers the first, so that it counts as one. */
 export type Guard = { k: 'shield' } | { k: 'pause'; from: DateKey }
+/** The mine. from: the effort from which strikes are counted, spent: strikes used, open: blocks broken on this floor, one bit each, stones: found so far, by attribute. */
+export interface Dig { from: number; spent: number; floor: number; open: number; stones: Partial<Record<Attr, number>> }
+/** A tree, and all the effort there was when it was planted. Its rings follow from what came after. */
+export interface Tree { k: 'birch' | 'oak' | 'iron'; at: number }
+export interface Grove { trees: (Tree | null)[]; heart: number; totems: Record<string, number>; felled: number }
+/** Fishing. log: by kind of fish, how many and the best size from 0 to 1. */
+export interface Water { from: number; spent: number; log: Record<string, { n: number; best: number }> }
 export interface Run { wave: number; part: number } // part: 0 to 1 through this wave
 export interface Lab { id: string; until: number }
 
@@ -73,6 +81,7 @@ export interface Game {
   lab: Lab | null
   trades: Partial<Record<TradeId, { w: number; s: number }>> // professions: work done so far, and what is in the store
   tools: Record<string, number>; halls: Record<string, number>; dishes: Record<string, number> // what gold, timber and fish were spent on
+  dig: Dig | null; grove: Grove | null; water: Water | null // what each profession has of its own. Empty until it opens (openCrafts in game.ts)
   focus: string; feast: string // the profession that works harder, and the dish on the table. Empty for the first one
   rules?: number // which rules dressed him last
   race?: string // who he is, chosen once when the hero is created. Without it the app asks before anything else
@@ -97,7 +106,8 @@ export interface View {
   owned: Set<string>
   relics: Record<string, number>
   mastery: Record<Kind, { level: number; into: number; need: number }>
-  trades: TradeView[]; feast: boolean // professions, and whether today's habits put the feast on the table
+  trades: TradeView[]; crafts: Record<TradeId, number> // professions, and what waits to be done in each: strikes, trees and plots, bait
+  feast: boolean // whether today's habits put the feast on the table
   ascend: number // feathers waiting if he sets out again now
   ready: Record<string, boolean> // layers where the person can do something right now
 }

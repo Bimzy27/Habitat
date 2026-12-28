@@ -1,6 +1,7 @@
 /* Pictures for the professions: goods, tools, what is built and cooked, and a keepsake for each spot. Same box, helpers and hand as icons.js.
    Keepsakes are called find-<profession>-<realm>, in the order of the realms. */
 import { poly, spin } from './brush.js'
+import { CRAFTS } from './crafts.js'
 import { BONE, box, dia, GOLD, GOLD2, IRON, IRON2, oct, skull, spark, star } from './icons.js'
 
 const WOOD = '#7a4626', WOOD2 = '#452214', PALE = '#d8a468'
@@ -59,5 +60,6 @@ export const GOODS = {
   'find-fish-3': { x: 'gloam', draw(k) { fish(k, '#4a2a6a', '#2a1444', '#9a6ab8', { y: 1.5, l: .95, jaw: 8, fin: '#8f2482', fin2: '#521552' }); k.P('#8a7aa0', poly([[54, 14], [62, -8], [82, -10], [82, -4], [66, -3], [58, 15]])); k.G(k.X[2], oct(86, -2, 10)); k.F(k.X[1], oct(87, -4, 5)) } },
   'find-fish-4': { x: 'frost', draw(k) { fish(k, '#a8e0ff', '#5a9ae0', '#f0fbff', { y: .85, l: 1.1, fin: '#dff4ff', fin2: '#79b4ee', eye: '#ffffff' }); k.F('#ffffff', [spark(18, 20, 11), spark(80, 76, 8)]) } },
   'find-fish-5': { x: 'cinder', draw(k) { fish(k, '#4a2a30', '#ff8a2e', '#d8321e', { y: .8, l: 1.15, jaw: 5, fin: '#f0801e', fin2: '#a8320e', eye: '#ffe14a' }); k.G(k.X[2], [poly([[14, 34], [20, 16], [26, 32]]), poly([[34, 22], [42, 0], [48, 18]])]) } },
-  'find-fish-6': { x: 'eclipse', draw(k) { fish(k, '#33286e', '#1a1242', '#eeb035', { y: 1.15, l: 1.05, fin: GOLD, fin2: GOLD2 }); k.G(k.X[2], [spark(14, 22, 10), spark(80, 80, 12), spark(38, 4, 7)]) } }
+  'find-fish-6': { x: 'eclipse', draw(k) { fish(k, '#33286e', '#1a1242', '#eeb035', { y: 1.15, l: 1.05, fin: GOLD, fin2: GOLD2 }); k.G(k.X[2], [spark(14, 22, 10), spark(80, 80, 12), spark(38, 4, 7)]) } },
+  ...CRAFTS
 }

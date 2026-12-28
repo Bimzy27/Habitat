@@ -7,7 +7,7 @@ const ROOM = 14e6, SHELF = 36e6 // bytes for pictures ready to show, and for pac
 const PAD = 5, LIGHT = .25 // room round a cut-out for curves that swing out a little, and how coarse its light is
 
 export class Reel {
-  constructor(room = ROOM, shelf = SHELF) { this.room = room; this.shelf = shelf; this.bytes = this.packed = 0; this.all = new Map(); this.film = new Map(); this.coming = new Map(); this.free = []; this.made = this.here = this.shown = this.late = 0; this.painter = null; this.asked = new Map(); this.busy = new Map() }
+  constructor(room = ROOM, shelf = SHELF) { this.room = room; this.shelf = shelf; this.bytes = this.packed = 0; this.all = new Map(); this.film = new Map(); this.coming = new Map(); this.free = []; this.made = this.here = this.shown = this.late = 0; this.painter = null; this.asked = new Map(); this.busy = new Map(); this.held = []; this.gaps = [] }
   /** The picture for this pose if it is ready. false: it is being unpacked, so show the one before for a moment. undefined: it has to be drawn. soon: the poses that follow. */
   get(key, soon = []) {
     const s = this.all.get(key), f = this.film.get(key); if (f) { this.film.delete(key); this.film.set(key, f) } for (const k of [key, ...soon]) this.ready(k)
@@ -20,10 +20,10 @@ export class Reel {
   /** Someone in another thread who draws from now on. Whatever goes wrong there, drawing simply happens here again. */
   hire(port) {
     const quit = () => { if (this.painter === port) this.painter = null; this.asked.clear(); this.busy.clear() }
-    port.onmessage = ({ data: { on, key, s, film, error } }) => {
+    port.onmessage = ({ data: { on, key, ms, s, film, error } }) => {
       if (on) { this.painter = port; return } if (error) { console.warn('The fight draws for itself', error); return quit() }
       if (film) { this.shelve(key, film); return } const job = this.busy.get(key); this.busy.delete(key); this.made++
-      if (job && !job.rank) { this.rest = true; setTimeout(() => { this.rest = false; this.next() }, performance.now() - job.at) }
+      if (job && !job.rank) { this.rest = true; setTimeout(() => { this.rest = false; this.next() }, ms) }
       // Drawn in advance: it goes on the shelf until its turn comes, or it would push out pictures that are needed now.
       if (!job || job.rank && this.users > 0) this.keep(key, s); else { s.c.close(); s.l?.close() } this.next()
     }
@@ -34,7 +34,7 @@ export class Reel {
   forget() { for (const [k, o] of this.asked) if (!o.rank) this.asked.delete(k) }
   // The most urgent goes first. Among urgent ones the newest, because the older poses are already over. Two at a time, so an urgent one never waits long.
   // Drawing in advance takes it easy: one at a time, with a rest as long as the work, so it never uses up a small phone.
-  next() { while (this.painter && this.busy.size < 2 && this.asked.size) { let best = null; for (const [k, o] of this.asked) if (!best || o.rank > best[1].rank || o.rank && o.rank === best[1].rank) best = [k, o]; const [k, o] = best; if (!o.rank && (this.rest || this.busy.size)) return; this.asked.delete(k); if (this.has(k)) continue; o.at = performance.now(); this.busy.set(k, o); this.painter.postMessage(o.job) } }
+  next() { while (this.painter && this.busy.size < 2 && this.asked.size) { let best = null; for (const [k, o] of this.asked) if (!best || o.rank > best[1].rank || o.rank && o.rank === best[1].rank) best = [k, o]; const [k, o] = best; if (!o.rank && (this.rest || this.busy.size)) return; this.asked.delete(k); if (this.has(k)) continue; this.busy.set(k, o); this.painter.postMessage(o.job) } }
   unpack(key, f) {
     if (this.coming.has(key)) return; const mine = {}; this.coming.set(key, mine)
     Promise.all([createImageBitmap(f.c), f.l && createImageBitmap(f.l)]).then(([c, l]) => { if (this.coming.get(key) !== mine) { c.close(); l?.close(); return } this.coming.delete(key); this.keep(key, { ...f.at, c, l }) }, () => { if (this.coming.get(key) === mine) { this.coming.delete(key); this.film.delete(key) } })

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { App as Native } from '@capacitor/app'
-import { SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core'
 import { setSaveErrorHandler, useStore } from './lib/store'
 import { isAndroid } from './lib/native'
 import { syncAll } from './lib/sync'
@@ -27,6 +27,7 @@ import { Herald } from './game/ui/Ranks'
 import { cloudReady } from './lib/cloud'
 import { LAB } from './lib/lab'
 import { Safe } from './game/ui/bits'
+import { raceOf } from './game/rules/races'
 import { Keeper } from './game/ui/useGame'
 import { AccountPrompts } from './screens/Account'
 import { HomeWidget, type Wish } from './widget/HomeWidget'
@@ -60,7 +61,13 @@ export function App() {
   useEffect(() => { const r = document.documentElement; if (s.settings.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = s.settings.theme
     // The game is dark in either theme, so the two sides can never be mixed up.
     r.dataset.side = game ? 'game' : 'habits'
-    if (isAndroid) SystemBars.setStyle({ style: game ? SystemBarsStyle.Dark : s.settings.theme === 'auto' ? SystemBarsStyle.Default : s.settings.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {}) }, [s.settings.theme, game])
+    // Straps and buckles everywhere wear the colour of the hero's side.
+    if (s.game.race) r.dataset.oath = raceOf(s.game.race).side; else delete r.dataset.oath
+    if (isAndroid) {
+      const style = game ? SystemBarsStyle.Dark : s.settings.theme === 'auto' ? SystemBarsStyle.Default : s.settings.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light
+      // The belt at the bottom is dark in either theme, so the phone's own buttons on it are always light.
+      SystemBars.setStyle({ style, bar: SystemBarType.StatusBar }).catch(() => {}); SystemBars.setStyle({ style: s.onboarded ? SystemBarsStyle.Dark : style, bar: SystemBarType.NavigationBar }).catch(() => {})
+    } }, [s.settings.theme, s.onboarded, s.game.race, game])
 
   if (LEAVING) return <><Leave /><Toasts /></>
   if (!s.onboarded) return <><Welcome s={s} /><AccountPrompts /><Toasts /></>

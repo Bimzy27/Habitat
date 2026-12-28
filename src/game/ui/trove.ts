@@ -1,7 +1,7 @@
 /* Everything that moves when a chest opens, on one canvas over the whole screen: the chest drops in, strains against its lock, bursts, and stands open in its own light.
    Rewards.tsx decides what happens when, this only shows it. Shapes are flat and hard-edged like the rest of the art. Big soft pictures are made once and then reused,
    and nothing waits for a drawing while it plays. */
-import { BOX, type Grade, layers } from './chest'
+import { BOX, type Grade, type Layers, layers } from './chest'
 
 const TAU = Math.PI * 2, INK = '#0b0814', r = (a: number, b: number) => a + Math.random() * (b - a), clamp = (v: number) => Math.max(0, Math.min(1, v)), out = (t: number) => 1 - (1 - clamp(t)) ** 3
 const noise = (n: number) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s) }
@@ -15,7 +15,7 @@ const MOST = 170
 export class Trove {
   private g: CanvasRenderingContext2D; private w = 0; private h = 0; private d = 1; private id = 0; private last = 0; private t = 0; private gone = false
   private at = { x: 0, y: 0, w: 200, a: 1 }; private to = { x: 0, y: 0, w: 200, a: 1 }; private set = false
-  private art: { body: HTMLCanvasElement; lid: HTMLCanvasElement } | null = null; private bits: Bit[] = []; private rings: Ring[] = []; private pics = new Map<string, HTMLCanvasElement>()
+  private art: Layers | null = null; private bits: Bit[] = []; private rings: Ring[] = []; private pics = new Map<string, HTMLCanvasElement>()
   private phase: 'none' | 'drop' | 'wait' | 'charge' | 'open' = 'none'; private since = 0; private colors = ['#ffffff']; private step = -1; private rank = 0
   private sq = 0; private vs = 0; private lid = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, on: true }; private flash = 0; private hold = 0; private due = 0
 
@@ -102,17 +102,19 @@ export class Trove {
     if (this.art) g.drawImage(this.art.body, X, Y, W, H)
     if (open) this.pillar(c, z)
     if (this.art && !open) {
-      if (k > 0) this.leak(c, k, z, gap); g.save(); g.translate(0, -gap); g.rotate(Math.sin(this.t * 39) * .035 * wild); g.drawImage(this.art.lid, X, Y, W, H)
-      if (k > 0) { g.globalAlpha = A.a * clamp(k * 3); for (const [ex, ey] of BOX.eyes) { const px = (ex - 100) * z, py = (ey - BOX.floor) * z, q = 17 * z, f = ex < 100 ? 1 : -1; g.drawImage(this.glow(c), px - q, py - q, q * 2, q * 2); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(px - 9 * z * f, py - 5 * z); g.lineTo(px + 6 * z * f, py); g.lineTo(px + 3.5 * z * f, py + 6 * z); g.lineTo(px - 5 * z * f, py + 4 * z); g.fill() } } g.restore()
+      if (k > 0) this.leak(c, k, z, gap); g.save(); g.translate(0, -gap); g.rotate(Math.sin(this.t * 39) * .035 * wild); g.drawImage(this.art.lid, X, Y, W, H); g.restore()
+      // the lock holds on while the lid pulls, and its eyes light up
+      g.drawImage(this.art.lock, X, Y, W, H)
+      if (k > 0) { g.globalAlpha = A.a * clamp(k * 3); for (const [ex, ey] of BOX.eyes) { const px = (ex - 100) * z, py = (ey - BOX.floor) * z, q = 14 * z, f = ex < 100 ? 1 : -1; g.drawImage(this.glow(c), px - q, py - q, q * 2, q * 2); g.fillStyle = '#fff'; g.beginPath(); for (const [x, y] of [[-1.8, -4.3], [4.5, .3], [2.5, 3.5], [-2, 3.5], [-4, 0]]) g.lineTo(px + x * z * f, py + y * z); g.fill() } }
     }
     g.restore()
-    if (open && this.lid.on && this.art) { const L = this.lid, cy = (62 - BOX.floor) * z; g.save(); g.globalAlpha = 1; g.translate(A.x + L.x, A.y + cy + L.y); g.rotate(L.a); g.drawImage(this.art.lid, X, Y - cy, W, H); g.restore() }
+    if (open && this.lid.on && this.art) { const L = this.lid, cy = (70 - BOX.floor) * z; g.save(); g.globalAlpha = 1; g.translate(A.x + L.x, A.y + cy + L.y); g.rotate(L.a); g.drawImage(this.art.lid, X, Y - cy, W, H); g.restore() }
     for (const b of this.bits) this.bit(b)
     if (this.flash > 0) { const f = this.flash, R = Math.max(w, h) * (1.1 - f * .3); g.globalAlpha = f * f * .85; g.drawImage(this.glow('#ffffff'), A.x - R, my - R, R * 2, R * 2); g.globalAlpha = f * f * .35; g.fillStyle = c; g.fillRect(0, 0, w, h) } g.globalAlpha = 1
   }
   /** Spikes of light out of the gap under the lid. */
   private leak(c: string, k: number, z: number, gap: number) {
-    const g = this.g, y = (BOX.seam - BOX.floor) * z, half = 78 * z, n = 13, f = Math.floor(this.t * 18)
+    const g = this.g, y = (BOX.lip - BOX.floor) * z, half = 80 * z, n = 13, f = Math.floor(this.t * 18)
     for (const [col, q] of [[c, 1], ['#ffffff', .5]] as const) { g.fillStyle = col; g.fillRect(-half, y - gap, half * 2, gap + 4 * z); for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, a = Math.PI / 2 - u * 1.45, l = (30 + noise(i * 7 + f) * 75) * k * z * q * (.55 + Math.abs(u) * .75), x = u * half, s = 6 * z * q; g.beginPath(); g.moveTo(x - s, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.lineTo(x + s, y); g.fill() } }
   }
   /** The column of light that stands in the open chest: three flat tones, wide at first and then calm. */

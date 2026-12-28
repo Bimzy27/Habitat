@@ -3,7 +3,7 @@ import type { Game, Slot } from '../rules/types'
 import { rankOf } from '../rules/gear'
 import { QUALITY } from '../rules/stats'
 import { burst, flash, isStill, party, punch } from '../../components/juice'
-import { BOX, drawn, type Grade } from './chest'
+import { BOX, closed, type Grade } from './chest'
 import { type Art, useArt } from './useGame'
 
 /** Keeps a fault in the game from ever getting in the way of the habits around it. */
@@ -49,8 +49,8 @@ export function RealmArt({ i }: { i: number }) {
 }
 export const tint = (art: Art | null, realm: number) => { const p = art?.palette[realm] ?? { dark: '#0c2423', panel: '#1a4740', rim: '#f4ffb4', hot: '#a4ee6c' }; return { '--g-dark': p.dark, '--g-panel': p.panel, '--g-rim': p.rim, '--g-hot': p.hot } as React.CSSProperties }
 
-/** A chest, closed. The big one that opens is played by trove.ts from the same drawing. */
-export const Chest = ({ grade, size = 40 }: { grade: Grade; size?: number }) => { const d = drawn(grade); return <svg className="chest" width={size} height={size * BOX.h / BOX.w} viewBox={`0 0 ${BOX.w} ${BOX.h}`} aria-hidden dangerouslySetInnerHTML={{ __html: d.body + d.lid }} /> }
+/** A chest, closed. The big one that opens is played by trove.ts. */
+export const Chest = ({ grade, size = 40 }: { grade: Grade; size?: number }) => <img className="chest" src={closed(grade)} width={size} height={size * BOX.h / BOX.w} alt="" aria-hidden draggable={false} />
 export const Coin = ({ size = 16 }: { size?: number }) => <svg className="coin" width={size} height={size} viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="10.500" fill="#f2a81d" stroke="#6b3d08" strokeWidth="2" /><circle cx="11.400" cy="11.200" r="7.600" fill="#ffd34d" /><path d="M12 6.500l1.600 3.500 3.800.400-2.800 2.600.800 3.800-3.400-1.900-3.400 1.900.800-3.800L6.600 10.400l3.800-.400z" fill="#f2a81d" /><path d="M6 8a7 7 0 0 1 4-3.200" stroke="#fff6cf" strokeWidth="1.800" strokeLinecap="round" fill="none" /></svg>
 /** The fill slides in from the left, so its round tip keeps its shape. It flashes when a bar is filled or starts over. */
 export function Bar({ value, max, label, kind }: { value: number; max: number; label: string; kind: 'xp' | 'boss' | 'wave' }) {

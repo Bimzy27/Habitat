@@ -27,7 +27,8 @@ export function keptOf({ s }: Pick<Played, 's'>, today: DateKey): number {
 export const onDay = (p: Played, n: number) => [...p.lines].reverse().find(l => l.n <= n && l.n > n - 3)
 const reached = (p: Played, is: (l: DayLine) => boolean) => p.lines.find(is)?.n
 
-export function checks(all: Played[], today: DateKey): Check[] {
+/** seen: the accounts to look through for faults, when they are not the ones the pace is judged by. */
+export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   const by = Object.fromEntries(all.map(p => [p.bot.id, p])), out: Check[] = [], add = (name: string, ok: boolean | null, says: string) => out.push({ name, state: ok === null ? 'early' : ok ? 'ok' : 'look', says })
   /** Compares two bots on the latest of these days that both have reached. */
   const both = (a: string, b: string, days = [30, 21, 14, 7]) => { for (const n of days) { const x = by[a] && onDay(by[a], n), y = by[b] && onDay(by[b], n); if (x && y) return { n, x, y } } return null }
@@ -52,7 +53,7 @@ export function checks(all: Played[], today: DateKey): Check[] {
   add('Nobody who tries is stuck', !stuck.length, stuck.length ? `No new level or rank for a week in spite of habits: ${stuck.map(p => p.bot.name).join(', ')}.` : 'Everyone who kept habits this week gained a level or a rank.')
   const rich = all.filter(p => p.bot.spends !== 'never' && p.bot.spends !== 'gear' && (p.lines.at(-1)?.gold ?? 0) > 50_000); add('Gold has a use', rich.length < 3, rich.length ? `${rich.length} bots who buy every upgrade still hold over 50,000 gold: ${rich.map(p => `${p.bot.name} ${num(p.lines.at(-1)!.gold)}`).slice(0, 4).join(', ')}.` : 'Nobody who spends is sitting on a pile.')
 
-  const bad = faults(all, today); add('Habit tracking adds up', !bad.length, bad.length ? bad.slice(0, 5).join(' ') : 'Ticks, synced workouts, steps, meals and app minutes all turned into effort and streaks as they should.')
+  const bad = faults(seen, today); add('Habit tracking adds up', !bad.length, bad.length ? bad.slice(0, 5).join(' ') : 'Ticks, synced workouts, steps, meals and app minutes all turned into effort and streaks as they should.')
   return out
 }
 /** Counts everything a second time, in a plain way, and tells where the app comes to something else. */
@@ -73,16 +74,20 @@ export function faults(all: Played[], today: DateKey): string[] {
 }
 
 const MARK = { ok: 'OK', look: '**LOOK**', early: 'too early' }
-export function report(all: Played[], now: number, notes: string[] = []): string {
-  const today = keyOf(new Date(now)), list = checks(all, today), look = list.filter(c => c.state === 'look'), rows = all.map(p => ({ p, l: p.lines.at(-1), kept: keptOf(p, today) })).sort((a, b) => (b.l?.power ?? 0) - (a.l?.power ?? 0))
+/**
+ * fresh: the same bots, played from their first day by the rules as they are now. The live ones lived their early days by older rules, so after a
+ * change they would go on showing what it was like before. The pace is judged by the fresh ones, everything else is about the live ones.
+ */
+export function report(all: Played[], now: number, notes: string[] = [], fresh = all): string {
+  const today = keyOf(new Date(now)), list = checks(fresh, today, all), look = list.filter(c => c.state === 'look'), rows = all.map(p => ({ p, l: p.lines.at(-1), kept: keptOf(p, today) })).sort((a, b) => (b.l?.power ?? 0) - (a.l?.power ?? 0))
   const news = rows.flatMap(({ p, l }) => {
     const was = l && [...p.lines].reverse().find(x => x.day < l.day); if (!l || !was || l.day < addDays(today, -1)) return []
     const n = [l.level > was.level && `level ${l.level}`, l.rank > was.rank && `now ${rank(l.rank)}`, l.climb > was.climb && 'set out again', was.streak > 6 && l.streak < was.streak && `lost a ${was.streak} day streak`, ...T.streakDays.filter(d => l.streak >= d && was.streak < d && d > 6).map(d => `${d} days in a row`)].filter(Boolean); return n.length ? [`- ${p.bot.name}: ${n.join(', ')}`] : []
   })
-  const pace = [3, 7, 14, 21, 30, 45, 60, 90].flatMap(n => { const g = [['Keeps 80% or more', .8, 1.01], ['50 to 80%', .5, .8], ['Under 50%', 0, .5]].map(([name, a, b]) => { const l = rows.filter(r => r.kept >= +a && r.kept < +b).flatMap(r => onDay(r.p, n) ?? []); return l.length ? `| ${n} | ${name} | ${l.length} | ${Math.round(mean(l.map(x => x.level)))} | ${num([...l].sort((x, y) => x.wave - y.wave)[Math.floor(l.length / 2)].wave)} | ${rank(Math.round(mean(l.map(x => x.rank))))} |` : '' }).filter(Boolean); return g })
+  const young = fresh.map(p => ({ p, kept: keptOf(p, today) })), pace = [3, 7, 14, 21, 30, 45, 60, 90].flatMap(n => { const g = [['Keeps 80% or more', .8, 1.01], ['50 to 80%', .5, .8], ['Under 50%', 0, .5]].map(([name, a, b]) => { const l = young.filter(r => r.kept >= +a && r.kept < +b).flatMap(r => onDay(r.p, n) ?? []); return l.length ? `| ${n} | ${name} | ${l.length} | ${Math.round(mean(l.map(x => x.level)))} | ${num([...l].sort((x, y) => x.wave - y.wave)[Math.floor(l.length / 2)].wave)} | ${rank(Math.round(mean(l.map(x => x.rank))))} |` : '' }).filter(Boolean); return g })
   const past = all.reduce((a, p) => a + p.bot.before, 0)
   return [`# Bots, ${today}`, '', `${all.length} pretend players, none of them real. ${look.length ? `${look.length} of ${list.length} checks need a look.` : 'All checks are fine.'}`, ...notes.map(n => `\n> ${n}`), '',
-    '## Checks', '', '| | Check | What the bots show |', '|---|---|---|', ...[...list].sort((a, b) => +(b.state === 'look') - +(a.state === 'look')).map(c => `| ${MARK[c.state]} | ${c.name} | ${c.says} |`), '',
+    '## Checks', '', ...(fresh === all ? [] : ['The first days up to now, played again by the rules as they are today. Faults are looked for in the live accounts.', '']), '| | Check | What the bots show |', '|---|---|---|', ...[...list].sort((a, b) => +(b.state === 'look') - +(a.state === 'look')).map(c => `| ${MARK[c.state]} | ${c.name} | ${c.says} |`), '',
     '## Since the day before', '', ...(news.length ? news : ['Nothing big.']), '',
     '## Pace, by how much they keep', '', '| Day | Players who | Bots | Level | Wave | Outfit |', '|---|---|---|---|---|---|', ...pace, '',
     '## Everyone', '', '| Name | Plays like | Day | Kept | Streak | Level | Best wave | Power | Outfit | Gold | Last seen |', '|---|---|---|---|---|---|---|---|---|---|---|',

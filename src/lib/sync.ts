@@ -3,6 +3,7 @@ import type { State, Workout, WorkoutGroup } from './types'
 import { addDays, keyOf, midnight, today } from './dates'
 import { AppUsage, isAndroid } from './native'
 import { flush, get, set } from './store'
+import { HEALTH } from './update'
 
 /** Tells this phone's workouts apart from another phone's on the same account. */
 const DEV = (() => { try { return (localStorage.streakboundDevice ??= crypto.randomUUID().slice(0, 8)) as string } catch { return 'phone' } })()
@@ -79,7 +80,7 @@ export function syncAll(): Promise<string[]> {
     const errors: string[] = []
     const run = async (name: string, f: () => Promise<void>) => { try { await f() } catch (e) { errors.push(`${name}: ${e instanceof Error ? e.message : String(e)}`) } }
     await run('App usage', syncApps)
-    if (get().settings.health) await run('Health Connect', syncHealth)
+    if (HEALTH && get().settings.health) await run('Health Connect', syncHealth)
     if (!errors.length) set(s => ({ ...s, settings: { ...s.settings, lastSync: new Date().toISOString() } }))
     await flush()
     return errors

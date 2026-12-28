@@ -6,11 +6,15 @@ import { isDone, streak, weekCount } from '../lib/streaks'
 import { activeOn, eatenOn, latestWeight, plan } from '../lib/nutrition'
 import { BEND, set, WIDGETS } from '../lib/store'
 import { isAndroid } from '../lib/native'
+import { HEALTH } from '../lib/update'
 import { StreakCalendar } from '../components/StreakCalendar'
 import { HabitRow, openApp } from '../components/HabitRow'
 import { Bars, Line, type Point } from '../components/Charts'
 import { Back, HabitIcon, Sheet } from '../components/ui'
 import type { Go } from '../App'
+
+/** Whether this device can fill the charts by itself. */
+const reads = isAndroid && HEALTH
 
 const pts = (n: number, f: (d: DateKey) => number | null): Point[] =>
   lastDays(n).map(d => ({ key: d, label: friendly(d), short: fmt(d, n > 31 ? { day: 'numeric', month: 'short' } : { day: 'numeric' }), value: f(d) }))
@@ -28,7 +32,7 @@ const Burned = ({ s, go }: { s: State; go: Go }) => {
   const resting = plan(s.profile, latestWeight(s)).resting
   return <Card title="Calories burned" big={<>{activeOn(s, today()).toLocaleString()}<span> moving today</span></>}>
     <Bars title="Calories burned moving, last 14 days" points={pts(14, d => activeOn(s, d) || null)} unit="kcal" color="var(--s-8)"
-      empty={<><p>{isAndroid ? 'Connect Health Connect, or log a workout, to see what you burn.' : 'Log a workout to see what you burn.'}</p><button className="btn small" onClick={() => go(isAndroid ? 'settings' : 'body')}>{isAndroid ? 'Connect' : 'Log a workout'}</button></>} />
+      empty={<><p>{reads ? 'Connect Health Connect, or log a workout, to see what you burn.' : 'Log a workout to see what you burn.'}</p><button className="btn small" onClick={() => go(reads ? 'settings' : 'body')}>{reads ? 'Connect' : 'Log a workout'}</button></>} />
     {resting && <p className="note">Your body also uses about {resting.toLocaleString()} a day at rest.</p>}
   </Card>
 }
@@ -66,7 +70,7 @@ const Steps = ({ s, go }: { s: State; go: Go }) => {
   const h = s.habits.find(x => !x.archived && x.source.kind === 'steps'), v = s.daily[today()]?.steps
   return <Card art="steps" title="Steps" big={v !== undefined ? <>{v.toLocaleString()}<span> today</span></> : undefined}>
     <Bars title="Steps, last 14 days" points={pts(14, d => s.daily[d]?.steps ?? null)} unit="steps" color="var(--s-3)" target={h ? { value: h.target, label: 'Goal' } : undefined} height={130}
-      empty={isAndroid ? <><p>Steps come from Health Connect.</p><button className="btn small" onClick={() => go('settings')}>Connect</button></> : 'Your phone reads steps through Health Connect. Sign in with the same account there and here to see them.'} />
+      empty={!HEALTH && isAndroid ? 'Steps that another device on your account reads show up here.' : isAndroid ? <><p>Steps come from Health Connect.</p><button className="btn small" onClick={() => go('settings')}>Connect</button></> : 'Your phone reads steps through Health Connect. Sign in with the same account there and here to see them.'} />
   </Card>
 }
 

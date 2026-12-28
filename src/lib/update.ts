@@ -4,6 +4,8 @@ declare const __REPO__: string
 declare const __PLAY__: boolean
 /** The version for Google Play. Play installs its updates, and does not allow an app to bring its own. */
 export const PLAY = typeof __PLAY__ !== 'undefined' && __PLAY__
+/** Whether this version reads Health Connect. The one for Google Play does not yet, so its first review has less to approve (see build.gradle). */
+export const HEALTH = !PLAY
 export const VERSION = typeof __APP_VERSION__ === 'undefined' ? '0.0.0' : __APP_VERSION__
 export const REPO = typeof __REPO__ === 'undefined' ? '' : __REPO__
 export const newer = (a: string, b: string) => {

@@ -24,6 +24,8 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The version for Google Play leaves Health Connect out for now, like HEALTH in src/lib/update.ts. This manifest takes away what the plugin asks for.
+    if (System.getenv("STORE") == "play") sourceSets { release { manifest.srcFile 'src/play/AndroidManifest.xml' } }
     // The key lives in GitHub secrets. Updates only install over the old app when the key is the same.
     def keystore = System.getenv("KEYSTORE_FILE")
     // The key has the name it was made with, so ask the file for it.

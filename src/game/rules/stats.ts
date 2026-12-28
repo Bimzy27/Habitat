@@ -1,5 +1,6 @@
 import type { Rarity } from './types'
 import type { Style } from './races'
+import { tr } from '../../lib/words'
 
 /**
  * The stat system of a classic fantasy MMO, set up like World of Warcraft: Forever: five attributes feed everything else.
@@ -13,9 +14,11 @@ export type StatKey = Attr | School | 'ap' | 'sp' | 'heal' | 'crit' | 'hit' | 'e
 export type Stats = Partial<Record<StatKey, number>>
 export const ATTRS: Attr[] = ['str', 'agi', 'sta', 'int', 'spi']
 export const SCHOOLS: School[] = ['arcane', 'fire', 'frost', 'nature', 'shadow']
+/** The five kinds of magic. */
+export const SCHOOL: Record<School, string> = { arcane: tr('Arcane'), fire: tr('Fire'), frost: tr('Frost'), nature: tr('Nature'), shadow: tr('Shadow') }
 export const STAT: Record<StatKey, string> = {
-  str: 'Strength', agi: 'Agility', sta: 'Stamina', int: 'Intellect', spi: 'Spirit', ap: 'Attack Power', sp: 'Spell Power', heal: 'Healing Power', crit: 'Critical Strike', hit: 'Hit', exp: 'Expertise', def: 'Defense',
-  dodge: 'Dodge', parry: 'Parry', block: 'Block', armor: 'Armor', hp5: 'Health per 5 sec', mp5: 'Mana per 5 sec', skill: 'Weapon Skill', dps: 'Damage per second', arcane: 'Arcane Resistance', fire: 'Fire Resistance', frost: 'Frost Resistance', nature: 'Nature Resistance', shadow: 'Shadow Resistance'
+  str: tr('Strength'), agi: tr('Agility'), sta: tr('Stamina'), int: tr('Intellect'), spi: tr('Spirit'), ap: tr('Attack Power'), sp: tr('Spell Power'), heal: tr('Healing Power'), crit: tr('Critical Strike'), hit: tr('Hit'), exp: tr('Expertise'), def: tr('Defense'),
+  dodge: tr('Dodge'), parry: tr('Parry'), block: tr('Block'), armor: tr('Armor'), hp5: tr('Health per 5 sec'), mp5: tr('Mana per 5 sec'), skill: tr('Weapon Skill'), dps: tr('Damage per second'), arcane: tr('Arcane Resistance'), fire: tr('Fire Resistance'), frost: tr('Frost Resistance'), nature: tr('Nature Resistance'), shadow: tr('Shadow Resistance')
 }
 export const add = (a: Stats, b: Stats, k = 1): Stats => { const n = { ...a }; for (const q in b) n[q as StatKey] = (n[q as StatKey] ?? 0) + b[q as StatKey]! * k; return n }
 
@@ -71,4 +74,4 @@ export const BUILDS: Record<Build, Stats> = {
 /** Points a stat costs. An attribute costs one. */
 const PRICE: Partial<Record<StatKey, number>> = { ap: .5, sp: .8, heal: .5, armor: .1 }
 export const spread = (points: number, build: Stats): Stats => Object.fromEntries(Object.entries(build).map(([k, share]) => [k, points * share! / (PRICE[k as StatKey] ?? 1)]))
-export const QUALITY: Record<Rarity, { name: string; color: string }> = { poor: { name: 'Shabby', color: '#a89f8f' }, common: { name: 'Common', color: '#e8ebf2' }, uncommon: { name: 'Uncommon', color: '#52e05c' }, rare: { name: 'Rare', color: '#5fa8ff' }, epic: { name: 'Epic', color: '#c98aff' }, legendary: { name: 'Legendary', color: '#ff9a3c' } }
+export const QUALITY: Record<Rarity, { name: string; color: string }> = { poor: { name: tr('Shabby'), color: '#a89f8f' }, common: { name: tr('Common'), color: '#e8ebf2' }, uncommon: { name: tr('Uncommon'), color: '#52e05c' }, rare: { name: tr('Rare'), color: '#5fa8ff' }, epic: { name: tr('Epic'), color: '#c98aff' }, legendary: { name: tr('Legendary'), color: '#ff9a3c' } }

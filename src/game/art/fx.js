@@ -2,6 +2,7 @@ import { TAU, H, GY, ZOOM, TOP, $r, mix, clamp, EASE } from './util.js'
 import { oval, poly } from './brush.js'
 import { Painted } from './painted.js'
 import { ART } from './gear.js'
+import { tr } from '../../lib/words'
 /* Effects: everything that sparkles, bursts and flies. Glows and twinkles are small pictures made once per colour and stamped with added
    light, so hundreds of them cost very little. Fight extends this class. Nothing here changes how a fight goes. */
 const KIND = { // what each kind of habit looks like when it fires: [core, light, main, deep]
@@ -75,8 +76,8 @@ class Fx extends Painted {
     for (let i = 0; i < 3; i++) this.p({ k: 'ring', x, y: GY - 40, c: c[2], s: 10 + i * 12, life: .45 + i * .14, wait: i * .07 }); this.many(34, () => { const a = $r(TAU), v = $r(180, 900); return { k: 'twinkle', x, y: GY - 44, c: Math.random() < .65 ? c[2] : '#ffffff', vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 120, d: 4, s: $r(7, 20), life: $r(.5, 1.2), rot: $r(-.4, .4), vr: $r(-2, 2) } })
   }
   levelup(text) { const x = this.hx; this.shout(text, GOLD); this.aura = { t: 0, life: 2, c: GOLD }; this.flash = .4; this.zoom = 1.4; this.shake = 8; this.p({ k: 'beam', x, y: GY, c: GOLD[2], s: 44, life: 1.5 }); this.p({ k: 'circle', x, y: GY + 2, c: GOLD[2], s: 74, life: 1.8, vr: -1.4 }); this.p({ k: 'rays', x, y: GY - 48, c: GOLD[1], s: 260, life: 1.3, vr: .7, n: 14 }); for (let i = 0; i < 4; i++) this.p({ k: 'ring', x, y: GY - 40, c: GOLD[2], s: 8 + i * 12, life: .7, wait: i * .12 }); this.confetti(46) }
-  surge(n) { this.shout(`+${n} wave${n === 1 ? '' : 's'}`, this.fx); this.rush = Math.min(2.2, .9 + n * .03); this.zoom = 1.2; this.shake = 6; this.p({ k: 'lance', x: this.hx - 20, y: GY - 42, s: 260, life: .35, rot: 0 }) }
-  fell(name) { this.shout(`${name} falls!`, GOLD); this.confetti(70) }
+  surge(n) { this.shout(tr('+{n} wave|+{n} waves', { n }), this.fx); this.rush = Math.min(2.2, .9 + n * .03); this.zoom = 1.2; this.shake = 6; this.p({ k: 'lance', x: this.hx - 20, y: GY - 42, s: 260, life: .35, rot: 0 }) }
+  fell(name) { this.shout(tr('{foe} falls!', { foe: name }), GOLD); this.confetti(70) }
   cheer() { this.still = false; const x = this.hx, c = GOLD; this.p({ k: 'glow', x, y: GY - 50, c: c[2], s: 190, life: .5 }); this.p({ k: 'rays', x, y: GY - 50, c: c[1], s: 130, life: .6, vr: 1, rot: $r(TAU), n: 12 }); this.p({ k: 'ring', x, y: GY - 46, c: c[2], s: 14, life: .45 }); this.many(30, () => { const a = $r(TAU), v = $r(140, 560); return { k: 'twinkle', x, y: GY - 48, c: Math.random() < .7 ? c[2] : '#ffffff', vx: Math.cos(a) * v, vy: Math.sin(a) * v, d: 4.4, s: $r(6, 15), life: $r(.4, 1), rot: $r(-.4, .4) } }) }
   shout(s, c) { this.say = { s, t: 0, c: c || GOLD } }
 
@@ -109,10 +110,12 @@ class Fx extends Painted {
   }
   // The big words in the middle: they slam in, glow, and leave.
   banner(g) {
-    if (!this.say) return; const { s, t, c } = this.say, W = this.V, u = t / 1.6, y = this.app ? 116 : 96, inn = clamp(t / .13), z = Math.min(33, W * 1.62 / s.length) * mix(2.3, 1, EASE.s(inn)) * (1 + .05 * Math.exp(-t * 7) * Math.sin(t * 46)), a = clamp(t * 14) * clamp((1 - u) * 5)
-    g.save(); g.globalAlpha = a; this.g = g; g.save(); g.globalAlpha = a * .75; const w = Math.min(W * .98, s.length * z * .62 + 70), q = g.createLinearGradient(W / 2 - w / 2, 0, W / 2 + w / 2, 0); q.addColorStop(0, 'rgba(12,8,34,0)'); q.addColorStop(.25, 'rgba(12,8,34,.72)'); q.addColorStop(.75, 'rgba(12,8,34,.72)'); q.addColorStop(1, 'rgba(12,8,34,0)'); g.fillStyle = q; const h = z * 1.5 * EASE.s(clamp(t * 6)); g.fillRect(W / 2 - w / 2, y - z * .34 - h / 2, w, h); g.fillStyle = c[2]; g.fillRect(W / 2 - w / 2 * inn, y - z * .34 - h / 2, w * inn, 1.6); g.fillRect(W / 2 - w / 2 * inn, y - z * .34 + h / 2 - 1.6, w * inn, 1.6); g.restore()
+    if (!this.say) return; const { s, t, c } = this.say, W = this.V, u = t / 1.6, y = this.app ? 150 /* under the wave and its blade */ : 96, inn = clamp(t / .13)
+    // Chinese, Japanese and Korean letters are about twice as wide as the others.
+    const long = s.length + .75 * (s.match(/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af]/g) || []).length, z = Math.min(33, W * 1.62 / long) * mix(2.3, 1, EASE.s(inn)) * (1 + .05 * Math.exp(-t * 7) * Math.sin(t * 46)), a = clamp(t * 14) * clamp((1 - u) * 5)
+    g.save(); g.globalAlpha = a; this.g = g; g.save(); g.globalAlpha = a * .75; const w = Math.min(W * .98, long * z * .62 + 70), q = g.createLinearGradient(W / 2 - w / 2, 0, W / 2 + w / 2, 0); q.addColorStop(0, 'rgba(12,8,34,0)'); q.addColorStop(.25, 'rgba(12,8,34,.72)'); q.addColorStop(.75, 'rgba(12,8,34,.72)'); q.addColorStop(1, 'rgba(12,8,34,0)'); g.fillStyle = q; const h = z * 1.5 * EASE.s(clamp(t * 6)); g.fillRect(W / 2 - w / 2, y - z * .34 - h / 2, w, h); g.fillStyle = c[2]; g.fillRect(W / 2 - w / 2 * inn, y - z * .34 - h / 2, w * inn, 1.6); g.fillRect(W / 2 - w / 2 * inn, y - z * .34 + h / 2 - 1.6, w * inn, 1.6); g.restore()
     g.translate(W / 2, y); g.font = `400 ${z}px "Lilita One",Figtree,sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#150b2e'; g.lineWidth = z * .28; g.strokeText(s, 0, z * .05); const k = g.createLinearGradient(0, -z * .8, 0, z * .1); k.addColorStop(0, '#ffffff'); k.addColorStop(.45, c[1]); k.addColorStop(1, c[2]); g.fillStyle = k; g.fillText(s, 0, 0)
-    for (let i = 0; i < 7; i++) { const b = (t * 1.7 + i * .37) % 1; g.globalAlpha = a * Math.sin(Math.PI * b); this.stamp('star', i % 2 ? '#ffffff' : c[2], (i / 6 - .5) * s.length * z * .6, -z * .35 + Math.sin(i * 2.4 + 1) * z * .8, (14 + i % 3 * 7) * Math.sin(Math.PI * b)) } g.restore()
+    for (let i = 0; i < 7; i++) { const b = (t * 1.7 + i * .37) % 1; g.globalAlpha = a * Math.sin(Math.PI * b); this.stamp('star', i % 2 ? '#ffffff' : c[2], (i / 6 - .5) * long * z * .6, -z * .35 + Math.sin(i * 2.4 + 1) * z * .8, (14 + i % 3 * 7) * Math.sin(Math.PI * b)) } g.restore()
   }
 }
 void H

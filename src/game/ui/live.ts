@@ -1,6 +1,7 @@
 import { loadArt, type Art } from './useGame'
 import type { Sheet } from '../rules/stats'
 import type { Kind, Slot } from '../rules/types'
+import { spoken } from '../../lib/words'
 
 export interface Look { realm: number; tier: number; might: number; moves: string[]; gear: Partial<Record<Slot, string>>; race?: string; sheet?: Sheet }
 export interface Size { w: number; h: number; d: number }
@@ -39,7 +40,7 @@ export function start(box: HTMLElement, o: Opening, on: () => void): Live {
   if (w) {
     canvas(); const off = cv!.transferControlToOffscreen()
     heard.set(id, m => { if (m.on) shown(); if (m.error && !over) { console.warn('The fight moves to the page', m.error); heard.delete(id); here() } })
-    tell = (say, a) => w.postMessage({ id, say, a }); w.postMessage({ id, say: 'start', a: [o], cv: off }, [off])
+    tell = (say, a) => w.postMessage({ id, say, a }); w.postMessage({ id, say: 'start', a: [o], cv: off, words: spoken() }, [off])
   } else here()
   const live = Object.fromEntries(verbs.map(v => [v, (...a: unknown[]) => { if (v === 'look') now.look = a[0] as Look; if (v === 'wave') now.wave = a as Wave; if (v === 'resize') now.size = a[0] as Size; tell(v, a) }]))
   return { ...live, stop: () => { over = true; heard.delete(id); tell('stop', []); cv.remove() } } as Live

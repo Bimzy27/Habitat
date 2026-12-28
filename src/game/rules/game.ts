@@ -14,6 +14,7 @@ import { digAll, joinDig, strikesOf } from './mine'
 import { carve, firstGrove, joinGrove, tend, TOTEMS, waiting } from './grove'
 import { baitOf, castAll, joinWater } from './water'
 import { bossesBefore, fallsBefore, fight, isBoss, seconds } from './waves'
+import { tr } from '../../lib/words'
 export { forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
 
 export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, ledger: {}, guards: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, dig: null, grove: null, water: null, focus: '', feast: '' })
@@ -122,10 +123,10 @@ export const studyHours = (n: number) => T.study.hours[Math.min(n, T.study.hours
 
 // ---- rewards. Each source lists what has been earned. Add a source to layer in a new kind of reward.
 type Source = (f: Facts, streaks: Streak[]) => Reward[]
-const effortChests: Source = f => f.effort <= 0 ? [] : Array.from({ length: 1 + Math.floor(f.effort / T.effortPerChest) }, (_, i) => ({ id: `chest-${i}`, grade: 'chest' as const, title: i ? 'Chest' : 'First chest', why: i ? 'For the habits you kept' : 'For your first habit' }))
+const effortChests: Source = f => f.effort <= 0 ? [] : Array.from({ length: 1 + Math.floor(f.effort / T.effortPerChest) }, (_, i) => ({ id: `chest-${i}`, grade: 'chest' as const, title: i ? tr('Chest@reward') : tr('First chest'), why: i ? tr('For the habits you kept') : tr('For your first habit') }))
 /** Anyone can make as many habits as they like, or delete one and make it again, so each length of streak pays only so many times. */
 const streakChests: Source = (f, streaks) => {
-  const all = streaks.flatMap(s => (s.unit === 'day' ? T.streakDays : T.streakWeeks).filter(n => s.best >= n).map(n => ({ id: `streak-${s.id}-${n}`, grade: 'streak' as const, title: 'Streak chest', why: `${s.name}: ${n} ${s.unit}s in a row` }))), had = Object.keys(f.g.loot).filter(id => id.startsWith('streak-')), left = new Map<string, number>()
+  const all = streaks.flatMap(s => (s.unit === 'day' ? T.streakDays : T.streakWeeks).filter(n => s.best >= n).map(n => ({ id: `streak-${s.id}-${n}`, grade: 'streak' as const, title: tr('Streak chest'), why: s.unit === 'week' ? tr('{habit}: {n} weeks in a row', { habit: s.name, n }) : tr('{habit}: {n} days in a row', { habit: s.name, n }) }))), had = Object.keys(f.g.loot).filter(id => id.startsWith('streak-')), left = new Map<string, number>()
   return all.filter(r => {
     if (f.g.loot[r.id]) return true
     const n = r.id.slice(r.id.lastIndexOf('-')), free = left.get(n) ?? T.streakMost - had.filter(id => id.endsWith(n)).length
@@ -133,7 +134,7 @@ const streakChests: Source = (f, streaks) => {
   })
 }
 /** Every boss that falls for good, the first time it does. On a later climb the ones he has beaten before only pay gold on the way past. */
-const bossChests: Source = f => [...f.g.tops, f.g.run.wave].flatMap((wave, climb, all) => Array.from({ length: fallsBefore(wave) }, (_, i) => i).slice(fallsBefore(Math.max(1, ...all.slice(0, climb)))).map(i => ({ id: `b${climb}-${i + 1}`, grade: 'boss' as const, title: bossAt(i + 1), why: `Wave ${(i + 1) * T.wave.perFall}` })))
+const bossChests: Source = f => [...f.g.tops, f.g.run.wave].flatMap((wave, climb, all) => Array.from({ length: fallsBefore(wave) }, (_, i) => i).slice(fallsBefore(Math.max(1, ...all.slice(0, climb)))).map(i => ({ id: `b${climb}-${i + 1}`, grade: 'boss' as const, title: bossAt(i + 1), why: tr('Wave {n}', { n: (i + 1) * T.wave.perFall }) })))
 export const SOURCES: Source[] = [bossChests, effortChests, streakChests]
 const PER = T.wave.fallsPerRealm
 export const realmAt = (n: number) => Math.floor((n - 1) / PER) % REALMS.length

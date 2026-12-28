@@ -5,13 +5,14 @@ import { QUALITY } from '../rules/stats'
 import { burst, flash, isStill, party, punch } from '../../components/juice'
 import { BOX, closed, type Grade } from './chest'
 import { type Art, useArt } from './useGame'
+import { locale, spell, tr, tx } from '../../lib/words'
 
 /** Keeps a fault in the game from ever getting in the way of the habits around it. */
 export class Safe extends Component<{ children: ReactNode; quiet?: boolean; onBad?: () => void }, { bad: boolean }> {
   state = { bad: false }
   static getDerivedStateFromError() { return { bad: true } }
   componentDidCatch() { this.props.onBad?.() }
-  render() { return this.state.bad ? this.props.quiet ? null : <p className="callout">The game hit a problem and stepped aside. Your habits are safe and still count. Open the app again to bring it back.</p> : this.props.children }
+  render() { return this.state.bad ? this.props.quiet ? null : <p className="callout">{tr('The game hit a problem and stepped aside. Your habits are safe and still count. Open the app again to bring it back.')}</p> : this.props.children }
 }
 /** Text and colour for each quality. The word always comes with the colour. */
 export const RARITY = QUALITY
@@ -62,7 +63,7 @@ export function Bar({ value, max, label, kind }: { value: number; max: number; l
 export function Rank({ worn }: { worn: Game['worn'] }) {
   const ref = useRef<HTMLDivElement>(null), r = rankOf(worn), was = useRef(r.n)
   useEffect(() => { if (r.n > was.current) { punch(ref.current, 1.2, 520); flash(ref.current, 900); party(ref.current) } was.current = r.n }, [r.n])
-  return <div ref={ref} className="rank"><b>{r.name}</b>{r.to && <><Bar value={Math.round(r.next * 100)} max={100} label={`Gear on the way to ${r.to}`} kind="xp" /><small>{r.to}</small></>}</div>
+  return <div ref={ref} className="rank"><b>{r.name}</b>{r.to && <><Bar value={Math.round(r.next * 100)} max={100} label={tr('Gear on the way to {rank}', { rank: r.to })} kind="xp" /><small>{r.to}</small></>}</div>
 }
 export const PixelButton = ({ children, onClick, main, disabled, label, spark }: { children: ReactNode; onClick: () => void; main?: boolean; disabled?: boolean; label?: string; spark?: boolean }) => <button aria-label={label} className={'pbtn' + (main ? ' main' : '')} onClick={e => { punch(e.currentTarget); if (spark) burst(e.currentTarget, { n: 14, reach: 62 }); onClick() }} disabled={disabled}>{children}</button>
 
@@ -71,13 +72,13 @@ export function Count({ to, from, bump }: { to: number; from?: number; bump?: bo
   const [n, setN] = useState(() => from !== undefined && !isStill() ? from : to), ref = useRef<HTMLElement>(null), was = useRef(to)
   useEffect(() => { const by = to - was.current; was.current = to; if (bump && by >= 5 && by > to * .015) { punch(ref.current, 1.32, 460); flash(ref.current) } }, [to, bump])
   useEffect(() => { if (n === to) return; if (to < n || isStill()) return setN(to); const h = setTimeout(() => setN(Math.min(to, n + Math.max(1, Math.ceil((to - n) / 7)))), 45); return () => clearTimeout(h) }, [n, to])
-  return <em ref={ref} className="count">{n.toLocaleString()}</em>
+  return <em ref={ref} className="count">{n.toLocaleString(locale)}</em>
 }
 /** Shows what a choice was worth, wherever on the page it was made: "+217 power" rising over the new total. */
 export function PowerPop({ power, hidden, inside }: { power: number; hidden?: boolean; inside?: boolean }) {
   const was = useRef(power), [pop, setPop] = useState<{ by: number; id: number } | null>(null)
   useEffect(() => { const by = power - was.current; was.current = power; if (by > 0) setPop(p => ({ by: by + (p?.by ?? 0), id: Date.now() })) }, [power])
   useEffect(() => { if (!pop) return; const h = setTimeout(() => setPop(null), 1500); return () => clearTimeout(h) }, [pop])
-  return pop && !hidden ? <div className={inside ? 'powerpop inside' : 'powerpop'} key={pop.id} aria-hidden><b>+{pop.by.toLocaleString()}</b><span>Power <Count to={power} from={power - pop.by} /></span></div> : null
+  return pop && !hidden ? <div className={inside ? 'powerpop inside' : 'powerpop'} key={pop.id} aria-hidden><b>+{pop.by.toLocaleString(locale)}</b><span>{tx('Power {n}', { n: <Count key="n" to={power} from={power - pop.by} /> })}</span></div> : null
 }
-export const span = (secs: number) => { const m = Math.round(secs / 60), h = Math.floor(m / 60); return secs < 90 ? `${Math.max(1, Math.round(secs))} s` : m < 90 ? `${m} min` : h < 48 ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.round(h / 24)} days` }
+export const span = (secs: number) => { const m = Math.round(secs / 60), h = Math.floor(m / 60); return secs < 90 ? tr('{n} s', { n: Math.max(1, Math.round(secs)) }) : m < 90 ? tr('{n} min', { n: m }) : h < 48 ? m % 60 ? tr('{h} h {m} min', { h, m: m % 60 }) : tr('{n} h', { n: h }) : spell(Math.round(h / 24), 'day') }

@@ -72,7 +72,7 @@ final class WidgetArt {
     }
 
     /** Level, wave and streak over the fight. Only as high as the numbers are. */
-    Bitmap hud(int width, int level, int wave, float part, int streak) {
+    Bitmap hud(int width, int level, int wave, String waveText, float part, int streak) {
         boolean narrow = narrow(width);
         Bitmap out = blank(width, (narrow ? 52 : 36) * dp);
         Canvas c = new Canvas(out);
@@ -98,7 +98,7 @@ final class WidgetArt {
             c.drawText(l, badge.centerX() - p.measureText(l) / 2, y + 15 * dp * .35f, p);
             x += bw + 8 * dp;
         }
-        x += text(c, "Wave " + String.format(java.util.Locale.getDefault(), "%,d", wave), x, y, 17 * dp, Color.WHITE, 0) + 10 * dp;
+        x += text(c, waveText, x, y, 17 * dp, Color.WHITE, 0) + 10 * dp;
         if (narrow) pips(c, m, 41 * dp, width - 2 * m, wave, part);
         else if (right - x > 60 * dp) pips(c, x, y, Math.min(right - x, 190 * dp), wave, part);
         return out;

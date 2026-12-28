@@ -2,6 +2,7 @@ import type { Game, Water } from './types'
 import { seed } from './luck'
 import { type Crew, earn, levelOf, spotAt } from './trades'
 import { TUNING as T } from './tuning'
+import { tr } from '../../lib/words'
 
 /**
  * Fishing is a matter of the right moment. Habits give bait, and he picks the water. Every fish shows itself for an instant, and the closer the pull is to it,
@@ -12,8 +13,8 @@ export type When = 'day' | 'night'
 /** kind: 0 to 2, from everyday to rare. cm: the smallest and the biggest. */
 export interface Fish { id: string; name: string; water: number; kind: 0 | 1 | 2; cm: [number, number]; when?: When }
 const WATERS: [string, number, number][][] = [
-  [['Brook Dart', 8, 24], ['Mossback Carp', 30, 85], ['Thorn Pike', 60, 140]], [['Rustfin', 15, 40], ['Bell Perch', 25, 70], ['Drowned Herald', 90, 210]], [['Sandskipper', 6, 20], ['Saltjaw', 40, 95], ['Bonecrest', 80, 190]],
-  [['Capgill', 12, 34], ['Blind Eel', 50, 130], ['Palelight', 70, 180]], [['Rimefish', 14, 38], ['Frost Lance', 60, 150], ['Glacier Maw', 120, 290]], [['Ashfin', 12, 36], ['Slagback', 45, 120], ['Cinder Ray', 110, 260]], [['Duskscale', 18, 44], ['Comet Eel', 70, 170], ['Eclipse Leviathan', 200, 520]]
+  [[tr('Brook Dart'), 8, 24], [tr('Mossback Carp'), 30, 85], [tr('Thorn Pike'), 60, 140]], [[tr('Rustfin'), 15, 40], [tr('Bell Perch'), 25, 70], [tr('Drowned Herald'), 90, 210]], [[tr('Sandskipper'), 6, 20], [tr('Saltjaw'), 40, 95], [tr('Bonecrest'), 80, 190]],
+  [[tr('Capgill'), 12, 34], [tr('Blind Eel'), 50, 130], [tr('Palelight'), 70, 180]], [[tr('Rimefish'), 14, 38], [tr('Frost Lance'), 60, 150], [tr('Glacier Maw'), 120, 290]], [[tr('Ashfin'), 12, 36], [tr('Slagback'), 45, 120], [tr('Cinder Ray'), 110, 260]], [[tr('Duskscale'), 18, 44], [tr('Comet Eel'), 70, 170], [tr('Eclipse Leviathan'), 200, 520]]
 ]
 export const FISH: Fish[] = WATERS.flatMap((l, water) => l.map(([name, a, b], kind) => ({ id: `${water}-${kind}`, name, water, kind: kind as Fish['kind'], cm: [a, b] as [number, number], when: kind === 1 ? water % 2 ? 'night' as const : 'day' as const : undefined })))
 export const FISHES = Object.fromEntries(FISH.map(x => [x.id, x])) as Record<string, Fish>

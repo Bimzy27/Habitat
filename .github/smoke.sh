@@ -172,7 +172,7 @@ home
 wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget
 # A habit ticked here, with the app closed, has to be waiting for it when it opens.
 adb shell am kill "$APP"; sleep 1; echo "running: $(adb shell pidof "$APP" || echo no)"
-tap "Stretch, not done yet"; wait_for "Stretch, done"; shot 7-ticked
+tap "Stretch, Not done yet"; wait_for "Stretch, Done"; shot 7-ticked
 adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"
 # The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
 wait_for "Open 2 chests"; sleep 5; shot 5-surge

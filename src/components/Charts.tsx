@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Table2, ChartColumn } from 'lucide-react'
+import { locale, tr } from '../lib/words'
 
 export interface Point { key: string; label: string; short: string; value: number | null }
 interface Props { title: string; points: Point[]; unit: string; color: string; target?: { value: number; label: string }; height?: number; empty: ReactNode }
-const f = (n: number) => (Math.round(n * 10) / 10).toLocaleString()
+const f = (n: number) => (Math.round(n * 10) / 10).toLocaleString(locale)
 
 function ticks(lo: number, hi: number, n = 3) {
   const raw = (hi - lo || 1) / n, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= raw)!
@@ -45,15 +46,15 @@ function Frame({ title, points, unit, color, target, height = 150, empty, kind }
   const tip = at === null ? null : points[at]
   return (
     <div className="chart" style={{ ['--c' as string]: color }}>
-      <button className="icon-btn chart-toggle" onClick={() => setTable(!table)} aria-label={table ? `Show ${title} as a chart` : `Show ${title} as a table`}>{table ? <ChartColumn size={17} /> : <Table2 size={17} />}</button>
+      <button className="icon-btn chart-toggle" onClick={() => setTable(!table)} aria-label={table ? tr('Show {title} as a chart', { title }) : tr('Show {title} as a table', { title })}>{table ? <ChartColumn size={17} /> : <Table2 size={17} />}</button>
       {table ? (
-        <div className="chart-table"><table><thead><tr><th>Day</th><th>{unit}</th></tr></thead><tbody>
+        <div className="chart-table"><table><thead><tr><th>{tr('Day')}</th><th>{unit}</th></tr></thead><tbody>
           {target && <tr><td>{target.label}</td><td>{f(target.value)}</td></tr>}
           {[...points].reverse().filter(p => p.value !== null).map(p => <tr key={p.key}><td>{p.label}</td><td>{f(p.value!)}</td></tr>)}
         </tbody></table></div>
       ) : (
         <div ref={box} className="chart-box">
-          <svg width={w} height={height} role="img" tabIndex={0} aria-label={`${title}. ${tip ? `${tip.label}: ${tip.value === null ? 'nothing recorded' : `${f(tip.value)} ${unit}`}` : 'Use the arrow keys to read each day.'}`}
+          <svg width={w} height={height} role="img" tabIndex={0} aria-label={`${title}. ${tip ? `${tip.label}: ${tip.value === null ? tr('nothing recorded') : `${f(tip.value)} ${unit}`}` : tr('Use the arrow keys to read each day.')}`}
             onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)} onKeyDown={key} onBlur={() => setAt(null)}>
             {tk.map(t => <g key={t}><line className={t === lo && kind === 'bar' ? 'base' : 'grid'} x1={L} x2={w - R} y1={y(t)} y2={y(t)} /><text className="tick" x={L - 6} y={y(t) + 4} textAnchor="end">{f(t)}</text></g>)}
             {points.map((p, i) => (points.length - 1 - i) % every === 0 && <text key={p.key} className="tick" x={x(i)} y={height - 4} textAnchor="middle">{p.short}</text>)}
@@ -69,7 +70,7 @@ function Frame({ title, points, unit, color, target, height = 150, empty, kind }
             </>}
             {at !== null && kind === 'line' && <line className="cross" x1={x(at)} x2={x(at)} y1={T} y2={T + ih} />}
           </svg>
-          {tip && at !== null && <div className="tip" style={{ left: Math.max(56, Math.min(w - 56, x(at))) }}><b>{tip.value === null ? 'Nothing recorded' : `${f(tip.value)} ${unit}`}</b><span>{tip.label}</span></div>}
+          {tip && at !== null && <div className="tip" style={{ left: Math.max(56, Math.min(w - 56, x(at))) }}><b>{tip.value === null ? tr('Nothing recorded') : `${f(tip.value)} ${unit}`}</b><span>{tip.label}</span></div>}
         </div>
       )}
     </div>

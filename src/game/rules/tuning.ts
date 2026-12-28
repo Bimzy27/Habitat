@@ -1,4 +1,5 @@
 import type { Rarity } from './types'
+import { tr } from '../../lib/words'
 
 /** Every number that shapes how the game feels. Change them freely: saved days are re-read with the new values. */
 export const TUNING = {
@@ -37,7 +38,7 @@ export const TUNING = {
     [18, { common: 4, uncommon: 20, rare: 46, epic: 28, legendary: 2 }], [32, { uncommon: 8, rare: 32, epic: 48, legendary: 12 }], [45, { uncommon: 4, rare: 20, epic: 50, legendary: 26 }]
   ] as [number, Partial<Record<Rarity, number>>][],
   // What people call him, by the average quality of what he wears: 0 for rags and nothing, 5 for all legendary.
-  ranks: [['Nobody', 0], ['Recruit', 0.35], ['Fighter', 1], ['Veteran', 2.05], ['Champion', 3.05], ['Legend', 3.95]] as [string, number][],
+  ranks: [[tr('Nobody@rank'), 0], [tr('Recruit@rank'), 0.35], [tr('Fighter@rank'), 1], [tr('Veteran@rank'), 2.05], [tr('Champion@rank'), 3.05], [tr('Legend@rank'), 3.95]] as [string, number][],
   chestGold: 60, streakGold: 150, bossGold: 80, bossGoldGrows: 1.12, nothingNew: 4, // gold is multiplied when there is nothing left to find
 
   // Waves. Every tenth is a boss. The realm's boss comes back each time and falls for good on the fiftieth, which is what fills a boss chest.

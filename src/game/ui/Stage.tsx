@@ -16,6 +16,7 @@ import { markSeen, useArt, useToday, whileAway } from './useGame'
 import { start, type Live, type Look, type Moment, type Size } from './live'
 import { get } from '../../lib/store'
 import { labelled } from '../../lib/lab'
+import { tr, tx } from '../../lib/words'
 
 // Which of today's habits have already had their moment on stage. Kept per device, so a gym session that synced while the app was shut still plays.
 const SEEN = labelled('streakbound-cast')
@@ -53,37 +54,37 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
     const f = fight.current, was = last.current, jump = g.climb === was.climb ? v.wave - was.wave : 0, fell = jump > 0 && fallsBefore(v.wave) > fallsBefore(was.wave); last.current = { wave: v.wave, climb: g.climb }
     f?.wave(v.wave, v.part, v.boss); if (!jump) return
     if (quiet.current) quiet.current = false
-    else if (jump > 1 || surge.current) { surge.current = false; say(`+${jump} wave${jump > 1 ? 's' : ''}`, 'surge', jump) } else if (fell) { const name = bossAt(fallsBefore(v.wave)); say(`${name} falls`, 'fell', name) } else if (jump > 0 && isBoss(v.wave - 1)) say(`${v.foe} retreats`)
+    else if (jump > 1 || surge.current) { surge.current = false; say(tr('+{n} wave|+{n} waves', { n: jump }), 'surge', jump) } else if (fell) { const name = bossAt(fallsBefore(v.wave)); say(tr('{foe} falls', { foe: name }), 'fell', name) } else if (jump > 0 && isBoss(v.wave - 1)) say(tr('{foe} retreats', { foe: v.foe }))
   }, [v.wave, v.part, v.boss])
 
   // Habits finished since we last looked. A level gained by them is announced right after.
   const done = deeds.filter(d => d.done).map(d => d.id).join()
   useEffect(() => {
     const had = readSeen(), fresh = deeds.filter(d => d.done && !had.includes(d.id)); saveSeen(done ? done.split(',') : []); if (fresh.length) surge.current = true
-    for (const d of fresh) { const label = `${d.name} +${d.xp} XP`; if (still || !seen.current) toast(label); else fight.current?.moment('cast', d.kind, label) }
+    for (const d of fresh) { const label = tr('{what} +{n} XP', { what: d.name, n: d.xp }); if (still || !seen.current) toast(label); else fight.current?.moment('cast', d.kind, label) }
   }, [done])
-  useEffect(() => { if (v.level > level.current) { const text = `Level ${v.level}`; say(text, 'levelup', text); if (TUNING.tokens.some(l => l > level.current && l <= v.level)) toast('You earned a change token'); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
+  useEffect(() => { if (v.level > level.current) { const text = tr('Level {n}', { n: v.level }); say(text, 'levelup', text); if (TUNING.tokens.some(l => l > level.current && l <= v.level)) toast(tr('You earned a change token')); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
 
-  const left = v.secs * (1 - v.part), step = (v.wave - 1) % TUNING.wave.perBoss, badge = <><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>power</small></strong><Bar kind="xp" value={v.into} max={v.need} label="Level progress" /></span></>
+  const left = v.secs * (1 - v.part), step = (v.wave - 1) % TUNING.wave.perBoss, badge = <><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>{tr('power')}</small></strong><Bar kind="xp" value={v.into} max={v.need} label={tr('Level progress')} /></span></>
   return <div className="game stage" ref={box} style={tint(art, v.realm)}>
     <img className="still" src={realmStill(v.realm)} alt="" />
-    <div className="live" ref={cv} role="img" aria-label={`Your hero fighting through ${realm.name}`} />
+    <div className="live" ref={cv} role="img" aria-label={tr('Your hero fighting through {realm}', { realm: realm.name })} />
     <div className="hud">
-      {tip ? <Hint className="lvl" say={`Level ${v.level}, ${v.power} power`} title="Where power comes from" tip={tip}>{badge}</Hint> : <button className="lvl" onClick={onPower} aria-label={`Level ${v.level}, ${v.power} power`}>{badge}</button>}
+      {tip ? <Hint className="lvl" say={tr('Level {n}, {power} power', { n: v.level, power: v.power })} title={tr('Where power comes from')} tip={tip}>{badge}</Hint> : <button className="lvl" onClick={onPower} aria-label={tr('Level {n}, {power} power', { n: v.level, power: v.power })}>{badge}</button>}
       <span className="purse"><Coin /><Count to={Math.floor(g.gold)} bump /></span>
-      <div className="foe" aria-label={v.boss ? `Wave ${v.wave}, ${v.foe}, about ${span(left)} to go` : `Wave ${v.wave}, boss at wave ${Math.ceil(v.wave / TUNING.wave.perBoss) * TUNING.wave.perBoss}`}>
-        <span>{v.boss ? <><small>Wave {v.wave}</small>{v.foe}</> : <>Wave <Count to={v.wave} /></>}</span>
-        {v.boss ? <Bar kind="boss" value={1 - v.part} max={1} label={`Strength left in ${v.foe}`} /> : <span className="pips" aria-hidden>{Array.from({ length: TUNING.wave.perBoss }, (_, i) => <i key={i} className={(i === TUNING.wave.perBoss - 1 ? 'end' : '') + (i < step ? ' full' : '')}><b style={{ transform: `translateX(${(i < step ? 0 : i === step ? v.part - 1 : -1) * 100}%)` }} /></i>)}</span>}
+      <div className="foe" aria-label={v.boss ? tr('Wave {n}, {foe}, about {time} to go', { n: v.wave, foe: v.foe, time: span(left) }) : tr('Wave {n}, boss at wave {boss}', { n: v.wave, boss: Math.ceil(v.wave / TUNING.wave.perBoss) * TUNING.wave.perBoss })}>
+        <span>{v.boss ? <><small>{tr('Wave {n}', { n: v.wave })}</small>{v.foe}</> : tx('Wave {n}', { n: <Count key="n" to={v.wave} /> })}</span>
+        {v.boss ? <Bar kind="boss" value={1 - v.part} max={1} label={tr('Strength left in {foe}', { foe: v.foe })} /> : <span className="pips" aria-hidden>{Array.from({ length: TUNING.wave.perBoss }, (_, i) => <i key={i} className={(i === TUNING.wave.perBoss - 1 ? 'end' : '') + (i < step ? ' full' : '')}><b style={{ transform: `translateX(${(i < step ? 0 : i === step ? v.part - 1 : -1) * 100}%)` }} /></i>)}</span>}
         <span className="left">{span(left)}</span>
       </div>
     </div>
     {away && !list ? <div className="away" role="status">
-      <h3>While you were away</h3>
-      <p>{away.waves ? `${away.waves} wave${away.waves > 1 ? 's' : ''} cleared` : 'Still on the same wave'}{away.bosses ? `, ${away.bosses} boss${away.bosses > 1 ? 'es' : ''} beaten` : ''}</p>
-      <p><Coin />{away.gold.toLocaleString()} in {span(away.hours * 3600)}</p>
-      <PixelButton main onClick={() => setAway(null)}>Carry on</PixelButton>
+      <h3>{tr('While you were away')}</h3>
+      <p>{[away.waves ? tr('{n} wave cleared|{n} waves cleared', { n: away.waves }) : tr('Still on the same wave'), away.bosses && tr('{n} boss beaten|{n} bosses beaten', { n: away.bosses })].filter(Boolean).join(', ')}</p>
+      <p><Coin />{tr('{gold} in {time}', { gold: away.gold, time: span(away.hours * 3600) })}</p>
+      <PixelButton main onClick={() => setAway(null)}>{tr('Carry on')}</PixelButton>
     </div> : <div className="prow acts">
-      {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}</PixelButton>}
+      {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}</PixelButton>}
     </div>}
     {list && <Rewards s={s} list={list} realm={v.realm} picture={realmStill(v.realm)} onClose={() => setList(null)} />}
   </div>

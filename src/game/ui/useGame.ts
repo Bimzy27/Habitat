@@ -11,9 +11,9 @@ import { TUNING } from '../rules/tuning'
 import { deedsOn, streaksOf } from '../rules/signals'
 import { credit, dailyChests, tokensOf } from '../rules/purse'
 import type { Game, Report, Reward, View } from '../rules/types'
+import { a, tr } from '../../lib/words'
 
-/** A name with its article: an Orc, a Ranger. */
-export const a = (name: string) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`
+
 export type Art = typeof import('../art/index.js')
 let loaded: Art | null = null, loading: Promise<Art> | null = null
 export const loadArt = (): Promise<Art> => loaded ? Promise.resolve(loaded) : (loading ??= Promise.all([import('../art/index.js'), document.fonts?.load('20px "Lilita One"').catch(() => {})]).then(([m]) => (loaded = m)).catch(e => { loading = null; throw e }))
@@ -28,7 +28,7 @@ export const play = (f: (g: Game) => Game) => { const now = Date.now(), g = bank
 /** The same for a change of gear. It says so when the new gear makes him fight another way. */
 export const equip = (f: (g: Game) => Game) => {
   const was = styleWorn(get().game.worn); play(f); const { worn } = get().game, st = styleWorn(worn)
-  if (worn.weapon && st.id !== was.id) toast(`You fight as ${a(st.name)} now`)
+  if (worn.weapon && st.id !== was.id) toast(tr('You fight as {hero} now', { hero: a(st.name) }))
 }
 
 /** What one finished habit brings: experience, hours of fighting at once, and how much of a chest. */
@@ -66,7 +66,7 @@ export function Keeper({ s }: { s: State }) {
   const day = today()
   useEffect(() => {
     if (!s.onboarded || !s.game.start) return
-    const h = setTimeout(() => { const x = get(), n = credit(x, day, Date.now()); if (n === x.game) return; set(y => y.game === x.game ? { ...y, game: n } : y); for (const [t, says] of [['shield', 'a streak shield'], ['pause', 'a streak pause']] as const) if (tokensOf(n, t) > tokensOf(x.game, t)) toast(`Your streak earned you ${says}`) }, 400)
+    const h = setTimeout(() => { const x = get(), n = credit(x, day, Date.now()); if (n === x.game) return; set(y => y.game === x.game ? { ...y, game: n } : y); for (const [t, says] of [['shield', tr('Your streak earned you a streak shield')], ['pause', tr('Your streak earned you a streak pause')]] as const) if (tokensOf(n, t) > tokensOf(x.game, t)) toast(says) }, 400)
     return () => clearTimeout(h)
   }, [s.onboarded, s.game.start, s.habits, s.logs, s.workouts, s.foods, s.daily, s.appUsage, s.game.guards, day])
   useEffect(() => { document.documentElement.toggleAttribute('data-still', !s.settings.motion) }, [s.settings.motion])

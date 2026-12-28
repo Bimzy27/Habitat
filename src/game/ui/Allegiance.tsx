@@ -9,16 +9,17 @@ import { TUNING } from '../rules/tuning'
 import { Bar, ItemIcon, PixelButton, Portrait } from './bits'
 import { Crest, Face } from './Nameplate'
 import { play } from './useGame'
+import { a, low, tr } from '../../lib/words'
 
-const a = (name: string) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name.toLowerCase()}`
+const one = (name: string) => a(low(name))
 
 /** Side and people, with the hero in the middle in what he wears now, or in what everyone starts with. */
 function Maker({ s, race, onRace }: { s: State; race: RaceId; onRace: (r: RaceId) => void }) {
   const r = raceOf(race), side = r.side, worn = Object.keys(s.game.worn).length ? s.game.worn : STARTER
   return <div className={'game maker ' + side}>
-    <div className="sides" role="radiogroup" aria-label="Side">{(Object.keys(SIDES) as Side[]).map(k => <button key={k} role="radio" aria-checked={side === k} className={k} onClick={() => { if (k !== side) onRace(RACES.find(x => x.side === k)!.id) }}><Crest side={k} size={40} /><span><b>{SIDES[k].name}</b><small>{SIDES[k].motto}</small></span></button>)}</div>
-    <div className="who"><Portrait worn={worn} race={race} realm={side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} className="big-hero" shot={[1.75, -16, -54]} label={`${r.name} hero`} /><div><h3>{r.name}</h3><p>{r.about}</p><p className="trait">{r.trait}</p></div></div>
-    <div className="folk" role="radiogroup" aria-label="People">{RACES.filter(x => x.side === side).map(x => <button key={x.id} role="radio" aria-checked={race === x.id} onClick={() => onRace(x.id)}><Face race={x.id} size={58} /><b>{x.name}</b></button>)}</div>
+    <div className="sides" role="radiogroup" aria-label={tr('Side')}>{(Object.keys(SIDES) as Side[]).map(k => <button key={k} role="radio" aria-checked={side === k} className={k} onClick={() => { if (k !== side) onRace(RACES.find(x => x.side === k)!.id) }}><Crest side={k} size={40} /><span><b>{SIDES[k].name}</b><small>{SIDES[k].motto}</small></span></button>)}</div>
+    <div className="who"><Portrait worn={worn} race={race} realm={side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} className="big-hero" shot={[1.75, -16, -54]} label={tr('{people} hero', { people: r.name })} /><div><h3>{r.name}</h3><p>{r.about}</p><p className="trait">{r.trait}</p></div></div>
+    <div className="folk" role="radiogroup" aria-label={tr('People')}>{RACES.filter(x => x.side === side).map(x => <button key={x.id} role="radio" aria-checked={race === x.id} onClick={() => onRace(x.id)}><Face race={x.id} size={58} /><b>{x.name}</b></button>)}</div>
   </div>
 }
 
@@ -27,11 +28,11 @@ export function CreateHero({ s }: { s: State }) {
   const [race, setRace] = useState<RaceId>('human'), [sure, setSure] = useState(false), r = raceOf(race)
   useEffect(() => { scrollTo(0, 0) }, [])
   return <main className="create">
-    <h1>Create your hero</h1>
+    <h1>{tr('Create your hero')}</h1>
     <Maker s={s} race={race} onRace={setRace} />
-    <div className="game go"><PixelButton main onClick={() => setSure(true)}>Create {a(r.name)}</PixelButton></div>
-    {sure && <Sheet title="Locked once you begin" onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race)); scrollTo(0, 0) }}>Fight as {a(r.name)}</PixelButton></div>}>
-      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].name.replace('The ', ''), small: 'your side' }, { art: <Face race={race} size={46} />, big: r.name, small: 'your people' }, { art: <ItemIcon id="token" size={46} />, big: `Level ${TUNING.tokens[0]}`, small: 'first chance to change' }]} />
+    <div className="game go"><PixelButton main onClick={() => setSure(true)}>{tr('Create {hero}', { hero: one(r.name) })}</PixelButton></div>
+    {sure && <Sheet title={tr('Locked once you begin')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race)); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
+      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short, small: tr('your side') }, { art: <Face race={race} size={46} />, big: r.name, small: tr('your people') }, { art: <ItemIcon id="token" size={46} />, big: tr('Level {n}', { n: TUNING.tokens[0] }), small: tr('first chance to change') }]} />
     </Sheet>}
   </main>
 }
@@ -39,7 +40,7 @@ export function CreateHero({ s }: { s: State }) {
 /** Becoming someone else later, for one change token. */
 function Allegiance({ s, onClose }: { s: State; onClose: (changed: boolean) => void }) {
   const was = raceOf(s.game.race), [race, setRace] = useState<RaceId>(was.id), r = raceOf(race), same = race === was.id
-  return <Sheet title="Change your hero" onClose={() => onClose(false)} foot={<div className="game"><PixelButton main disabled={same} onClick={() => { play(x => become(x, race)); toast(`You are ${a(r.name)} now`); onClose(true) }}>{same ? `You are ${a(was.name)}` : <><ItemIcon id="token" size={30} />Spend 1 token, become {a(r.name)}</>}</PixelButton></div>}>
+  return <Sheet title={tr('Change your hero')} onClose={() => onClose(false)} foot={<div className="game"><PixelButton main disabled={same} onClick={() => { play(x => become(x, race)); toast(tr('You are {hero} now', { hero: one(r.name) })); onClose(true) }}>{same ? tr('You are {hero}', { hero: one(was.name) }) : <><ItemIcon id="token" size={30} />{tr('Spend 1 token, become {hero}', { hero: one(r.name) })}</>}</PixelButton></div>}>
     <Maker s={s} race={race} onRace={setRace} />
   </Sheet>
 }
@@ -47,8 +48,8 @@ function Allegiance({ s, onClose }: { s: State; onClose: (changed: boolean) => v
 /** Changes the hero while there is a token for it. Otherwise a lock, which shows where the next token is. */
 export function Reshape({ s, className, onDone }: { s: State; className: string; onDone?: () => void }) {
   const [open, setOpen] = useState(false), n = tokensLeft(s.game), level = levelNow(s.game), next = nextToken(s.game)
-  if (n || open) return <><button className={className + ' reshape'} aria-label={`Change your hero, ${n} token${n === 1 ? '' : 's'}`} onClick={() => setOpen(true)}><ItemIcon id="token" size={26} />Change</button>{open && <Allegiance s={s} onClose={done => { setOpen(false); if (done) onDone?.() }} />}</>
-  return <Hint className={className + ' reshape'} say="Your hero is locked" title="Your hero is locked" tip={<div className="opens">
-    {next ? <><Gives list={[{ art: <ItemIcon id="token" size={46} />, big: `Level ${next}`, small: 'brings a change token' }]} /><Bar kind="wave" value={level} max={next} label="Way to the next change token" /><p className="tag"><HabitIcon name="tab-habits" size={24} /><span>You are level {level}. Habits raise it.</span></p></> : <small>You have used every change token.</small>}
-  </div>}><ItemIcon id="lock" size={26} />Locked</Hint>
+  if (n || open) return <><button className={className + ' reshape'} aria-label={tr('Change your hero, {n} token|Change your hero, {n} tokens', { n })} onClick={() => setOpen(true)}><ItemIcon id="token" size={26} />{tr('Change')}</button>{open && <Allegiance s={s} onClose={done => { setOpen(false); if (done) onDone?.() }} />}</>
+  return <Hint className={className + ' reshape'} say={tr('Your hero is locked')} title={tr('Your hero is locked')} tip={<div className="opens">
+    {next ? <><Gives list={[{ art: <ItemIcon id="token" size={46} />, big: tr('Level {n}', { n: next }), small: tr('brings a change token') }]} /><Bar kind="wave" value={level} max={next} label={tr('Way to the next change token')} /><p className="tag"><HabitIcon name="tab-habits" size={24} /><span>{tr('You are level {n}. Habits raise it.', { n: level })}</span></p></> : <small>{tr('You have used every change token.')}</small>}
+  </div>}><ItemIcon id="lock" size={26} />{tr('Locked')}</Hint>
 }

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Written by npm run words from src/words. -->
+<resources>
+    <string name="widget_about">Kahramanın, alışkanlıkların ve fotoğraf ya da sesle yemek kaydı.</string>
+    <string name="widget_start">Başlamak için Streakbound’u aç</string>
+    <string name="widget_ask">Ne yedin?</string>
+</resources>

@@ -1,6 +1,7 @@
 import type { State } from './types'
 import type { Parsed } from './parseFood'
 import { applyMine, countUse, useNow } from './memory'
+import { lang, LANGS, tr } from './words'
 
 export interface Estimate { items: Parsed[]; note: string }
 export interface Photo { base64: string; mime: string }
@@ -28,17 +29,17 @@ const PRICE: Record<string, [number, number]> = { 'claude-haiku-5-5': [0.1, 0.5]
 
 class AiError extends Error {}
 const explain = (status: number, who: string, msg = '') =>
-  status === 401 || status === 403 || /api key not valid/i.test(msg) ? `${who} did not accept your API key. Check it in Settings.`
-    : status === 429 ? `${who} says you have hit a usage limit. Wait a minute, or check your plan.`
-      : status >= 500 ? `${who} is busy right now. Try again shortly.`
-        : `${who} returned an error (${status}). ${msg}`.trim()
+  status === 401 || status === 403 || /api key not valid/i.test(msg) ? tr('{ai} did not accept your API key. Check it in Settings.', { ai: who })
+    : status === 429 ? tr('{ai} says you have hit a usage limit. Wait a minute, or check your plan.', { ai: who })
+      : status >= 500 ? tr('{ai} is busy right now. Try again shortly.', { ai: who })
+        : `${tr('{ai} returned an error ({code}).', { ai: who, code: String(status) })} ${msg}`.trim()
 
 async function post(url: string, headers: Record<string, string>, body: unknown, who: string) {
   let r: Response
   try {
     r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(60_000) })
   } catch (e) {
-    throw new AiError((e as Error).name === 'TimeoutError' ? `${who} took too long to answer. Try again.` : `Could not reach ${who}. Check your connection.`)
+    throw new AiError((e as Error).name === 'TimeoutError' ? tr('{ai} took too long to answer. Try again.', { ai: who }) : tr('Could not reach {ai}. Check your connection.', { ai: who }))
   }
   const j = await r.json().catch(() => ({}))
   if (!r.ok) throw new AiError(explain(r.status, who, j?.error?.message))
@@ -59,7 +60,7 @@ async function claude(s: State, text: string, photo?: Photo) {
   }, 'Claude')
   const [inPrice, outPrice] = PRICE[s.settings.claudeModel] ?? [0, 0]
   countUse({ usd: ((j.usage?.input_tokens ?? 0) * inPrice + (j.usage?.output_tokens ?? 0) * outPrice) / 1e6 })
-  if (j.stop_reason === 'refusal') throw new AiError('Claude would not estimate this one. Add it by hand instead.')
+  if (j.stop_reason === 'refusal') throw new AiError(tr('Claude would not estimate this one. Add it by hand instead.'))
   return (j.content ?? []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('')
 }
 async function gemini(s: State, text: string, photo?: Photo) {
@@ -75,8 +76,8 @@ async function gemini(s: State, text: string, photo?: Photo) {
 /** Never trusts the reply's shape: models can return something that does not match the schema. */
 export function readEstimate(raw: string): Estimate {
   let j: { items?: unknown; note?: unknown }
-  try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) } catch { throw new AiError('The answer came back incomplete. Try again.') }
-  if (!Array.isArray(j.items)) throw new AiError('The answer came back incomplete. Try again.')
+  try { j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) } catch { throw new AiError(tr('The answer came back incomplete. Try again.')) }
+  if (!Array.isArray(j.items)) throw new AiError(tr('The answer came back incomplete. Try again.'))
   const n = (v: unknown, max: number) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? Math.min(x, max) : 0 }
   const r1 = (x: number) => Math.round(x * 10) / 10
   const items = j.items.flatMap((x: Record<string, unknown>) => typeof x?.name === 'string' && x.name.trim() ? [{
@@ -89,11 +90,12 @@ export function readEstimate(raw: string): Estimate {
 export const aiReady = (s: State) => (s.settings.provider === 'claude' && !!s.settings.claudeKey) || (s.settings.provider === 'gemini' && !!s.settings.geminiKey)
 export async function estimate(s: State, input: { text?: string; photo?: Photo }, second = false): Promise<Estimate> {
   const cap = s.settings.aiCap
-  if (s.settings.provider === 'claude' && cap !== null && useNow(s).usd >= cap) throw new AiError(`You have reached your limit of US$${cap} this month. You can raise it in Settings.`)
+  if (s.settings.provider === 'claude' && cap !== null && useNow(s).usd >= cap) throw new AiError(tr('You have reached your limit of US${n} this month. You can raise it in Settings.', { n: cap }))
   const text = input.photo
     ? `Estimate everything in this photo that is being eaten or drunk.${input.text ? ` The person adds: ${input.text}` : ''}`
     : `Estimate this meal description: ${input.text}`
-  const e = readEstimate(await (s.settings.provider === 'gemini' ? gemini : claude)(s, text, input.photo))
+  const own = lang !== 'en' && LANGS.find(l => l.id === lang), say = own ? ` Write every name and the note in ${own.name}.` : ''
+  const e = readEstimate(await (s.settings.provider === 'gemini' ? gemini : claude)(s, text + say, input.photo))
   return second ? e : applyMine(s, e) // a second opinion keeps the AI's own numbers
 }
 /** Listing models is free, so checking a key costs nothing. Returns a problem, or null when it works. */
@@ -101,5 +103,5 @@ export async function checkClaudeKey(key: string): Promise<string | null> {
   try {
     const r = await fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': key, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' }, signal: AbortSignal.timeout(20_000) })
     return r.ok ? null : explain(r.status, 'Claude')
-  } catch { return 'Could not reach Claude. Check your connection.' }
+  } catch { return tr('Could not reach {ai}. Check your connection.', { ai: 'Claude' }) }
 }

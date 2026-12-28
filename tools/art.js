@@ -43,6 +43,8 @@ const SHOWS = {
     }
     REEL.add = add; if (cut.length) throw Error('cut off\n' + cut.join('\n'))
   },
+  /** The empty realms. `npm run art -- realms --save all` makes the stills in src/assets/realms, shown until the fight has started. */
+  realms: () => { for (let r = 0; r < 7; r++) { const c = mk(570, 480), f = new Fight(c, { fixed: 1, app: true, realm: r, lite: true }); f.sharp = 1.6; f.g = c.getContext('2d'); f.g.setTransform(f.u, 0, 0, f.u, 0, 0); f.scenery(); f.tile(f.set.front, 0); c.id = r } },
   /** Every realm in the middle of a fight, then its boss. */
   fights: () => { for (let r = 0; r < 7; r++) { battle(RACES[r % 6], { ...SET(r), ...arms[r % arms.length] }, r, false); battle(RACES[(r + 3) % 6], arms[(r + 2) % arms.length], r, true) } }
 }

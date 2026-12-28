@@ -82,7 +82,7 @@ async function drawScene(w, h, o) {
     // ---- the backdrop: scenery and the soft shade that keeps numbers readable
     const back = canvas(W, h2), b = back.getContext('2d', { alpha: false }), S = paintScene(s.R, 1.6), R = s.R; made.push(back); b.setTransform(k, 0, 0, k, 0, -TOP * k)
     b.drawImage(S.sky, -30, -10, TW + .6, H); if (R.sun) { const x = wide * R.sun[0], y = R.sun[1], r = R.sun[2]; b.drawImage(S.glow, x - r * 5, y - r * 5, r * 10, r * 10); b.drawImage(S.sun, x - S.D / 2, y - S.D / 2, S.D, S.D) }
-    for (const c of [...S.layers, S.ground]) for (let x = 0; x < wide; x += TW) b.drawImage(c, x, c.y, TW + .6, c.h)
+    for (const c of [...S.layers, ...S.floor]) for (let x = 0; x < wide; x += TW) b.drawImage(c, x, c.y, TW + .6, c.h)
     { const q = b.createLinearGradient(0, GY, 0, H); q.addColorStop(0, 'rgba(6,3,12,0)'); q.addColorStop(1, 'rgba(6,3,12,.6)'); b.fillStyle = q; b.fillRect(0, GY, wide, H - GY) } await pause()
     // ---- each picture of the flip book: which part of the scene changes, and what stands there
     const cuts = [], plan = (set, boss) => used.map(i => {

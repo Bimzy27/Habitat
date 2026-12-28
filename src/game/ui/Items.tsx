@@ -4,7 +4,7 @@ import { today } from '../../lib/dates'
 import { Sheet } from '../../components/ui'
 import { capOf, forgeCost, levelFor, takeOff, trying, upgrade, wear } from '../rules/game'
 import { itemLevel, itemStats, styleWorn, weaponLine } from '../rules/gear'
-import { DOLL, ITEM, ITEMS, itemSlot, NOUN, REALMS, slotsFor, SLOTS } from '../rules/items'
+import { DOLL, ITEM, ITEMS, itemSlot, NOUN, REALMS, slotsFor, STARTER, SLOTS } from '../rules/items'
 import { add, ATTRS, SCHOOLS, STAT, type StatKey, type Stats } from '../rules/stats'
 import { TUNING } from '../rules/tuning'
 import type { Game, Item, ItemSlot, Slot, View } from '../rules/types'
@@ -48,7 +48,7 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
       {has ? <>
         {!at && <Compare g={g} item={item} pos={pos} level={v.level} />}
         <div className="prow">
-          <PixelButton main onClick={() => { equip(x => at ? takeOff(x, at) : wear(x, item.id, pos)); onClose() }}>{at ? 'Take off' : 'Equip'}</PixelButton>
+          {!(at && STARTER[at] === item.id) && <PixelButton main onClick={() => { equip(x => at ? takeOff(x, at) : wear(x, item.id, pos)); onClose() }}>{at ? 'Take off' : 'Equip'}</PixelButton>}
           <PixelButton spark disabled={need === null || wait || g.gold < cost} onClick={() => play(x => upgrade(x, item.id))}>{need === null ? 'Fully upgraded' : <>Upgrade to +{n + 1}<Coin />{cost.toLocaleString()}</>}</PixelButton>
         </div>
         {wait ? <p className="dim">The next upgrade opens at level {need}. Habits raise your level. Right now everything goes up to +{capOf(g, 'forge')}.</p> : need !== null && g.gold < cost && <p className="dim">You have {Math.floor(g.gold).toLocaleString()} gold. Your hero earns about {v.rate.toLocaleString()} an hour, plus more for every wave.</p>}

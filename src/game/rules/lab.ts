@@ -3,7 +3,7 @@ import { addDays, keyOf } from '../../lib/dates'
 import { blank, fromTemplate, TEMPLATES } from '../../lib/store'
 import { ascend, bank, begin, blankGame, forgeCost, open, settle, study, train, trainCost, upgrade, view, wearBest } from './game'
 import { ownedItems } from './gear'
-import { ITEM, ITEMS, KINDS, REALMS, RELICS, TOPICS, TRACKS } from './items'
+import { ITEM, ITEMS, KINDS, REALMS, RELICS, STARTER, TOPICS, TRACKS } from './items'
 import { gather } from './layers'
 import type { RaceId } from './races'
 import { deedsOn, streaksOf } from './signals'
@@ -19,7 +19,7 @@ import { fallsBefore } from './waves'
 
 // ---- cheats
 /** Takes off what is no longer in the bag. */
-const tidy = (g: Game): Game => { const o = ownedItems(g), worn = Object.fromEntries(Object.entries(g.worn).filter(([, id]) => id && o.has(id))) as Partial<Record<Slot, string>>; return { ...g, worn } }
+const tidy = (g: Game): Game => { const o = ownedItems(g), worn = Object.fromEntries(Object.entries(g.worn).filter(([, id]) => id && o.has(id))) as Partial<Record<Slot, string>>; return { ...g, worn: { ...STARTER, ...worn } } }
 /** Puts him at a wave. Going back also takes back the chests of bosses that now stand again, so they can be won once more. */
 export function toWave(g: Game, wave: number): Game {
   const falls = fallsBefore(wave), loot = Object.fromEntries(Object.entries(g.loot).filter(([id]) => { const [climb, n] = id.split('-'); return climb !== `b${g.climb}` || +n <= falls }))

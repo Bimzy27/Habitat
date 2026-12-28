@@ -5,7 +5,7 @@ import { blank, migrate } from '../../lib/store'
 import { apply, flatten, print } from '../../lib/records'
 import { ART } from '../art/gear.js'
 import { ascend, bank, begin, blankGame, bossAt, capOf, effortOf, fillGame, forgeCost, open, ownedItems, realmAt, reconcile, roll, settle, study, studyHours, train, trainAll, upgrade, view, wear, wearBest, worth } from './game'
-import { ITEM, ITEMS, REALMS } from './items'
+import { ITEM, ITEMS, RARITIES, REALMS } from './items'
 import { LAYERS } from './layers'
 import { fight, isBoss, seconds } from './waves'
 import { deedsOn, kindOf } from './signals'
@@ -132,10 +132,11 @@ describe('gold', () => {
 })
 describe('fits the rest of the app', () => {
   it('has a drawing for every item and an item for every drawing', () => expect(Object.keys(ART).filter(k => k !== 'own').sort()).toEqual(ITEMS.map(i => i.id).sort()))
+  it('draws every item as grand as its quality', () => { for (const i of ITEMS) expect((ART as Record<string, { g?: number }>)[i.id].g, i.id).toBe(RARITIES.indexOf(i.rarity)) })
   it('loads data saved before the game existed, with the hero on top', () => { const { game: _, ...old } = app([]), s = migrate({ ...old, widgets: [{ id: 'calendar', on: true }, { id: 'today', on: false }] }); expect(s.game).toEqual(blankGame()); expect(s.widgets.slice(0, 3)).toEqual([{ id: 'hero', on: true }, { id: 'calendar', on: true }, { id: 'today', on: false }]) })
   it('carries over a hero from before there were waves', () => {
     const old = { start: D, gold: 300, at: T0, worn: { weapon: 'thorn' }, look: { hair: 'braid', skin: 2, lock: 0 }, days: { [D]: { e: 100, p: 120 } }, loot: { 'boss-0': { items: ['thorn', 'antler', 'bark', 'leaf'], gold: 200, at: 1 } }, forge: { thorn: 1 } }
-    const g = settle(fillGame(old), () => [deed('a')], D, T0); expect('look' in g).toBe(false); expect(g.run.wave).toBeGreaterThan(5); expect(ownedItems(g).size).toBe(4); expect(begin(g, D, T0)).toMatchObject({ rules: 2, worn: { weapon: 'thorn', head: 'antler', body: 'bark', back: 'leaf' } }); expect(g.gold).toBeGreaterThanOrEqual(300); expect(g.days[D].k).toEqual({ focus: 100 })
+    const g = settle(fillGame(old), () => [deed('a')], D, T0); expect('look' in g).toBe(false); expect(g.run.wave).toBeGreaterThan(5); expect([...ownedItems(g)].filter(i => ITEM[i].rarity !== 'poor')).toHaveLength(4); expect(begin(g, D, T0)).toMatchObject({ rules: 2, worn: { weapon: 'thorn', head: 'antler', body: 'bark', back: 'leaf' } }); expect(g.gold).toBeGreaterThanOrEqual(300); expect(g.days[D].k).toEqual({ focus: 100 })
   })
   it('syncs', () => { let g = open({ ...game(), days: { [D]: { e: 20, p: 100 } } }, { id: 'streak-a-3', title: '', why: '', grade: 'streak' }, 1); g = { ...wear(g, 'dawn'), forge: { dawn: 2 } }; const s = { ...app([habit('a')]), game: g }; expect(print(apply(blank(), flatten(s)).game)).toBe(print(g)) })
 })

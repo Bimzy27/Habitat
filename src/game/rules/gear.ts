@@ -1,4 +1,4 @@
-import { ITEM, ITEMS, POSITIONS, REALMS, slotsFor, WEIGHT } from './items'
+import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, slotsFor, STARTER, WEIGHT } from './items'
 import { BUILDS, spread, type School, type Stats } from './stats'
 import { styleOf, type Style } from './races'
 import { TUNING as T } from './tuning'
@@ -11,7 +11,7 @@ const DPS = .35 // the part of a weapon's points that is plain damage
 const grown = (level: number) => T.power.gear * (1 + T.power.gearGrows * (level - 1))
 export const itemLevel = (i: Item, forge = 0, level = 1) => level + T.itemLevel[i.rarity] + (i.realm ?? 0) + forge * 2
 /** All the points an item brings. A two-handed weapon also carries those of the empty other hand. */
-export const itemPoints = (i: Item, forge = 0, level = 1) => grown(level) * T.itemPoints[i.rarity] * (WEIGHT[i.slot] + (i.two ? WEIGHT.off : 0)) * (1 + (i.realm ?? 0) * .03) * (1 + T.power.perForge * forge)
+export const itemPoints = (i: Item, forge = 0, level = 1) => grown(level) * T.itemPoints[i.rarity] * (WEIGHT[i.slot] + (i.two ? WEIGHT.off : 0)) * (1 + (i.realm ?? 0) * T.power.perRealm) * (1 + T.power.perForge * forge)
 export function itemStats(i: Item, forge = 0, level = 1): Stats {
   const p = itemPoints(i, forge, level), weapon = i.slot === 'weapon' || i.type === 'Dagger', s = spread(p * (weapon ? 1 - DPS : 1), BUILDS[i.build]), out: Stats = weapon ? { ...s, dps: p * DPS } : s
   const a = ARMOR[i.type]; if (a) out.armor = Math.round(a * itemLevel(i, forge, level) * WEIGHT[i.slot])
@@ -24,7 +24,7 @@ export const weaponLine = (i: Item, forge = 0, level = 1) => { const dps = itemL
 // ---- what has been found
 const hash = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); return (h ^ h >>> 13) >>> 0 }
 const LATER: ItemSlot[] = ['shoulder', 'hands', 'wrist', 'waist', 'legs', 'feet', 'neck', 'ring', 'trinket', 'off']
-const EXTRA = ITEMS.filter(i => i.realm === undefined && LATER.includes(i.slot) && i.rarity !== 'legendary')
+const EXTRA = ITEMS.filter(i => i.realm === undefined && LATER.includes(i.slot) && i.rarity !== 'legendary' && i.rarity !== 'poor')
 /** What each of a realm's three bosses carries. Between them they hold the whole set. */
 export const PIECES: ItemSlot[][] = [['head', 'shoulder', 'hands'], ['body', 'legs', 'wrist'], ['weapon', 'back', 'waist', 'feet']]
 export const piecesOf = (n: number, realm: number) => ITEMS.filter(i => i.realm === realm && PIECES[(n - 1) % PIECES.length].includes(i.slot)).map(i => i.id)
@@ -34,7 +34,7 @@ function more(id: string, l: Loot, start: string | null): string[] {
   if (id[0] === 'b') { const n = +id.split('-')[1]; return n <= REALMS.length * T.wave.fallsPerRealm ? piecesOf(n, Math.floor((n - 1) / T.wave.fallsPerRealm) % REALMS.length) : [] }
   return [EXTRA[hash(`${id}+${start}`) % EXTRA.length].id]
 }
-export const ownedItems = (g: Game) => { const o = new Set<string>(); for (const [id, l] of Object.entries(g.loot)) for (const i of [...l.items, ...more(id, l, g.start)]) if (i in ITEM) o.add(i); return o }
+export const ownedItems = (g: Game) => { const o = new Set<string>(Object.values(STARTER)); for (const [id, l] of Object.entries(g.loot)) for (const i of [...l.items, ...more(id, l, g.start)]) if (i in ITEM) o.add(i); return o }
 
 // ---- what he wears
 /** Puts an item on. Both hands are busy with a two-handed weapon, so it and an off-hand item push each other out. */
@@ -44,11 +44,19 @@ export function wear(g: Game, id: string, at?: Slot): Game {
   for (const p of places) if (worn[p] === id) { if (places.length > 1 && worn[pos] && p !== pos) worn[p] = worn[pos]; else delete worn[p] }
   worn[pos] = id
   if (i.two) delete worn.off
-  if (i.slot === 'off' && worn.weapon && ITEM[worn.weapon]?.two) delete worn.weapon
+  if (i.slot === 'off' && worn.weapon && ITEM[worn.weapon]?.two) worn.weapon = STARTER.weapon
   return { ...g, worn }
 }
-export const takeOff = (g: Game, at: Slot): Game => { const worn = { ...g.worn }; delete worn[at]; return { ...g, worn } }
+/** Takes something off. Where a new hero has a rag, that is what is under it. */
+export const takeOff = (g: Game, at: Slot): Game => { const worn = { ...g.worn }; if (STARTER[at]) worn[at] = STARTER[at]; else delete worn[at]; return { ...g, worn } }
 export const wornItems = (worn: Game['worn']) => POSITIONS.flatMap(p => ITEM[worn[p] ?? ''] ? [ITEM[worn[p]!]] : [])
+
+/** What the whole outfit makes of him, from its average quality. next runs from 0 to 1 on the way to the title after it. */
+export function rankOf(worn: Game['worn']): { n: number; name: string; next: number; to?: string } {
+  const two = ITEM[worn.weapon ?? '']?.two, q = POSITIONS.reduce((a, p) => a + Math.max(0, RARITIES.indexOf(ITEM[worn[p] ?? (p === 'off' && two ? worn.weapon! : '')]?.rarity)), 0) / POSITIONS.length, l = T.ranks
+  let n = 0; while (l[n + 1] && q >= l[n + 1][1]) n++
+  return { n, name: l[n][0], next: l[n + 1] ? (q - l[n][1]) / (l[n + 1][1] - l[n][1]) : 1, to: l[n + 1]?.[0] }
+}
 
 /** How he fights with these in his hands. */
 export const styleWorn = (w: Game['worn']): Style => styleOf(ITEM[w.weapon ?? ''], ITEM[w.off ?? ''])

@@ -1,6 +1,7 @@
 import { TAU, H, GY, ZOOM, TOP, $r, mix, clamp, EASE } from './util.js'
 import { oval, poly } from './brush.js'
 import { Figure } from './figure.js'
+import { ART } from './gear.js'
 /* Effects: everything that sparkles, bursts and flies. Glows and twinkles are small pictures made once per colour and stamped with added
    light, so hundreds of them cost very little. Fight extends this class. Nothing here changes how a fight goes. */
 const KIND = { // what each kind of habit looks like when it fires: [core, light, main, deep]
@@ -18,7 +19,26 @@ const sprite = (kind, c) => SPRITES[kind + c] ||= (() => {
   return cv
 })()
 
+/** The ring of signs under a hero in epic gear, and the fan of light behind a legend. Two pictures, stamped a frame. */
+const halo = (kind, c) => SPRITES[kind + c] ||= (() => {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), N = 256, m = N / 2; cv.width = cv.height = N; g.translate(m, m); g.fillStyle = g.strokeStyle = c; g.lineJoin = 'round'
+  if (kind === 'fan') { const q = g.createRadialGradient(0, 0, 14, 0, 0, m); q.addColorStop(0, rgba(c, .85)); q.addColorStop(.5, rgba(c, .4)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, w = i % 2 ? .07 : .13, r = i % 2 ? m * .78 : m; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * r, Math.sin(a - w) * r); g.lineTo(Math.cos(a + w) * r, Math.sin(a + w) * r); g.fill() } return cv }
+  for (const [r, w] of [[.94, 7], [.7, 4]]) { g.lineWidth = w; g.stroke(oval(0, 0, m * r)) }
+  for (let i = 0; i < 10; i++) { g.save(); g.rotate(i / 10 * TAU); g.translate(m * .82, 0); g.lineWidth = 5; g.beginPath(); for (const [j, [x, y]] of [[-9, -8], [9, -2 + i % 3 * 4], [-9, 8], [i % 2 ? 9 : 0, 0]].entries()) j ? g.lineTo(x, y) : g.moveTo(x, y); g.stroke(); g.restore() }
+  g.lineWidth = 4; for (const o of [0, Math.PI / 4]) { g.beginPath(); for (let i = 0; i < 4; i++) { const a = o + i / 4 * TAU; i ? g.lineTo(Math.cos(a) * m * .7, Math.sin(a) * m * .7) : g.moveTo(Math.cos(a) * m * .7, Math.sin(a) * m * .7) } g.closePath(); g.stroke() } return cv
+})()
+
 class Fx extends Figure {
+  /** What an outfit of epic and legendary pieces gives off, behind him. n: see gloryOf in gear.js. */
+  glory(n, y = 0) {
+    if (!n || this.emit) return; const g = this.g, c = this.fx[2], x = this.hx + this.c.ox * .8, t = this.t, R = [0, 40, 50, 62][n], beat = 1 + Math.sin(t * 2.2) * .05
+    if (n > 1) { g.save(); g.globalCompositeOperation = 'lighter'; const over = new Path2D(); over.rect(x - 200, GY - 300, 400, 302); g.clip(over); g.translate(x, GY - 52 + y); g.rotate(t * .22); g.globalAlpha = n > 2 ? .5 : .3; const r = (n > 2 ? 128 : 100) * beat; g.drawImage(halo('fan', c), -r, -r, r * 2, r * 2); g.restore() }
+    g.save(); g.translate(x, GY + 1); g.scale(1, .27); g.rotate(t * .5); g.globalAlpha = n > 2 ? .95 : .7; g.drawImage(halo('ring', c), -R, -R, R * 2, R * 2); g.restore()
+  }
+  /** Wood and plain iron do not sparkle. */
+  get dull() { return (ART[this.gear.weapon]?.g ?? 3) < 2 }
+  /** Embers that rise from him. */
+  embers(n, dt) { if (n && Math.random() < dt * [0, 6, 14, 26][n]) { const r = [0, 30, 40, 50][n]; this.p({ k: 'twinkle', x: this.hx + this.c.ox + $r(-r, r), y: GY - $r(0, 14), c: Math.random() < .7 ? this.fx[2] : GOLD[2], vy: -$r(40, 60 + n * 40), vx: $r(-10, 10), s: $r(4, 6 + n * 2), life: $r(.6, 1.3), rot: $r(-.4, .4) }) } }
   // ---- making things
   many(n, fn) { for (let i = 0; i < (this.lite ? Math.ceil(n * .45) : n); i++) this.p(fn(i)) }
   twinkle(x, y, c, s = 9, o = {}) { this.p({ k: 'twinkle', x, y, c, s: s * $r(.6, 1.3), life: $r(.3, .7), rot: $r(-.4, .4), vr: $r(-1.4, 1.4), ...o }) }
@@ -37,10 +57,10 @@ class Fx extends Figure {
   confetti(n) { this.many(n, () => ({ k: 'confetti', x: $r(this.W), y: $r(TOP - 60, TOP + 60), c: PARTY[$r(PARTY.length) | 0], vx: $r(-40, 40), vy: $r(60, 210), g: 60, s: $r(4, 7.5), rot: $r(TAU), vr: $r(-7, 7), life: $r(1.8, 3.2) })) }
   // Sparkles follow a swing, and now and then a glint runs down the blade.
   swoosh(flat) { this.sweep = { t: 0, flat } }
-  glint(dt) { if (this.shot && !this.still && Math.random() < dt * 2.6) { const p = this.look(this.pose()), u = $r(.25, 1); this.twinkle(mix(p.hand[0], p.tip[0], u), mix(p.hand[1], p.tip[1], u), this.fx[2], 8) } for (const p of this.P) p.rot += (p.vr || 0) * dt }
+  glint(dt) { if (this.shot && !this.still && !this.dull && Math.random() < dt * 2.6) { const p = this.look(this.pose()), u = $r(.25, 1); this.twinkle(mix(p.hand[0], p.tip[0], u), mix(p.hand[1], p.tip[1], u), this.fx[2], 8) } for (const p of this.P) p.rot += (p.vr || 0) * dt }
   shimmer(raw, dt) {
-    if (this.sweep) { const s = this.sweep, a = this.arcs[this.arcs.length - 1]; s.t += raw; if (s.t > .16 || !a) this.sweep = null; else { const u = mix(a.a0, a.a1, EASE.s(clamp(a.t / a.life * 2.4))); this.many(3, () => { const q = u - (a.a1 - a.a0) * $r(.22), r = a.r * $r(.8, 1.05); return { k: 'twinkle', x: a.x + Math.cos(q) * r, y: Math.min(GY - 4, a.y + Math.sin(q) * r * a.f), c: Math.random() < .7 ? this.fx[2] : '#ffffff', vx: -Math.sin(q) * 60 * Math.sign(a.a1 - a.a0), vy: Math.cos(q) * 60 * Math.sign(a.a1 - a.a0) - 20, s: $r(5, 13), life: $r(.25, .6), rot: $r(-.4, .4) } }) } }
-    if (Math.random() < raw * (2 + this.tier * 2)) { const p = this.look(this.pose()), u = $r(.2, 1); this.twinkle(mix(p.hand[0], p.tip[0], u), mix(p.hand[1], p.tip[1], u), this.fx[2], 7 + this.tier) }
+    if (this.sweep && this.dull) this.sweep = null; if (this.sweep) { const s = this.sweep, a = this.arcs[this.arcs.length - 1]; s.t += raw; if (s.t > .16 || !a) this.sweep = null; else { const u = mix(a.a0, a.a1, EASE.s(clamp(a.t / a.life * 2.4))); this.many(3, () => { const q = u - (a.a1 - a.a0) * $r(.22), r = a.r * $r(.8, 1.05); return { k: 'twinkle', x: a.x + Math.cos(q) * r, y: Math.min(GY - 4, a.y + Math.sin(q) * r * a.f), c: Math.random() < .7 ? this.fx[2] : '#ffffff', vx: -Math.sin(q) * 60 * Math.sign(a.a1 - a.a0), vy: Math.cos(q) * 60 * Math.sign(a.a1 - a.a0) - 20, s: $r(5, 13), life: $r(.25, .6), rot: $r(-.4, .4) } }) } }
+    if (!this.dull && Math.random() < raw * (2 + this.tier * 2)) { const p = this.look(this.pose()), u = $r(.2, 1); this.twinkle(mix(p.hand[0], p.tip[0], u), mix(p.hand[1], p.tip[1], u), this.fx[2], 7 + this.tier) }
     if (this.buff.swift > 0 && Math.random() < raw * 26) this.p({ k: 'streaky', x: this.hx + this.c.ox + $r(-10, 20), y: GY - $r(6, 90), c: KIND.stretch[2], s: $r(26, 60), life: .22 }); if (this.buff.fuel > 0 && Math.random() < raw * 24) this.p({ k: 'glow', x: this.hx + this.c.ox + $r(-22, 22), y: GY - $r(4, 30), vy: -$r(60, 140), c: Math.random() < .5 ? '#ff8a3c' : '#ffd24a', s: $r(12, 26), life: $r(.3, .6) })
     if (this.rush > 0) { this.rush -= raw; if (this.rush > .25) for (const e of this.E) if (e.hp > 0 && !e.boss && e.x - this.hx < 130) this.hurt(e, 99, { push: 260, up: 220 }) }
     if (this.aura) { const a = this.aura; a.t += raw; if (a.t > a.life) this.aura = null; else this.many(Math.random() < raw * 60 ? 1 : 0, () => ({ k: 'twinkle', x: this.hx + $r(-46, 46), y: GY - $r(2, 14), c: Math.random() < .7 ? a.c[2] : '#ffffff', vy: -$r(70, 200), s: $r(6, 14), life: $r(.5, 1), rot: $r(-.4, .4) })) }

@@ -15,7 +15,7 @@ import { canLearn, forget, inPath, learn, learnAll, PATHS, ROW, spent, TALENT } 
 import { TUNING } from '../rules/tuning'
 import type { Game, Item, Kind, View } from '../rules/types'
 import { Reshape } from './Allegiance'
-import { Bar, Chest, Coin, Count, ItemIcon, PixelButton, Portrait, PowerPop, RARITY, RealmArt, span, tint } from './bits'
+import { Bar, Chest, Coin, Count, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RARITY, RealmArt, span, tint } from './bits'
 import { Character } from './Character'
 import { ItemSheet, PaperDoll } from './Items'
 import { RanksScreen } from './Ranks'
@@ -86,6 +86,7 @@ function Gear({ s, g, v }: PageProps) {
     <section className="sheet-hero">
       <PaperDoll s={s} g={g} v={v} cheer={cheer.current.n} />
       <Might power={v.power} onSeen={setShown}><Ask say="What makes your power" title="Where power comes from" tip={<PowerTip v={v} />} /></Might>
+      <Rank worn={g.worn} />
       {v.sets.map(x => <div className="setrow" key={x.name}><b>{x.name} set</b><em>+{pct(x.bonus)}</em><Pips n={x.worn} of={10} label={`${x.worn} of 10 worn`} /></div>)}
       <div className="prow two">{best !== g && <PixelButton main spark onClick={() => equip(x => wearBest(x, today()))}>Wear strongest{by > 0 ? ` +${by.toLocaleString()}` : ''}</PixelButton>}<PixelButton onClick={() => setBag(true)}>Bag {v.owned.size}</PixelButton></div>
     </section>

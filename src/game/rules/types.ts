@@ -30,7 +30,7 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 export type ItemSlot = 'weapon' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
+export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 /** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */
 export interface Item { id: string; slot: ItemSlot; name: string; rarity: Rarity; build: Build; type: string; realm?: number; two?: boolean; proc?: [string, number]; note?: string }
 /** v: which rules filled it. Chests from before there were this many slots are read as holding a little more. */

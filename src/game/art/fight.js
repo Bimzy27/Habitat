@@ -5,7 +5,7 @@ import { paintScene, SPEED, TW } from './scenes.js'
 import { MOVES, COMBOS, INSTEAD, WAYS } from './moves.js'
 import { FIGURE } from './heroes.js'
 import { Fx } from './fx.js'
-import { ART, GLOW } from './gear.js'
+import { ART, GLOW, gloryOf } from './gear.js'
 import { ICONS } from './icons.js'
 import { REEL } from './reel.js'
 import { Poser } from './poses.js'
@@ -16,7 +16,7 @@ const POSES = 24, STEPS = 10, BEAST_POSES = 16, ROUND = Math.round(1.848 * BEAST
 const SOON = 5 // how many poses ahead are made ready
 let poser // draws a pose here when there is no painter
 const GRAND = 1.3, CRISP = 1.6 // bosses tower over him, so their pictures are made finer to stay sharp
-const DRESS = new WeakMap() // what he wears, as a word for his pictures
+const GRANDEUR = new WeakMap(), DRESS = new WeakMap() // what he wears, as a word for his pictures
 
 class Fight extends Fx {
   constructor(cv, o = {}) {
@@ -142,7 +142,7 @@ class Fight extends Fx {
     { const S = this.E.filter(e => !FOE[e.k].fly).sort((a, b) => a.x - b.x); for (let i = 1; i < S.length; i++) { const m = (FOE[S[i].k].r * S[i].s + FOE[S[i - 1].k].r * S[i - 1].s) * .82, d = S[i].x - S[i - 1].x; if (d < m) S[i].x += (m - d) * Math.min(1, dt * 10) } } this.E = this.E.filter(e => e.hp > 0); if (!this.E.length && !(this.won > 0) && !this.wipe) this.spawn()
     for (const w of this.arcs) { w.t += dt; if (w.fly) { w.x += w.vx * dt; for (const e of this.E) if (!w.h.has(e) && Math.abs(e.x - w.x - w.r * .7) < 26) { w.h.add(e); this.hurt(e, 1.2, { push: 120 }) } } } this.arcs = this.arcs.filter(a => a.t < a.life); this.flying(dt); for (const o of this.dead) o.t += dt; this.dead = this.dead.filter(o => o.t < o.life); for (const o of this.ghosts) o.t += dt; for (const o of this.ghosts) if (o.t >= .2) this.echoes.push(o.c); this.ghosts = this.ghosts.filter(o => o.t < .2); for (const o of this.F) { o.t += raw; o.x += o.vx * raw; o.y += o.vy * raw; o.vy += 330 * raw } this.F = this.F.filter(o => o.t < .8); if (this.say && (this.say.t += raw) > 1.6) this.say = null; if (this.word && (this.word.t += raw) > 3) this.word = null
     for (const p of this.P) { if (p.wait > 0) { p.wait -= dt; continue } p.t += dt; p.vy += p.g * dt; if (p.d) { const q = Math.exp(-p.d * dt); p.vx *= q; p.vy *= q } p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; if (p.k === 'coin') this.pay(p, dt); else if (p.k === 'orb') { if (p.y > GY - 3 && p.vy > 0) { p.y = GY - 3; p.vy *= -.45; p.vx *= .6 } if (p.t > .5) { const q = 1 - Math.exp(-dt * 9); p.x = mix(p.x, this.hx, q); p.y = mix(p.y, GY - 36, q); p.g = 0; p.vy = 0; if (Math.abs(p.x - this.hx) < 9) p.t = p.life } } else if (p.y > GY && p.vy > 0 && (p.k === 'spark' || p.k === 'ash' || p.k === 'shard' || p.k === 'bitty')) { p.y = GY; p.vy *= -.35; p.vx *= .6 } } this.P = this.P.filter(p => p.t < p.life)
-    this.shimmer(raw, dt); this.air(dt); if (this.Q.aura && Math.random() < dt * 34) this.p({ k: 'mote', x: this.hx + this.c.ox + $r(-20, 20), y: GY - $r(6), vy: -$r(40, 110), s: $r(1, 2.4), life: $r(.35, .8) })
+    this.shimmer(raw, dt); this.air(dt); this.embers(this.grand(), dt); if (this.Q.aura && Math.random() < dt * 34) this.p({ k: 'mote', x: this.hx + this.c.ox + $r(-20, 20), y: GY - $r(6), vy: -$r(40, 110), s: $r(1, 2.4), life: $r(.35, .8) })
     this.cloth(raw, sc)
   }
   cloth(raw, sc) {
@@ -154,6 +154,8 @@ class Fight extends Fx {
   // A clean cartoon line: flat colour, one shadow side, a thin light side and a smooth dark outline. Everything is drawn twice:
   // first a wider dark copy (sil), then the colours on top, which leaves one even outline around the whole figure.
   // ---- figures, shown from pictures (reel.js). A pose is drawn the first time it is seen, and again only when it had to make place.
+  /** How much light his whole outfit gives off, 0 to 3. */
+  grand() { let n = GRANDEUR.get(this.gear); if (n === undefined) GRANDEUR.set(this.gear, n = gloryOf(this.gear)); return n }
   dress() { let d = DRESS.get(this.gear); if (!d) DRESS.set(this.gear, d = JSON.stringify(this.gear)); return d }
   // What a picture of him depends on besides the pose, and the same for a monster.
   self() { return [this.k, this.realm, this.tier, this.hero, this.size, this.dress()].join('|') + '|' } who() { return { k: this.k, realm: this.realm, tier: this.tier, hero: this.hero, gear: this.gear, fuel: this.size > 1 } }
@@ -255,7 +257,7 @@ class Fight extends Fx {
       this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); this.motes()
       for (const e of [...this.E].sort((a, b) => FOE[b.k].r * b.s - FOE[a.k].r * a.s)) this.foe(e); for (const e of this.E) this.plate(e)
       for (const o of this.ghosts) { g.globalAlpha = .45 * (1 - o.t / .2); g.drawImage(o.c, o.x, o.y, o.w, o.h) } g.globalAlpha = 1
-      for (const a of this.arcs) if (a.f < 1) this.arc(a); this.figure(p)
+      for (const a of this.arcs) if (a.f < 1) this.arc(a); this.glory(this.grand(), this.c.jy); this.figure(p)
       for (const o of this.dead) this.corpse(o); this.ribbon(); if (this.look(p).loose) this.outlined(() => this.blade(p)); for (const a of this.arcs) if (a.f === 1) this.arc(a); for (const s of this.shots) this.missile(s); for (const o of this.dead) this.cutGlow(o); for (const q of this.P) if (q.k !== 'amb') this.bit(q)
       g.restore(); g.save(); this.tile(this.set.front, SPEED.front)
     } else {
@@ -280,12 +282,12 @@ class Fight extends Fx {
     const d = q.getImageData(0, 0, N, N).data; let a = N, b = N, c = 0, e = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 20) { a = Math.min(a, x); c = Math.max(c, x + 1); b = Math.min(b, y); e = Math.max(e, y + 1) }
     const w = c - a, h = e - b, z = Math.min(cv.width / w, cv.height / h) * room, m = cv.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, cv.width, cv.height); m.setTransform(z, 0, 0, z, cv.width / 2 - (a + w / 2 - 60) * z, cv.height / 2 - (b + h / 2 - 60) * z); this.g = m; this.outlined(paint); m.setTransform(1, 0, 0, 1, 0, 0); this.g = was; this.gear = old; this.pace = pc
   }
-  idle(dt) { this.t += dt; this.glint(dt); this.blink -= dt; if (this.blink < -.12) this.blink = $r(1.6, 4); this.cloth(dt, 34 + Math.sin(this.t * .9) * 16); for (const p of this.P) { p.t += dt; p.vy += p.g * dt; if (p.d) { const q = Math.exp(-p.d * dt); p.vx *= q; p.vy *= q } p.x += p.vx * dt; p.y += p.vy * dt } this.P = this.P.filter(p => p.t < p.life) }
+  idle(dt) { this.t += dt; this.glint(dt); if (!this.still) this.embers(this.grand(), dt); this.blink -= dt; if (this.blink < -.12) this.blink = $r(1.6, 4); this.cloth(dt, 34 + Math.sin(this.t * .9) * 16); for (const p of this.P) { p.t += dt; p.vy += p.g * dt; if (p.d) { const q = Math.exp(-p.d * dt); p.vx *= q; p.vy *= q } p.x += p.vx * dt; p.y += p.vy * dt } this.P = this.P.filter(p => p.t < p.life) }
   draw() {
     const m = this.cv.getContext('2d'), k = this.u, cw = this.cv.width, ch = this.cv.height; m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.globalCompositeOperation = 'source-over'; m.imageSmoothingEnabled = true; m.imageSmoothingQuality = 'low'; this.g = m; this.budget = this.lite ? 1 : 2; if (this.app && !this.shot) this.plan()
     const bloom = (view, amt, s) => { const a = this.em, g = a.getContext('2d'); const size = (c, w, h) => { const q = c.getContext('2d'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } else { q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h) } }; size(a, Math.ceil(cw * s), Math.ceil(ch * s)); this.g = g; view(g, s); const b = this.em2, q = b.getContext('2d'); size(b, a.width >> 1, a.height >> 1); q.globalAlpha = .17; q.globalCompositeOperation = 'lighter'; for (const [x, y] of [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2], [-3, -3], [3, 3], [3, -3], [-3, 3], [0, 5], [0, -5]]) q.drawImage(a, x, y, b.width, b.height); this.g = m; m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'lighter'; m.globalAlpha = amt; m.drawImage(b, 0, 0, cw, ch); m.globalAlpha = 1; m.globalCompositeOperation = 'source-over' }
     if (this.shot) {
-      const [z, cx, cy] = this.shot, q = ch * z / H, X = cw / 2 - (this.hx + cx) * q, Y = ch / 2 - (GY + cy) * q, p = this.pose(); m.clearRect(0, 0, cw, ch); m.setTransform(q, 0, 0, q, X, Y); this.shadow(this.hx, 30); this.outlined(() => this.man(p))
+      const [z, cx, cy] = this.shot, q = ch * z / H, X = cw / 2 - (this.hx + cx) * q, Y = ch / 2 - (GY + cy) * q, p = this.pose(); m.clearRect(0, 0, cw, ch); m.setTransform(q, 0, 0, q, X, Y); this.shadow(this.hx, 30); this.glory(this.grand()); this.outlined(() => this.man(p))
       bloom((g, s) => { g.setTransform(q * s, 0, 0, q * s, X * s, Y * s); this.emit = 1; this.lights(p); this.blade(p); this.hide(p); this.head(p); this.emit = 0 }, .4, .25); m.setTransform(q, 0, 0, q, X, Y); for (const b of this.P) this.bit(b); m.setTransform(1, 0, 0, 1, 0, 0); return
     }
     const zz = 1 + Math.min(.12, this.zoom * .05), zx = this.V * .4, zy = GY - 60, jx = Math.sin(this.t * 91) * this.shake + zx * (1 - zz), jy = Math.cos(this.t * 77) * this.shake * .7 + zy * (1 - zz); m.setTransform(k * zz, 0, 0, k * zz, jx * k, jy * k); this.scene(0)

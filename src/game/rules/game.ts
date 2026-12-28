@@ -1,21 +1,21 @@
 import type { DateKey } from '../../lib/types'
 import { addDays, keyOf, range } from '../../lib/dates'
 import type { Deed, Game, Kind, Loot, Rarity, Report, Reward, Streak, View } from './types'
-import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, TOPICS, TRACKS } from './items'
+import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, TOPICS, TRACKS } from './items'
 import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
 import { gearOf, ownedItems, piecesOf, styleWorn } from './gear'
 import { type RaceId } from './races'
 import { canLearn, pointsLeft, TALENT } from './talents'
 import { TUNING as T } from './tuning'
 import { bossesBefore, fallsBefore, fight, isBoss, seconds } from './waves'
-export { ownedItems, takeOff, wear } from './gear'
+export { ownedItems, rankOf, takeOff, wear } from './gear'
 
 export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null })
 /** Fills in what a newer version added, and leaves out what is gone. */
 export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noPicks(g)) })
 /** Hair and skin (look) and a way of fighting (path) could once be picked. Old saves and older apps still send them: they are ignored everywhere. */
 export const noPicks = <T extends object>(g: T): Omit<T, 'look' | 'path'> => { const { look: _, path: _p, ...rest } = g as T & { look?: unknown; path?: unknown }; return rest }
-export const begin = (g: Game, today: DateKey, now: number): Game => !g.start ? { ...g, start: today, at: now, gold: T.gold.startWith, rules: 2 } : (g.rules ?? 1) >= 2 ? g : { ...fillBare(g, today), rules: 2 }
+export const begin = (g: Game, today: DateKey, now: number): Game => !g.start ? { ...g, start: today, at: now, gold: T.gold.startWith, worn: { ...STARTER, ...g.worn }, rules: 2 } : (g.rules ?? 1) >= 2 ? g : { ...fillBare(g, today), rules: 2 }
 /** Old heroes come with four slots filled. The first time the new rules see one, the empty slots are filled from his bag. What he chose stays on. */
 function fillBare(g: Game, today: DateKey): Game {
   const f = gather(g, today), score = fitting(f); let worn = g.worn
@@ -112,6 +112,12 @@ export const realmAt = (n: number) => Math.floor((n - 1) / PER) % REALMS.length
 export const bossAt = (n: number) => REALMS[realmAt(n)].bosses[(n - 1) % PER]
 
 const seed = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
+/** Which line of the odds a chest is filled by: how many full days it took to earn it. */
+export function oddsFor(r: Reward, g: Game) {
+  const days = r.grade === 'chest' ? +r.id.split('-')[1] * T.effortPerChest / T.fullDay : Object.values(g.days).reduce((a, d) => a + d.e, 0) / T.fullDay
+  let n = 0; while (T.odds[n + 1] && days >= T.odds[n + 1][0]) n++
+  return T.odds[Math.min(T.odds.length - 1, n + (r.grade === 'streak' ? 1 : 0))][1]
+}
 /** Decides what is inside. The same reward gives the same thing on every device. Always something new until everything is found. */
 export function roll(r: Reward, g: Game, now: number): Loot {
   const owned = ownedItems(g), rnd = seed(`${r.id}/${g.start}`)
@@ -121,12 +127,12 @@ export function roll(r: Reward, g: Game, now: number): Loot {
   }
   const gold = r.grade === 'streak' ? T.streakGold : T.chestGold, luck = Object.values(g.loot).filter(l => l.relic === 'clover').length, items: string[] = []
   // Two finds a chest. The first is for a slot that is still bare, so he is fully dressed soon.
-  const bare = (i: { slot: string }) => ![...owned, ...items].some(id => ITEM[id].slot === i.slot)
-  const draw = (from: typeof ITEMS) => {
-    const odds = RARITIES.map((k, i) => from.some(x => x.rarity === k) ? T.odds[r.grade as 'chest' | 'streak'][k] * (1 + luck * .08 * i) : 0), total = odds.reduce((a, b) => a + b, 0)
+  const bare = (i: { slot: string }) => ![...owned, ...items].some(id => ITEM[id].slot === i.slot && ITEM[id].rarity !== 'poor')
+  const chance = oddsFor(r, g), draw = (from: typeof ITEMS) => {
+    const odds = RARITIES.map((k, i) => from.some(x => x.rarity === k) ? (chance[k] ?? 0) * (1 + luck * .08 * (i - 1)) : 0), total = odds.reduce((a, b) => a + b, 0)
     let x = rnd() * total, pick: Rarity | null = null
     RARITIES.forEach((k, i) => { if (!pick && odds[i] && (x -= odds[i]) < 0) pick = k })
-    const last = pick ? from.filter(i => i.rarity === pick) : from; if (last.length) items.push(last[Math.floor(rnd() * last.length)].id)
+    const low = RARITIES.find(k => from.some(i => i.rarity === k)), last = from.filter(i => i.rarity === (pick ?? low)); if (last.length) items.push(last[Math.floor(rnd() * last.length)].id)
   }
   const pool = () => ITEMS.filter(i => i.realm === undefined && !owned.has(i.id) && !items.includes(i.id))
   // The very first find is a plain weapon of any kind, so the first change of style comes early.

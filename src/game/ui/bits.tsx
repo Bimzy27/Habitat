@@ -1,7 +1,8 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Slot } from '../rules/types'
+import type { Game, Slot } from '../rules/types'
+import { rankOf } from '../rules/gear'
 import { QUALITY } from '../rules/stats'
-import { burst, flash, isStill, punch } from '../../components/juice'
+import { burst, flash, isStill, party, punch } from '../../components/juice'
 import { type Art, useArt } from './useGame'
 
 /** Keeps a fault in the game from ever getting in the way of the habits around it. */
@@ -62,6 +63,12 @@ export function Bar({ value, max, label, kind }: { value: number; max: number; l
   const ref = useRef<HTMLDivElement>(null), at = max ? Math.min(1, Math.max(0, value / max)) : 0, was = useRef(at)
   useEffect(() => { const up = kind === 'boss' ? was.current > .02 && at > was.current + .3 : (at >= 1 && was.current < 1) || (at < was.current - .15 && was.current > .3); if (up) { flash(ref.current); if (kind === 'xp') burst(ref.current, { n: 9, reach: 34, size: 11, ms: 600 }) } was.current = at }, [at, kind])
   return <div ref={ref} className={'gbar ' + kind} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}><i style={{ transform: `translateX(${(at - 1) * 100}%)` }} /></div>
+}
+/** What his outfit makes of him, and how far the next title is. A new title is a moment of its own. */
+export function Rank({ worn }: { worn: Game['worn'] }) {
+  const ref = useRef<HTMLDivElement>(null), r = rankOf(worn), was = useRef(r.n)
+  useEffect(() => { if (r.n > was.current) { punch(ref.current, 1.2, 520); flash(ref.current, 900); party(ref.current) } was.current = r.n }, [r.n])
+  return <div ref={ref} className="rank"><b>{r.name}</b>{r.to && <><Bar value={Math.round(r.next * 100)} max={100} label={`Gear on the way to ${r.to}`} kind="xp" /><small>{r.to}</small></>}</div>
 }
 export const PixelButton = ({ children, onClick, main, disabled, label, spark }: { children: ReactNode; onClick: () => void; main?: boolean; disabled?: boolean; label?: string; spark?: boolean }) => <button aria-label={label} className={'pbtn' + (main ? ' main' : '')} onClick={e => { punch(e.currentTarget); if (spark) burst(e.currentTarget, { n: 14, reach: 62 }); onClick() }} disabled={disabled}>{children}</button>
 

@@ -2,8 +2,8 @@ import { TAU, H, GY, mix, clamp, EASE, near, bend, blend, hex, TONE, BEAST } fro
 import { form, limb, oval, poly, soft, spin, stroke } from './brush.js'
 import { REALMS } from './realms.js'
 import { FIGURE, HEROES } from './heroes.js'
-import { belt, cuff, flare, greave, HELD, shoe, shoulder } from './armour.js'
-import { ART, GLOW } from './gear.js'
+import { belt, breech, cuff, flare, greave, HELD, shoe, shoulder, wrap } from './armour.js'
+import { ART, GLOW, grow } from './gear.js'
 import { HORDE, CROWNS } from './foes.js'
 /* How a hero or a monster is built and drawn, in any pose. It knows nothing about fights, effects or screens.
    Two things stand on it: the live fight in the app (fight.js) and the small, thrifty one on the home screen (src/widget/scene.js). */
@@ -54,8 +54,8 @@ class Figure {
   lit(c, l) { const g = this.g; if (!Array.isArray(l)) l = [l]; if (this.sil) { for (const p of l) this.edge(p, 4.8); return } g.fillStyle = c; for (const p of l) g.fill(p); if (!this.emit) { g.strokeStyle = blend(c, '#3a1c40', .5); g.lineWidth = .8; g.lineJoin = 'round'; for (const p of l) if ((p.z || 0) > 3) g.stroke(p) } }
   flat(c, l) { if (this.emit || this.sil) return; this.g.fillStyle = c; for (const p of Array.isArray(l) ? l : [l]) this.g.fill(p) }
   worn(k) { return ART[this.gear[k]] || null }
-  // everything an item needs to draw itself; lights are the only thing painted in the glow pass
-  kit(k, o) { return { X: this.light(this.gear[k] || (k === 'weapon' ? 'own' : '')), t: this.t, F: (c, l) => this.flat(c, l), f: this, P: (c, l) => { if (!this.emit) this.part(c, l) }, G: (c, l) => this.lit(c, l), pen: (...a) => this.pen(...a), ...o } }
+  // everything an item needs to draw itself; lights are the only thing painted in the glow pass, and plain gear has none
+  kit(k, o) { const plain = (ART[this.gear[k]]?.g ?? 3) < 3; return { X: this.light(this.gear[k] || (k === 'weapon' ? 'own' : '')), t: this.t, F: (c, l) => this.flat(c, l), f: this, P: (c, l) => { if (!this.emit) this.part(c, l) }, G: (c, l) => { if (!plain) this.lit(c, l); else if (!this.emit) this.part(c, l) }, pen: (...a) => this.pen(...a), ...o } }
   get R() { return REALMS[this.realm] } get Q() { return TIERS[this.tier] } get size() { return this.buff.fuel > 0 ? 1.28 : 1 }
   keys(a, u) {
     const c = { ...a.from }, K = a.m.k; let t0 = 0, prev = a.from, sw = a.from.sw
@@ -75,7 +75,7 @@ class Figure {
     return { x, hip, sh, hd, hand, dx, dy, fl: c.fl, lean: lt, rot: c.rot, pl: c.pl, sy, f1: foot(0), f2: foot(.5), neck: [sh[0] - 5, sh[1] - 2], mid: [x, GY - 44 + J], base: GY + J }
   }
   spot(p, a) { const z = this.Z.rig.z || 1; let [x, y] = a; y = p.base + (y - p.base) * p.sy * z; x = p.x + (x - p.x) * (2 - p.sy) * z; if (p.rot) { const c = Math.cos(p.rot), s = Math.sin(p.rot), dx = x - p.mid[0], dy = y - p.mid[1]; x = p.mid[0] + dx * c - dy * s; y = p.mid[1] + dx * s + dy * c } return [x, y] }
-  look(p) { const L = this.Q.L * this.size * (this.Z.len || 1) * (ART[this.gear.weapon]?.long || 1), f = this.atk?.m.fly; if (f && this.atk.t > f[0] && this.atk.t < f[1]) { const u = (this.atk.t - f[0]) / (f[1] - f[0]), a = u * 34, c = [this.hx + 26 + Math.sin(u * Math.PI) ** .7 * Math.min(190, this.W - this.hx - 50), GY - 44 - Math.sin(u * TAU) * 16], d = [Math.cos(a), Math.sin(a) * .5]; return { loose: 1, hand: [c[0] - d[0] * L * .5, c[1] - d[1] * L * .5], d, tip: [c[0] + d[0] * L * .5, c[1] + d[1] * L * .5], L } } return { hand: p.hand, d: [p.dx, p.dy], tip: this.spot(p, [p.hand[0] + p.dx * L, p.hand[1] + p.dy * L]), L } }
+  look(p) { const L = this.Q.L * this.size * (this.Z.len || 1) * (ART[this.gear.weapon]?.long || 1) * grow('weapon', this.gear.weapon), f = this.atk?.m.fly; if (f && this.atk.t > f[0] && this.atk.t < f[1]) { const u = (this.atk.t - f[0]) / (f[1] - f[0]), a = u * 34, c = [this.hx + 26 + Math.sin(u * Math.PI) ** .7 * Math.min(190, this.W - this.hx - 50), GY - 44 - Math.sin(u * TAU) * 16], d = [Math.cos(a), Math.sin(a) * .5]; return { loose: 1, hand: [c[0] - d[0] * L * .5, c[1] - d[1] * L * .5], d, tip: [c[0] + d[0] * L * .5, c[1] + d[1] * L * .5], L } } return { hand: p.hand, d: [p.dx, p.dy], tip: this.spot(p, [p.hand[0] + p.dx * L, p.hand[1] + p.dy * L]), L } }
   ink(age) { const p = this.pose(), s = this.look(p), b = s.loose ? s.hand : this.spot(p, [p.hand[0] + p.dx * s.L * .34, p.hand[1] + p.dy * s.L * .34]); this.trail.push({ x: s.tip[0], y: s.tip[1], bx: b[0], by: b[1], t: -age }) }
 
   // ---- drawing
@@ -101,7 +101,7 @@ class Figure {
   pen(p, w = 1.2, a, b, c) { if (this.emit || this.sil) return; const g = this.g; g.fillStyle = c || this.INK; if (!c) g.globalAlpha *= .72; g.fill(stroke(p, Math.max(.8, w), a ?? .5, b ?? .4)); if (!c) g.globalAlpha /= .72 }
   shine(role, l) { if (this.sil || this.emit) return; this.g.fillStyle = this.shades(role)[3]; for (const p of l) this.g.fill(p) }
   blade(p) {
-    const s = this.look(p), w = this.Q.w * (this.size > 1 ? 1.15 : 1), L = s.L, [hx, hy] = s.hand, len = Math.hypot(s.d[0], s.d[1]) || 1, ux = s.d[0], uy = s.d[1], nx = -uy / len, ny = ux / len, sq = mix(.55, 1, p.fl), at = (u, v) => [hx + ux * u + nx * v * sq, hy + uy * u + ny * v * sq]
+    const s = this.look(p), w = this.Q.w * (this.size > 1 ? 1.15 : 1) * grow('weapon', this.gear.weapon) ** .5, L = s.L, [hx, hy] = s.hand, len = Math.hypot(s.d[0], s.d[1]) || 1, ux = s.d[0], uy = s.d[1], nx = -uy / len, ny = ux / len, sq = mix(.55, 1, p.fl), at = (u, v) => [hx + ux * u + nx * v * sq, hy + uy * u + ny * v * sq]
     ;(this.worn('weapon') || ART.own).draw(this.kit('weapon', { at, L, w }))
   }
   rib(c) { return (a, b, off) => { const l = [], r = []; for (let i = 0; i < c.length; i++) { const q = c[Math.min(i + 1, c.length - 1)], o = c[Math.max(0, i - 1)], t = Math.atan2(q.y - o.y, q.x - o.x) + Math.PI / 2, u = i / (c.length - 1), w = mix(a, b, u), wy = off * u * (9 + Math.sin(this.t * 9 - i) * 2); l.push([c[i].x + Math.cos(t) * w, c[i].y + Math.sin(t) * w + wy]); r.unshift([c[i].x - Math.cos(t) * w, c[i].y - Math.sin(t) * w + wy]) } return soft([...l, ...r]) } }
@@ -109,20 +109,20 @@ class Figure {
   torso(p) { const n = Math.sin(p.lean), q = Math.cos(p.lean), B = (u, v) => [p.hip[0] + n * v + q * u, p.hip[1] - q * v + n * u], it = this.worn('body'), k = this.Z.fit.wide || 1, K = this.Z.rig, g = this.g; g.save(); g.translate(...p.hip); g.rotate(p.lean); g.scale(K.bx, K.by); g.rotate(-p.lean); g.translate(-p.hip[0], -p.hip[1]); if (it) it.draw(this.kit('body', { B: (u, v) => B(u * k, v), f: this })); else if (!this.emit) this.Z.body(this, p, B); const w = this.worn('waist'); if (w) belt(this.kit('waist', { B: (u, v) => B(u * k, v) }), w.c); g.restore() }
   over(p) { const pads = this.worn('shoulder'); if (pads) { const w = this.Z.rig.bx / .86; return this.pad(pads, [p.sh[0] - 10 * w, p.sh[1] + 5], .84 * (this.Z.rig.pad || 1) * (this.Z.rig.th || 1) ** .5) } const it = this.worn('body'), s = [p.sh[0] - 8, p.sh[1] + 5], g = this.g; g.save(); g.translate(...s); g.scale(.7, .62); g.translate(-s[0], -s[1]); this.over1(p, it, s); g.restore() }
   over1(p, it, s) { if (it?.over) it.over(this.kit('body', { s, f: this })) }
-  hat(A) { const it = this.worn('head'); if (!it) return; const [x, y, z, a = 0] = this.Z.fit.hat, c = Math.cos(a) * z, s = Math.sin(a) * z; it.draw(this.kit('head', { H: (u, v) => A(x + u * c - v * s, y + u * s + v * c), r: this.Z.rig.R * z, f: this })) }
+  hat(A) { const it = this.worn('head'); if (!it) return; const [x, y, z0, a = 0] = this.Z.fit.hat, z = z0 * grow('head', this.gear.head), c = Math.cos(a) * z, s = Math.sin(a) * z; it.draw(this.kit('head', { H: (u, v) => A(x + u * c - v * s, y + u * s + v * c), r: this.Z.rig.R * z, f: this })) }
   turner(p) { const g = this.g, z = this.Z.rig.z || 1; return () => { if (p.rot) { g.translate(...p.mid); g.rotate(p.rot); g.translate(-p.mid[0], -p.mid[1]) } g.translate(p.x, p.base); g.scale((2 - p.sy) * z, p.sy * z); g.translate(-p.x, -p.base) } }
   lights(p) { const g = this.g, turn = this.turner(p); g.save(); g.globalAlpha *= .6; this.cape(p, turn); turn(); this.torso(p); this.over(p); g.restore() }
   man(p, bare) {
     const g = this.g, K = this.Z.rig, T = K.th || 1, way = this.way, back = p.dx < -.1 && way !== 'staff', wearing = k => { const o = this.worn(k); return o?.c && !this.emit ? { c: o.c, k: this.kit(k, {}) } : null }, G = wearing('hands'), W = wearing('wrist'), L = wearing('legs'), S0 = wearing('feet'); g.save(); this.sway = Math.sin(this.run * TAU * 2 - .7) * .07 * this.pace + Math.sin(this.t * 2.4) * .02; const turn = this.turner(p); if (!bare) this.cape(p, turn); turn()
     const dirs = (n, a) => { const t = Math.atan2(a[1] - n[1], a[0] - n[0]); return (u, v) => [mix(n[0], a[0], u) - Math.sin(t) * v, mix(n[1], a[1], u) + Math.cos(t) * v] }
     const leg = f => {
-      const a = [f[0] - Math.sin(f[2]) * 4, f[1] - 6], n = bend(p.hip, a, K.leg, 1), z = spin(f[0], f[1], f[2]), S = (d => (u, v) => d(u, v * T))(dirs(n, a)), Q = (d => (u, v) => d(u, v * T))(dirs(p.hip, n)), Tc = L ? L.c.m : 'trouser', Bc = S0 ? S0.c.m : 'boot'
-      this.part(Tc, form([Q(-.1, -6.4), Q(.3, -7), Q(.75, -6.2), Q(1.02, -5.6), S(.2, -5.2), S(.4, -4), S(.4, 4), S(.1, 5.8), Q(.95, 5.6), Q(.5, 6.4), Q(.1, 6.6), Q(-.1, 4.6)])); this.pen([Q(.7, 4.6), Q(.98, 1), Q(1, -3)], .9, .2, .3, this.shades(Tc)[0]); if (L && !this.sil) greave(L.k, L.c, S, Q); else if (L) greave(L.k, L.c, S, Q)
-      this.part(Bc, form([z(-5.6, 3.8), z(-6, -2), S(.7, 4.6), S(.26, 5.8), S(.24, -5.6), S(.7, -4.8), z(3.6, -5.4), z(10, -2.8), z(13.4, .8), z(12.8, 3.9)])); this.part(S0 ? S0.c.t : 'leather', form([S(.2, -6.6), S(.36, -6.3), S(.38, 6.4), S(.22, 6.8)])); this.pen([z(-5, 2), z(4, 2.2), z(12.6, 2)], 1, .5, .4, this.shades(Bc)[0]); if (S0) shoe(S0.k, S0.c, z, S)
+      const a = [f[0] - Math.sin(f[2]) * 4, f[1] - 6], n = bend(p.hip, a, K.leg, 1), z = spin(f[0], f[1], f[2]), S = (d => (u, v) => d(u, v * T))(dirs(n, a)), Q = (d => (u, v) => d(u, v * T))(dirs(p.hip, n)), Tc = L?.c.torn ? 'skin' : L ? L.c.m : 'trouser', Bc = S0?.c.torn ? 'skin' : S0 ? S0.c.m : 'boot'
+      this.part(Tc, form([Q(-.1, -6.4), Q(.3, -7), Q(.75, -6.2), Q(1.02, -5.6), S(.2, -5.2), S(.4, -4), S(.4, 4), S(.1, 5.8), Q(.95, 5.6), Q(.5, 6.4), Q(.1, 6.6), Q(-.1, 4.6)])); this.pen([Q(.7, 4.6), Q(.98, 1), Q(1, -3)], .9, .2, .3, this.shades(Tc)[0]); if (L) (L.c.torn ? breech : greave)(L.k, L.c, S, Q)
+      this.part(Bc, form([z(-5.6, 3.8), z(-6, -2), S(.7, 4.6), S(.26, 5.8), S(.24, -5.6), S(.7, -4.8), z(3.6, -5.4), z(10, -2.8), z(13.4, .8), z(12.8, 3.9)])); if (!S0?.c.torn) this.part(S0 ? S0.c.t : 'leather', form([S(.2, -6.6), S(.36, -6.3), S(.38, 6.4), S(.22, 6.8)])); this.pen([z(-5, 2), z(4, 2.2), z(12.6, 2)], 1, .5, .4, this.shades(Bc)[0]); if (S0) (S0.c.torn ? wrap : shoe)(S0.k, S0.c, z, S)
     }
     const it = this.worn('body'), sl = it?.sleeve, arm = (s, h) => {
       const d = Math.hypot(h[0] - s[0], h[1] - s[1]), e = bend(s, h, Math.max(K.arm, d / 2 + .5), -1), U = dirs(s, e), F = dirs(e, h), q = spin(h[0], h[1], Math.atan2(p.dy, p.dx) + 1.57, 1.24 * Math.min(1.3, T ** .7))
-      this.part(sl || 'cloth', limb(s, e, 6 * T, 4.8 * T, 6.6 * T, 6.2 * T)); this.part(sl || 'cloth', limb(e, h, 4.9 * T, 3.8 * T, 5.4 * T, 5 * T)); if (W) cuff(W.k, W.c, e, h); else { this.part(it ? 'leather' : 'wrap', form([F(.3, -5), F(.6, -4.9), F(.92, -4), F(.92, 4), F(.6, 4.9), F(.3, 5.2)])); this.pen([F(.5, -4.4), F(.54, 4.4)], .8, .3, .3, this.shades(it ? 'leather' : 'wrap')[0]); this.pen([F(.72, -4), F(.76, 4)], .8, .3, .3, this.shades(it ? 'leather' : 'wrap')[0]) } if (G) flare(G.k, G.c, e, h); void U; const Hc = G ? G.c.m : 'skin'
+      this.part(sl || 'cloth', limb(s, e, 6 * T, 4.8 * T, 6.6 * T, 6.2 * T)); this.part(sl || 'cloth', limb(e, h, 4.9 * T, 3.8 * T, 5.4 * T, 5 * T)); if (W) cuff(W.k, W.c, e, h); else if (!it?.bare) { this.part(it ? 'leather' : 'wrap', form([F(.3, -5), F(.6, -4.9), F(.92, -4), F(.92, 4), F(.6, 4.9), F(.3, 5.2)])); this.pen([F(.5, -4.4), F(.54, 4.4)], .8, .3, .3, this.shades(it ? 'leather' : 'wrap')[0]); this.pen([F(.72, -4), F(.76, 4)], .8, .3, .3, this.shades(it ? 'leather' : 'wrap')[0]) } if (G) flare(G.k, G.c, e, h); void U; const Hc = G ? G.c.m : 'skin'
       // a closed fist round the grip: back of the hand, three finger lines, a thumb across
       this.part(Hc, form([q(-3.6, -3.8), q(-1.6, -5), q(3, -4.9), q(5.6, -3), q(5.8, 2.8), q(3.6, 4.6), q(-2.4, 4.2), q(-4, 1)])); const C = this.shades(Hc)[0]; for (const v of [-1.9, .3, 2.4]) this.pen([q(5.6, v), q(2.6, v + .2)], .8, .5, .3, C); this.part(Hc, form([q(-3.4, -3.4), q(-.4, -4), q(2.4, -1.6), q(1.8, .4), q(-1, -.6), q(-3.4, -.4)]))
     }
@@ -130,7 +130,7 @@ class Figure {
     const pads = this.worn('shoulder'), wide = K.bx / .86; this.dim = 1; leg(p.f2); arm([p.sh[0] + 5 * wide, p.sh[1] + 4], h2); if (pads && !this.emit) this.pad(pads, [p.sh[0] + 13 * wide, p.sh[1] + 1], .72 * T ** .5); this.dim = 0; if (back && !loose) this.blade(p); leg(p.f1); this.torso(p); if (held && !this.emit) this.hold(off, h2, p); this.head(p); if (!back && !loose) this.blade(p); arm([p.sh[0] - 6 * wide, p.sh[1] + 6], h1); this.over(p); g.restore()
   }
   /** One big shoulder pad. */
-  pad(it, [x, y], s) { shoulder(this.kit('shoulder', { q: (u, v) => [x + u * s, y + v * s] }), it.c) }
+  pad(it, [x, y], s) { s *= grow('shoulder', this.gear.shoulder); shoulder(this.kit('shoulder', { q: (u, v) => [x + u * s, y + v * s] }), it.c) }
   /** What the other hand carries: a shield, a second blade, or something that glows. */
   hold(off, [x, y], p) { const k = this.kit('off', {}); if (off.c.held === 'blade') { const a = p.dx < 0 ? .5 : -.35, c = Math.cos(a), s = Math.sin(a); off.draw({ ...k, L: this.Q.L * .52, w: this.Q.w * .7, at: (u, v) => [x + c * u - s * v, y + s * u + c * v] }) } else HELD[off.c.held](k, off.c, x + (off.c.held === 'shield' ? 5 : 3), y - (off.c.held === 'shield' ? 0 : 9), off.c.held === 'shield' ? .82 : .62) }
   head(p) { const a = p.lean * .5 - .04, c = Math.cos(a), s = Math.sin(a), R = this.Z.rig.R, [x, y] = p.hd, A = (u, v) => [x + (u * c - v * s) * R, y + (u * s + v * c) * R]; if (this.emit) this.hat(A); else this.Z.head(this, p, A) }
@@ -139,7 +139,7 @@ class Figure {
   shadow(x, r) { this.g.drawImage(SHADE.c ||= shade(), x - r * 1.15, GY + 3 - r * .2, r * 2.3, r * .4) }
   /** A soldier of the other side. He is drawn by the same hand as the hero, turned round and dressed for the realm. */
   rival(e, t, near) {
-    if (this.emit) return; const [who, weapon] = RIVALS[this.side][e.k], keep = {}, g = this.g, set = SETS[this.realm], names = ['hero', 'gear', 'c', 'run', 'pace', 'atk', 'fierce', 'cloak', 'hx', 'low', 't', 'blink', 'tier', 'dim', 'size0']; for (const n of names) keep[n] = this[n]
+    if (this.emit) return; const [who, best] = RIVALS[this.side][e.k], weapon = best === 'ax-doom' && this.realm < 3 ? 'ax-wood' : best, keep = {}, g = this.g, set = SETS[this.realm], names = ['hero', 'gear', 'c', 'run', 'pace', 'atk', 'fierce', 'cloak', 'hx', 'low', 't', 'blink', 'tier', 'dim', 'size0']; for (const n of names) keep[n] = this[n]
     const bow = weapon.startsWith('bo-'), staff = weapon.startsWith('st-'), a = near || bow || staff ? Math.sin(t * 5) : 0, wind = Math.max(0, a), hit = Math.max(0, -a)
     this.hero = who; this.tier = 0; this.gear = { weapon, shoulder: 'sh-' + set, ...(e.k === 'warrior' ? { hands: 'ha-' + set, legs: 'le-' + set, waist: 'wa-' + set, head: who === 'guard' ? 'visor' : undefined } : e.k === 'caster' ? { waist: 'wa-' + set } : { feet: 'fe-' + set }) }; this.atk = null; this.fierce = 1; this.hx = 0; this.t = t; this.blink = 1; this.low = 0; this.pace = near ? 0 : .8; this.run = t * 1.1
     this.c = { ...REST, sw: bow ? .05 : staff ? -1.3 + hit * .8 : -2.35 - wind * .3 + hit * 2.7, re: bow ? 17 : 11 + hit * 9, lean: hit * .3 - wind * .12, ox: hit * 9 - wind * 4, cr: hit * 5, pl: bow ? wind : 0 }

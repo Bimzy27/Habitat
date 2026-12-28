@@ -91,6 +91,8 @@ const feature = async (name, then) => { await page.locator('.gtiles').getByRole(
 const hint = async (name, as) => { await button(name).click(); await page.locator('.pop').waitFor(); await pause(300); await look(as); const out = await page.evaluate(() => { const r = document.querySelector('.pop').getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth }); check(!out, `${as}: the card is partly off the screen`); await close() }
 
 const oldSave = async () => {
+  // From a page without the app: while it runs, it can save its own state over this one at any moment.
+  await pause(700); await page.goto(new URL('privacypolicy.html', url).href)
   // A save as version 1.5 left it, under the name the app had then: 40 good days, realm sets half found, gold to spend, no side, no talents.
   await page.evaluate(async () => {
     const key = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0') }, db = await new Promise(r => { const o = indexedDB.open('streakbound', 1); o.onsuccess = () => r(o.result) }), t = db.transaction('kv', 'readwrite'), s = t.objectStore('kv'), st = await new Promise(r => { const q = s.get('state'); q.onsuccess = () => r(q.result) }), days = {}, loot = {}

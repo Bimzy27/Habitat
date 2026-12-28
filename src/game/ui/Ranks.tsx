@@ -49,7 +49,7 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
   const act = async (f: () => Promise<unknown>) => { setBusy(true); try { await f() } catch (x) { toast((x as Error).message) } setBusy(false) }
   return <Sheet title={p.me ? 'Your profile' : 'Profile'} onClose={onClose}>
     <div className={'game ranks profile ' + p.side}>
-      <div className="banner"><Crest side={p.side} size={150} /><Portrait className="big-hero" worn={p.worn} race={p.race} realm={p.side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} label={`${p.name}'s hero`} shot={[1.3, -8, -72]} />
+      <div className="banner"><Crest side={p.side} size={150} /><Portrait className="big-hero" worn={p.worn} race={p.race} realm={p.side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} label={`${p.name}'s hero`} shot={[1.6, -8, -58]} />
         <h3>{p.name}</h3><p>Level {p.level} {race.name} {styleById(p.style).name}</p><p className="of"><Crest side={p.side} size={20} />{SIDES[p.side].name}</p></div>
       <dl><div><dt>Renown</dt><dd>{p.renown.toLocaleString()}</dd></div><div><dt>Place</dt><dd>{p.place ? `#${p.place}` : p.listed === false ? 'Hidden' : 'Not on this list'}</dd></div><div><dt>Power</dt><dd><Bolt />{short(p.power)}</dd></div><div><dt>Wave</dt><dd>{p.wave.toLocaleString()}</dd></div><div><dt>Streak</dt><dd><Flame />{days(p.streak)}</dd></div><div><dt>Best streak</dt><dd>{days(p.best)}</dd></div></dl>
       {p.bot && <p className="since"><i className="bot">Bot</i>A pretend player, here while the game is being tested</p>}

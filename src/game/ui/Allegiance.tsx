@@ -17,7 +17,7 @@ function Maker({ s, race, onRace }: { s: State; race: RaceId; onRace: (r: RaceId
   const r = raceOf(race), side = r.side, worn = Object.keys(s.game.worn).length ? s.game.worn : STARTER
   return <div className={'game maker ' + side}>
     <div className="sides" role="radiogroup" aria-label="Side">{(Object.keys(SIDES) as Side[]).map(k => <button key={k} role="radio" aria-checked={side === k} className={k} onClick={() => { if (k !== side) onRace(RACES.find(x => x.side === k)!.id) }}><Crest side={k} size={40} /><span><b>{SIDES[k].name}</b><small>{SIDES[k].motto}</small></span></button>)}</div>
-    <div className="who"><Portrait worn={worn} race={race} realm={side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} className="big-hero" shot={[1.35, -6, -70]} label={`${r.name} hero`} /><div><h3>{r.name}</h3><p>{r.about}</p><p className="trait">{r.trait}</p></div></div>
+    <div className="who"><Portrait worn={worn} race={race} realm={side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} className="big-hero" shot={[1.75, -16, -54]} label={`${r.name} hero`} /><div><h3>{r.name}</h3><p>{r.about}</p><p className="trait">{r.trait}</p></div></div>
     <div className="folk" role="radiogroup" aria-label="People">{RACES.filter(x => x.side === side).map(x => <button key={x.id} role="radio" aria-checked={race === x.id} onClick={() => onRace(x.id)}><Face race={x.id} size={58} /><b>{x.name}</b></button>)}</div>
   </div>
 }

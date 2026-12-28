@@ -5,18 +5,18 @@ import { paintScene, SPEED, TW } from './scenes.js'
 import { MOVES, COMBOS, INSTEAD, WAYS } from './moves.js'
 import { FIGURE } from './heroes.js'
 import { Fx } from './fx.js'
-import { ART, GLOW, gloryOf } from './gear.js'
+import { GLOW, gloryOf } from './gear.js'
 import { ICONS } from './icons.js'
 import { GOODS } from './trades.js'
 import { REEL } from './reel.js'
-import { Poser } from './poses.js'
+import { gather, gathered, Poser } from './poses.js'
 import { TIERS, FOE, LAIR, RIVALS, REST, RUN, STANCE } from './figure.js'
 /* The live fight in the app: what happens, when, and with how much sparkle. */
 // How often a figure takes a new pose, a second. In between his picture moves along smoothly.
 const POSES = 24, STEPS = 10, BEAST_POSES = 16, ROUND = Math.round(1.848 * BEAST_POSES)
 const SOON = 5 // how many poses ahead are made ready
 let poser // draws a pose here when there is no painter
-const GRAND = 1.3, CRISP = 1.6 // bosses tower over him, so their pictures are made finer to stay sharp
+const GRAND = 1.3 // bosses tower over him
 const GRANDEUR = new WeakMap(), DRESS = new WeakMap() // what he wears, as a word for his pictures
 
 class Fight extends Fx {
@@ -28,14 +28,14 @@ class Fight extends Fx {
   // u: pixels for one unit of the view, V: how many of those it is wide. k and W: the same in fighter units.
   // Setting a size wipes the canvas, so it only happens when the size really changed. Says whether it did.
   resize() { const c = this.cv, was = [c.width, c.height].join(), d = Math.min(this.maxDpr || 2, this.room?.d || 1); if (this.room?.w) { const w = Math.round(this.room.w * d), h = Math.round(this.room.h * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } } this.u = Math.max(1, c.height) / H; this.k = this.u * ZOOM; this.sharp = this.u > 1.3 ? 1.6 : 1; this.V = c.width / this.u; this.W = c.width / this.k; this.hx = clamp(this.W * .25, 74, 460); return was !== [c.width, c.height].join() }
-  get lair() { return LAIR[this.realm] } get bossKind() { const b = this.lair.boss; return b === 'golem' ? RIVALS[this.side].boss : b }
+  get lair() { return LAIR[this.realm] }
   talk(k, wait = 0) { const s = this.Z.lines[k]; if (s) this.word = { s, t: -wait } }
   go(i) { if (i !== this.realm && !this.wipe) this.wipe = { t: 0, to: i } }
   dispose() { if (this.gone) return; this.gone = true; REEL.close(); for (const o of [this.bg, this.sky]) if (o?.c) o.c.width = o.c.height = 0; for (const c of [this.em, this.em2, ...this.echoes, ...this.ghosts.map(o => o.c)]) c.width = c.height = 0; this.E = []; this.dead = []; this.ghosts = []; this.bg = this.sky = null }
   enter(i) { this.realm = i; this.E = []; this.dead = []; this.P = []; this.F = []; this.arcs = []; this.shots = []; this.wave = -1; this.card = 2.6; this.spawn(); this.onrealm?.(i) }
   spawn(at, boss = this.app && !!this.stage?.boss) {
     const W = this.lair.waves; do this.wave = (this.wave + 1) % W.length; while (this.app && (W[this.wave][0] === 'boss') !== !!boss); if (W[this.wave][0] === 'boss') this.talk('boss'); let x = at || this.W + 24
-    for (const w of W[this.wave]) { const b = w === 'boss', k = b ? this.bossKind : w, f = FOE[k], s = b ? ({ treant: 1.12, dragon: 1.05, demon: 1.1, elemental: 1.75 }[k] || 1.5) * GRAND : $r(.96, 1.08) * (k === 'bat' ? 1.15 : k === 'wolf' ? 1.12 : 1); this.E.push({ k, boss: b, s, x: x + (b ? 40 : 0), y: 0, z: 0, vz: 0, vx: 0, hp: b ? 24 : f.hp, max: b ? 24 : f.hp, id: $r(99), age: $r(.6), from: 0, hit: 0, sq: 0 }); x += f.r * $r(1.8, 2.5) }
+    for (const w of W[this.wave]) { const b = w === 'boss', k = b ? this.lair.boss : w, f = FOE[k], s = b ? ({ treant: 1.12, dragon: 1.05, demon: 1.1, elemental: 1.75 }[k] || 1.5) * GRAND : $r(.96, 1.08) * (k === 'bat' ? 1.15 : k === 'wolf' ? 1.12 : 1); this.E.push({ k, boss: b, s, x: x + (b ? 40 : 0), y: 0, z: 0, vz: 0, vx: 0, hp: b ? 24 : f.hp, max: b ? 24 : f.hp, id: $r(99), age: $r(.6), from: 0, hit: 0, sq: 0 }); x += f.r * $r(1.8, 2.5) }
   }
   p(o) { if (this.P.length < (this.lite ? 170 : 460)) this.P.push({ t: 0, vx: 0, vy: 0, g: 0, s: 2, rot: $r(TAU), vr: 0, life: .5, ...o }) }
 
@@ -169,38 +169,37 @@ class Fight extends Fx {
     const i = Math.floor(this.t / TAU * 2.1 % 1 * 24), shut = this.shut; return ['idle' + i + (shut ? '-' : ''), () => ({ pose: 'breath', u: (i + .5) / 24, shut }), [1, 2, 3].map(j => 'idle' + (i + j) % 24)]
   }
   /** The first poses of the move that follows this one. */
-  following(after) { const swap = INSTEAD[this.way] || {}, n = this.queue[0] || (c => c && ((WAYS[this.way] || COMBOS)[c] || COMBOS[c]).map(n => swap[n] || n)[0])(this.coming); return n ? [0, 1, 2].map(i => this.frame({ n, m: MOVES[n], after }, i)[0]) : [] }
+  following(after) { const swap = INSTEAD[this.way] || {}, n = this.queue[0] || (c => c && ((WAYS[this.way] || COMBOS)[c] || COMBOS[c])?.map(n => swap[n] || n)[0])(this.coming); return n ? [0, 1, 2].map(i => this.frame({ n, m: MOVES[n], after }, i)[0]) : [] }
   /** One pose out of a move: its word, and when it is. Until the first key the picture also depends on what came before. */
   frame(a, i) { const t = Math.min(1, (i + .5) / (a.m.dur * POSES)); return [a.n + i + (t < a.m.k[0][0] ? a.after : ''), t] }
   /** The picture for a pose, or the one that has to do until it is there. now: nothing else can be shown, so it is drawn on the spot. */
   picture(key, soon, was, job, rank) {
     const s = REEL.get(key, soon); if (s) return s; const here = !REEL.painter || !this.begun || this.calm /* a still picture has no next frame that could show it */
-    if (here ? s === undefined && this.budget-- > 0 || !was : 0) { const o = poser ||= new Poser(); return REEL.add(key, o.picture(REEL, job())) } if (s === undefined && !here) REEL.ask({ key, ...job() }, rank); return was
+    if (here ? s === undefined && this.budget-- > 0 || !was : 0) { const o = poser ||= new Poser(), j = job(); if (!gathered(j)) { gather(j); return was } return REEL.add(key, o.picture(REEL, j)) } if (s === undefined && !here) REEL.ask({ key, ...job() }, rank); return was
   }
   figure(p) {
     const g = this.g, x = this.hx + this.c.ox, J = this.c.jy * 1.2
-    if (this.emit) { const s = this.shot0; if (s) g.drawImage(s.l, s.x + x - s.px, s.y + J - s.J, s.lw, s.lh); return }
-    const [pose, strike, soon] = this.stance(), me = this.self(); if (this.shot0?.gone) this.shot0 = null
+    if (this.emit) return; const [pose, strike, soon] = this.stance(), me = this.self(); if (this.shot0?.gone) this.shot0 = null
     const s = this.shot0 = this.picture(me + pose, soon.map(w => me + w), this.shot0, () => ({ ...this.who(), ...strike() }), 2); if (s) g.drawImage(s.c, s.x + x - s.px, s.y + J - s.J, s.w, s.h)
   }
-  /** How a monster is drawn at this step of its round, and the word for it. */
-  beast(e, near, i) { return [[this.k, this.realm, e.k, !!e.boss, near, i, RIVALS[this.side][e.k] ? this.side : ''].join('|'), () => ({ ...this.who(), k: e.boss ? this.k * CRISP : this.k, gear: {}, fuel: false, e: { k: e.k, boss: !!e.boss }, near, t: 2.772 + (i + .5) / BEAST_POSES })] }
+  /** How a soldier is drawn at this step of his round, and the word for it. */
+  soldier(e, near, i) { return [[this.k, this.realm, e.k, near, i, this.side].join('|'), () => ({ ...this.who(), gear: {}, fuel: false, e: { k: e.k }, near, t: 2.772 + (i + .5) / BEAST_POSES })] }
   foe(e) {
-    if (e.x - 90 * e.s > this.W && e.x > this.hx + 60) return; const g = this.g, near = e.x - this.hx < (e.boss ? 180 : 78), q = e.sq * .13, flash = e.hit > (e.boss ? .105 : .06) ? (e.boss ? .45 : .85) : 0
-    if (near !== e.near) { e.near = near; e.from = e.age } g.save(); g.translate(e.x, GY - e.z); g.scale(e.s * (1 + q), e.s * (1 - q))
-    if (this.emit) { const s = e.pic; if (s) g.drawImage(s.l, s.x, s.y, s.lw, s.lh); g.restore(); return }
-    // They go through their poses there and back again, which a slow breath or a bite does anyway. It starts and turns where most of them stand still.
-    const n = ROUND, u = Math.floor((e.age - (near ? e.from : 0)) * BEAST_POSES), at = u => { u %= 2 * n; return u < n ? u : 2 * n - 1 - u }, [key, job] = this.beast(e, near, at(u)); if (e.pic?.gone) e.pic = null
-    const s = e.pic = this.picture(key, [1, 2, 3].map(j => this.beast(e, near, at(u + j))[0]).concat(near ? [] : [0, 1].map(i => this.beast(e, true, i)[0])), e.pic, job, 1); if (!s) { g.restore(); return }
+    if (e.x - 90 * e.s > this.W && e.x > this.hx + 60) return; const g = this.g, near = e.x - this.hx < (e.boss ? 180 : 78), flash = e.hit > (e.boss ? .105 : .06) ? (e.boss ? .45 : .85) : 0; if (near !== e.near) { e.near = near; e.from = e.age }
+    if (e.boss || !RIVALS[this.side][e.k]) return this.creature(e, e.x, e.boss ? GRAND : e.s, near, flash)
+    if (this.emit) return; const q = e.sq * .13; g.save(); g.translate(e.x, GY - e.z); g.scale(e.s * (1 + q), e.s * (1 - q))
+    // They go through their poses there and back again, which a slow breath or a blow does anyway. It starts and turns where most of them stand still.
+    const n = ROUND, u = Math.floor((e.age - (near ? e.from : 0)) * BEAST_POSES), at = u => { u %= 2 * n; return u < n ? u : 2 * n - 1 - u }, [key, job] = this.soldier(e, near, at(u)); if (e.pic?.gone) e.pic = null
+    const s = e.pic = this.picture(key, [1, 2, 3].map(j => this.soldier(e, near, at(u + j))[0]).concat(near ? [] : [0, 1].map(i => this.soldier(e, true, i)[0])), e.pic, job, 1); if (!s) { g.restore(); return }
     g.drawImage(s.c, s.x, s.y, s.w, s.h); if (flash) { g.globalCompositeOperation = 'lighter'; g.globalAlpha *= flash; g.drawImage(s.c, s.x, s.y, s.w, s.h); if (flash > .6) g.drawImage(s.c, s.x, s.y, s.w, s.h) } g.restore()
   }
   /** Orders what this fight will need, long before it does: his steps, the moves he favours now, and everyone who lives here. */
   plan() {
-    if (!REEL.painter || this.calm) return; const l = this.lair, boss = !!this.stage && (this.stage.boss || this.stage.wave % 10 === 9), me = this.self(), now = [me, this.deck?.list, boss, REEL.painter && 1].join(); if (now === this.planned) return; this.planned = now; REEL.forget()
-    const him = (word, job) => { const key = me + word; if (!REEL.has(key)) REEL.ask({ key, ...this.who(), ...job }, 0) }, them = (k, boss) => { for (const near of [false, true]) for (let i = 0; i < ROUND; i++) { const [key, job] = this.beast({ k, boss }, near, i); if (!REEL.has(key)) REEL.ask({ key, ...job() }, 0) } }
+    if (!REEL.painter || this.calm) return; const l = this.lair, me = this.self(), now = [me, this.deck?.list, REEL.painter && 1].join(); if (now === this.planned) return; this.planned = now; REEL.forget()
+    const him = (word, job) => { const key = me + word; if (!REEL.has(key)) REEL.ask({ key, ...this.who(), ...job }, 0) }, them = k => { for (const near of [false, true]) for (let i = 0; i < ROUND; i++) { const [key, job] = this.soldier({ k }, near, i); if (!REEL.has(key)) REEL.ask({ key, ...job() }, 0) } }
     for (const end of ['', 'c']) for (let i = 0; i < STEPS; i++) him('run' + i + end, { pose: 'steps', u: (i + .5) / STEPS, drag: !!end && !this.far })
     const swap = INSTEAD[this.way] || {}; for (const n of new Set((this.deck?.list || []).flatMap(c => (WAYS[this.way] || COMBOS)[c] || COMBOS[c]).map(n => swap[n] || n))) { const m = MOVES[n], a = { n, m, after: '' }; for (let i = 0; i < m.dur * POSES; i++) { const [w, t] = this.frame(a, i); if (t >= m.k[0][0]) him(w, { pose: 'move', n, t }) } }
-    if (boss) them(this.bossKind, true); for (const k of new Set([...this.E.filter(e => !e.boss).map(e => e.k), ...l.waves.flat()])) if (k !== 'boss') them(k, false)
+    for (const k of new Set([...this.E.filter(e => !e.boss).map(e => e.k), ...l.waves.flat()])) if (RIVALS[this.side][k]) them(k)
   }
   corpse(o) { const g = this.g, u = o.t / o.life, f = FOE[o.e.k], cy = -f.h * o.e.s, a = o.a, sep = EASE.o(clamp(u * 2.4)) * 13; for (const s of [-1, 1]) { g.save(); g.globalAlpha = clamp((1 - u) * 3.5); g.translate(o.x, GY - o.z + cy); g.translate(-Math.sin(a) * s * sep * .7 + s * 3 * u + 16 * u, Math.cos(a) * s * sep * (s > 0 ? .5 : 1) + (s < 0 ? u * u * 30 : 0)); g.rotate(s * u * .5); const w = new Path2D(), c = Math.cos(a), n = Math.sin(a), pt = (x, y) => [x * c - y * n, x * n + y * c]; [[-200, 0], [200, 0], [200, s * 200], [-200, s * 200]].forEach((q, i) => i ? w.lineTo(...pt(...q)) : w.moveTo(...pt(...q))); g.clip(w); g.translate(-o.e.x, -(GY - o.e.z) - cy); this.foe(o.e); g.restore() } }
   cutGlow(o) { const u = o.t / o.life, g = this.g, r = FOE[o.e.k].h * o.e.s * 1.35; if (u > .4) return; g.save(); g.translate(o.x + 8 * u, GY - o.z - FOE[o.e.k].h * o.e.s); g.rotate(o.a); const w = 3.4 * (1 - u / .4); g.fillStyle = this.R.blade[0]; g.fill(poly([[-r, 0], [0, -w], [r, 0], [0, w]], 0)); g.restore() }
@@ -268,28 +267,21 @@ class Fight extends Fx {
   }
   // A one-colour copy of the hero, left behind by very fast moves.
   echo() { const s = this.shot0?.gone ? null : this.shot0; if (this.lite || this.ghosts.length > 5 || !s) return; const c = this.echoes.pop() || document.createElement('canvas'), g = c.getContext('2d'); c.width = s.c.width >> 1; c.height = s.c.height >> 1; g.drawImage(s.c, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = this.fx[2]; g.fillRect(0, 0, c.width, c.height); this.ghosts.push({ t: 0, c, x: s.x + this.hx + this.c.ox - s.px, y: s.y, w: s.w, h: s.h }) }
-  // One item on its own, for bags and rewards. A small test drawing finds its edges, then it is drawn once at full size.
+  // One thing on its own, such as a relic, a tool or a habit. A small test drawing finds its edges, then it is drawn once at full size.
   icon(cv, id, room = .92) {
-    const it = ART[id] || ICONS[id] || GOODS[id]; if (!it) return; const k = it.slot, old = this.gear, was = this.g, pc = this.pace; this.gear = k ? { [k]: id } : {}; this.pace = this.sway = 0
-    const paint = () => { const g = this.g; g.save()
-      if (it.icon) it.icon(this.kit('icon', { X: GLOW[it.x] || this.R.blade, f: this }))
-      else if (!k) it.draw(this.kit('icon', { X: GLOW[it.x] || this.R.blade }))
-      else if (k === 'weapon' || k === 'off') { const a = -.785, c = Math.cos(a), s = Math.sin(a); it.draw(this.kit(k, { at: (u, v) => [23 + c * u - s * v, 73 + s * u + c * v], L: 66, w: 8 })) }
-      else if (k === 'head') it.draw(this.kit(k, { H: (u, v) => [48 + u * 23, 68 + v * 23], r: 23, f: this }))
-      else if (k === 'body') { g.translate(50, 66); g.scale(1.2, 1.2); it.draw(this.kit(k, { B: (u, v) => [u, -v], f: this })); for (const d of [-1, 1]) { g.save(); g.translate(d * 20, -28); g.scale(d * -.66, .66); g.scale(-1, 1); it.over?.(this.kit(k, { s: [0, 0], f: this })); g.restore() } }
-      else { const c = Array.from({ length: 10 }, (_, n) => ({ x: 62 - n * 1.9 - n * n * .12, y: 14 + n * 6.4 })); it.draw(this.kit(k, { c, s: [74, 56] })) }
-      g.restore() }
+    const it = ICONS[id] || GOODS[id]; if (!it) return; const was = this.g, pc = this.pace; this.pace = this.sway = 0
+    const paint = () => { const g = this.g; g.save(); it.draw(this.kit('icon', { X: GLOW[it.x] || this.R.blade })); g.restore() }
     const t = document.createElement('canvas'), q = t.getContext('2d', { willReadFrequently: true }), N = 220; t.width = t.height = N; q.translate(60, 60); this.g = q; this.outlined(paint)
     const d = q.getImageData(0, 0, N, N).data; let a = N, b = N, c = 0, e = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 20) { a = Math.min(a, x); c = Math.max(c, x + 1); b = Math.min(b, y); e = Math.max(e, y + 1) }
-    const w = c - a, h = e - b, z = Math.min(cv.width / w, cv.height / h) * room, m = cv.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, cv.width, cv.height); m.setTransform(z, 0, 0, z, cv.width / 2 - (a + w / 2 - 60) * z, cv.height / 2 - (b + h / 2 - 60) * z); this.g = m; this.outlined(paint); m.setTransform(1, 0, 0, 1, 0, 0); this.g = was; this.gear = old; this.pace = pc
+    const w = c - a, h = e - b, z = Math.min(cv.width / w, cv.height / h) * room, m = cv.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, cv.width, cv.height); m.setTransform(z, 0, 0, z, cv.width / 2 - (a + w / 2 - 60) * z, cv.height / 2 - (b + h / 2 - 60) * z); this.g = m; this.outlined(paint); m.setTransform(1, 0, 0, 1, 0, 0); this.g = was; this.pace = pc
   }
   idle(dt) { this.t += dt; this.glint(dt); if (!this.still) this.embers(this.grand(), dt); this.blink -= dt; if (this.blink < -.12) this.blink = $r(1.6, 4); this.cloth(dt, 34 + Math.sin(this.t * .9) * 16); for (const p of this.P) { p.t += dt; p.vy += p.g * dt; if (p.d) { const q = Math.exp(-p.d * dt); p.vx *= q; p.vy *= q } p.x += p.vx * dt; p.y += p.vy * dt } this.P = this.P.filter(p => p.t < p.life) }
   draw() {
-    const m = this.cv.getContext('2d'), k = this.u, cw = this.cv.width, ch = this.cv.height; m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.globalCompositeOperation = 'source-over'; m.imageSmoothingEnabled = true; m.imageSmoothingQuality = 'low'; this.g = m; this.budget = this.lite ? 1 : 2; if (this.app && !this.shot) this.plan()
+    const m = this.cv.getContext('2d'), k = this.u, cw = this.cv.width, ch = this.cv.height; m.setTransform(1, 0, 0, 1, 0, 0); m.globalAlpha = 1; m.globalCompositeOperation = 'source-over'; m.imageSmoothingEnabled = true; m.imageSmoothingQuality = this.shot ? 'high' : 'medium'; this.g = m; this.budget = this.lite ? 1 : 2; if (this.app && !this.shot) this.plan()
     const bloom = (view, amt, s) => { const a = this.em, g = a.getContext('2d'); const size = (c, w, h) => { const q = c.getContext('2d'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } else { q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, w, h) } }; size(a, Math.ceil(cw * s), Math.ceil(ch * s)); this.g = g; view(g, s); const b = this.em2, q = b.getContext('2d'); size(b, a.width >> 1, a.height >> 1); q.globalAlpha = .17; q.globalCompositeOperation = 'lighter'; for (const [x, y] of [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2], [-3, -3], [3, 3], [3, -3], [-3, 3], [0, 5], [0, -5]]) q.drawImage(a, x, y, b.width, b.height); this.g = m; m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'lighter'; m.globalAlpha = amt; m.drawImage(b, 0, 0, cw, ch); m.globalAlpha = 1; m.globalCompositeOperation = 'source-over' }
     if (this.shot) {
       const [z, cx, cy] = this.shot, q = ch * z / H, X = cw / 2 - (this.hx + cx) * q, Y = ch / 2 - (GY + cy) * q, p = this.pose(); m.clearRect(0, 0, cw, ch); m.setTransform(q, 0, 0, q, X, Y); this.shadow(this.hx, 30); this.glory(this.grand()); this.outlined(() => this.man(p))
-      bloom((g, s) => { g.setTransform(q * s, 0, 0, q * s, X * s, Y * s); this.emit = 1; this.lights(p); this.blade(p); this.hide(p); this.head(p); this.emit = 0 }, .4, .25); m.setTransform(q, 0, 0, q, X, Y); for (const b of this.P) this.bit(b); m.setTransform(1, 0, 0, 1, 0, 0); return
+      m.setTransform(q, 0, 0, q, X, Y); for (const b of this.P) this.bit(b); m.setTransform(1, 0, 0, 1, 0, 0); return
     }
     const zz = 1 + Math.min(.12, this.zoom * .05), zx = this.V * .4, zy = GY - 60, jx = Math.sin(this.t * 91) * this.shake + zx * (1 - zz), jy = Math.cos(this.t * 77) * this.shake * .7 + zy * (1 - zz); m.setTransform(k * zz, 0, 0, k * zz, jx * k, jy * k); this.scene(0)
     if (!this.lite) bloom((g, s) => { g.setTransform(k * s * zz, 0, 0, k * s * zz, jx * k * s, jy * k * s); this.scene(1) }, R_GLOW[this.tier], .25)

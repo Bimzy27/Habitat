@@ -1,6 +1,6 @@
 import { TAU, H, GY, ZOOM, TOP, $r, mix, clamp, EASE } from './util.js'
 import { oval, poly } from './brush.js'
-import { Figure } from './figure.js'
+import { Painted } from './painted.js'
 import { ART } from './gear.js'
 /* Effects: everything that sparkles, bursts and flies. Glows and twinkles are small pictures made once per colour and stamped with added
    light, so hundreds of them cost very little. Fight extends this class. Nothing here changes how a fight goes. */
@@ -28,7 +28,7 @@ const halo = (kind, c) => SPRITES[kind + c] ||= (() => {
   g.lineWidth = 4; for (const o of [0, Math.PI / 4]) { g.beginPath(); for (let i = 0; i < 4; i++) { const a = o + i / 4 * TAU; i ? g.lineTo(Math.cos(a) * m * .7, Math.sin(a) * m * .7) : g.moveTo(Math.cos(a) * m * .7, Math.sin(a) * m * .7) } g.closePath(); g.stroke() } return cv
 })()
 
-class Fx extends Figure {
+class Fx extends Painted {
   /** What an outfit of epic and legendary pieces gives off, behind him. n: see gloryOf in gear.js. */
   glory(n, y = 0) {
     if (!n || this.emit) return; const g = this.g, c = this.fx[2], x = this.hx + this.c.ox * .8, t = this.t, R = [0, 40, 50, 62][n], beat = 1 + Math.sin(t * 2.2) * .05

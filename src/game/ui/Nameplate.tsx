@@ -19,17 +19,17 @@ export const Flame = () => <svg className="mark" width="14" height="14" viewBox=
 export const Bolt = () => <svg className="mark" width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M3 21l3.200-1 1.800 1.500L10 19l-2-2L19.500 6.500 21 2l-4.500 1.500L6 14.500l-2-2L1.800 15 3.500 17z" fill="#ffd45c" stroke="#7a4d0c" strokeWidth="1.6" strokeLinejoin="round" /><path d="M7 16L18.500 5" stroke="#fff6d2" strokeWidth="1.800" /></svg>
 
 /** Zoom and where the head is, for each people. */
-const HEAD: Record<RaceId, [number, number, number]> = { human: [4.6, 3, -55], dwarf: [4.4, 4, -45], elf: [4.6, 3, -53], orc: [4.4, 5, -56], goblin: [4, 6, -44], ogre: [4.8, 3, -58] }
-const faces = new Map<string, HTMLCanvasElement>(), PX = 132
+const HEAD: Record<RaceId, [number, number, number]> = { human: [6.6, 0, -62], dwarf: [6.6, 0, -55], elf: [6.2, -1, -64], orc: [5.6, 0, -66], goblin: [6.6, 2, -49], ogre: [6.2, 0, -62] }
+const faces = new Map<string, Promise<HTMLCanvasElement>>(), PX = 132
 /** The head of each people, drawn once and shared by every row. */
-function draw(art: Art, race: RaceId) {
-  let c = faces.get(race); if (c) return c
-  const big = document.createElement('canvas'); big.width = big.height = PX * 2; const f = art.stand(big, { worn: {}, race, realm: 0, tier: 1, shot: HEAD[race] })
-  c = document.createElement('canvas'); c.width = c.height = PX; c.getContext('2d')!.drawImage(big, 0, 0, PX, PX); f.dispose(); big.width = big.height = 0; faces.set(race, c); return c
+async function draw(art: Art, race: RaceId) {
+  await art.dress(race, {}); const big = document.createElement('canvas'); big.width = big.height = PX * 2; const f = art.stand(big, { worn: {}, race, realm: 0, tier: 1, shot: HEAD[race] })
+  const c = document.createElement('canvas'); c.width = c.height = PX; c.getContext('2d')!.drawImage(big, 0, 0, PX, PX); f.dispose(); big.width = big.height = 0; return c
 }
+const faceOf = (art: Art, race: RaceId) => { let p = faces.get(race); if (!p) { p = draw(art, race); p.catch(() => faces.delete(race)); faces.set(race, p) } return p }
 export function Face({ race, size = 44 }: { race: RaceId; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null), art = useArt()
-  useEffect(() => { const c = ref.current; if (!c || !art) return; c.width = c.height = PX; c.getContext('2d')!.drawImage(draw(art, race), 0, 0) }, [art, race])
+  useEffect(() => { const c = ref.current; if (!c || !art) return; let over = false; faceOf(art, race).then(p => { if (over) return; c.width = c.height = PX; c.getContext('2d')!.drawImage(p, 0, 0) }, () => {}); return () => { over = true } }, [art, race])
   return <canvas ref={ref} className="face" style={{ width: size, height: size }} aria-hidden />
 }
 export const short = (n: number) => n < 100_000 ? n.toLocaleString() : new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(n)

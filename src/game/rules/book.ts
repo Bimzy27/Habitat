@@ -1,0 +1,37 @@
+import type { Game, View } from './types'
+import { ITEMS, RARITIES, REALMS, RELICS } from './items'
+import { fallsBefore } from './waves'
+import { FISH } from './water'
+import { STONES } from './mine'
+import { TRADES } from './trades'
+import { vowsKept, VOWS } from './chapters'
+import { TUNING as T } from './tuning'
+import { tr } from '../../lib/words'
+
+/**
+ * The Book of Deeds: one page for everything he has met. Nothing is saved for it, it is read from what was found and done.
+ * It gives titles and never Power, so nobody has to finish it to keep up. Only the title he wears is saved (byname).
+ */
+export interface Page { id: string; name: string; icon: string; has: boolean; realm?: number }
+export interface Section { id: string; name: string; icon: string; title: string; pages: Page[]; n: number }
+const found = (g: Game, v: Pick<View, 'owned' | 'relics' | 'best' | 'trades'>): Omit<Section, 'n'>[] => [
+  { id: 'items', name: tr('Gear'), icon: 'layer-gear', title: tr('Full Armory@title'), pages: ITEMS.filter(i => i.rarity !== 'poor').sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity)).map(i => ({ id: i.id, name: i.name, icon: i.id, has: v.owned.has(i.id) })) },
+  { id: 'bosses', name: tr('Bosses'), icon: 'relic-tooth', title: tr('End of Kings@title'), pages: REALMS.flatMap((r, realm) => r.bosses.map((name, i) => ({ id: `${realm}-${i}`, name, icon: 'realm', realm, has: fallsBefore(v.best) > realm * T.wave.fallsPerRealm + i }))) },
+  { id: 'relics', name: tr('Relics'), icon: 'relic-heart', title: tr('Old Magic@title'), pages: RELICS.map(r => ({ id: r.id, name: r.name, icon: `relic-${r.id}`, has: !!v.relics[r.id] })) },
+  { id: 'fish', name: tr('Fish@book'), icon: 'mat-fish', title: tr('Deep Water@title'), pages: FISH.map(x => ({ id: x.id, name: x.name, icon: `fish-${x.id}`, has: !!g.water?.log[x.id] })) },
+  { id: 'stones', name: tr('Stones@book'), icon: 'geode', title: tr('Heart of Stone@title'), pages: STONES.map(x => ({ id: x.attr, name: x.name, icon: `stone-${x.attr}`, has: !!g.dig?.stones[x.attr] })) },
+  { id: 'finds', name: tr('Keepsakes'), icon: 'find-mine-0', title: tr('Lucky Hand@title'), pages: TRADES.flatMap(t => t.finds.map((name, i) => ({ id: `${t.id}-${i}`, name, icon: `find-${t.id}-${i}`, has: (v.trades.find(x => x.id === t.id)?.found ?? 0) > i }))) },
+  { id: 'vows', name: tr('Vows'), icon: 'of-tome', title: tr('Kept Word@title'), pages: VOWS.map(x => ({ id: x.id, name: x.name, icon: x.icon, has: vowsKept(g).has(x.id) })) }
+]
+/** Titles for the whole book, by the share of it that is filled. */
+export const SHARES = [['first', .1, tr('First Page@title')], ['road', .25, tr('Open Road@title')], ['long', .5, tr('Long Memory@title')], ['song', .75, tr('Song by the Fire@title')], ['whole', 1, tr('The Whole Story@title')]] as [string, number, string][]
+export interface Byname { id: string; name: string; from: string; at: number; of: number }
+export interface Book { sections: Section[]; n: number; of: number; titles: Byname[] }
+export function bookOf(g: Game, v: Pick<View, 'owned' | 'relics' | 'best' | 'trades'>): Book {
+  const sections = found(g, v).map(s => ({ ...s, n: s.pages.filter(p => p.has).length })), n = sections.reduce((a, s) => a + s.n, 0), of = sections.reduce((a, s) => a + s.pages.length, 0)
+  return { sections, n, of, titles: [...SHARES.map(([id, part, name]) => ({ id, name, from: tr('Book of Deeds'), at: n, of: Math.ceil(of * part) })), ...sections.map(s => ({ id: s.id, name: s.title, from: s.name, at: s.n, of: s.pages.length }))] }
+}
+const names = Object.fromEntries([...SHARES.map(([id, , name]) => [id, name]), ...found({ dig: null, water: null } as Game, { owned: new Set(), relics: {}, best: 1, trades: [] }).map(s => [s.id, s.title])]) as Record<string, string>
+export const bynameOf = (g: Pick<Game, 'byname'>): string => names[g.byname ?? ''] ?? ''
+/** Puts a title on, or takes it off when it is already worn. Only one that was earned. */
+export const callHim = (g: Game, v: View, id: string): Game => g.byname === id ? { ...g, byname: '' } : bookOf(g, v).titles.some(t => t.id === id && t.at >= t.of) ? { ...g, byname: id } : g

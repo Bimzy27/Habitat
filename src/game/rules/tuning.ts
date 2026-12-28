@@ -48,13 +48,21 @@ export const TUNING = {
   // Power for the rest of the day from today's habits, and from momentum
   spirit: { today: 0.15, perFlame: 0.01 },
   heart: 0.025, stone: 0.03, horn: 0.015, // all attributes, per level of these relics
-  opens: { relics: 51, mine: 101, study: 151, wood: 251, fish: 401, feathers: 501 }, // the wave that brings each system in
+  // The wave that brings each system in, one at a time. Whoever opened something under earlier numbers keeps it (keptOf in chapters.ts).
+  opens: { relics: 51, mine: 151, study: 231, wood: 401, fish: 551, feathers: 701 },
+  later: { hand: 28, table: 45, old: 60, twin: 84 }, // and what comes after that, in full days of habits (LATER in chapters.ts)
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
   cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2) },
   train: { each: 0.015, cost: 20, grows: 1.4 }, // of its attribute, per lesson
   study: { each: 0.02, enchant: 0.025, gold: 60, grows: 1.6, hours: [0.5, 1, 2, 4, 6, 8, 12, 16, 20, 24], habitHours: 3 },
   mastery: { perDay: 3, step: 1.5, each: 0.04 }, // points a full day gives, shared between the kinds of habit you did
-  feathers: { each: 0.03, per: 500, worthIt: 10 },
+  // Setting out again. A full day of habits brings (wave / per) ^ steep feathers, so a chapter that went deep pays far better.
+  // full: the days of habits that make a full chapter, which leaves a chest and counts for new heirlooms.
+  feathers: { each: 0.03, per: 500, steep: 1.5, full: 7 },
+  chapter: { gold: 400, hours: 96 }, // what a chapter's chest holds beside its find and its relic
+  heirTiers: [{ after: 1, cost: 3 }, { after: 3, cost: 6 }, { after: 6, cost: 10 }], heirGrows: 1.4,
+  heirs: { way: { each: 0.15, max: 6 }, drill: { each: 0.2, max: 5 }, purse: { each: 0.25, max: 10 }, drum: { each: 0.1, max: 10 }, whistle: { each: 0.1, max: 10 }, fang: { each: 0.1, max: 10 }, boots: { each: 0.5, max: 6 }, plume: { each: 0.1, max: 10 }, trunk: { each: 0.5, max: 10 } },
+  vows: { giants: { boss: 0.6, relics: 2 }, dawn: { surge: 1.5, alone: 0.7 }, craft: { work: 1.6, gold: 0.5 }, hand: { feathers: 1.4 }, table: { train: 0.5 }, old: { each: 0.02, boss: 0.6 } },
 
   gold: { base: 8, power: 0.55, away: 24, startWith: 80, perWave: 0.016, perBoss: 0.12 }, // an hour, growing with power. Clearing waves pays extra hours.
   // Upgrades belong to the slot, so a better find never costs him one. From the third on they take ore as well.

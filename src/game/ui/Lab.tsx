@@ -4,7 +4,8 @@ import { fmt, today } from '../../lib/dates'
 import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab'
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
-import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toCrafts, toStock, toTrade, toLevel, toMastery, toPurse, toRelic, toWave, undoToday } from '../rules/lab'
+import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toChapter, toCrafts, toFull, toStock, toTrade, toLevel, toMastery, toPurse, toRelic, toWave, undoToday } from '../rules/lab'
+import { sworn, VOWS } from '../rules/chapters'
 import { TRADES } from '../rules/trades'
 import { bank, forgeOf, tokensLeft, wearBest } from '../rules/game'
 import { gemsOf, tokensOf } from '../rules/purse'
@@ -14,7 +15,8 @@ import { streaksOf } from '../rules/signals'
 import { TUNING } from '../rules/tuning'
 import type { Game, ItemSlot, Kind } from '../rules/types'
 import { ItemIcon, PixelButton, RARITY, tint } from './bits'
-import { markSeen, play, useArt, useToday } from './useGame'
+import { forgetLast } from './Return'
+import { play, useArt, useToday } from './useGame'
 import './lab.css'
 
 /** The tools of the test lab (lib/lab.ts), on top of every screen. Only loaded there. What they do is worked out in rules/lab.ts. */
@@ -23,9 +25,9 @@ const TABS: [Tab, string][] = [['profiles', 'Profiles'], ['time', 'Time'], ['her
 const HOUR = 3600_000
 
 /** Starts over from another moment. The page is opened again, so nothing on screen still belongs to the hero before. */
-async function enter(m: Moment) { setClock(m.now); set(() => m.s); await flush(); markSeen(); location.reload() }
+async function enter(m: Moment) { setClock(m.now); set(() => m.s); await flush(); forgetLast(); location.reload() }
 /** Goes on from another moment without leaving the screen. */
-function jump(m: Moment) { setClock(m.now); set(() => m.s); markSeen(); lookAgain() }
+function jump(m: Moment) { setClock(m.now); set(() => m.s); forgetLast(); lookAgain() }
 const now = (): Moment => { const t = Date.now(), s = get(); return { now: t, s: { ...s, game: bank(s.game, t).game } } }
 
 /** A number to set. It counts once it is finished, not with every digit: wave 1 on the way to 151 would take chests away. */
@@ -65,6 +67,9 @@ function Hero({ s }: { s: State }) {
       <Dial name="Change tokens" value={tokensLeft(g)} max={99} set={n => play(x => ({ ...x, remade: (x.remade ?? 0) + tokensLeft(x) - n }))} /></ul>
       <p>A level comes with the effort behind it, so raising it fills chests too. Habits of the last week always count.</p>
       <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton onClick={() => play(x => ({ ...x, race: undefined }))}>Create hero again</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>
+    <Part title="Chapters"><ul className="rows"><Dial name="Chapter" value={g.climb + 1} min={1} max={60} set={n => play(x => toChapter(x, n))} /></ul>
+      <div className="prow"><PixelButton onClick={() => play(x => toFull(x, d))}>Make this chapter full</PixelButton><PixelButton onClick={() => play(x => ({ ...x, heirs: undefined }))}>Give heirlooms back</PixelButton></div>
+      <div className="prow">{VOWS.map(o => <PixelButton key={o.id} main={sworn(g, o.id)} onClick={() => play(x => ({ ...x, vow: sworn(x, o.id) ? x.vow!.filter(y => y !== o.id) : [...x.vow ?? [], o.id] }))}>{o.name}</PixelButton>)}</div></Part>
     <Part title="Store"><ul className="rows"><Dial name="Gems" value={gemsOf(g)} step={100} max={1e6} set={n => play(x => toPurse(x, 'g', n - gemsOf(x)))} /><Dial name="Streak shields" value={tokensOf(g, 'shield')} max={99} set={n => play(x => toPurse(x, 's', n - tokensOf(x, 'shield')))} /><Dial name="Streak pauses" value={tokensOf(g, 'pause')} max={99} set={n => play(x => toPurse(x, 'p', n - tokensOf(x, 'pause')))} /></ul></Part>
     <Part title="Trainer"><ul className="rows">{TRACKS.map(t => <Dial key={t.id} name={t.name} value={g.train[t.id] ?? 0} set={n => rec('train', t.id, n)} />)}</ul></Part>
     <Part title="Professions"><ul className="rows">{TRADES.flatMap(t => { const x = v.trades.find(y => y.id === t.id)!; return [<Dial key={t.id} name={t.name} value={x.level} min={1} max={v.level + TUNING.trades.ahead} set={n => play(y => toTrade(y, t.id, n))} />, <Dial key={t.id + '-stock'} name={t.stuff[0].toUpperCase() + t.stuff.slice(1)} value={x.stock} step={1000} max={1e9} set={n => play(y => toStock(y, t.id, n))} />] })}</ul><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 strikes and bait, grown trees</PixelButton></div></Part>

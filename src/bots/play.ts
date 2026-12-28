@@ -3,6 +3,7 @@ import { addDays, keyOf, midnight, range, weekday, weekStart } from '../lib/date
 import { blank } from '../lib/store'
 import { change, on } from '../lib/streaks'
 import { ascend, bank, become, begin, blankGame, open, settle, view, wearBest } from '../game/rules/game'
+import { isFull, offers, passAll, vowsAtOnce } from '../game/rules/chapters'
 import { openAll, spend } from '../game/rules/lab'
 import { buy, credit, dailyChests, rescue, tokensOf, useShields } from '../game/rules/purse'
 import { TUNING } from '../game/rules/tuning'
@@ -90,7 +91,11 @@ function visit(b: Bot, s: State, now: number): State {
   // The store: a streak that broke is saved while there are shields for it, and gems buy the next one.
   const lost = rescue({ ...s, game: g }, day); if (lost) g = useShields(g, lost.days); if (TUNING.shop && b.spends !== 'never' && !tokensOf(g, 'shield')) g = buy(g, 'shield', `${b.id}-${now}`, now)
   if (b.spends === 'gear') g = wearBest(g, day); else if (b.spends !== 'never') g = spend(g, day, now)
-  if (b.climbs && view(g, [], day).ready.feathers) g = ascend(g, day)
+  if (b.climbs) {
+    const v = view(g, [], day); g = passAll(g)
+    // A different vow each time, so every one of them gets played.
+    if (isFull({ d: v.told }) && v.ascend) { const e = v.full * TUNING.fullDay, l = offers(g, e, g.climb + 1).map(x => x.id), n = Math.floor(luck(b.id, g.climb, 'vow') * l.length); g = passAll(ascend(g, day, b.vows ?? [...l.slice(n), ...l.slice(0, n)].slice(0, vowsAtOnce(e)))) }
+  }
   return { ...s, game: { ...g, acted: now } }
 }
 /** Plays everything that has happened since the last visit. Returns a line for each day with a visit. */

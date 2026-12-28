@@ -6,10 +6,11 @@ import { add, ATTRS, derive, noMods, type Mods, type School, type Sheet, type St
 import { raceOf, STYLES, type Style } from './races'
 import { applyTalents } from './talents'
 import { TUNING as T } from './tuning'
-import { dish, dishOf, findsAt, levelOf } from './trades'
+import { dish, findsAt, levelOf, served } from './trades'
 import { stoneBoost } from './mine'
 import { totemBoost } from './grove'
 import { bookBoost } from './water'
+import { heir, isOpen, lesson, sworn, vowsKept } from './chapters'
 import type { Game, Kind, LayerView, Slot, TradeId } from './types'
 import { tr } from '../../lib/words'
 
@@ -18,7 +19,7 @@ export interface Facts {
   g: Game; day: DateKey
   level: number; into: number; effort: number; active: number; flame: number
   best: number; feast: boolean // whether anything was done that day, which is what brings the feast to the table
-  owned: Set<string>; relics: Record<string, number>
+  owned: Set<string>; relics: Record<string, number>; held: Record<string, number> // held: how many he has. relics: what they count for
   mastery: Record<Kind, { level: number; into: number; need: number }>
 }
 export const bestWave = (g: Game) => Math.max(g.run.wave, ...g.tops)
@@ -39,7 +40,7 @@ export function gather(g: Game, day: DateKey): Facts {
   let level = 1, into = xp
   while (into >= T.xpToNext(level)) into -= T.xpToNext(level++)
   const mastery = Object.fromEntries(Object.entries(points).map(([k, p]) => { let n = 0; while (p >= T.mastery.step * (n + 1)) p -= T.mastery.step * ++n; return [k, { level: n, into: p, need: T.mastery.step * (n + 1) }] })) as Facts['mastery']
-  return { g, day, level, into, effort, active, flame, best: bestWave(g), feast: (g.days[day]?.e ?? 0) > 0, owned: ownedItems(g), relics, mastery }
+  return { g, day, level, into, effort, active, flame, best: bestWave(g), feast: (g.days[day]?.e ?? 0) > 0, owned: ownedItems(g), relics: sworn(g, 'giants') ? Object.fromEntries(Object.entries(relics).map(([k, n]) => [k, n * T.vows.giants.relics])) : relics, held: relics, mastery }
 }
 
 /** What all layers add up to, before it becomes a character sheet. */
@@ -56,17 +57,20 @@ export const LAYERS: Layer[] = [
   { id: 'talents', name: tr('Talents'), opens: 1, does: (t, f) => { const m = { ...noMods(), surge: 1, gold: 1 }; applyTalents(f.g, m); for (const a of ATTRS) t.mods.attr[a] *= m.attr[a]; for (const k of ['all', 'off', 'tough', 'rec', 'boss', 'surge', 'gold'] as const) t.mods[k] *= m[k]; for (const k of ['crit', 'hit', 'dodge', 'guard'] as const) t.mods[k] += m[k] } },
   { id: 'mastery', name: tr('Habits'), opens: 1, does: (t, f) => { for (const a of ATTRS) t.mods.attr[a] *= habitBoost(f, a) } },
   { id: 'spirit', name: tr('Rested'), opens: 1, does: (t, f) => { t.mods.all *= 1 + (T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame } },
-  { id: 'train', name: tr('Trainer'), opens: 1, does: (t, f) => { for (const x of TRACKS) for (const a of x.attrs) t.mods.attr[a] *= trained(f.g.train[x.id] ?? 0) } },
+  { id: 'train', name: tr('Trainer'), opens: 1, does: (t, f) => { for (const x of TRACKS) for (const a of x.attrs) t.mods.attr[a] *= 1 + (f.g.train[x.id] ?? 0) * lesson(f.g) } },
   { id: 'relics', name: tr('Relics'), opens: T.opens.relics, does: (t, f) => { t.mods.all *= 1 + (f.relics.heart ?? 0) * T.heart; t.mods.boss *= 1 + (f.relics.tooth ?? 0) * .1 } },
   { id: 'mine', name: tr('Mining'), opens: T.opens.mine, does: (t, f) => { t.mods.off *= skill(f, 'mine'); t.mods.all *= keepsakes(f, 'mine'); for (const a of ATTRS) t.mods.attr[a] *= stoneBoost(f.g, a) } },
   { id: 'study', name: tr('Workshop'), opens: T.opens.study, does: (t, f) => { t.mods.all *= 1 + (f.g.study.blade ?? 0) * T.study.enchant; t.mods.boss *= 1 + (f.g.study.lore ?? 0) * .1 } },
   { id: 'wood', name: tr('Woodcutting'), opens: T.opens.wood, does: (t, f) => { t.mods.tough *= skill(f, 'wood') * totemBoost(f.g, 'bear'); t.mods.off *= totemBoost(f.g, 'wolf'); t.mods.surge *= totemBoost(f.g, 'raven'); t.mods.all *= keepsakes(f, 'wood') * (1 + (f.g.halls.hall ?? 0) * T.halls.all); t.mods.boss *= 1 + (f.g.halls.war ?? 0) * T.halls.boss; t.mods.gold *= 1 + (f.g.halls.bank ?? 0) * T.halls.gold } },
-  { id: 'fish', name: tr('Fishing'), opens: T.opens.fish, does: (t, f) => { t.mods.rec *= skill(f, 'fish'); t.mods.all *= keepsakes(f, 'fish') * bookBoost(f.g); if (!f.feast) return; const d = dishOf(f.g), n = f.g.dishes[d] ?? 0; if (d === 'stew') t.mods.all *= 1 + dish('all', n); if (d === 'roast') t.mods.boss *= 1 + dish('boss', n); if (d === 'plate') t.mods.gold *= 1 + dish('gold', n) } },
-  { id: 'feathers', name: tr('Feathers'), opens: T.opens.feathers, does: (t, f) => { t.mods.all *= feathered(f.g.feathers) } }
+  { id: 'fish', name: tr('Fishing'), opens: T.opens.fish, does: (t, f) => { t.mods.rec *= skill(f, 'fish'); t.mods.all *= keepsakes(f, 'fish') * bookBoost(f.g); if (!f.feast) return; const on = (d: string) => served(f.g, d), n = (d: string) => f.g.dishes[d] ?? 0; if (on('stew')) t.mods.all *= 1 + dish('all', n('stew')); if (on('roast')) t.mods.boss *= 1 + dish('boss', n('roast')); if (on('plate')) t.mods.gold *= 1 + dish('gold', n('plate')) } },
+  { id: 'feathers', name: tr('Feathers'), opens: T.opens.feathers, does: (t, f) => {
+    // Feathers, the heirlooms they bought and the vow of this chapter.
+    const V = T.vows; t.mods.all *= feathered(f.g.feathers) * (sworn(f.g, 'old') ? 1 + vowsKept(f.g).size * V.old.each : 1)
+    t.mods.boss *= (1 + heir(f.g, 'fang')) * (sworn(f.g, 'giants') ? V.giants.boss : 1) * (sworn(f.g, 'old') ? V.old.boss : 1); t.mods.gold *= (1 + heir(f.g, 'purse')) * (sworn(f.g, 'craft') ? V.craft.gold : 1); t.mods.surge *= (1 + heir(f.g, 'drum')) * (sworn(f.g, 'dawn') ? V.dawn.surge : 1)
+  } }
 ]
 const tradeLevel = (f: Facts, id: TradeId) => levelOf(f.g.trades[id]?.w ?? 0, f.level), skill = (f: Facts, id: TradeId) => 1 + tradeLevel(f, id) * T.trades.skill, keepsakes = (f: Facts, id: TradeId) => 1 + findsAt(tradeLevel(f, id)) * T.trades.find
 const gearBoost = (f: Facts) => 1 + (f.relics.stone ?? 0) * T.stone + (f.g.study.smith ?? 0) * T.study.each
-export const trained = (n: number) => 1 + n * T.train.each
 /** Each feather is worth the same step in Power, which is a smaller one in attributes. */
 export const feathered = (n: number) => (1 + n * T.feathers.each) ** (1 / 3)
 /** The habits that build an attribute add up. */
@@ -80,13 +84,13 @@ const schoolAt = (g: Game): School => REALMS[Math.floor((Math.ceil(g.run.wave / 
 export function totalOf(f: Facts, skip?: string): Total {
   const t: Total = { stats: {}, mods: { ...noMods(), surge: 1, gold: 1 }, shield: false, style: STYLES[0] }
   raceOf(f.g.race).does(t.mods)
-  for (const l of LAYERS) if (l.id !== skip && f.best >= l.opens) l.does(t, f)
+  for (const l of LAYERS) if (l.id !== skip && isOpen(f.g, l.id)) l.does(t, f)
   return t
 }
 const sum = (f: Facts, t: Total) => derive(t.stats, t.mods, f.level, { shield: t.shield, style: t.style, school: schoolAt(f.g) })
 export function powerOf(f: Facts): { power: number; boss: number; surge: number; gold: number; sheet: Sheet } { const t = totalOf(f), d = sum(f, t); return { ...d, surge: t.mods.surge, gold: t.mods.gold } }
 /** Each system with how much stronger it makes him, for the board. */
-export const layersOf = (f: Facts, power: number): LayerView[] => LAYERS.map(l => ({ id: l.id, name: l.name, open: f.best >= l.opens, opens: l.opens, mult: f.best >= l.opens && l.id !== 'level' ? power / Math.max(1, sum(f, totalOf(f, l.id)).power) : 1 }))
+export const layersOf = (f: Facts, power: number): LayerView[] => LAYERS.map(l => ({ id: l.id, name: l.name, open: isOpen(f.g, l.id), opens: l.opens, mult: isOpen(f.g, l.id) && l.id !== 'level' ? power / Math.max(1, sum(f, totalOf(f, l.id)).power) : 1 }))
 
 /** Power in any outfit, quickly: everything but the gear is only worked out once. */
 export function fitting(f: Facts): (worn: Game['worn']) => number {

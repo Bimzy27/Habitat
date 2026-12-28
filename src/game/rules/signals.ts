@@ -1,6 +1,6 @@
 import type { DateKey, Habit, State } from '../../lib/types'
 import { range, weekday, weekStart } from '../../lib/dates'
-import { isDone, isDue, streak, valueOn } from '../../lib/streaks'
+import { earnedStreak, isDone, isDue, valueOn } from '../../lib/streaks'
 import type { Deed, Kind, Streak } from './types'
 
 /** What a habit feels like in the fight. Only affects which power is cast, never how much it is worth. */
@@ -26,4 +26,5 @@ export function deedsOn(s: State, d: DateKey): Deed[] {
     return [deed(Math.min(1, Math.max(0, valueOn(s, h, d) / (h.target || 1))), false)]
   })
 }
-export const streaksOf = (s: State, t?: DateKey): Streak[] => s.habits.filter(h => !h.archived).map(h => { const k = streak(s, h, t); return { id: h.id, name: h.name, best: k.best, unit: k.unit } })
+/** From habits alone: a shield keeps the number a person sees, but fills no streak chest. */
+export const streaksOf = (s: State, t?: DateKey): Streak[] => s.habits.filter(h => !h.archived).map(h => { const k = earnedStreak(s, h, t); return { id: h.id, name: h.name, best: k.best, unit: k.unit } })

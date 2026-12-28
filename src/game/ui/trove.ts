@@ -16,7 +16,7 @@ export class Trove {
   private g: CanvasRenderingContext2D; private w = 0; private h = 0; private d = 1; private id = 0; private last = 0; private t = 0; private gone = false
   private at = { x: 0, y: 0, w: 200, a: 1 }; private to = { x: 0, y: 0, w: 200, a: 1 }; private set = false
   private art: Layers | null = null; private bits: Bit[] = []; private rings: Ring[] = []; private pics = new Map<string, HTMLCanvasElement>()
-  private phase: 'none' | 'drop' | 'wait' | 'charge' | 'open' = 'none'; private since = 0; private colors = ['#ffffff']; private step = -1; private rank = 0
+  private gems = false; private phase: 'none' | 'drop' | 'wait' | 'charge' | 'open' = 'none'; private since = 0; private colors = ['#ffffff']; private step = -1; private rank = 0
   private sq = 0; private vs = 0; private lid = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, on: true }; private flash = 0; private hold = 0; private due = 0
 
   constructor(private cv: HTMLCanvasElement, private still: boolean) { this.g = cv.getContext('2d')!; if (!still) this.id = requestAnimationFrame(this.tick) }
@@ -29,7 +29,7 @@ export class Trove {
   /** Where the light comes out, in pixels of the screen. */
   mouth() { return { x: this.to.x, y: this.to.y - (BOX.floor - BOX.seam) * this.to.w / BOX.w } }
   /** A closed chest falls in. */
-  drop(grade: Grade) { layers(grade).then(a => { this.art = a; if (this.still) this.draw() }, () => {}); this.go('drop'); this.lid = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, on: true }; this.step = -1; this.sq = this.vs = 0 }
+  drop(grade: Grade) { this.gems = grade === 'daily'; layers(grade).then(a => { this.art = a; if (this.still) this.draw() }, () => {}); this.go('drop'); this.lid = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, on: true }; this.step = -1; this.sq = this.vs = 0 }
   /** It shakes harder and harder while light climbs from the plainest colour to that of the best thing inside. */
   charge(colors: string[]) { this.colors = colors; this.step = -1; this.go('charge') }
   /** The lid flies off. rank: 0 for plain things to 4 for legends. */
@@ -84,7 +84,8 @@ export class Trove {
   /** Rays with hard sides that lose themselves in the distance. */
   private fan(c: string) { return this.pic('fan' + c, 480, 480, g => { g.translate(240, 240); const f = g.createRadialGradient(0, 0, 20, 0, 0, 240); f.addColorStop(0, c); f.addColorStop(.45, c + 'b0'); f.addColorStop(1, c + '00'); g.fillStyle = f; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, s = i % 2 ? .07 : .13; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - s) * 240, Math.sin(a - s) * 240); g.lineTo(Math.cos(a + s) * 240, Math.sin(a + s) * 240); g.fill() } }) }
   private glow(c: string) { return this.pic('glow' + c, 128, 128, g => { const f = g.createRadialGradient(64, 64, 0, 64, 64, 64); f.addColorStop(0, c); f.addColorStop(.4, c + '80'); f.addColorStop(1, c + '00'); g.fillStyle = f; g.fillRect(0, 0, 128, 128) }) }
-  private coin(i: number) { return this.pic('coin' + i, 64, 64, g => { const k = [1, .78, .42, .16][i], e = (rx: number, ry: number, c: string, x = 32) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, 32, rx, ry, 0, 0, TAU); g.fill() }; e(30 * k + 2, 31, INK); e(26 * k, 26, '#a4611a'); e(25 * k, 25, '#f0ae2e', 32 + 1.5 * k); if (i < 3) { e(17 * k, 17, '#ffe07a', 32 + 1.5 * k); e(11 * k, 11, '#f0ae2e', 32 + 1.5 * k) } }) }
+  private gem(i: number) { return this.pic('gem' + i, 64, 64, g => { const k = [1, .78, .42, .2][i], f = (l: number[][], c: string) => { g.fillStyle = c; g.beginPath(); for (const [x, y] of l) g.lineTo(32 + x * k, 32 + y); g.fill() }; f([[-17, -27], [17, -27], [32, -6], [0, 30], [-32, -6]], INK); f([[-14, -22], [14, -22], [26, -5], [0, 24], [-26, -5]], '#d61f56'); f([[-26, -5], [-11, -5], [0, 24]], '#8a0f3e'); f([[-14, -22], [14, -22], [11, -5], [-11, -5]], '#ff5c86'); f([[14, -22], [26, -5], [11, -5]], '#ffb3c6') }) }
+  private coin(i: number) { if (this.gems) return this.gem(i); return this.pic('coin' + i, 64, 64, g => { const k = [1, .78, .42, .16][i], e = (rx: number, ry: number, c: string, x = 32) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, 32, rx, ry, 0, 0, TAU); g.fill() }; e(30 * k + 2, 31, INK); e(26 * k, 26, '#a4611a'); e(25 * k, 25, '#f0ae2e', 32 + 1.5 * k); if (i < 3) { e(17 * k, 17, '#ffe07a', 32 + 1.5 * k); e(11 * k, 11, '#f0ae2e', 32 + 1.5 * k) } }) }
 
   private draw() {
     const { g, w, h, d, at: A } = this, u = A.w, z = u / BOX.w, my = A.y - (BOX.floor - BOX.seam) * z, c = this.phase === 'charge' ? this.colors[Math.max(0, this.step)] : this.colors[0], open = this.phase === 'open', k = this.phase === 'charge' ? clamp(this.since * 1000 / (this.colors.length * STEP)) : 0; if (!w) return

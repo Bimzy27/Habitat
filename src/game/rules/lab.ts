@@ -63,6 +63,8 @@ export function toRelic(g: Game, id: string, level: number): Game {
   return n
 }
 export const toForge = (g: Game, ids: string[], level: number): Game => ({ ...g, forge: { ...g.forge, ...Object.fromEntries(ids.map(id => [id, level])) } })
+/** Adds gems (g), shields (s) or pauses (p), or takes them away. */
+export const toPurse = (g: Game, k: 'g' | 's' | 'p', by: number): Game => ({ ...g, ledger: { ...g.ledger, lab: { ...g.ledger.lab, [k]: (g.ledger.lab?.[k] ?? 0) + by, at: g.at } } })
 /** The level of one profession. */
 export const toTrade = (g: Game, id: TradeId, level: number): Game => { let w = 0; for (let n = 1; n < level; n++) w += T.trades.next(n); return { ...g, trades: { ...g.trades, [id]: { w, s: g.trades[id]?.s ?? 0 } } } }
 export const toStock = (g: Game, id: TradeId, s: number): Game => ({ ...g, trades: { ...g.trades, [id]: { w: g.trades[id]?.w ?? 0, s } } })

@@ -9,7 +9,8 @@ import { styleWorn } from '../rules/gear'
 import { bank, begin, settle, view, worth } from '../rules/game'
 import { TUNING } from '../rules/tuning'
 import { deedsOn, streaksOf } from '../rules/signals'
-import type { Game, Report, View } from '../rules/types'
+import { credit, dailyChests, tokensOf } from '../rules/purse'
+import type { Game, Report, Reward, View } from '../rules/types'
 
 /** A name with its article: an Orc, a Ranger. */
 export const a = (name: string) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`
@@ -32,16 +33,17 @@ export const equip = (f: (g: Game) => Game) => {
 
 /** What one finished habit brings: experience, hours of fighting at once, and how much of a chest. */
 export interface Worth { xp: number; hours: number; chest: number }
-export interface Today { g: Game; v: View; now: number; deeds: ({ id: string; name: string; kind: import('../rules/types').Kind; done: boolean; extra: boolean } & Worth)[] }
+/** daily: full days whose chest is still waiting in the store. */
+export interface Today { g: Game; v: View; now: number; daily: Reward[]; deeds: ({ id: string; name: string; kind: import('../rules/types').Kind; done: boolean; extra: boolean } & Worth)[] }
 /** The hero as he is right now. With live on, it follows the fight every second, or every five for someone who asked for less motion.
  *  The check on a simulated phone relies on that: Android can only read a screen that has been quiet for a second. */
 export function useToday(s: State, live = false): Today {
-  const [tick, setTick] = useState(Date.now), d = today(), now = Math.max(tick, s.game.at), streaks = useMemo(() => streaksOf(s), [s])
+  const [tick, setTick] = useState(Date.now), d = today(), now = Math.max(tick, s.game.at), streaks = useMemo(() => streaksOf(s), [s]), daily = useMemo(() => dailyChests(s.game, k => deedsOn(s, k), d), [s, d])
   useEffect(() => { if (!live) return; const next = () => { if (!document.hidden) setTick(Date.now()) }, h = setInterval(next, isStill() ? 5000 : 1000); document.addEventListener('visibilitychange', next); return () => { clearInterval(h); document.removeEventListener('visibilitychange', next) } }, [live])
   return useMemo(() => {
     const g = bank(s.game, now).game, deeds = deedsOn(s, d), v = view(g, streaks, d), w = worth(deeds)
-    return { g, v, now, deeds: deeds.map(x => ({ id: x.id, name: x.name, kind: x.kind, extra: x.extra, done: x.part >= 1, xp: Math.round(w.get(x.id)! * (1 + v.boost)), hours: v.surge * w.get(x.id)! / TUNING.fullDay, chest: Math.round(w.get(x.id)! / TUNING.effortPerChest * 100) })) }
-  }, [s, d, now])
+    return { g, v, now, daily, deeds: deeds.map(x => ({ id: x.id, name: x.name, kind: x.kind, extra: x.extra, done: x.part >= 1, xp: Math.round(w.get(x.id)! * (1 + v.boost)), hours: v.surge * w.get(x.id)! / TUNING.fullDay, chest: Math.round(w.get(x.id)! / TUNING.effortPerChest * 100) })) }
+  }, [s, d, now, daily])
 }
 
 // When this device last showed the fight. Only used to tell what happened since.
@@ -60,6 +62,13 @@ export function Keeper({ s }: { s: State }) {
     const d = today(), now = Date.now(), n = settle(begin(s.game, d, now), k => deedsOn(s, k), d, now)
     if (n !== s.game) set(x => x.game === s.game ? { ...x, game: n } : x) // not onto a hero that was just reset
   }, [s])
+  // A streak that passed another two weeks or month has earned a token. Only looked for when a habit changed, not with every step of the fight.
+  const day = today()
+  useEffect(() => {
+    if (!s.onboarded || !s.game.start) return
+    const h = setTimeout(() => { const x = get(), n = credit(x, day, Date.now()); if (n === x.game) return; set(y => y.game === x.game ? { ...y, game: n } : y); for (const [t, says] of [['shield', 'a streak shield'], ['pause', 'a streak pause']] as const) if (tokensOf(n, t) > tokensOf(x.game, t)) toast(`Your streak earned you ${says}`) }, 400)
+    return () => clearTimeout(h)
+  }, [s.onboarded, s.game.start, s.habits, s.logs, s.workouts, s.foods, s.daily, s.appUsage, s.game.guards, day])
   useEffect(() => { document.documentElement.toggleAttribute('data-still', !s.settings.motion) }, [s.settings.motion])
   useEffect(() => {
     // Time away is only paid for a day at a go, so every visit has to be noted, but not every second.

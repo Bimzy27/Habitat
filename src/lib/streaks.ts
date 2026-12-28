@@ -38,11 +38,15 @@ export function firstDay(s: State, h: Habit): DateKey {
 
 export interface StreakInfo { current: number; best: number; unit: 'day' | 'week'; runs: DateKey[][] }
 
+/** A shield or a pause was spent on this day, so no streak breaks on it. */
+export const isGuarded = (s: State, d: DateKey) => !!s.game.guards[d]
+
 /**
  * Walks every day once. A run is a list of completed days joined by an unbroken streak.
  * Today never breaks a streak until it is over, and neither does the week in progress.
+ * kept: days that break nothing although they were missed. They hold a streak together, but never make it longer.
  */
-export function streakOf(h: Habit, done: (d: DateKey) => boolean, first: DateKey, today: DateKey): StreakInfo {
+export function streakOf(h: Habit, done: (d: DateKey) => boolean, first: DateKey, today: DateKey, kept: (d: DateKey) => boolean = () => false): StreakInfo {
   const runs: DateKey[][] = []
   let run: DateKey[] = []
   const close = () => { if (run.length) runs.push(run); run = [] }
@@ -50,10 +54,10 @@ export function streakOf(h: Habit, done: (d: DateKey) => boolean, first: DateKey
 
   if (h.schedule.type === 'weekly') {
     for (let w = weekStart(first); w <= today; w = addDays(w, 7)) {
-      const days = range(w, addDays(w, 6)).filter(d => d <= today && done(d))
+      const week = range(w, addDays(w, 6)), days = week.filter(d => d <= today && done(d))
       const inProgress = addDays(w, 6) >= today
       if (days.length >= h.schedule.times) { run.push(...days); current++ }
-      else if (inProgress) run.push(...days)
+      else if (inProgress || days.length + week.filter(d => !done(d) && kept(d)).length >= h.schedule.times) run.push(...days)
       else { close(); if (days.length) runs.push(days); current = 0 }
       best = Math.max(best, current)
     }
@@ -63,14 +67,17 @@ export function streakOf(h: Habit, done: (d: DateKey) => boolean, first: DateKey
 
   for (const d of range(first, today)) {
     if (done(d)) { run.push(d); current++ }
-    else if (isDue(h, d) && d !== today) { close(); current = 0 }
+    else if (isDue(h, d) && d !== today && !kept(d)) { close(); current = 0 }
     best = Math.max(best, current)
   }
   close()
   return { current, best, unit: 'day', runs }
 }
 
-export const streak = (s: State, h: Habit, t = now()) => streakOf(h, d => isDone(s, h, d), firstDay(s, h), t)
+/** The streak as the person sees it, with missed days that a shield or a pause covers. */
+export const streak = (s: State, h: Habit, t = now()) => streakOf(h, d => isDone(s, h, d), firstDay(s, h), t, d => isGuarded(s, d))
+/** The streak from habits alone. Everything that gives Power, chests or a place on the leaderboard reads this one, so none of it can be bought. */
+export const earnedStreak = (s: State, h: Habit, t = now()) => streakOf(h, d => isDone(s, h, d), firstDay(s, h), t)
 
 export type DayMark = { state: 'done' | 'bridge'; left: boolean; right: boolean }
 /** Per-day drawing instructions for the streak calendar. */

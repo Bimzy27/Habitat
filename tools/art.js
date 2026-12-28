@@ -44,6 +44,8 @@ worn: async () => {
   styles: async () => { for (const a of arms) for (const r of ['elf', 'orc', undefined]) await stand(r, a) },
   /** Every item as its icon. */
   items: async () => { for (const i of ITEMS) await drawItem(mk(104, 104), i.id) },
+  /** Relics, progression systems, and what is in the store. */
+  icons: async () => { for (const k in ICONS) await drawItem(mk(120, 120), k) },
   /** Goods, tools, buildings, dishes and keepsakes of the professions. */
   trades: () => { const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in GOODS) { const c = mk(120, 120); f.icon(c, k) } },
   /** The pictures for habits and tabs. `npm run art -- tokens --save tab-hero` writes that one to src/assets/icons. */
@@ -59,10 +61,10 @@ worn: async () => {
     for (const race of [undefined, 'orc']) for (const k of ['scout', 'warrior', 'caster']) for (let r = 0; r < 7; r++) await show(race, k, false, r, 175, 190, [[true, r * .16]])
     for (let r = 0; r < 7; r++) await show(undefined, 'boss', true, r, 330, 260, [[false, .1], [false, .5], [true, .4], [true, 1.06]])
   },
-  /** A chest opening, moment by moment: a plain one, a rare one from a streak and a legend from a boss. */
+  /** A chest opening, moment by moment: a plain one, a rare one from a streak, a legend from a boss, and gems from a full day. */
   chests: async () => {
     document.body.style.background = '#0d1330'; const C = ['#e8ebf2', '#52e05c', '#5fa8ff', '#c98aff', '#ff9a3c']
-    for (const [grade, rank] of [['chest', 0], ['streak', 2], ['boss', 4]]) {
+    for (const [grade, rank] of [['chest', 0], ['streak', 2], ['boss', 4], ['daily', 2]]) {
       await layers(grade); const { requestAnimationFrame: raf } = window; window.requestAnimationFrame = () => 0; const cv = document.createElement('canvas'), t = new Trove(cv, false); window.requestAnimationFrame = raf
       t.place(245, 520, 122, 440, 180); t.drop(grade); await layers(grade); let at = 0; const to = s => { for (; at < s; at += 1 / 60) t.move(1 / 60); t.draw(); const c = mk(245, 520); c.getContext('2d').drawImage(cv, 0, 0, 245, 520) }
       to(.3); to(.7); t.charge(C.slice(0, rank + 1)); const full = (rank + 1) * .34; to(.7 + full * .5); to(.7 + full); t.burst(C[rank], rank); for (const s of [.1, .25, .5, 2.5]) to(.7 + full + s); t.stop()

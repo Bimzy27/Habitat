@@ -19,7 +19,8 @@ Run the smallest one that covers the change while working, and `npm run check` o
 
 | Changed | Run | Then look at |
 |---|---|---|
-| Words, colours, layout | `npm run smoke -- --dev` (add `--narrow`, `--wide`) | the pictures in `shots/` of the screens you touched |
+| Words, colours, layout | `npm run smoke -- --dev` (add `--narrow`, `--big` for large phone text, `--wide`) | the pictures in `shots/` of the screens you touched |
+| Anything that opens over the page | `npm run smoke -- --walk menus --narrow --big` (a new sheet gets a line in that walk) | `shots/menu-*.png` |
 | Rules or numbers in `game/rules` | `npm test` (6 s, the `balance` tests play a month) | nothing if green. If a bound moved, say why in the commit |
 | Drawings in `game/art` | `npm run art -- heroes`, `progress` (rags to legend), `styles`, `items`, `foes` (fails when a monster or its weapon is cut off), `fights`, `realms` or `tokens` (3 to 7 s each) | `shots/art-*.png` |
 | Hero, items, saved data | `npm run smoke -- --walk old` | an old save has to carry over |
@@ -77,6 +78,7 @@ How anything looks, moves or sounds is agreed on one whiteboard: https://claude.
 - The layout has two sides and the footer never grows: **Habits** (real life, follows the light or dark theme), a **+** that logs anything (`screens/Log.tsx`), and **Game** (always dark, see `data-side` in `App.tsx`). Agreed with the owner, rules to keep:
   - A new habit feature is a tile in `Tiles` (`screens/Home.tsx`), a new game feature is one entry in `FEATURES` (`game/ui/Features.tsx`). Either gets a page of its own with a back arrow. Never a new tab. Only the next locked system shows, as a lock.
   - Teal means it comes from habits, gold means it is spent in the game.
+  - Buttons that act on a whole sheet go in its `foot`, which never scrolls away.
   - No paragraphs. Explain with a picture that opens on a tap: `Hint`, `Ask` and `Gives` in `components/Hint.tsx`.
   - The live fight stays at the top of Today as well as Game, with the habits of the day filling the bar under it (`game/ui/PowerUp.tsx`).
 - `src/screens/Trends.tsx` the charts and the calendar page. To add a chart: name it in `WIDGETS` in `store.ts`, then add it to `CHARTS`. `hero`, `today`, `calendar`, `calories` and `streaks` in `WIDGETS` are left from older versions and only kept so saved lists stay valid.

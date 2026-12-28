@@ -7,13 +7,13 @@ function Pop({ at, label, onClose, children }: { at: HTMLElement; label: string;
   close.current = onClose
   useLayoutEffect(() => {
     const d = ref.current!; if (!d.open) d.showModal()
-    const a = at.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, mid = a.left + a.width / 2, left = Math.max(12, Math.min(innerWidth - w - 12, mid - w / 2)), up = a.bottom + h + 24 > innerHeight && a.top > h + 24
-    setPlace({ left, top: up ? a.top - h - 13 : Math.min(a.bottom + 13, innerHeight - h - 12), up, ['--at' as string]: `${Math.max(22, Math.min(w - 22, mid - left))}px` })
+    const css = getComputedStyle(d), top = parseFloat(css.scrollMarginTop) + 12, low = innerHeight - parseFloat(css.scrollMarginBottom) - 12, a = at.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, mid = a.left + a.width / 2, left = Math.max(12, Math.min(innerWidth - w - 12, mid - w / 2)), up = a.bottom + h + 13 > low && a.top - h - 13 > top
+    setPlace({ left, top: up ? a.top - h - 13 : Math.max(top, Math.min(a.bottom + 13, low - h)), up, ['--at' as string]: `${Math.max(22, Math.min(w - 22, mid - left))}px` })
     addEventListener('resize', onClose); return () => removeEventListener('resize', onClose)
   }, [])
   useEffect(() => onBack(() => close.current()), [])
   const { up, ...style } = place
-  return <dialog ref={ref} className={'pop' + (up ? ' up' : '')} style={style} aria-label={label} onCancel={e => { e.preventDefault(); onClose() }} onClick={e => { e.stopPropagation(); onClose() }}>{children}</dialog>
+  return <dialog ref={ref} className={'pop' + (up ? ' up' : '')} style={style} aria-label={label} onCancel={e => { e.preventDefault(); onClose() }} onClick={e => { e.stopPropagation(); onClose() }}><div className="pop-in">{children}</div></dialog>
 }
 /** Something that explains itself with a picture when it is tapped. Use this instead of a paragraph. */
 export function Hint({ say, title, className = '', children, tip }: { say: string; title?: string; className?: string; children: ReactNode; tip: ReactNode }) {

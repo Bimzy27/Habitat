@@ -204,7 +204,7 @@ class Fight extends Fx {
   /** The picture for a pose, or the one that has to do until it is there. now: nothing else can be shown, so it is drawn on the spot. */
   picture(key, soon, was, job, rank) {
     const s = REEL.get(key, soon); if (s) return s; const here = !REEL.painter || !this.begun || this.calm /* a still picture has no next frame that could show it */
-    if (here ? s === undefined && this.budget-- > 0 || !was : 0) { const o = poser ||= new Poser(), j = job(); if (!gathered(j)) { gather(j); return was } return REEL.add(key, o.picture(REEL, j)) } if (s === undefined && !here) REEL.ask({ key, ...job() }, rank); return was
+    if (here ? s === undefined && this.budget-- > 0 || !was : 0) { const o = poser ||= new Poser(), j = job(); if (!gathered(j)) { gather(j).catch(() => {}) /* the next frame asks again */; return was } return REEL.add(key, o.picture(REEL, j)) } if (s === undefined && !here) REEL.ask({ key, ...job() }, rank); return was
   }
   figure(p) {
     const g = this.g, x = this.hx + this.c.ox, J = this.c.jy * 1.2

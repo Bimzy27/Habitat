@@ -7,7 +7,7 @@ import { connectHealth, syncAll } from '../lib/sync'
 import { AppUsage, isAndroid } from '../lib/native'
 import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
 import { openUrl, PRIVACY, RULES } from '../lib/links'
-import { checkForUpdate, PLAY, REPO, VERSION, type Update } from '../lib/update'
+import { checkForUpdate, HEALTH, PLAY, REPO, VERSION, type Update } from '../lib/update'
 import { today } from '../lib/dates'
 import { enterLab, LAB, leaveLab } from '../lib/lab'
 import { cloudReady, linked, resetProgress, useAccount } from '../lib/cloud'
@@ -41,8 +41,8 @@ function Connections({ s }: { s: State }) {
     <div className="conn"><div><strong>{apps.length ? apps.join(', ') : 'Bend and other apps'}</strong><p>Android tells Streakbound how many minutes each app you follow was open. Past your minimum, the habit ticks itself.</p></div>
       {access ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" onClick={() => setAsk('apps')}>Turn on</button>}</div>
     {!access && !PLAY && <details><summary>Streakbound is greyed out or says "Restricted setting"</summary><p className="note">Android does this for apps installed outside the Play Store. Open App info, tap the three dots at the top right, choose "Allow restricted settings", then come back and tap Turn on.</p><button className="btn small" onClick={() => AppUsage.openAppInfo()}>Open App info</button></details>}
-    <div className="conn"><div><strong>Health Connect</strong><p>Workouts, steps, active calories and weight from Samsung Health, Fitbit, Google Fit, Strava and others that share with it.</p></div>
-      {s.settings.health ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" disabled={busy} onClick={() => setAsk('health')}>Connect</button>}</div>
+    {HEALTH && <div className="conn"><div><strong>Health Connect</strong><p>Workouts, steps, active calories and weight from Samsung Health, Fitbit, Google Fit, Strava and others that share with it.</p></div>
+      {s.settings.health ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" disabled={busy} onClick={() => setAsk('health')}>Connect</button>}</div>}
     {msg && <p className="callout" role="alert">{msg}</p>}
     <button className="btn small" onClick={async () => { const e = await syncAll(); toast(e.length ? e.join('. ') : 'Up to date') }}>Sync now</button>
     {s.settings.lastSync && <p className="note">Last synced {new Date(s.settings.lastSync).toLocaleString()}. Streakbound also syncs each time you open it.</p>}

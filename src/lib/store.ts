@@ -4,6 +4,7 @@ import type { Meta } from './engine'
 import { today } from './dates'
 import { forgetOld, isOurs, oldSave } from './before'
 import { LAB, labelled } from './lab'
+import { HEALTH } from './update'
 import { blankGame, fillGame } from '../game/rules/game'
 
 export const BEND = 'com.bowerydigital.bend'
@@ -110,7 +111,7 @@ export const TEMPLATES: T[] = [
   { name: 'Gym', icon: 'gym', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'workout', group: 'gym' } },
   { name: 'Log my food', icon: 'food', schedule: { type: 'daily' }, target: 1, source: { kind: 'food' } },
   { name: 'Drink water', icon: 'water', schedule: { type: 'daily' }, target: 8, unit: 'glasses', source: { kind: 'manual' } },
-  { name: 'Walk', icon: 'steps', schedule: { type: 'daily' }, target: 8000, unit: 'steps', source: { kind: 'steps' } },
+  { name: 'Walk', icon: 'steps', schedule: { type: 'daily' }, ...(HEALTH ? { target: 8000, unit: 'steps', source: { kind: 'steps' } } : { target: 30, unit: 'minutes', source: { kind: 'manual' } }) },
   { name: 'Read', icon: 'book', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: 'Sleep by 11', icon: 'moon', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: 'Meditate', icon: 'calm', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } }

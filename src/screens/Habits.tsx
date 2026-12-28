@@ -5,6 +5,7 @@ import { DAY_NAMES, lastDays, today } from '../lib/dates'
 import { isDone, isDue, streak } from '../lib/streaks'
 import { BEND, fromTemplate, nextColor, saveHabit, set, TEMPLATES, uid } from '../lib/store'
 import { AppUsage, isAndroid, type PhoneApp } from '../lib/native'
+import { HEALTH } from '../lib/update'
 import { allowReminders } from '../lib/reminders'
 import { syncAll } from '../lib/sync'
 import { TOKENS } from '../components/tokens'
@@ -43,9 +44,9 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
       {sch.type === 'days' && <div className="days">{DAY_NAMES.map((d, i) => <button key={d} aria-pressed={sch.days.includes(i)} onClick={() => up({ schedule: { type: 'days', days: sch.days.includes(i) ? sch.days.filter(x => x !== i) : [...sch.days, i].sort() } })}>{d}</button>)}</div>}
       {sch.type === 'weekly' && <Pick label="Times a week" value={sch.times} options={[1, 2, 3, 4, 5, 6].map(v => ({ v, label: String(v) }))} onChange={times => up({ schedule: { type: 'weekly', times } })} />}
     </div>
-    <Field label="Tick it off" hint={src.kind === 'app' ? 'Android shows how long the app was open, not what you did in it.' : src.kind === 'workout' ? 'Uses workouts you log here or share through Health Connect.' : undefined}>
+    <Field label="Tick it off" hint={src.kind === 'app' ? 'Android shows how long the app was open, not what you did in it.' : src.kind === 'workout' ? HEALTH ? 'Uses workouts you log here or share through Health Connect.' : 'Uses workouts you log here.' : undefined}>
       <select value={src.kind} onChange={e => setSource(e.target.value as Source['kind'])}>
-        <option value="manual">By hand</option><option value="app">When I use another app, like Bend</option><option value="workout">When I do a workout</option><option value="steps">When I reach a step goal</option><option value="food">When I log food</option>
+        <option value="manual">By hand</option><option value="app">When I use another app, like Bend</option><option value="workout">When I do a workout</option>{(HEALTH || src.kind === 'steps') && <option value="steps">When I reach a step goal</option>}<option value="food">When I log food</option>
       </select>
     </Field>
     {src.kind === 'app' && <div className="two">

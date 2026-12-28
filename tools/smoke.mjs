@@ -204,8 +204,8 @@ const WALKS = {
     const d = (await snap()).days[0], id = d.habits.find(h => h.name.startsWith('Stretch')).id; await page.evaluate(([id, d]) => { W.queue = [{ n: 'a1', id, d }]; wake() }, [id, d.d]); await button(/1 of 3 habits done/).waitFor(); log('a tick on the widget reached the app')
     await page.evaluate(() => { W.open = { what: 'voice', with: 'two eggs on toast' }; wake() }); await page.getByRole('dialog').waitFor(); await page.getByText('Check and save').waitFor(); await pause(500); check(await page.getByRole('dialog').locator('input').first().inputValue() === 'Egg', 'Spoken food did not arrive'); await look('widget-voice'); await close()
     // Nothing is read from the phone before the person has agreed to it.
-    await tab('Habits'); await button('Settings').click(); for (const [n, title, as] of [['Turn on', 'Read app usage?', 'consent-usage'], ['Connect', 'Read health data?', 'consent-health']]) { await button(n).click(); await page.getByRole('heading', { name: title }).waitFor(); await pause(400); await look(as); await button('Not now').click() }
-    const store = !!arg('play'), there = async t => await page.getByText(t).count() > 0; for (const t of ['Test lab', 'All releases', /Restricted setting/]) check(await there(t) !== store, store ? `The Google Play version shows "${t}"` : `"${t}" is missing`)
+    await tab('Habits'); await button('Settings').click(); for (const [n, title, as] of [['Turn on', 'Read app usage?', 'consent-usage'], ...(arg('play') ? [] : [['Connect', 'Read health data?', 'consent-health']])]) { await button(n).click(); await page.getByRole('heading', { name: title }).waitFor(); await pause(400); await look(as); await button('Not now').click() }
+    const store = !!arg('play'), there = async t => await page.getByText(t).count() > 0; for (const t of ['Test lab', 'All releases', /Restricted setting/, 'Health Connect']) check(await there(t) !== store, store ? `The Google Play version shows "${t}"` : `"${t}" is missing`)
   }
 }
 try { await WALKS[walk]() } catch (e) { bad.push(String(e.message).split('\n').slice(0, 4).join(' ')); await page.screenshot({ path: 'shots/failed.png' }) }

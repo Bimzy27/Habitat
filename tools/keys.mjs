@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { parseSync } from 'vite'
 
 export const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src')
-const files = d => readdirSync(d, { withFileTypes: true }).flatMap(f => f.isDirectory() ? files(join(d, f.name)) : /(?<!test|\.d)\.(tsx?|js)$/.test(f.name) && !/words\.ts$/.test(f.name) ? [join(d, f.name)] : [])
+const files = d => readdirSync(d, { withFileTypes: true }).flatMap(f => f.isDirectory() ? files(join(d, f.name)) : /(?<!test|\.d)\.(tsx?|js)$/.test(f.name) ? [join(d, f.name)] : [])
 const RES = join(SRC, '../android/app/src/main/res')
 export const android = () => Object.fromEntries([...readFileSync(join(RES, 'values/strings.xml'), 'utf8').matchAll(/<string name="(widget_\w+)">([^<]+)</g)].map(m => [m[1], m[2]]))
 /** Text to the files it is in, in the order of the app. */

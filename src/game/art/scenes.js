@@ -19,21 +19,23 @@ const TW = 960, SCENES = new Map()
 const SPEED = { layers: [.015, .045, .1, .21], floor: [.36, ZOOM, .92], front: 1.3 }
 const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), tint = (a, b, t) => { const x = hx(a), y = hx(b); return '#' + x.map((v, i) => Math.max(0, Math.min(255, Math.round(v + (y[i] - v) * t))).toString(16).padStart(2, '0')).join('') }
 // Most of a layer is empty sky, and empty pixels cost as much to move as painted ones. Cuts a sheet down to the rows that hold something.
-const trim = (c, s) => {
+const trim = (c, s, soft) => {
   const t = document.createElement('canvas'), g = t.getContext('2d', { willReadFrequently: true }), n = 80, w = 240; t.width = w; t.height = n; g.drawImage(c, 0, 0, w, n); const d = g.getImageData(0, 0, w, n).data; let a = 0, b = n; const bare = y => { for (let i = y * w * 4 + 3; i < (y + 1) * w * 4; i += 4) if (d[i] > 0) return false; return true }
-  while (a < n - 1 && bare(a)) a++; while (b > a + 1 && bare(b - 1)) b--; const y = Math.max(0, Math.floor((a - 1) / n * c.height)), h = Math.min(c.height, Math.ceil((b + 1) / n * c.height)) - y, o = document.createElement('canvas'); o.width = c.width; o.height = h; o.getContext('2d').drawImage(c, 0, -y); o.y = y / s; o.h = h / s; c.width = c.height = 0; return o
+  while (a < n - 1 && bare(a)) a++; while (b > a + 1 && bare(b - 1)) b--; const y = Math.max(0, Math.floor((a - 1) / n * c.height)), h = Math.min(c.height, Math.ceil((b + 1) / n * c.height)) - y, o = document.createElement('canvas'); o.width = c.width; o.height = h; o.getContext('2d', soft).drawImage(c, 0, -y); o.y = y / s; o.h = h / s; c.width = c.height = 0; return o
 }
 const drop = S => { for (const c of [S.sun, S.glow, S.front, ...S.floor, ...S.own]) if (c) c.width = c.height = 0 }
-const paintScene = (R, s) => {
-  const P = SEEN.get(R.id), ready = !!P?.sky, key = R.id + '@' + s.toFixed(3) + ready; if (SCENES.has(key)) return SCENES.get(key); while (SCENES.size) { const k = SCENES.keys().next().value; drop(SCENES.get(k)); SCENES.delete(k) }
+// soft: for whoever draws without the graphics chip. Anything that lives there has to be fetched back, which waits for the live fight each time.
+// Such a set is not kept, and is given back with drop(): the fight may be on this same page (less motion), still showing the one that is kept.
+const paintScene = (R, s, soft) => {
+  const P = SEEN.get(R.id), ready = !!P?.sky, key = R.id + '@' + s.toFixed(3) + ready; if (!soft && SCENES.has(key)) return SCENES.get(key); while (!soft && SCENES.size) { const k = SCENES.keys().next().value; drop(SCENES.get(k)); SCENES.delete(k) }
   let z = R.id.length * 977 + R.id.charCodeAt(1) * 31; const rnd = (a = 1, b) => { z = (z * 16807 + 11) % 2147483647; const u = z / 2147483647; return b === undefined ? u * a : a + u * (b - a) }, keep = ST.boil; ST.boil = 0; begin(z % 3000)
-  const sheet = (w = TW) => { const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(H * s); const g = c.getContext('2d'); g.scale(s, s); g.px = s; g.lineJoin = 'round'; return g }, id = R.id, W0 = '#fff3d6', DK = tint(R.body, '#05030a', .4)
+  const sheet = (w = TW) => { const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(H * s); const g = c.getContext('2d', soft); g.scale(s, s); g.px = s; g.lineJoin = 'round'; return g }, id = R.id, W0 = '#fff3d6', DK = tint(R.body, '#05030a', .4)
   const round = (g, x, fn) => { const k = ST.seed, q = z; for (const d of [-TW, 0, TW]) if (x + d > -260 && x + d < TW + 260) { ST.seed = k; z = q; g.save(); g.translate(x + d, 0); fn(g); g.restore() } }
   // ---- the sky, plain until the painting is there
   let sky = P?.sky; const own = []; if (!ready) { const g = sheet(), q = g.createLinearGradient(0, 0, 0, HZ); R.sky.forEach((c, i) => q.addColorStop(i / 3, c)); g.fillStyle = q; g.fillRect(0, 0, TW, H); own.push(sky = g.canvas) }
   // ---- sun or moon, on its own small sheet
   let sun = null; if (R.sun) {
-    const r = R.sun[2], D = r * 6, c = document.createElement('canvas'), g = c.getContext('2d'), disc = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill() }; c.width = c.height = Math.round(D * s); g.scale(s, s); g.translate(D / 2, D / 2)
+    const r = R.sun[2], D = r * 6, c = document.createElement('canvas'), g = c.getContext('2d', soft), disc = (r, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill() }; c.width = c.height = Math.round(D * s); g.scale(s, s); g.translate(D / 2, D / 2)
     if (id === 'eclipse') { const p = [], n = 44; for (let i = 0; i < n; i++) { const a = i / n * TAU, d = r * (i % 2 ? 1.07 : 1.16 + hash(i) * .14); p.push([Math.cos(a) * d, Math.sin(a) * d]) } g.fillStyle = '#ffb347'; g.fill(poly(p, 1)); disc(r * 1.07, '#ffe9a8'); disc(r, R.sun[3]) }
     else { disc(r, R.sun[3]); if (id === 'tide') for (const [x, y, k] of [[-.35, -.3, .2], [.3, .35, .15], [.1, -.5, .1], [-.2, .4, .1], [.5, -.1, .08]]) { g.fillStyle = tint(R.sun[3], '#58c4c8', .3); g.beginPath(); g.arc(x * r, y * r, k * r, 0, TAU); g.fill() } }
     sun = c
@@ -57,7 +59,7 @@ const paintScene = (R, s) => {
   { const g = floor[1], c = tint(soil[1], W0, .07), up = wave(GY - 7, 1.2, 4), dn = wave(GY + 11, 1.4, 1).reverse(); g.fillStyle = c; g.fill(form([...up, ...dn])) } // the trodden path under their feet
   place(floor[0], 16 * few, HZ + 3, HZ + 10, .35, .5); place(floor[1], 9 * few, HZ + 18, HZ + 23, .6, .8); place(floor[2], 5 * few, GY + 28, GY + 34, 1, 1.3)
   place(front, 5 * few, H + 2, H + 8, 2.2, 3); front.globalCompositeOperation = 'source-atop'; front.fillStyle = tint(DK, R.ground, .3); front.globalAlpha = .86; front.fillRect(0, 0, TW, H)
-  let glow = null; if (R.sun) { glow = document.createElement('canvas'); glow.width = glow.height = 256; const g = glow.getContext('2d'), q = g.createRadialGradient(128, 128, 15, 128, 128, 128); q.addColorStop(0, `rgba(${R.sun[4]},.75)`); q.addColorStop(.3, `rgba(${R.sun[4]},.26)`); q.addColorStop(1, `rgba(${R.sun[4]},0)`); g.fillStyle = q; g.fillRect(0, 0, 256, 256) }
-  ST.boil = keep; const S = { id, s, own, sky, sun, glow, D: R.sun ? R.sun[2] * 6 : 0, layers: ready ? P.layers : [], floor: floor.map(g => trim(g.canvas, s)), front: trim(front.canvas, s) }; SCENES.set(key, S); return S
+  let glow = null; if (R.sun) { glow = document.createElement('canvas'); glow.width = glow.height = 256; const g = glow.getContext('2d', soft), q = g.createRadialGradient(128, 128, 15, 128, 128, 128); q.addColorStop(0, `rgba(${R.sun[4]},.75)`); q.addColorStop(.3, `rgba(${R.sun[4]},.26)`); q.addColorStop(1, `rgba(${R.sun[4]},0)`); g.fillStyle = q; g.fillRect(0, 0, 256, 256) }
+  ST.boil = keep; const S = { id, s, own, sky, sun, glow, D: R.sun ? R.sun[2] * 6 : 0, layers: ready ? P.layers : [], floor: floor.map(g => trim(g.canvas, s, soft)), front: trim(front.canvas, s, soft) }; if (!soft) SCENES.set(key, S); return S
 }
-export { TW, SPEED, paintScene, sight }
+export { TW, SPEED, paintScene, drop, sight }

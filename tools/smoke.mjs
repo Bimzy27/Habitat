@@ -49,6 +49,7 @@ async function look(name, fullPage = false) {
     const broad = [...root.querySelectorAll('.sheet-body, .pop, .panel, .itemview, .trove, .sheet-in > footer, .sheet-in > header, .card, .wearer, .rows li')].filter(e => e.scrollWidth > e.clientWidth + 1).map(name)
     for (const [e, a, b] of was) e.scrollTo({ top: a, left: b, behavior: 'instant' }); scrollTo({ top: y, behavior: 'instant' }); return [hidden.slice(0, 4), broad.slice(0, 3)]
   })
+  check(!await page.getByText('The game hit a problem').count(), `${name}: the game stepped aside`)
   check(!hidden.length, `${name}: buttons cut off or covered (${hidden.join(', ')})`); check(!broad.length, `${name}: wider than its panel (${broad.join(', ')})`)
   check(!over.length, `${name}: runs off the screen (${over.join(', ')})`); check(!cut.length, `${name}: text cut off in a button (${cut.join(', ')})`); await page.screenshot({ path: `shots/${name}.png`, fullPage }); log(name)
 }
@@ -220,9 +221,9 @@ const WALKS = {
   async android() {
     await page.addInitScript({ content: readFileSync('tools/fake-android.js', 'utf8') }); await start(); const snap = () => page.evaluate(() => W.snap); check((await snap())?.days[0].habits.length === 3, 'The widget got no habits')
     await page.waitForFunction(() => W.scene, null, { timeout: 30000 }); const got = await page.evaluate(() => W.show()); await pause(300); await page.screenshot({ path: 'shots/widget.png' }); await page.evaluate(() => document.getElementById('w').remove())
-    log(`widget pictures: ${got.cuts}, ${(got.pixels / 1e6).toFixed(2)} million pixels, ${Math.round(got.bytes / 1024)} KB`); check(got.steps.every(n => n > 5) && got.inside, 'The widget got no moving pictures, or they do not fit their map')
+    log(`widget pictures: ${got.cuts}, ${(got.pixels / 1e6).toFixed(2)} million pixels, ${Math.round(got.bytes / 1024)} KB`); check(got.steps.every(n => n > (arg('still') ? 0 : 5)) && got.inside, 'The widget got no moving pictures, or they do not fit their map')
     for (const [k, most] of Object.entries(BUDGET)) check(got[k] <= most, `The widget is too heavy: ${got[k]} ${k}, at most ${most}`)
-    const d = (await snap()).days[0], id = d.habits.find(h => h.name.startsWith('Stretch')).id; await page.evaluate(([id, d]) => { W.queue = [{ n: 'a1', id, d }]; wake() }, [id, d.d]); await button(/1 of 3 habits done/).waitFor(); log('a tick on the widget reached the app')
+    const d = (await snap()).days[0], id = d.habits.find(h => h.name.startsWith('Stretch')).id; await page.evaluate(([id, d]) => { W.queue = [{ n: 'a1', id, d }]; wake() }, [id, d.d]); await button(/1 of 3 habits done/).waitFor(); await pause(1500); check(!await page.getByText('The game hit a problem').count(), 'The game stepped aside after the widget was drawn'); log('a tick on the widget reached the app')
     await page.evaluate(() => { W.open = { what: 'voice', with: 'two eggs on toast' }; wake() }); await page.getByRole('dialog').waitFor(); await page.getByText('Check and save').waitFor(); await pause(500); check(await page.getByRole('dialog').locator('input').first().inputValue() === 'Egg', 'Spoken food did not arrive'); await look('widget-voice'); await close()
     // Nothing is read from the phone before the person has agreed to it.
     await tab('Habits'); await button('Settings').click(); for (const [n, title, as] of [['Turn on', 'Read app usage?', 'consent-usage'], ...(arg('play') ? [] : [['Connect', 'Read health data?', 'consent-health']])]) { await button(n).click(); await page.getByRole('heading', { name: title }).waitFor(); await pause(400); await look(as); await button('Not now').click() }

@@ -44,7 +44,7 @@ export const ready = names => names.every(n => !n || !T[n.split('@')[0]] || got.
 /** The far arm and leg are the same paintings, a little darker. Skin keeps its own colour: a cool shade over it looks like mud. */
 const image = n => {
   let c = picture(n); if (c) return c
-  if (n === 'string') { c = canvas(8, 24); const g = c.getContext('2d'); g.fillStyle = LINE; g.fillRect(0, 0, 8, 24); g.fillStyle = '#e9edf6'; g.fillRect(0, 7, 8, 10) }
+  if (n === 'string') { c = canvas(8, 24); const g = c.getContext('2d', { willReadFrequently: THRIFT.soft }); g.fillStyle = LINE; g.fillRect(0, 0, 8, 24); g.fillStyle = '#e9edf6'; g.fillRect(0, 7, 8, 10) }
   else if (n.endsWith('~far')) { const b = picture(n.slice(0, -4)); if (!b) return null; c = wash(b, 'multiply', FAR.find(f => f[0].test(n))[1]) } else return null
   got.set(n, c); bytes += size(c); return c
 }

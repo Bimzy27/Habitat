@@ -33,11 +33,12 @@ export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 
   if (mode === 'confirm') return <Sheet title={title} onClose={onClose} foot={<button className="btn solid full" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await signIn(email.trim(), pw); onClose() } catch (x) { setErr((x as Error).message) } setBusy(false) }}>{busy ? 'Signing in…' : 'I opened the link'}</button>}>
     <p>We sent a link to {email}. Open it, then come back here.</p>{err && <p className="callout" role="alert">{err}</p>}</Sheet>
   const stored = <p className="note">Your habits, food, weight and synced workouts are stored in your account so each device can show them. API keys are not. A few numbers a day about your progress help balance the game. You can stop that in Settings. <button type="button" className="link" onClick={() => openUrl(PRIVACY)}>Privacy policy</button></p>
-  if (google && !byMail && mode !== 'forgot') return <Sheet title={title} onClose={onClose}>
+  if (google && mode !== 'forgot' && (!byMail || mode === 'up')) return <Sheet title={title} onClose={onClose}>
     <button className="btn full google" disabled={busy} onClick={viaGoogle}><G />{busy ? 'Waiting for Google…' : 'Continue with Google'}</button>
     {err && <p className="callout" role="alert">{err}</p>}
     {stored}
-    <button className="link" onClick={() => { setErr(''); setByMail(true) }}>Use an email and password</button>
+    {/* New accounts come from Google only, agreed with the owner. Email stays for the accounts made with one. */}
+    {mode === 'in' ? <button className="link" onClick={() => { setErr(''); setByMail(true) }}>Use an email and password</button> : <button className="link" onClick={() => go('in')}>I have an account</button>}
   </Sheet>
   return <Sheet title={title} onClose={onClose}>
     <form className="form" onSubmit={submit}>
@@ -48,10 +49,10 @@ export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 
       <button className="btn solid full" disabled={busy}>{busy ? 'One moment…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'}</button>
     </form>
     <div className="row between">
-      <button className="link" onClick={() => go(mode === 'in' ? 'up' : 'in')}>{mode === 'in' ? 'Create an account' : 'I have an account'}</button>
+      <button className="link" onClick={() => { setByMail(false); go(mode === 'in' ? 'up' : 'in') }}>{mode === 'in' ? 'Create an account' : 'I have an account'}</button>
       {mode === 'in' && <button className="link" onClick={() => go('forgot')}>Forgot password</button>}
     </div>
-    {google && <button className="link" onClick={() => { go(first); setByMail(false) }}>Use Google instead</button>}
+    {google && <button className="link" onClick={() => { go('in'); setByMail(false) }}>Use Google instead</button>}
   </Sheet>
 }
 

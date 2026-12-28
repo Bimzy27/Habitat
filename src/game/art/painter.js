@@ -5,7 +5,7 @@ import { THRIFT } from './painted.js'
    fight for a moment each. Now the fight goes on with the pose it has until the next one arrives. The pictures are made without the
    graphics chip, so they never stand in its way either. */
 export function paint(port) {
-  THRIFT.on = true; const poser = new Poser(), reel = new Reel(); reel.soft = { willReadFrequently: true }
+  THRIFT.on = THRIFT.soft = true; const poser = new Poser(), reel = new Reel(); reel.soft = { willReadFrequently: true }
   // One after another. Two at once would keep pushing each other's pieces out while they wait for their own.
   let line = Promise.resolve(); port.onmessage = ({ data: job }) => { line = line.then(() => work(job)) }
   const work = async job => {

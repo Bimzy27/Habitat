@@ -188,6 +188,7 @@ n=0; for i in 20 20 30 45 60; do
   adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep $i; home; shot 8-widget; sleep 1; shot next; n=$(moved 8-widget next 230); echo "Home screen: $n% moved after $i s in the app"
   if [ "$n" -ge 1 ]; then break; fi
 done; rm shots/next.png
+adb logcat -d -s StreakWidget | grep "New pictures" || echo "No pictures reached the widget"
 [ "$n" -ge 1 ] || { echo "::error::The fight on the home screen widget does not move"; why; exit 1; }
 # Java crashes name the process, native ones wrap it in arrows. Other apps and the test tools may crash without failing this.
 adb logcat -d -b all > crash.log

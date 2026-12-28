@@ -77,6 +77,7 @@ public class WidgetPlugin extends Plugin {
     @PluginMethod
     public void scene(PluginCall call) {
         try {
+            android.util.Log.i("StreakWidget", "New pictures, drawn in " + call.getInt("took", 0) + " ms");
             WidgetStore.saveScene(getContext(), call.getString("key", ""), call.getString("sheet", ""), call.getString("map", "{}"));
             StreakWidget.refresh(getContext(), null);
             call.resolve();

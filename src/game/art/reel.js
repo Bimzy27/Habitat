@@ -23,7 +23,7 @@ export class Reel {
     port.onmessage = ({ data: { on, key, ms, s, film, error } }) => {
       if (on) { this.painter = port; return } if (error) { console.warn('The fight draws for itself', error); return quit() }
       if (film) { this.shelve(key, film); return } const job = this.busy.get(key); this.busy.delete(key); this.made++
-      if (job && !job.rank) { this.rest = true; setTimeout(() => { this.rest = false; this.next() }, ms) }
+      if (job && !job.rank) { this.rest = true; setTimeout(() => { this.rest = false; this.next() }, ms * (job.job.later ? 3 : 1)) }
       // Drawn in advance: it goes on the shelf until its turn comes, or it would push out pictures that are needed now.
       if (!job || job.rank && this.users > 0) this.keep(key, s); else { s.c.close(); s.l?.close() } this.next()
     }
@@ -33,7 +33,7 @@ export class Reel {
   /** Takes back everything that was only ordered in advance, because he or the realm changed. */
   forget() { for (const [k, o] of this.asked) if (!o.rank) this.asked.delete(k) }
   // The most urgent goes first. Among urgent ones the newest, because the older poses are already over. Two at a time, so an urgent one never waits long.
-  // Drawing in advance takes it easy: one at a time, with a rest as long as the work, so it never uses up a small phone.
+  // Drawing in advance takes it easy: one at a time, with a rest as long as the work, and three times as long for what is not needed soon (later), so it never uses up a small phone.
   next() { while (this.painter && this.busy.size < 2 && this.asked.size) { let best = null; for (const [k, o] of this.asked) if (!best || o.rank > best[1].rank || o.rank && o.rank === best[1].rank) best = [k, o]; const [k, o] = best; if (!o.rank && (this.rest || this.busy.size)) return; this.asked.delete(k); if (this.has(k)) continue; this.busy.set(k, o); this.painter.postMessage(o.job) } }
   unpack(key, f) {
     if (this.coming.has(key)) return; const mine = {}; this.coming.set(key, mine)

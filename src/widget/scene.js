@@ -4,7 +4,7 @@ import { REALMS } from '../game/art/realms.js'
 import { paintScene, sight, TW } from '../game/art/scenes.js'
 import { MOVES } from '../game/art/moves.js'
 import { FOE, LAIR, REST, RIVALS } from '../game/art/figure.js'
-import { foePieces, heroPieces, need, Painted } from '../game/art/painted.js'
+import { foePieces, heroPieces, need, Painted, THRIFT } from '../game/art/painted.js'
 /* The fight on the home screen. A widget gets a sliver of the phone's memory and has to be kind to the battery, so this is not a small
    copy of the live fight but a flip book made for the purpose: one still backdrop, and a handful of key poses cut out tightly around the
    fighters. Heroes and monsters are the same paintings as in the app (painted.js), everything else here is the widget's own.
@@ -21,6 +21,8 @@ const SWINGS = {
 }
 const PLAY = [0, 0, 1, 1, 0, 2, 3, 4, 4, 5, 6, 7] // the order of the eight poses: he breathes, then swings twice
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+// Everything here ends up in a file, so it is drawn without the graphics chip. Reading it back from there is slow, and the live fight needs it.
+const SOFT = { willReadFrequently: true }
 const pause = () => new Promise(r => setTimeout(r))
 const up16 = v => Math.ceil(v / 16) * 16, even = v => Math.ceil(v / 2) * 2, SPARE = 4 // painted round every cut-out, because a JPEG smears a little across edges
 const dark = realm => REALMS[realm].body
@@ -70,8 +72,9 @@ async function drawScene(w, h, o) {
   const s = new Scene({ realm: o.realm, tier: o.tier, gear: o.worn, race: o.race }), sets = { normal: s.foes(false), boss: s.foes(true) }, kinds = [...sets.normal, ...sets.boss], poses = [...s.poses()], used = o.still ? [3] : poses.map((_, i) => i), made = []
   // He stands left of the middle, so a widget cut down to a square still shows him and the monster.
   const at = boss => wide / 2 - (boss ? 62 : 52), cw = Math.ceil(CELL * k), rows = [], place = () => { const n = rows.length; rows.push(n); return n }
-  const COLS = 5, count = used.length + kinds.length * (o.still ? 1 : 2), sheet = canvas(cw * COLS, h2 * Math.ceil(count / COLS)), g = s.g = sheet.getContext('2d')
+  const COLS = 5, count = used.length + kinds.length * (o.still ? 1 : 2), sheet = canvas(cw * COLS, h2 * Math.ceil(count / COLS)), g = s.g = sheet.getContext('2d', SOFT)
   const draw = fn => { const n = place(), x = n % COLS * cw, y = (n / COLS | 0) * h2; g.setTransform(1, 0, 0, 1, 0, 0); g.save(); g.beginPath(); g.rect(x, y, cw, h2); g.clip(); g.setTransform(k, 0, 0, k, x + FEET * k, y - TOP * k); fn(); g.restore(); return n }
+  THRIFT.soft = true
   try {
     await sight(s.realm); await need([...heroPieces(s.hero, s.gear), ...kinds.flatMap(e => foePieces(s.side, e.k, e.boss, s.realm))])
     // ---- every figure once, side by side
@@ -82,7 +85,7 @@ async function drawScene(w, h, o) {
     const px = tg.getImageData(0, 0, tiny.width, tiny.height).data, box = rows.map(() => [1e9, 1e9, -1e9, -1e9])
     for (let y = 0; y < tiny.height; y++) for (let x = 0; x < tiny.width; x++) if (px[(y * tiny.width + x) * 4 + 3] > 2) { const c = Math.min(COLS - 1, x * Q / cw | 0), r = y * Q / h2 | 0, b = box[r * COLS + c]; if (!b) continue; const X = x * Q - c * cw, Y = y * Q - r * h2; b[0] = Math.min(b[0], X - 5); b[1] = Math.min(b[1], Y - 5); b[2] = Math.max(b[2], X + Q + 5); b[3] = Math.max(b[3], Y + Q + 5) }
     // ---- the backdrop: scenery and the soft shade that keeps numbers readable
-    const back = canvas(W, h2), b = back.getContext('2d', { alpha: false }), S = paintScene(s.R, 1.6), R = s.R; made.push(back); b.setTransform(k, 0, 0, k, 0, -TOP * k)
+    const back = canvas(W, h2), b = back.getContext('2d', { alpha: false, ...SOFT }), S = paintScene(s.R, 1.6), R = s.R; made.push(back); b.setTransform(k, 0, 0, k, 0, -TOP * k)
     b.drawImage(S.sky, -30, -10, TW + .6, HZ + 18); if (R.sun) { const x = wide * R.sun[0], y = R.sun[1], r = R.sun[2]; b.drawImage(S.glow, x - r * 5, y - r * 5, r * 10, r * 10); b.drawImage(S.sun, x - S.D / 2, y - S.D / 2, S.D, S.D) }
     for (const c of [...S.layers, ...S.floor]) for (let x = 0; x < wide; x += TW) b.drawImage(c, x, c.y, TW + .6, c.h)
     { const q = b.createLinearGradient(0, GY, 0, H); q.addColorStop(0, 'rgba(6,3,12,0)'); q.addColorStop(1, 'rgba(6,3,12,.6)'); b.fillStyle = q; b.fillRect(0, GY, wide, H - GY) } await pause()
@@ -108,10 +111,10 @@ async function drawScene(w, h, o) {
     const normal = plan('normal', false), boss = plan('boss', true), order = l => o.still ? l : PLAY.map(i => l[i])
     // ---- everything on one page: the backdrop on top, the cut-outs in rows below it
     const page = up16(W + SPARE * 2); let y = up16(h2 + SPARE), x = 0, high = 0; for (const c of [...cuts].sort((a, d) => d.h - a.h)) { const w1 = up16(c.w + SPARE * 2), h1 = up16(c.h + SPARE * 2); if (x + w1 > page) { x = 0; y += high; high = 0 } c.sx = x + SPARE; c.sy = y + SPARE; x += w1; high = Math.max(high, h1) }
-    const all = canvas(page, y + high), a = all.getContext('2d', { alpha: false }); made.push(all); a.drawImage(back, 0, 0)
+    const all = canvas(page, y + high), a = all.getContext('2d', { alpha: false, ...SOFT }); made.push(all); a.drawImage(back, 0, 0)
     for (const [i, c] of cuts.entries()) { a.setTransform(1, 0, 0, 1, 0, 0); a.save(); a.beginPath(); a.rect(c.sx - SPARE, c.sy - SPARE, c.w + SPARE * 2, c.h + SPARE * 2); a.clip(); c.paint(a); a.restore(); if (i % 5 === 4) await pause() }
     const blob = await new Promise((r, no) => all.toBlob(v => v ? r(v) : no(Error('The picture could not be saved')), 'image/jpeg', .82)), sheet64 = await new Promise((r, no) => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1]); f.onerror = () => no(f.error); f.readAsDataURL(blob) })
     return { sheet: sheet64, map: { w: W, h: h2, gap: GAP, cuts: cuts.map(c => [c.sx, c.sy, c.w, c.h, c.x, c.y]), normal: order(normal), boss: order(boss) } }
-  } finally { for (const c of [...made, sheet]) c.width = c.height = 0 }
+  } finally { THRIFT.soft = false; for (const c of [...made, sheet]) c.width = c.height = 0 }
 }
 export { Scene, dark, drawScene }

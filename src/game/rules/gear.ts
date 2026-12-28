@@ -21,6 +21,11 @@ export function itemStats(i: Item, forge = 0, level = 1): Stats {
 /** What stands on the tooltip of a weapon. */
 export const weaponLine = (i: Item, forge = 0, level = 1) => { const dps = itemLevel(i, forge, level) * .72 * (i.two ? 1.25 : 1) + 4, speed = i.type === 'Dagger' ? 1.7 : i.type === 'Wand' ? 1.9 : i.type === 'Bow' ? 2.8 : i.type === 'Staff' ? 3.1 : i.two ? 3.4 : 2.4, mid = dps * speed; return { dps, speed, low: Math.round(mid * .8), high: Math.round(mid * 1.2) } }
 
+// ---- upgrades
+/** Upgrades belong to a slot, not to an item: whatever goes there next has them too, so a better find never throws work away. Old saves noted them by item, the best one counts. */
+export function forges(g: Pick<Game, 'forge'>): Partial<Record<ItemSlot, number>> { const m: Partial<Record<ItemSlot, number>> = {}; for (const id in g.forge) { const k = ITEM[id]?.slot; if (k) m[k] = Math.max(m[k] ?? 0, g.forge[id]) } return m }
+export const forgeOf = (g: Pick<Game, 'forge'>, id: string) => forges(g)[ITEM[id]?.slot] ?? 0
+
 // ---- what has been found
 const hash = (t: string) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); return (h ^ h >>> 13) >>> 0 }
 const LATER: ItemSlot[] = ['shoulder', 'hands', 'wrist', 'waist', 'legs', 'feet', 'neck', 'ring', 'trinket', 'off']
@@ -63,8 +68,8 @@ export const styleWorn = (w: Game['worn']): Style => styleOf(ITEM[w.weapon ?? ''
 export interface Worn { stats: Stats; all: number; proc: number; shield: boolean; style: Style; sets: { name: string; worn: number; bonus: number }[]; points: number }
 /** Reads outfits quickly: what each item gives, and the whole bag, are worked out once. The bag counts a little too, so nothing found is ever useless. */
 export function reader(g: Game, owned: Set<string>, level: number, boost: number): (worn: Game['worn']) => Worn {
-  const each = new Map<string, { i: Item; s: [string, number][]; p: number }>(); let all = 0
-  for (const id of owned) { const i = ITEM[id], n = g.forge[id] ?? 0, p = itemPoints(i, n, level) * boost; all += p; each.set(id, { i, p, s: Object.entries(itemStats(i, n, level)).map(([k, v]) => [k, v * boost]) }) }
+  const each = new Map<string, { i: Item; s: [string, number][]; p: number }>(); let all = 0; const up = forges(g)
+  for (const id of owned) { const i = ITEM[id], n = up[i.slot] ?? 0, p = itemPoints(i, n, level) * boost; all += p; each.set(id, { i, p, s: Object.entries(itemStats(i, n, level)).map(([k, v]) => [k, v * boost]) }) }
   return worn => {
     const stats: Record<string, number> = {}, count: Record<number, number> = {}; let points = 0, proc = 0, shield = false
     for (const pos of POSITIONS) { const x = each.get(worn[pos] ?? ''); if (!x) continue; points += x.p; proc += x.i.proc?.[1] ?? 0; if (x.i.type === 'Shield') shield = true; if (x.i.realm !== undefined) count[x.i.realm] = (count[x.i.realm] ?? 0) + 1; for (const [k, v] of x.s) stats[k] = (stats[k] ?? 0) + v }

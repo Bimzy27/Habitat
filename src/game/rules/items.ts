@@ -14,10 +14,10 @@ export const RELICS = [
 ]
 /** What gold buys from the trainer. Each trains one attribute. The ids are saved, the names are not. */
 export const TRACKS: { id: string; name: string; attrs: Attr[] }[] = [{ id: 'might', name: 'Weapon drills', attrs: ['str'] }, { id: 'speed', name: 'Footwork', attrs: ['agi'] }, { id: 'vigour', name: 'Conditioning', attrs: ['sta'] }, { id: 'focus', name: 'Meditation', attrs: ['int', 'spi'] }]
-/** Professions, worked on one at a time. */
+/** The workshop, worked on one at a time. The ids are saved, the names are not. */
 export const TOPICS = [
   { id: 'blade', name: 'Enchanting', effect: (n: number) => `+${n * 2.5}% all attributes` }, { id: 'smith', name: 'Blacksmithing', effect: (n: number) => `+${n * 2}% stats from gear` }, { id: 'lore', name: 'Alchemy', effect: (n: number) => `+${n * 10}% power against bosses` },
-  { id: 'breath', name: 'Cooking', effect: (n: number) => `Habits surge ${n * 10}% further` }, { id: 'trade', name: 'Mining', effect: (n: number) => `+${n * 10}% gold` }
+  { id: 'breath', name: 'Banner weaving', effect: (n: number) => `Habits surge ${n * 10}% further` }, { id: 'trade', name: 'Trading', effect: (n: number) => `+${n * 10}% gold` }
 ]
 /** Which attribute each kind of habit builds, for good. */
 export const BUILDS_UP: Record<Kind, Attr> = { gym: 'str', stretch: 'agi', move: 'sta', food: 'sta', focus: 'int', water: 'spi', rest: 'spi' }

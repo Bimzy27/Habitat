@@ -1,0 +1,79 @@
+import type { Game, Mats, TradeId } from './types'
+import { REALMS } from './items'
+import { TUNING as T } from './tuning'
+
+/**
+ * Professions: mining, woodcutting and fishing go on beside the fight, all at once, day and night, without anyone looking after them.
+ * A finished habit is worth many hours of work, and no profession or upgrade gets far past his level, so habits stay in charge.
+ * Everything that comes in has one use: ore hardens gear, timber builds the stronghold, fish make the feast.
+ * Only two facts are saved for each: the work done so far, which never goes down, and what is in the store. The rest follows from them.
+ */
+export interface Trade { id: TradeId; name: string; stuff: string; icon: string; tool: string; bonus: string; opens: number; spots: string[]; finds: string[] }
+/** One spot and one keepsake for each realm. A keepsake is found on the way to the next spot, stays for good and never needs looking after. */
+export const TRADES: Trade[] = [
+  { id: 'mine', name: 'Mining', stuff: 'ore', icon: 'mat-ore', tool: 'Pickaxe', bonus: 'damage', opens: T.opens.mine, spots: ['Rootbound Seam', 'Brine Shaft', 'Red Mesa Quarry', 'Glowcap Hollow', 'Bluefrost Vein', 'Ember Pit', 'Eclipse Fault'], finds: ['Moss Agate', 'Drowned Pearl', 'Sunstone', 'Violet Geode', 'Frozen Tear', 'Living Coal', 'Splinter of Night'] },
+  { id: 'wood', name: 'Woodcutting', stuff: 'timber', icon: 'mat-wood', tool: 'Felling axe', bonus: 'toughness', opens: T.opens.wood, spots: ['Elder Grove', 'Driftwood Bay', 'Thornscrub Flats', 'Towering Caps', 'Whitepine Ridge', 'Charred Stand', 'Starless Copse'], finds: ['First Acorn', 'Carved Figurehead', 'Petrified Thorn', 'Singing Spore', 'Icebound Cone', 'Smouldering Root', 'Black Sapling'] },
+  { id: 'fish', name: 'Fishing', stuff: 'fish', icon: 'mat-fish', tool: 'Fishing rod', bonus: 'recovery', opens: T.opens.fish, spots: ['Willow Brook', 'Sunken Arches', 'Oasis Pool', 'Lantern Lake', 'The Ice Hole', 'Lava Shallows', 'Mirror of Stars'], finds: ['Old Whiskers', 'Anchorjaw', 'Sand Eel King', 'Lantern Lurker', 'Glassfin', 'Magma Pike', 'The One That Got Away'] }
+]
+export const TRADE = Object.fromEntries(TRADES.map(t => [t.id, t])) as Record<TradeId, Trade>
+/** What timber builds. */
+export const HALLS = [
+  { id: 'hall', name: 'Great Hall', icon: 'hall-hall', effect: (n: number) => `+${pct(n * T.halls.all)} all attributes` }, { id: 'war', name: 'War Table', icon: 'hall-war', effect: (n: number) => `+${pct(n * T.halls.boss)} power against bosses` },
+  { id: 'shed', name: 'Toolshed', icon: 'hall-shed', effect: (n: number) => `Professions work ${pct(n * T.halls.work)} faster` }, { id: 'bank', name: 'Counting House', icon: 'hall-bank', effect: (n: number) => `+${pct(n * T.halls.gold)} gold` }
+]
+/** What fish are cooked into. The one he picked is on the table every day that has a habit in it. */
+export const DISHES = [
+  { id: 'stew', name: "Hunter's Stew", icon: 'dish-stew', effect: (n: number) => `+${pct(dish('all', n))} all attributes` }, { id: 'roast', name: 'Giant Roast', icon: 'dish-roast', effect: (n: number) => `+${pct(dish('boss', n))} power against bosses` },
+  { id: 'pie', name: "Digger's Pie", icon: 'dish-pie', effect: (n: number) => `Professions work ${pct(dish('work', n))} faster` }, { id: 'plate', name: "Merchant's Platter", icon: 'dish-plate', effect: (n: number) => `+${pct(dish('gold', n))} gold` }
+]
+const pct = (n: number) => `${Math.round(n * 1000) / 10}%`
+/** A dish does something from the start, and more with every improvement. */
+export const dish = (what: keyof typeof T.dishes, n: number) => T.dishes[what][0] + T.dishes[what][1] * n
+
+// ---- levels
+/** Work it takes to reach a level. */
+const START = [0, 0]; const start = (level: number) => { while (START.length <= level) START.push(START[START.length - 1] + T.trades.next(START.length - 1)); return START[level] }
+const yieldAt = (level: number) => T.trades.yield * T.trades.richer ** spotAt(level)
+export const spotAt = (level: number) => { let n = 0; while (n + 1 < T.trades.spots.length && level >= T.trades.spots[n + 1]) n++; return n }
+export const findsAt = (level: number) => T.trades.spots.filter(l => level >= l + T.trades.findAfter).length
+/** The highest level a profession can have. Work beyond it still fills the store, but teaches nothing more. */
+export const skillCap = (hero: number) => hero + T.trades.ahead
+export function levelOf(work: number, hero: number) { const cap = skillCap(hero); let n = 1; while (n < cap && work >= start(n + 1)) n++; return n }
+
+export interface TradeView { id: TradeId; open: boolean; level: number; into: number; need: number; capped: boolean; spot: number; found: number; stock: number; rate: number; tool: number }
+type Knows = { g: Game; level: number; best: number; feast: boolean }
+/** Hours of work done in an hour. */
+export const speedOf = ({ g, best, feast }: Knows, id: TradeId) => (1 + (g.tools[id] ?? 0) * T.trades.tool) * (1 + (g.halls.shed ?? 0) * T.halls.work) * (feast && best >= T.opens.fish && dishOf(g) === 'pie' ? 1 + dish('work', g.dishes.pie ?? 0) : 1) * (focusOf(g) === id ? T.trades.focus : 1)
+export const focusOf = (g: Game): TradeId => TRADE[g.focus as TradeId]?.id ?? 'mine'
+export const dishOf = (g: Game) => DISHES.some(d => d.id === g.feast) ? g.feast : 'stew'
+export const tradeView = (f: Knows): TradeView[] => TRADES.map(t => {
+  const x = f.g.trades[t.id] ?? { w: 0, s: 0 }, level = levelOf(x.w, f.level), from = start(level), need = start(level + 1) - from, capped = level >= skillCap(f.level)
+  return { id: t.id, open: f.best >= t.opens, level, into: Math.min(need, x.w - from), need, capped: capped && x.w - from >= need, spot: spotAt(level), found: findsAt(level), stock: Math.floor(x.s), rate: speedOf(f, t.id) * yieldAt(level), tool: f.g.tools[t.id] ?? 0 }
+})
+/** Lets every open profession work for a while. One long stretch gives exactly what many short ones do. */
+export function work(f: Knows, hours: number): Game['trades'] {
+  if (hours <= 0 || f.best < T.opens.mine) return f.g.trades
+  const out = { ...f.g.trades }, cap = skillCap(f.level), full = start(cap + 1)
+  for (const t of TRADES) if (f.best >= t.opens) {
+    let { w, s } = out[t.id] ?? { w: 0, s: 0 }, left = hours * speedOf(f, t.id), n = levelOf(w, f.level)
+    while (left > 0) { const room = (n < cap ? start(n + 1) : full) - w, step = room > 0 ? Math.min(left, room) : left; s += step * yieldAt(n); if (room > 0) w += step; left -= step; if (n < cap && step === room) { n++; w = start(n) } }
+    out[t.id] = { w, s }
+  }
+  return out
+}
+/** What some hours of plain work are worth in goods, for chests. */
+export function goods(f: Pick<Knows, 'g' | 'level' | 'best'>, hours: number): Mats | undefined {
+  const l = TRADES.filter(t => f.best >= t.opens).map(t => [t.id, Math.round(hours * yieldAt(levelOf(f.g.trades[t.id]?.w ?? 0, f.level)))]); return l.length ? Object.fromEntries(l) : undefined
+}
+export const store = (g: Game, m: Mats | undefined, by = 1): Game['trades'] => { const out = { ...g.trades }; for (const k in m) { const x = out[k as TradeId] ?? { w: 0, s: 0 }; out[k as TradeId] = { ...x, s: Math.max(0, x.s + m[k as TradeId]! * by) } } return out }
+export const stock = (g: Game, id: TradeId) => Math.floor(g.trades[id]?.s ?? 0)
+
+// ---- what goods and gold buy
+export const toolCost = (n: number) => Math.round(T.trades.toolGold * T.trades.toolGrows ** n / 5) * 5
+export const hallCost = (n: number) => Math.round(T.halls.cost * T.halls.grows ** n)
+export const dishCost = (n: number) => Math.round(T.dishes.cost[0] * T.dishes.cost[1] ** n)
+/** cap: the highest level his own level allows. */
+export function sharpen(g: Game, id: TradeId, cap: number): Game { const n = g.tools[id] ?? 0, cost = toolCost(n); return n >= cap || g.gold < cost ? g : { ...g, gold: g.gold - cost, tools: { ...g.tools, [id]: n + 1 } } }
+export function raise(g: Game, id: string, cap: number): Game { const n = g.halls[id] ?? 0, cost = hallCost(n); return n >= cap || stock(g, 'wood') < cost || !HALLS.some(h => h.id === id) ? g : { ...g, trades: store(g, { wood: cost }, -1), halls: { ...g.halls, [id]: n + 1 } } }
+export function season(g: Game, id: string, cap: number): Game { const n = g.dishes[id] ?? 0, cost = dishCost(n); return n >= cap || stock(g, 'fish') < cost || !DISHES.some(d => d.id === id) ? g : { ...g, trades: store(g, { fish: cost }, -1), dishes: { ...g.dishes, [id]: n + 1 } } }
+export const spotName = (t: Trade, spot: number) => `${t.spots[spot]}, ${REALMS[spot].name}`

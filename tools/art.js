@@ -6,6 +6,7 @@ import { ICONS } from '/src/game/art/icons.js'
 import { TOKENS } from '/src/game/art/tokens.js'
 import { Trove } from '/src/game/ui/trove.ts'
 import { layers } from '/src/game/ui/chest.ts'
+import { GOODS } from '/src/game/art/trades.js'
 import { ITEMS, STARTER } from '/src/game/rules/items.ts'
 
 document.body.style.cssText = 'margin:0;background:#8fa3b8;display:flex;flex-wrap:wrap;gap:6px'
@@ -34,6 +35,8 @@ const SHOWS = {
   styles: () => { for (const a of arms) for (const r of ['elf', 'orc', undefined]) stand(r, a) },
   /** Every item as its icon. */
   items: () => { const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const i of ITEMS) f.icon(mk(104, 104), i.id) },
+  /** Goods, tools, buildings, dishes and keepsakes of the professions. */
+  trades: () => { const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in GOODS) { const c = mk(120, 120); f.icon(c, k) } },
   /** The pictures for habits and tabs. `npm run art -- tokens --save tab-hero` writes that one to src/assets/icons. */
   tokens: () => { for (const k in TOKENS) ICONS['t-' + k] = TOKENS[k]; const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in TOKENS) { const c = mk(144, 144); c.id = k; f.icon(c, 't-' + k, .965) } },
   /** Every monster and soldier, with the room it is drawn in. Fails when one sticks out of it, or reaches further than its outline says, because its picture is cut out along that. */

@@ -91,7 +91,7 @@ describe('layers', () => {
     const v = view({ ...at(600, { feathers: 10, train: { might: 2 }, study: { blade: 1 } }), days: { [D]: { e: 100, p: 0, k: { focus: 100 } } } }, [], D)
 expect(v.layers.every(l => l.open && l.mult >= 1)).toBe(true); expect(v.layers.find(l => l.id === 'feathers')!.mult).toBeCloseTo(1.3, 1); expect(v.power).toBeGreaterThan(view(at(600), [], D).power)
   })
-  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 51, 101, 151, 501].map(open)).toEqual([6, 7, 7, 8, 9]); expect(LAYERS).toHaveLength(9) })
+  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 51, 101, 151, 251, 401, 501].map(open)).toEqual([6, 7, 8, 9, 10, 11, 12]); expect(LAYERS).toHaveLength(12) })
   it('ties upgrades to his level, which only habits raise', () => {
     const rich = trainAll({ ...game(), gold: 1e12 }), cap = capOf(rich, 'train'); expect(Object.values(rich.train)).toEqual([cap, cap, cap, cap]); expect(train(rich, 'might')).toBe(rich)
     const g = { ...rich, days: { [D]: { e: 100, p: 0 } } }; expect(train(g, 'might').train.might).toBe(cap + 1)
@@ -123,11 +123,17 @@ describe('rewards', () => {
     expect(ownedItems(g).size).toBe(n); const more = roll({ id: 'chest-99', title: '', why: '', grade: 'chest' }, g, 1); expect(more.items).toEqual([]); expect(more.gold).toBeGreaterThan(TUNING.chestGold)
   })
   it('rewards streaks', () => expect(view(game(), [{ id: 'a', name: 'Read', best: 7, unit: 'day' }], D).rewards.map(r => r.why)).toEqual(['Read: 3 days in a row', 'Read: 7 days in a row']))
-  it('hands over a set piece by piece, with a relic from every boss', () => {
+  it('hands over a set one piece at a time, with a relic from every boss', () => {
     let g: Game = at(151); const bosses = view(g, [], D).rewards.filter(r => r.grade === 'boss'); expect(bosses.map(r => r.id)).toEqual(['b0-1', 'b0-2', 'b0-3']); expect(view(at(150), [], D).rewards.filter(r => r.grade === 'boss')).toHaveLength(2)
-    for (const r of bosses) g = open(g, r, 1); expect(bosses.map(r => g.loot[r.id].items.length)).toEqual([3, 3, 4]); expect(bosses.every(r => g.loot[r.id].relic)).toBe(true); expect(g.loot['b0-1'].relic).toBe('heart')
-    const all = wearBest(g, D); expect(view(all, [], D).sets).toEqual([{ name: 'Woodwarden', worn: 10, bonus: .1 }]); expect(wearBest(all, D)).toBe(all); expect(view(all, [], D).power).toBeGreaterThan(view(g, [], D).power); expect(view(all, [], D).realm).toBe(1)
+    for (const r of bosses) g = open(g, r, 1); expect(bosses.map(r => g.loot[r.id].items.length)).toEqual([1, 1, 1]); expect(bosses.every(r => g.loot[r.id].relic)).toBe(true); expect(g.loot['b0-1'].relic).toBe('heart'); expect(bosses.every(r => ITEM[g.loot[r.id].items[0]].realm === 0)).toBe(true)
+    const all = wearBest({ ...g, loot: { x: { items: ITEMS.filter(i => i.realm === 0).map(i => i.id), gold: 0, at: 1, v: 3 } } }, D); expect(view(all, [], D).sets).toEqual([{ name: 'Woodwarden', worn: 10, bonus: .12 }]); expect(wearBest(all, D)).toBe(all); expect(view(all, [], D).realm).toBe(1)
   })
+  it('finishes every set on later laps', () => { let g: Game = at(50 * 21 * 4); for (const r of view(g, [], D).rewards) g = open(g, r, 1); expect(ITEMS.filter(i => i.realm !== undefined).every(i => ownedItems(g).has(i.id))).toBe(true) })
+  it('holds one find at most, and one that helps', () => {
+    let g = game(); for (let i = 0; i < 40; i++) { const was = ownedItems(g), r = { id: `chest-${i}`, title: '', why: '', grade: 'chest' as const }; g = open(g, r, 1); const [id, ...rest] = g.loot[r.id].items; expect(rest).toEqual([]); const q = [...was].filter(x => ITEM[x].slot === ITEM[id].slot).map(x => RARITIES.indexOf(ITEM[x].rarity)).sort((a, b) => b - a), two = ['ring', 'trinket'].includes(ITEM[id].slot); expect(RARITIES.indexOf(ITEM[id].rarity), id).toBeGreaterThan(q[two ? 1 : 0] ?? -1) }
+  })
+  it('pays short streaks in goods and long ones with a find as well', () => { const g = at(260), on = (n: number) => roll({ id: `streak-my-habit-${n}`, title: '', why: '', grade: 'streak' }, g, 1); expect(on(7).items).toEqual([]); expect(Object.keys(on(7).mats!)).toEqual(['mine', 'wood']); expect(on(21).items).toHaveLength(1); expect(roll({ id: 'streak-a-3', title: '', why: '', grade: 'streak' }, at(5), 1).mats).toBeUndefined() })
+  it('asks nobody to beat the same boss for the same chest again', () => { const ids = (tops: number[], wave: number) => view(at(wave, { tops, climb: tops.length }), [], D).rewards.filter(r => r.grade === 'boss').map(r => r.id); expect(ids([160], 120)).toEqual(['b0-1', 'b0-2', 'b0-3']); expect(ids([160], 210)).toEqual(['b0-1', 'b0-2', 'b0-3', 'b1-4']) })
 })
 describe('gold', () => {
   it('pays for upgrades only when there is enough', () => {

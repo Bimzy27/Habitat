@@ -1,6 +1,7 @@
 import type { DateKey } from '../../lib/types'
 import type { Build, Sheet } from './stats'
 import type { Style } from './races'
+import type { TradeView } from './trades'
 
 /**
  * How the game is put together, so that any one part can change without the others:
@@ -8,6 +9,7 @@ import type { Style } from './races'
  *   layers.ts   everything earned          ->  Stats, Mods   one entry per progression system. Add an entry to add a system.
  *   stats.ts    Stats + Mods               ->  Sheet, Power  attributes, chances to hit and dodge, and one number for all of it
  *   gear.ts     items worn and in the bag  ->  Stats         what an item is worth, sets, and what is better to wear
+ *   trades.ts   time + habits          ->  goods, Mods   mining, woodcutting and fishing beside the fight, and what their goods are for
  *   waves.ts    Power + time               ->  waves, gold   knows nothing about where Power came from
  *   game.ts     ties them together         ->  View, rewards and what the person can do
  *   ../ui       View                       ->  screens       never works out a rule itself
@@ -34,8 +36,11 @@ export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | '
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 /** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */
 export interface Item { id: string; slot: ItemSlot; name: string; rarity: Rarity; build: Build; type: string; realm?: number; two?: boolean; proc?: [string, number]; note?: string }
+export type TradeId = 'mine' | 'wood' | 'fish'
+/** Ore, timber and fish, by the profession that brings them in. */
+export type Mats = Partial<Record<TradeId, number>>
 /** v: which rules filled it. Chests from before there were this many slots are read as holding a little more. */
-export interface Loot { items: string[]; gold: number; at: number; relic?: string; v?: number }
+export interface Loot { items: string[]; gold: number; at: number; relic?: string; mats?: Mats; v?: number }
 export interface Run { wave: number; part: number } // part: 0 to 1 through this wave
 export interface Lab { id: string; until: number }
 
@@ -49,7 +54,7 @@ export interface Game {
   // e: effort that day, p: average power it was done with, b: effort already turned into a surge, k: effort by kind of habit, r: 1 for a day of rest, when nothing was due
   days: Record<DateKey, { e: number; p: number; b?: number; k?: Partial<Record<Kind, number>>; r?: number }>
   loot: Record<string, Loot> // rewards already opened, by reward id
-  forge: Record<string, number> // upgrades by item id
+  forge: Record<string, number> // upgrades by item id. They count for the whole slot, see forgeOf in gear.ts
   run: Run
   climb: number // how many times he has set out again
   tops: number[] // the wave reached in each earlier climb
@@ -59,6 +64,9 @@ export interface Game {
   study: Record<string, number>
   talents: Record<string, number>
   lab: Lab | null
+  trades: Partial<Record<TradeId, { w: number; s: number }>> // professions: work done so far, and what is in the store
+  tools: Record<string, number>; halls: Record<string, number>; dishes: Record<string, number> // what gold, timber and fish were spent on
+  focus: string; feast: string // the profession that works harder, and the dish on the table. Empty for the first one
   rules?: number // which rules dressed him last
   race?: string // who he is, chosen once when the hero is created. Without it the app asks before anything else
   remade?: number // change tokens spent on becoming someone else
@@ -82,6 +90,7 @@ export interface View {
   owned: Set<string>
   relics: Record<string, number>
   mastery: Record<Kind, { level: number; into: number; need: number }>
+  trades: TradeView[]; feast: boolean // professions, and whether today's habits put the feast on the table
   ascend: number // feathers waiting if he sets out again now
   ready: Record<string, boolean> // layers where the person can do something right now
 }

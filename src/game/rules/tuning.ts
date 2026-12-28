@@ -19,9 +19,14 @@ export const TUNING = {
   itemPoints: { poor: 1.5, common: 5, uncommon: 8, rare: 12, epic: 18, legendary: 27 } as Record<Rarity, number>,
   itemLevel: { poor: 0, common: 2, uncommon: 5, rare: 9, epic: 14, legendary: 20 } as Record<Rarity, number>,
   // How many pieces of a realm's set, and what they add to every attribute
-  sets: [[2, 0.02], [4, 0.04], [6, 0.06], [8, 0.08], [10, 0.1]] as [number, number][],
+  // A boss hands over one piece at a time, so the first steps come early.
+  sets: [[2, 0.03], [3, 0.05], [5, 0.07], [7, 0.09], [10, 0.12]] as [number, number][],
 
   effortPerChest: 120,
+  // One find a chest, and it is better than what he has for that slot. Short streaks bring goods, long ones a find as well.
+  streakFind: 10, // the shortest streak with a find in its chest: 21 days or 10 weeks
+  chestHours: { streak: 48, empty: 48 }, // goods in a streak chest, and in one with nothing left to find, in hours of work
+  sameArms: 0.67, // how often a new weapon suits the way he already fights
   streakDays: [3, 7, 21, 50, 100, 200, 365],
   streakWeeks: [2, 5, 10, 20, 40],
   // What chests hold gets better with the full days behind him: plain iron first, legends for those who stay. A streak chest is one line ahead.
@@ -41,17 +46,23 @@ export const TUNING = {
   // Power for the rest of the day from today's habits, and from momentum
   spirit: { today: 0.15, perFlame: 0.01 },
   heart: 0.025, stone: 0.03, horn: 0.015, // all attributes, per level of these relics
-  opens: { relics: 51, study: 151, feathers: 501 }, // the wave that brings each system in
+  opens: { relics: 51, mine: 101, study: 151, wood: 251, fish: 401, feathers: 501 }, // the wave that brings each system in
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
-  cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(10, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)) },
+  cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2) },
   train: { each: 0.015, cost: 20, grows: 1.4 }, // of its attribute, per lesson
   study: { each: 0.02, enchant: 0.025, gold: 60, grows: 1.6, hours: [0.5, 1, 2, 4, 6, 8, 12, 16, 20, 24], habitHours: 3 },
   mastery: { perDay: 3, step: 1.5, each: 0.04 }, // points a full day gives, shared between the kinds of habit you did
   feathers: { each: 0.03, per: 500, worthIt: 10 },
 
   gold: { base: 8, power: 0.55, away: 24, startWith: 80, perWave: 0.016, perBoss: 0.12 }, // an hour, growing with power. Clearing waves pays extra hours.
-  forgeCost: { poor: 10, common: 20, uncommon: 30, rare: 45, epic: 75, legendary: 120 } as Record<Rarity, number>,
-  forgeGrowth: 1.7,
+  // Upgrades belong to the slot, so a better find never costs him one. From the third on they take ore as well.
+  forge: { gold: 40, goldGrows: 1.7, ore: 40, oreGrows: 1.75, oreFrom: 2 },
+
+  // Professions. Work is counted in hours of plain work. A full day of habits is worth `habit` hours at once, for each of them.
+  // next: hours from a level to the one after. ahead: how far a profession may get past his level. spots: the levels that open one, each `richer` than the last.
+  trades: { next: (level: number) => 12 + 30 * level, habit: 48, ahead: 3, yield: 4, richer: 1.55, spots: [1, 5, 10, 15, 20, 26, 32], findAfter: 3, focus: 2, tool: 0.1, toolGold: 150, toolGrows: 2.2, skill: 0.01, find: 0.005 },
+  halls: { cost: 60, grows: 1.5, all: 0.01, boss: 0.05, work: 0.05, gold: 0.06 },
+  dishes: { cost: [70, 1.5], all: [0.04, 0.005], boss: [0.15, 0.03], work: [0.2, 0.04], gold: [0.25, 0.05] } as Record<'cost' | 'all' | 'boss' | 'work' | 'gold', [number, number]>, // at first, and more with each improvement
 
   tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.
   swordDays: [7, 30, 100],

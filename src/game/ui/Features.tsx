@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ChevronsRight } from 'lucide-react'
 import type { State } from '../../lib/types'
+import type { Go } from '../../App'
 import { today } from '../../lib/dates'
 import { useBoard } from '../../lib/ranks'
 import { Ask, Gives, Hint } from '../../components/Hint'
 import { burst, punch } from '../../components/juice'
 import { Back, HabitIcon, Sheet } from '../../components/ui'
-import { ascend, capOf, levelFor, study, studyCost, studyHours, train, trainAll, trainCost, trying, wearBest } from '../rules/game'
+import { ascend, capOf, levelFor, study, studyCost, studyHours, train, trainAll, trainCost, trying, upgradeAll, wearBest } from '../rules/game'
 import { feathered, habitBoost } from '../rules/layers'
 import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, RARITIES, REALMS, RELICS, slotsFor, TOPICS, TRACKS } from '../rules/items'
 import { raceOf, STYLES } from '../rules/races'
@@ -19,11 +20,12 @@ import { Bar, Chest, Coin, Count, ItemIcon, PixelButton, Portrait, PowerPop, Ran
 import { Character } from './Character'
 import { ItemSheet, PaperDoll } from './Items'
 import { RanksScreen } from './Ranks'
+import { newFinds, Trades } from './Trades'
 import { equip, play, useArt, useToday } from './useGame'
 
 const pct = (n: number) => `${Math.round(n * 1000) / 10}%`
 
-type PageProps = { s: State; g: Game; v: View; now: number }
+type PageProps = { s: State; g: Game; v: View; now: number; go: Go }
 const Buy = ({ cost, g, wait, children, onClick }: { cost: number; g: Game; wait?: string | null; children: ReactNode; onClick: () => void }) => wait ? <span className="wait">{wait}</span> : <PixelButton spark disabled={g.gold < cost} onClick={onClick}>{children}<Coin />{cost.toLocaleString()}</PixelButton>
 const Pips = ({ n, of, label, kind = 'gold' }: { n: number; of: number; label: string; kind?: 'gold' | 'teal' }) => <i className={'steps10 ' + kind} role="img" aria-label={label}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</i>
 
@@ -37,7 +39,7 @@ function Might({ power, onSeen, children }: { power: number; onSeen: (seen: bool
 
 // ---- pictures that explain, see components/Hint.tsx
 
-const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', study: 'layer-study', feathers: 'layer-feathers' }, HABIT = ['mastery', 'spirit']
+const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', mine: 'layer-mine', wood: 'layer-wood', fish: 'layer-fish', study: 'layer-study', feathers: 'layer-feathers' }, HABIT = ['mastery', 'spirit']
 /** What multiplies his power: teal is what habits built, gold what was bought or found. */
 export function PowerTip({ v }: { v: View }) {
   const list = v.layers.filter(l => l.open && l.id !== 'level').sort((a, b) => +HABIT.includes(b.id) - +HABIT.includes(a.id)), top = Math.log(Math.max(2, ...list.map(l => l.mult)))
@@ -50,7 +52,7 @@ export const LevelTip = ({ v }: { v: View }) => <><Gives list={[
   <Tag art="tab-habits">{(v.need - v.into).toLocaleString()} XP to go, from habits only</Tag></>
 export const RestedTip = ({ v }: { v: View }) => <><Pips kind="teal" n={v.flame} of={TUNING.flame.max} label={`Rested ${v.flame} of ${TUNING.flame.max}`} />
   <div className="plusminus"><b className="up">Active day +1</b><b className="down">Missed day −{TUNING.flame.lose}</b></div><div className="plusminus"><b>+{pct(v.flame * TUNING.flame.perDay)} XP</b><b>+{pct(v.flame * TUNING.spirit.perFlame)} attributes</b></div></>
-export const ChestTip = ({ v }: { v: View }) => <Gives list={[{ art: <Chest grade="chest" size={48} />, big: `${chestAt(v)}%`, small: 'from habits' }, { art: <Chest grade="streak" size={48} />, big: 'Streaks', small: 'rare or better' }, { art: <Chest grade="boss" size={48} />, big: 'Bosses', small: `every ${TUNING.wave.perFall} waves` }]} />
+export const ChestTip = ({ v }: { v: View }) => <Gives list={[{ art: <Chest grade="chest" size={48} />, big: `${chestAt(v)}%`, small: 'from habits' }, { art: <Chest grade="streak" size={48} />, big: 'Streaks', small: 'goods, then finds' }, { art: <Chest grade="boss" size={48} />, big: 'Bosses', small: `every ${TUNING.wave.perFall} waves` }]} />
 export const chestAt = (v: View) => Math.round((1 - v.toChest / TUNING.effortPerChest) * 100)
 const Tag = ({ art, children }: { art: string; children: ReactNode }) => <p className="tag"><HabitIcon name={art} size={24} /><span>{children}</span></p>
 
@@ -60,7 +62,7 @@ export function HowItWorks({ s, v, onClose }: { s: State; v: View; onClose: () =
   return <Sheet title="You do the habits" onClose={onClose}><div className="game flow">
     <div className="yours">{mine.map(h => <span key={h.id}><HabitIcon name={h.icon} size={44} /></span>)}</div><ArrowDown className="teal" />
     <div className="box teal">{[[<HabitIcon name="star" size={46} />, 'Levels'], [<ChevronsRight size={46} strokeWidth={3} />, 'Waves'], [<Chest grade="chest" size={50} />, 'Chests']].map(([a, n]) => <span key={String(n)}>{a}<b>{n}</b></span>)}</div><ArrowDown className="gold" />
-    <div className="box gold">{[['layer-gear', 'Gear'], ['of-tome', 'Talents'], ['layer-train', 'Training']].map(([a, n]) => <span key={a}><ItemIcon id={a} size={46} /><b>{n}</b></span>)}</div><ArrowDown />
+    <div className="box gold">{[['layer-gear', 'Gear'], ['of-tome', 'Talents'], ['layer-trades', 'Professions']].map(([a, n]) => <span key={a}><ItemIcon id={a} size={46} /><b>{n}</b></span>)}</div><ArrowDown />
     <div className="end"><Portrait worn={s.game.worn} race={s.game.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label="Your hero" /><div><h3>Your hero fights on, day and night</h3><small>Up to {v.away} h while you are away</small></div></div>
   </div></Sheet>
 }
@@ -77,7 +79,7 @@ function Bag({ s, g, v, onClose }: PageProps & { onClose: () => void }) {
 const ARMS: Record<string, string> = { heavy: 'ax-wood', shield: 'of-kite', swift: 'da-shiv', bow: 'bo-short', staff: 'st-oak' }
 /** The five ways to fight, and what to hold for each. */
 const Ways = ({ now }: { now: string }) => <ul className="ways">{STYLES.map(x => <li key={x.id} className={x.id === now ? 'on' : ''} aria-current={x.id === now || undefined}><ItemIcon id={ARMS[x.id]} size={38} /><span><b>{x.name}</b><small>{x.arms}</small></span></li>)}</ul>
-function Gear({ s, g, v }: PageProps) {
+function Gear({ s, g, v, go }: PageProps) {
   const [shown, setShown] = useState(true), [bag, setBag] = useState(false), race = raceOf(g.race), name = useBoard().me?.name, best = wearBest(g, today()), by = best === g ? 0 : trying(g, today())(best.worn) - v.power
   // He celebrates what the person chose, or a new level, not the small steps the fight makes by itself.
   const joy = `${g.acted}/${v.level}`, cheer = useRef({ joy, n: 0, power: v.power }); if (cheer.current.joy !== joy) cheer.current = { joy, power: v.power, n: cheer.current.n + (v.power > cheer.current.power ? 1 : 0) }; else cheer.current.power = v.power
@@ -88,10 +90,10 @@ function Gear({ s, g, v }: PageProps) {
       <Might power={v.power} onSeen={setShown}><Ask say="What makes your power" title="Where power comes from" tip={<PowerTip v={v} />} /></Might>
       <Rank worn={g.worn} />
       {v.sets.map(x => <div className="setrow" key={x.name}><b>{x.name} set</b><em>+{pct(x.bonus)}</em><Pips n={x.worn} of={10} label={`${x.worn} of 10 worn`} /></div>)}
-      <div className="prow two">{best !== g && <PixelButton main spark onClick={() => equip(x => wearBest(x, today()))}>Wear strongest{by > 0 ? ` +${by.toLocaleString()}` : ''}</PixelButton>}<PixelButton onClick={() => setBag(true)}>Bag {v.owned.size}</PixelButton></div>
+      <div className="prow two">{best !== g && <PixelButton main spark onClick={() => equip(x => wearBest(x, today()))}>Wear strongest{by > 0 ? ` +${by.toLocaleString()}` : ''}</PixelButton>}{best === g && upgradeAll(g) !== g && <PixelButton main spark onClick={() => play(upgradeAll)}>Upgrade all</PixelButton>}<PixelButton onClick={() => setBag(true)}>Bag {v.owned.size}</PixelButton></div>
     </section>
     <PowerPop power={v.power} hidden={shown} />
-    {bag && <Bag s={s} g={g} v={v} now={0} onClose={() => setBag(false)} />}
+    {bag && <Bag s={s} g={g} v={v} now={0} go={go} onClose={() => setBag(false)} />}
   </>
 }
 const TICON: Record<string, string> = { heavy: 'ha-giant', keen: 'da-shiv', nimble: 'fe-road', sure: 'ha-hide', giant: 'relic-tooth', whirl: 'ax-doom', iron: 'ne-heart', hide: 'sh-hide', side: 'fe-hide', stead: 'of-kite', breath: 'relic-horn', unbroken: 'sh-iron', mind: 'of-tome', calm: 'of-lamp', rune: 'runeblade', echo: 'relic-glass', gold: 'relic-coin', kindle: 'tr-phoenix' }
@@ -126,7 +128,7 @@ function Feathers({ g, v }: PageProps) {
   const [sure, setSure] = useState(false), d = Object.keys(g.days).sort().pop() ?? ''
   return <><div className="panel center"><ItemIcon id="layer-feathers" size={92} /><b className="huge">{g.feathers}</b><small>+{pct(feathered(g.feathers) - 1)} every attribute, for good</small></div>
     <div className="panel center"><b className="huge green">+{v.ascend}</b><small>if you set out again from wave 1</small>
-      <dl className="trade"><div><dt>Starts over</dt><dd>Wave</dd><dd>Training</dd></div><div className="keep"><dt>Stays</dt><dd>Level, talents</dd><dd>Gear, gold, relics</dd><dd>Habits, professions</dd></div></dl>
+      <dl className="trade"><div><dt>Starts over</dt><dd>Wave</dd><dd>Training</dd></div><div className="keep"><dt>Stays</dt><dd>Level, talents</dd><dd>Gear, gold, relics</dd><dd>Professions, workshop</dd></div></dl>
       <div className="prow">{sure ? <><PixelButton main onClick={() => { play(x => ascend(x, d)); setSure(false) }}>Yes, back to wave 1</PixelButton><PixelButton onClick={() => setSure(false)}>Not yet</PixelButton></> : <PixelButton main={v.ready.feathers} disabled={v.ascend < 1} onClick={() => setSure(true)}>Set out again</PixelButton>}</div></div></>
 }
 function Journey({ v }: PageProps) {
@@ -150,7 +152,8 @@ export const FEATURES: Feature[] = [
   { id: 'gear', name: 'Gear', icon: 'layer-gear', group: 'upgrade', Page: Gear },
   { id: 'talents', name: 'Talents', icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
   { id: 'train', name: 'Trainer', icon: 'layer-train', group: 'upgrade', Page: Train },
-  { id: 'study', name: 'Professions', icon: 'layer-study', group: 'upgrade', badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
+  { id: 'trades', name: 'Professions', icon: 'layer-trades', group: 'upgrade', badge: (_, v) => newFinds(v) ? 'New' : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },
+  { id: 'study', name: 'Workshop', icon: 'layer-study', group: 'upgrade', badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
   { id: 'feathers', name: 'Feathers', icon: 'layer-feathers', group: 'upgrade', Page: Feathers },
   { id: 'journey', name: 'Journey', icon: 'realm', group: 'explore', Page: Journey },
   { id: 'relics', name: 'Relics', icon: 'relic-heart', group: 'explore', Page: Relics },
@@ -159,11 +162,11 @@ export const FEATURES: Feature[] = [
 ]
 const short = (ms: number) => ms > 3600e3 ? `${Math.round(ms / 3600e3)} h` : `${Math.max(1, Math.ceil(ms / 60e3))} m`
 
-export function FeaturePage({ s, id, onBack }: { s: State; id: string; onBack: () => void }) {
+export function FeaturePage({ s, id, onBack, go }: { s: State; id: string; onBack: () => void; go: Go }) {
   const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!
   return <div className={'game page p-' + id} style={tint(art, v.realm)}>
     <header className="top"><Back onClick={onBack} /><div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={Math.floor(g.gold)} bump /></span>}</header>
-    <f.Page s={s} g={g} v={v} now={now} />
+    <f.Page s={s} g={g} v={v} now={now} go={go} />
     {id !== 'gear' && <PowerPop power={v.power} />}
   </div>
 }

@@ -7,6 +7,7 @@ import { FIGURE } from './heroes.js'
 import { Fx } from './fx.js'
 import { ART, GLOW, gloryOf } from './gear.js'
 import { ICONS } from './icons.js'
+import { GOODS } from './trades.js'
 import { REEL } from './reel.js'
 import { Poser } from './poses.js'
 import { TIERS, FOE, LAIR, RIVALS, REST, RUN, STANCE } from './figure.js'
@@ -269,7 +270,7 @@ class Fight extends Fx {
   echo() { const s = this.shot0?.gone ? null : this.shot0; if (this.lite || this.ghosts.length > 5 || !s) return; const c = this.echoes.pop() || document.createElement('canvas'), g = c.getContext('2d'); c.width = s.c.width >> 1; c.height = s.c.height >> 1; g.drawImage(s.c, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = this.fx[2]; g.fillRect(0, 0, c.width, c.height); this.ghosts.push({ t: 0, c, x: s.x + this.hx + this.c.ox - s.px, y: s.y, w: s.w, h: s.h }) }
   // One item on its own, for bags and rewards. A small test drawing finds its edges, then it is drawn once at full size.
   icon(cv, id, room = .92) {
-    const it = ART[id] || ICONS[id]; if (!it) return; const k = it.slot, old = this.gear, was = this.g, pc = this.pace; this.gear = k ? { [k]: id } : {}; this.pace = this.sway = 0
+    const it = ART[id] || ICONS[id] || GOODS[id]; if (!it) return; const k = it.slot, old = this.gear, was = this.g, pc = this.pace; this.gear = k ? { [k]: id } : {}; this.pace = this.sway = 0
     const paint = () => { const g = this.g; g.save()
       if (it.icon) it.icon(this.kit('icon', { X: GLOW[it.x] || this.R.blade, f: this }))
       else if (!k) it.draw(this.kit('icon', { X: GLOW[it.x] || this.R.blade }))

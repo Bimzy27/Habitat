@@ -4,8 +4,9 @@ import { fmt, today } from '../../lib/dates'
 import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab'
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
-import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toLevel, toMastery, toRelic, toWave, undoToday } from '../rules/lab'
-import { bank, tokensLeft, wearBest } from '../rules/game'
+import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toStock, toTrade, toLevel, toMastery, toRelic, toWave, undoToday } from '../rules/lab'
+import { TRADES } from '../rules/trades'
+import { bank, forgeOf, tokensLeft, wearBest } from '../rules/game'
 import { ITEMS, KINDS, NOUN, RARITIES, REALMS, RELICS, TOPICS, TRACKS } from '../rules/items'
 import { type RaceId, RACES } from '../rules/races'
 import { streaksOf } from '../rules/signals'
@@ -51,7 +52,7 @@ function Time({ run, busy }: { busy: string; run: (id: string, f: () => Promise<
     <Part title="Let time pass, doing nothing"><div className="prow">{[[1, '1 hour'], [8, '8 hours'], [24, '1 day'], [72, '3 days']].map(([n, name]) => <PixelButton key={n} onClick={() => { setClock(Date.now() + (n as number) * HOUR); lookAgain() }}>{name}</PixelButton>)}</div><p>A hero fights alone for {TUNING.gold.away} hours at most, longer with a Camp Lantern.</p></Part>
     <Part title="Today's habits"><div className="prow"><PixelButton onClick={() => set(s => doToday(s, Date.now()))}>Finish all</PixelButton><PixelButton onClick={() => set(s => undoToday(s, Date.now()))}>Untick all</PixelButton></div></Part></>
 }
-const JUMPS: [number, string][] = [[TUNING.opens.relics, 'Relics'], [TUNING.opens.study, 'Professions'], [TUNING.opens.feathers, 'Feathers'], [LAST, 'Second lap']]
+const JUMPS: [number, string][] = [[TUNING.opens.relics, 'Relics'], [TUNING.opens.mine, 'Mining'], [TUNING.opens.study, 'Workshop'], [TUNING.opens.wood, 'Woodcutting'], [TUNING.opens.fish, 'Fishing'], [TUNING.opens.feathers, 'Feathers'], [LAST, 'Second lap']]
 function Hero({ s }: { s: State }) {
   const { g, v } = useToday(s, true), d = today(), rec = (key: 'train' | 'study', id: string, n: number) => play(x => ({ ...x, [key]: { ...x[key], [id]: n } })), per = TUNING.wave.perFall, realm = per * TUNING.wave.fallsPerRealm
   return <>
@@ -64,13 +65,14 @@ function Hero({ s }: { s: State }) {
       <p>A level comes with the effort behind it, so raising it fills chests too. Habits of the last week always count.</p>
       <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton onClick={() => play(x => ({ ...x, race: undefined }))}>Create hero again</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>
     <Part title="Trainer"><ul className="rows">{TRACKS.map(t => <Dial key={t.id} name={t.name} value={g.train[t.id] ?? 0} set={n => rec('train', t.id, n)} />)}</ul></Part>
-    <Part title="Professions"><ul className="rows">{TOPICS.map(t => <Dial key={t.id} name={t.name} value={g.study[t.id] ?? 0} set={n => rec('study', t.id, n)} />)}</ul>{g.lab && <div className="prow"><PixelButton onClick={() => play(finishWork)}>Finish the work now</PixelButton></div>}</Part>
+    <Part title="Professions"><ul className="rows">{TRADES.flatMap(t => { const x = v.trades.find(y => y.id === t.id)!; return [<Dial key={t.id} name={t.name} value={x.level} min={1} max={v.level + TUNING.trades.ahead} set={n => play(y => toTrade(y, t.id, n))} />, <Dial key={t.id + '-stock'} name={t.stuff[0].toUpperCase() + t.stuff.slice(1)} value={x.stock} step={1000} max={1e9} set={n => play(y => toStock(y, t.id, n))} />] })}</ul></Part>
+    <Part title="Workshop"><ul className="rows">{TOPICS.map(t => <Dial key={t.id} name={t.name} value={g.study[t.id] ?? 0} set={n => rec('study', t.id, n)} />)}</ul>{g.lab && <div className="prow"><PixelButton onClick={() => play(finishWork)}>Finish the work now</PixelButton></div>}</Part>
     <Part title="Relics"><ul className="rows">{RELICS.map(r => <Dial key={r.id} name={r.name} value={v.relics[r.id] ?? 0} max={99} set={n => play(x => toRelic(x, r.id, n))} />)}</ul></Part>
     <Part title="Built by habits"><ul className="rows">{(Object.keys(KINDS) as Kind[]).map(k => <Dial key={k} name={KINDS[k]} value={v.mastery[k].level} max={99} set={n => play(x => toMastery(x, d, k, n))} />)}</ul></Part></>
 }
 function Items({ s }: { s: State }) {
   const { g, v } = useToday(s, true), [slot, setSlot] = useState<ItemSlot | ''>('weapon'), [from, setFrom] = useState(''), d = today()
-  const list = ITEMS.filter(i => (!slot || i.slot === slot) && (!from || (from === 'none' ? i.realm === undefined : i.realm === +from))).sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity)), ids = list.map(i => i.id), forge = (f: (n: number) => number) => play((x): Game => Object.values(x.worn).reduce((y, id) => id ? toForge(y, [id], f(y.forge[id] ?? 0)) : y, x))
+  const list = ITEMS.filter(i => (!slot || i.slot === slot) && (!from || (from === 'none' ? i.realm === undefined : i.realm === +from))).sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity)), ids = list.map(i => i.id), forge = (f: (n: number) => number) => play((x): Game => Object.values(x.worn).reduce((y, id) => id ? toForge(y, [id], f(forgeOf(y, id))) : y, x))
   return <>
     <div className="pair"><label>Slot<select value={slot} onChange={e => setSlot(e.target.value as ItemSlot | '')}><option value="">All slots</option>{(Object.keys(NOUN) as ItemSlot[]).map(k => <option key={k} value={k}>{NOUN[k]}</option>)}</select></label>
       <label>Set<select value={from} onChange={e => { setFrom(e.target.value); if (e.target.value) setSlot('') }}><option value="">Any</option>{REALMS.map((r, i) => <option key={r.set} value={i}>{r.set}</option>)}<option value="none">No set</option></select></label></div>

@@ -1,7 +1,7 @@
 import type { DateKey, State } from '../../lib/types'
 import { addDays, keyOf } from '../../lib/dates'
 import { blank, fromTemplate, TEMPLATES } from '../../lib/store'
-import { ascend, bank, begin, blankGame, forgeCost, open, settle, study, train, trainCost, upgrade, view, wearBest } from './game'
+import { ascend, bank, begin, blankGame, forgeCost, forgeOf, open, settle, study, tradeAll, train, trainCost, upgrade, view, wearBest } from './game'
 import { ownedItems } from './gear'
 import { ITEM, ITEMS, KINDS, REALMS, RELICS, STARTER, TOPICS, TRACKS } from './items'
 import { gather } from './layers'
@@ -9,7 +9,8 @@ import type { RaceId } from './races'
 import { deedsOn, streaksOf } from './signals'
 import { learnAll } from './talents'
 import { TUNING as T } from './tuning'
-import type { Game, Kind, Loot, Slot, View } from './types'
+import { DISHES, HALLS, TRADES } from './trades'
+import type { Game, Kind, Loot, Slot, TradeId, View } from './types'
 import { fallsBefore } from './waves'
 
 /**
@@ -62,6 +63,9 @@ export function toRelic(g: Game, id: string, level: number): Game {
   return n
 }
 export const toForge = (g: Game, ids: string[], level: number): Game => ({ ...g, forge: { ...g.forge, ...Object.fromEntries(ids.map(id => [id, level])) } })
+/** The level of one profession. */
+export const toTrade = (g: Game, id: TradeId, level: number): Game => { let w = 0; for (let n = 1; n < level; n++) w += T.trades.next(n); return { ...g, trades: { ...g.trades, [id]: { w, s: g.trades[id]?.s ?? 0 } } } }
+export const toStock = (g: Game, id: TradeId, s: number): Game => ({ ...g, trades: { ...g.trades, [id]: { w: g.trades[id]?.w ?? 0, s } } })
 export const finishWork = (g: Game): Game => g.lab ? { ...g, lab: null, study: { ...g.study, [g.lab.id]: (g.study[g.lab.id] ?? 0) + 1 } } : g
 /** Everything there is, for looking at the far end of the game. */
 export function maxed(g: Game, today: DateKey, now: number): Game {
@@ -70,6 +74,8 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   for (const r of RELICS) n = toRelic(n, r.id, 10)
   n = openAll(toLevel(n, today, 60), [], today, now)
   for (const k of Object.keys(KINDS) as Kind[]) n = toMastery(n, today, k, 15)
+  for (const t of TRADES) n = toStock(toTrade(n, t.id, 40), t.id, 1e6)
+  const all = (l: { id: string }[], v: number) => Object.fromEntries(l.map(x => [x.id, v])); n = { ...n, tools: all(TRADES, 20), halls: all(HALLS, T.cap.hall(60)), dishes: all(DISHES, T.cap.hall(60)) }
   n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 100), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
   return wearBest(learnAll(n, 60), today)
 }
@@ -82,10 +88,10 @@ export function spend(g: Game, today: DateKey, now: number): Game {
   const level = gather(g, today).level; g = wearBest(learnAll(g, level), today)
   if (view(g, [], today).layers.find(l => l.id === 'study')?.open) g = study(g, [...TOPICS].sort((a, b) => (g.study[a.id] ?? 0) - (g.study[b.id] ?? 0))[0].id, now)
   for (let i = 0; i < 2000; i++) {
-    const offers = [...TRACKS.map(t => ({ cost: trainCost(g.train[t.id] ?? 0), buy: () => train(g, t.id) })), ...Object.values(g.worn).filter(id => !!id).map(id => ({ cost: forgeCost(ITEM[id!], g.forge[id!] ?? 0), buy: () => upgrade(g, id!) }))].filter(o => o.cost <= g.gold).sort((a, b) => a.cost - b.cost)
+    const offers = [...TRACKS.map(t => ({ cost: trainCost(g.train[t.id] ?? 0), buy: () => train(g, t.id) })), ...Object.values(g.worn).filter(id => !!id).map(id => ({ cost: forgeCost(ITEM[id!], forgeOf(g, id!)), buy: () => upgrade(g, id!) }))].filter(o => o.cost <= g.gold && o.buy() !== g).sort((a, b) => a.cost - b.cost)
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
   }
-  return g
+  return tradeAll(g, gather(g, today))
 }
 /** Ticks off what is planned for today. keep: the share of habits this player gets done. */
 export function doToday(s: State, now: number, keep = 1): State {
@@ -115,14 +121,15 @@ export const PROFILES: Profile[] = [
   { id: 'boot', name: 'First start', says: 'A new install, with the setup', about: 0 },
   { id: 'new', name: 'Day one', says: 'Setup done, first habit still to do', about: 0 },
   { id: 'relics', name: 'First realm boss', says: `Wave ${T.opens.relics - 2}, relics open next`, about: 1, ...before(T.opens.relics) },
-  { id: 'study', name: 'Second realm', says: `Wave ${T.opens.study - 2}, professions open next`, about: 2, ...before(T.opens.study) },
+  { id: 'study', name: 'Second realm', says: `Wave ${T.opens.study - 2}, the workshop opens next`, about: 2, ...before(T.opens.study) },
+  { id: 'trades', name: 'All three professions', says: `Wave ${T.opens.fish - 2}, fishing opens next`, about: 8, ...before(T.opens.fish) },
   { id: 'half', name: 'Half the habits', says: '30 days, every other habit done', about: 30, keep: .5 },
   { id: 'feathers', name: 'Middle of the game', says: `Wave ${T.opens.feathers - 2}, feathers open next`, about: 10, ...before(T.opens.feathers) },
   { id: 'hoard', name: 'Nothing opened yet', says: '14 good days, no chest opened, no gold spent', about: 14, smart: false },
   { id: 'back', name: 'Back after a break', says: '30 good days, then 10 days away', about: 40, after: m => playDays(m, 10, false, 0) },
   { id: 'ascend', name: 'Ready to set out again', says: `${T.feathers.worthIt} feathers or more waiting`, about: 10, until: v => v.ready.feathers },
   { id: 'second', name: 'Second climb', says: 'Set out again, then 7 more days', about: 17, until: v => v.ready.feathers, after: m => playDays(on(ascend)(m), 7) },
-  { id: 'end', name: 'Endgame', says: `Wave ${LAST - 2}, last boss of the last realm`, about: 40, ...before(LAST) },
+  { id: 'end', name: 'Endgame', says: `Wave ${LAST - 2}, last boss of the last realm`, about: 27, ...before(LAST) },
   { id: 'max', name: 'Everything maxed', says: 'Level 60, every item, relic and upgrade', about: 9, after: on(maxed) }
 ]
 const HABITS = 5

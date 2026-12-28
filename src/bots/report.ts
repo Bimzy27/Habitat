@@ -5,6 +5,7 @@ import type { DayLine } from '../game/rules/dayline'
 import { effortOf } from '../game/rules/game'
 import { deedsOn } from '../game/rules/signals'
 import { bestStreak } from '../game/rules/standing'
+import { toolCost, TRADES, tradeView } from '../game/rules/trades'
 import { TUNING as T } from '../game/rules/tuning'
 import type { Bot } from './people'
 
@@ -47,11 +48,14 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   // Pace, for someone who keeps nearly everything
   const s = by.steady; if (s) {
     const legend = reached(s, l => l.rank >= T.ranks.length - 1), day = s.lines.at(-1)?.n ?? 0; add('Legend takes about a month', legend ? legend >= 25 && legend <= 45 : day > 45 ? false : null, legend ? `${s.bot.name} became a Legend on day ${legend}. Wanted: day 25 to 45.` : `${s.bot.name} is ${rank(s.lines.at(-1)?.rank ?? 0)} on day ${day}.`)
-    const opens = ([['relics', T.opens.relics], ['professions', T.opens.study], ['feathers', T.opens.feathers]] as const).map(([n, w]) => [n, reached(s, l => l.wave >= w)] as const); add('Something new opens every week', opens[2][1] ? opens[2][1] <= 21 && opens[2][1] >= 7 : null, `${s.bot.name} got ${opens.map(([n, d]) => `${n} ${d ? `on day ${d}` : 'not yet'}`).join(', ')}. After that nothing new opens. Wanted: the last one between day 7 and 21.`)
+    const opens = ([['relics', T.opens.relics], ['mining', T.opens.mine], ['the workshop', T.opens.study], ['woodcutting', T.opens.wood], ['fishing', T.opens.fish], ['feathers', T.opens.feathers]] as const).map(([n, w]) => [n, reached(s, l => l.wave >= w)] as const); add('Something new opens every week', opens[5][1] ? opens[5][1] <= 21 && opens[5][1] >= 7 : null, `${s.bot.name} got ${opens.map(([n, d]) => `${n} ${d ? `on day ${d}` : 'not yet'}`).join(', ')}. After that nothing new opens. Wanted: the last one between day 7 and 21.`)
   }
   const stuck = all.filter(p => { const now = p.lines.at(-1), was = now && [...p.lines].reverse().find(l => l.day <= addDays(now.day, -7)); return now && was && now.day >= addDays(today, -1) && mean(p.lines.filter(l => l.day > was.day).map(l => l.effort)) >= 40 && now.level === was.level && now.rank === was.rank })
   add('Nobody who tries is stuck', !stuck.length, stuck.length ? `No new level or rank for a week in spite of habits: ${stuck.map(p => p.bot.name).join(', ')}.` : 'Everyone who kept habits this week gained a level or a rank.')
-  const rich = all.filter(p => p.bot.spends !== 'never' && p.bot.spends !== 'gear' && (p.lines.at(-1)?.gold ?? 0) > 50_000); add('Gold has a use', rich.length < 3, rich.length ? `${rich.length} bots who buy every upgrade still hold over 50,000 gold: ${rich.map(p => `${p.bot.name} ${num(p.lines.at(-1)!.gold)}`).slice(0, 4).join(', ')}.` : 'Nobody who spends is sitting on a pile.')
+  const rich = all.filter(p => p.bot.spends !== 'never' && p.bot.spends !== 'gear' && (p.lines.at(-1)?.gold ?? 0) > 50_000 && (p.lines.at(-1)?.gold ?? 0) > toolCost(Math.min(...TRADES.map(t => p.s.game.tools?.[t.id] ?? 0)))); add('Gold has a use', rich.length < 3, rich.length ? `${rich.length} bots who buy every upgrade hold over 50,000 gold and more than their next tool costs: ${rich.map(p => `${p.bot.name} ${num(p.lines.at(-1)!.gold)}`).slice(0, 4).join(', ')}.` : 'Nobody who spends is sitting on more than their next tool costs.')
+  // Finds should be few and each one better, so gear is a joy and not a chore.
+  if (s && s.lines.length > 7) { const l = onDay(s, 30) ?? s.lines.at(-1)!, each = l.items / l.n; add('Gear is not a chore', each <= 2.2 && each >= .8, `${s.bot.name} found ${l.items} items in ${l.n} days, ${each.toFixed(1)} a day. Wanted: 0.8 to 2.2.`) }
+  if (s) { const g = s.s.game, at = tradeView({ g, level: s.lines.at(-1)?.level ?? 1, best: s.lines.at(-1)?.wave ?? 1, feast: true }), lv = s.lines.at(-1)?.level ?? 1, open = at.filter(t => t.open); add('Professions keep pace with habits', open.length < 3 ? null : open.every(t => t.level >= lv * .5), `${s.bot.name} is level ${lv}, with ${at.map(t => `${TRADES.find(x => x.id === t.id)!.name.toLowerCase()} ${t.level}`).join(', ')}. Wanted: at least half his level.`) }
 
   const bad = faults(seen, today); add('Habit tracking adds up', !bad.length, bad.length ? bad.slice(0, 5).join(' ') : 'Ticks, synced workouts, steps, meals and app minutes all turned into effort and streaks as they should.')
   return out

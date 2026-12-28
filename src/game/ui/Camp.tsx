@@ -14,7 +14,7 @@ export function GameDot({ s }: { s: State }) { const { v } = useToday(s); return
 
 /** The game's own front page: the fight, what habits brought in, and a tile for every feature. */
 export function Camp({ s, go }: { s: State; go: Go }) {
-  const { g, v, now } = useToday(s, true), art = useArt(), [help, setHelp] = useState(false), shut = (id: string) => v.layers.find(l => l.id === id && !l.open), next = v.layers.filter(l => !l.open).sort((a, b) => a.opens - b.opens)[0]
+  const { g, v, now } = useToday(s, true), art = useArt(), [help, setHelp] = useState(false), shut = (id: string) => id === 'trades' ? !v.trades.some(t => t.open) : v.layers.find(l => l.id === id && !l.open), next = v.layers.filter(l => !l.open).sort((a, b) => a.opens - b.opens)[0]
   const tile = (f: Feature) => { const badge = f.badge?.(g, v, now); return <button key={f.id} onClick={() => go(f.id as 'gear')} aria-label={f.name + (v.ready[f.id] ? ', ready' : '')}>{f.icon === 'realm' ? <span className="porthole"><RealmArt i={v.realm} /></span> : f.icon.startsWith('tab-') ? <HabitIcon name={f.icon} size={46} /> : <ItemIcon id={f.icon} size={46} />}<b>{f.name}</b>{badge ? <em className={v.ready[f.id] ? 'gold' : ''}>{badge}</em> : v.ready[f.id] && <i className="ping" />}</button> }
   const group = (id: Feature['group'], title: string, icon: ReactNode, end?: ReactNode) => <section><h2>{icon}{title}</h2><div className="gtiles">{FEATURES.filter(f => f.group === id && !shut(f.id)).map(tile)}{end}</div></section>
   return <div className="game camp" style={tint(art, v.realm)}>

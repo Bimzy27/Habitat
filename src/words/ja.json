@@ -1570,6 +1570,7 @@
  "No food was found in that photo.": "この写真に食品が見つかりません。",
  "That picture could not be opened. Try taking a new one.": "画像を開けません。新しく撮ってみてください。",
  "{what} added": "{what}：追加しました",
+ "Food@diary": "食事",
  "Previous day": "前の日",
  "Next day": "次の日",
  "of {n} kcal": "/ {n} kcal",

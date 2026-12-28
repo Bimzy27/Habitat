@@ -147,7 +147,7 @@ export function Food({ s, go, start, given }: { s: State; go: Go; start?: string
   }
   const again = (f: FoodEntry) => { const row = { ...f, id: uid(), date, meal: mealNow(), thumb: undefined }; set(x => ({ ...x, foods: [...x.foods, row] })); toast(tr('{what} added', { what: f.name }), () => set(x => ({ ...x, foods: x.foods.filter(y => y.id !== row.id) }))) }
   return <>
-    <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Food')}</h1><p>{friendly(date)}</p></div>
+    <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Food@diary')}</h1><p>{friendly(date)}</p></div>
       <button className="icon-btn" aria-label={tr('Previous day')} onClick={() => setDate(addDays(date, -1))}><ChevronLeft size={22} /></button>
       <button className="icon-btn" aria-label={tr('Next day')} disabled={date >= today()} onClick={() => setDate(addDays(date, 1))}><ChevronRight size={22} /></button></header>
     <section className="card eaten"><p className="big">{t.kcal.toLocaleString(locale)}<span> {p.target ? tr('of {n} kcal', { n: p.target }) : tr('kcal')}</span></p>

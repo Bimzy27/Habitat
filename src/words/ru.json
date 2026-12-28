@@ -1570,6 +1570,7 @@
  "No food was found in that photo.": "На этом фото еда не найдена.",
  "That picture could not be opened. Try taking a new one.": "Не удалось открыть снимок. Попробуй сделать новый.",
  "{what} added": "{what}: добавлено",
+ "Food@diary": "Еда",
  "Previous day": "Прошлый день",
  "Next day": "Следующий день",
  "of {n} kcal": "из {n} ккал",

@@ -1570,6 +1570,7 @@
  "No food was found in that photo.": "Nessun cibo trovato in quella foto.",
  "That picture could not be opened. Try taking a new one.": "Impossibile aprire quell’immagine. Prova a farne una nuova.",
  "{what} added": "{what}: aggiunto",
+ "Food@diary": "Cibo",
  "Previous day": "Giorno prima",
  "Next day": "Giorno dopo",
  "of {n} kcal": "di {n} kcal",

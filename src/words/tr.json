@@ -1570,6 +1570,7 @@
  "No food was found in that photo.": "Bu fotoğrafta yiyecek bulunamadı.",
  "That picture could not be opened. Try taking a new one.": "Resim açılamadı. Yeni bir fotoğraf çekmeyi dene.",
  "{what} added": "{what}: eklendi",
+ "Food@diary": "Yemek",
  "Previous day": "Önceki gün",
  "Next day": "Sonraki gün",
  "of {n} kcal": "/ {n} kcal",

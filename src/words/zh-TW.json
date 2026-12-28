@@ -1570,6 +1570,7 @@
  "No food was found in that photo.": "這張照片裡沒有找到食物。",
  "That picture could not be opened. Try taking a new one.": "無法開啟這張圖片。請重新拍一張。",
  "{what} added": "{what}：已新增",
+ "Food@diary": "飲食",
  "Previous day": "前一天",
  "Next day": "後一天",
  "of {n} kcal": "/{n} 大卡",

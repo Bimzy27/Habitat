@@ -1570,6 +1570,7 @@
  "No food was found in that photo.": "इस फ़ोटो में कोई खाना नहीं मिला।",
  "That picture could not be opened. Try taking a new one.": "वह तस्वीर नहीं खुली। नई फ़ोटो लेकर देखें।",
  "{what} added": "{what}: जोड़ा गया",
+ "Food@diary": "खाना",
  "Previous day": "पिछला दिन",
  "Next day": "अगला दिन",
  "of {n} kcal": "{n} kcal में से",

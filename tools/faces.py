@@ -14,7 +14,7 @@ for lang, where in FONTS.items():
     if not os.path.exists(words): continue
     file = os.path.join(store, os.path.basename(where))
     if not os.path.exists(file): urllib.request.urlretrieve(FROM + where, file)
-    font = TTFont(file)
+    font = TTFont(file, recalcTimestamp=False)
     if 'fvar' in font: font = instancer.instantiateVariableFont(font, {'wght': 900})
     # Latin letters and digits stay in Lilita One, so names and numbers look the same everywhere.
     # The foods and long explanations are never titles, but what is short may turn up as one.

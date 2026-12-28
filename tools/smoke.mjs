@@ -82,7 +82,7 @@ const create = async (side, people, as) => {
   const pick = name => page.getByRole('radio', { name }).click(); await pick(new RegExp(side)); await pick(people); if (as) { await pause(900); await look(`${as}-${people.toLowerCase().replace(' ', '')}`) }
   await button(/^Create an? /).click(); await pause(400); if (as) await look(`${as}-sure`); await button(/^Fight as an? /).click(); await page.locator('.app').waitFor()
 }
-const start = async (...who) => { await page.goto(url); await button('Continue').click(); await button('Skip for now').click(); await create(...(who.length ? who : ['Unbroken', 'Human'])); await page.getByText('Stretch').first().waitFor(); await pause(1500) }
+const start = async (...who) => { await page.goto(url); await button('Continue').waitFor(); check(await page.evaluate(() => [...document.querySelectorAll('.btn.solid.full')].at(-1).getBoundingClientRect().bottom <= innerHeight - 48), 'The welcome page hides its button below the edge'); await button('Continue').click(); await button('Skip for now').click(); await create(...(who.length ? who : ['Unbroken', 'Human'])); await page.getByText('Stretch').first().waitFor(); await pause(1500) }
 /** Taps the chest that dropped in and waits until everything in it has been shown. */
 const unseal = async (tap = true) => { if (tap) await button('Open the chest').click(); await page.locator('.trove.at-done').waitFor({ timeout: 25000 }) }
 /** Opens a feature of the game from its tile, takes a picture and goes back. */

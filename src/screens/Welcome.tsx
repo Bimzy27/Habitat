@@ -25,8 +25,7 @@ export function Welcome({ s }: { s: State }) {
   const p = plan(s.profile, kg), finish = () => set(x => ({ ...x, onboarded: true }))
   return <main className="welcome">
     {step === 0 ? <>
-      <div className="key"><img src={key} alt="" /><img src="./logo.png" alt="Streakbound" /></div>
-      <LanguagePick quiet />
+      <div className="key"><img src={key} alt="" /><img src="./logo.png" alt="Streakbound" /><LanguagePick quiet /></div>
       <p>{tr('Keep your habits and your hero fights on. Every one you finish pushes your hero further.')}</p>
       <h1>{tr('What do you want to keep up?')}</h1><p>{tr('Pick a few, or make your own. You can change all of it later.')}</p>
       <ul className="choose">{have.map(h => <li key={h.id}><button aria-pressed="true" aria-label={tr('Change {what}', { what: h.name })} style={{ ['--c' as string]: `var(--s-${h.color})` }} onClick={() => setEdit(h)}><HabitIcon name={h.icon} size={38} />{h.name}<Check size={18} strokeWidth={3} /></button></li>)}{ideas.map((t, i) => <li key={t.name}><button role="checkbox" aria-checked={on.includes(t.name)} style={{ ['--c' as string]: `var(--s-${i + 1})` }} onClick={() => setOn(on.includes(t.name) ? on.filter(n => n !== t.name) : [...on, t.name])}><HabitIcon name={t.icon} size={38} />{t.name}{on.includes(t.name) && <Check size={18} strokeWidth={3} />}</button></li>)}</ul>

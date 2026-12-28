@@ -27,7 +27,7 @@ const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stri
 /** The hero, fighting on his own. Finished habits fire their power here. Tapping the power opens the game, or explains it when the game is already open. */
 export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip?: ReactNode }) {
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Live | null>(null), seen = useRef(true), level = useRef(v.level)
-  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), [away, setAway] = useState(() => whileAway(s.game)), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(false), shown = useRef(v.realm)
+  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), [away, setAway] = useState(() => whileAway(s.game)), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(false), covered = useRef(false), peek = useRef(() => {}), shown = useRef(v.realm)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
   const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) toast(text); else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
   const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn, race: s.game.race, sheet: v.sheet }
@@ -40,10 +40,12 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
   useEffect(() => {
     const el = cv.current; if (!el) return
     const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: devicePixelRatio || 1 }), f = fight.current = start(el, { look, size: size(), wave: [v.wave, v.part, v.boss], still }, () => {})
-    let on = true; const see = () => { const now = seen.current && !document.hidden; if (now !== on) f.see(on = now) }
+    let on = true; const see = peek.current = () => { const now = seen.current && !document.hidden && !covered.current; if (now !== on) f.see(on = now) }
     const fit = new ResizeObserver(() => f.resize(size())), eye = new IntersectionObserver(e => { seen.current = e[e.length - 1].isIntersecting; see() }); fit.observe(el); eye.observe(el); document.addEventListener('visibilitychange', see)
     return () => { fit.disconnect(); eye.disconnect(); document.removeEventListener('visibilitychange', see); fight.current = null; f.stop() }
   }, [still, s.game.race])
+  // Chests open over the whole screen, so the fight behind them can rest.
+  useEffect(() => { covered.current = !!list; peek.current() }, [list])
   // The scenery waits while rewards are open, so the change is seen.
   useEffect(() => { shown.current = look.realm; fight.current?.look(look) }, [look.realm, v.tier, v.power, v.combos.length, s.game.worn])
   // The fight on screen follows the waves. A jump is announced: by a habit, or by a boss that falls.
@@ -83,6 +85,6 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
     </div> : <div className="prow acts">
       {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}</PixelButton>}
     </div>}
-    {list && <Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} />}
+    {list && <Rewards s={s} list={list} realm={v.realm} picture={picture(v.realm)} onClose={() => setList(null)} />}
   </div>
 }

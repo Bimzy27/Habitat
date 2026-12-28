@@ -3,6 +3,7 @@ import type { Game, Slot } from '../rules/types'
 import { rankOf } from '../rules/gear'
 import { QUALITY } from '../rules/stats'
 import { burst, flash, isStill, party, punch } from '../../components/juice'
+import { BOX, drawn, type Grade } from './chest'
 import { type Art, useArt } from './useGame'
 
 /** Keeps a fault in the game from ever getting in the way of the habits around it. */
@@ -48,15 +49,8 @@ export function RealmArt({ i }: { i: number }) {
 }
 export const tint = (art: Art | null, realm: number) => { const p = art?.palette[realm] ?? { dark: '#0c2423', panel: '#1a4740', rim: '#f4ffb4', hot: '#a4ee6c' }; return { '--g-dark': p.dark, '--g-panel': p.panel, '--g-rim': p.rim, '--g-hot': p.hot } as React.CSSProperties }
 
-const WOOD = { chest: ['#3f2418', '#6a3a20', '#93552c'], streak: ['#162a66', '#23479c', '#3f74d6'], boss: ['#43123e', '#701f5c', '#a83a86'] }
-/** Dark wood, gold claws and a skull for a lock. The lid is a part of its own, so it can fly open. */
-export const Chest = ({ grade, size = 40 }: { grade: keyof typeof WOOD; size?: number }) => {
-  const [d, m, l] = WOOD[grade], ink = '#120c1e', line = { stroke: ink, strokeWidth: 3.4, strokeLinejoin: 'round' as const }, gold = '#eba92c', dull = '#a8641a'
-  return <svg className="chest" width={size} height={size * .8} viewBox="0 0 80 64" aria-hidden>
-    <g className="body"><path className="glow" d="M9 34c2-9 14-12 31-12s29 3 31 12z" fill="#fff3b0" /><path d="M5 31h70l-3 29H8z" fill={m} {...line} /><path d="M7 48h66l-1.200 10.300H8.200z" fill={d} /><path d="M2.500 40l15-6 6 8-7 7 2 13H4z M77.500 40l-15-6-6 8 7 7-2 13H76z" fill={gold} {...line} strokeWidth={2.8} /><path d="M4 55l13-1 1 6.500H5z M76 55l-13-1-1 6.500h13z" fill={dull} /></g>
-    <g className="lid"><path d="M5 31L8 13 20 4h40l12 9 3 18z" fill={m} {...line} /><path d="M14 15l8-7h36l8 7z" fill={l} /><path d="M7 27l1.500-9h63L73 27z" fill={d} opacity=".6" /><path d="M2 33L4 12 17 1l8 5-5 12 3 15z M78 33L76 12 63 1l-8 5 5 12-3 15z" fill={gold} {...line} strokeWidth={2.8} /><path d="M4 32l1.500-13 5 1 1 12z M65 32l-1-10 7-3 4 13z" fill={dull} /><path d="M3 27h74l-2 9H5z" fill="#5a6490" {...line} strokeWidth={2.8} /><path d="M29 18l5-5h12l5 5v11l-4 4v8H33v-8l-4-4z" fill="#f0e4c6" {...line} /><path d="M31 22l7 3-1 5-5-1z M49 22l-7 3 1 5 5-1z M40 30l2 4h-4z M36 36h1.800v4H36z M42.200 36H44v4h-1.800z" fill={ink} /></g>
-  </svg>
-}
+/** A chest, closed. The big one that opens is played by trove.ts from the same drawing. */
+export const Chest = ({ grade, size = 40 }: { grade: Grade; size?: number }) => { const d = drawn(grade); return <svg className="chest" width={size} height={size * BOX.h / BOX.w} viewBox={`0 0 ${BOX.w} ${BOX.h}`} aria-hidden dangerouslySetInnerHTML={{ __html: d.body + d.lid }} /> }
 export const Coin = ({ size = 16 }: { size?: number }) => <svg className="coin" width={size} height={size} viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="10.500" fill="#f2a81d" stroke="#6b3d08" strokeWidth="2" /><circle cx="11.400" cy="11.200" r="7.600" fill="#ffd34d" /><path d="M12 6.500l1.600 3.500 3.800.400-2.800 2.600.800 3.800-3.400-1.900-3.400 1.900.800-3.800L6.600 10.400l3.800-.400z" fill="#f2a81d" /><path d="M6 8a7 7 0 0 1 4-3.200" stroke="#fff6cf" strokeWidth="1.800" strokeLinecap="round" fill="none" /></svg>
 /** The fill slides in from the left, so its round tip keeps its shape. It flashes when a bar is filled or starts over. */
 export function Bar({ value, max, label, kind }: { value: number; max: number; label: string; kind: 'xp' | 'boss' | 'wave' }) {

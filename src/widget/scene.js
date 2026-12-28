@@ -1,7 +1,7 @@
-import { TAU, H, GY, mix, band, blend } from '../game/art/util.js'
+import { TAU, H, GY, HZ, mix, band, blend } from '../game/art/util.js'
 import { oval, poly } from '../game/art/brush.js'
 import { REALMS } from '../game/art/realms.js'
-import { paintScene, TW } from '../game/art/scenes.js'
+import { paintScene, sight, TW } from '../game/art/scenes.js'
 import { MOVES } from '../game/art/moves.js'
 import { FOE, LAIR, REST, RIVALS } from '../game/art/figure.js'
 import { foePieces, heroPieces, need, Painted } from '../game/art/painted.js'
@@ -73,7 +73,7 @@ async function drawScene(w, h, o) {
   const COLS = 5, count = used.length + kinds.length * (o.still ? 1 : 2), sheet = canvas(cw * COLS, h2 * Math.ceil(count / COLS)), g = s.g = sheet.getContext('2d')
   const draw = fn => { const n = place(), x = n % COLS * cw, y = (n / COLS | 0) * h2; g.setTransform(1, 0, 0, 1, 0, 0); g.save(); g.beginPath(); g.rect(x, y, cw, h2); g.clip(); g.setTransform(k, 0, 0, k, x + FEET * k, y - TOP * k); fn(); g.restore(); return n }
   try {
-    await need([...heroPieces(s.hero, s.gear), ...kinds.flatMap(e => foePieces(s.side, e.k, e.boss, s.realm))])
+    await sight(s.realm); await need([...heroPieces(s.hero, s.gear), ...kinds.flatMap(e => foePieces(s.side, e.k, e.boss, s.realm))])
     // ---- every figure once, side by side
     const hero = {}; for (const i of used) { const q = poses[i], m = q.n && MOVES[q.n]; hero[i] = draw(() => { s.t = 4 + i * .11; s.atk = q.n ? { n: q.n, m, t: q.u } : null; s.low = q.n ? 0 : 1; s.blink = 1; s.swordsman(q.p) }); if (i % 3 === 2) await pause() }
     for (const [i, e] of kinds.entries()) { e.pics = (o.still ? [0] : [0, 1]).map(t => draw(() => s.monster(e, t))); await pause() }
@@ -83,7 +83,7 @@ async function drawScene(w, h, o) {
     for (let y = 0; y < tiny.height; y++) for (let x = 0; x < tiny.width; x++) if (px[(y * tiny.width + x) * 4 + 3] > 2) { const c = Math.min(COLS - 1, x * Q / cw | 0), r = y * Q / h2 | 0, b = box[r * COLS + c]; if (!b) continue; const X = x * Q - c * cw, Y = y * Q - r * h2; b[0] = Math.min(b[0], X - 5); b[1] = Math.min(b[1], Y - 5); b[2] = Math.max(b[2], X + Q + 5); b[3] = Math.max(b[3], Y + Q + 5) }
     // ---- the backdrop: scenery and the soft shade that keeps numbers readable
     const back = canvas(W, h2), b = back.getContext('2d', { alpha: false }), S = paintScene(s.R, 1.6), R = s.R; made.push(back); b.setTransform(k, 0, 0, k, 0, -TOP * k)
-    b.drawImage(S.sky, -30, -10, TW + .6, H); if (R.sun) { const x = wide * R.sun[0], y = R.sun[1], r = R.sun[2]; b.drawImage(S.glow, x - r * 5, y - r * 5, r * 10, r * 10); b.drawImage(S.sun, x - S.D / 2, y - S.D / 2, S.D, S.D) }
+    b.drawImage(S.sky, -30, -10, TW + .6, HZ + 18); if (R.sun) { const x = wide * R.sun[0], y = R.sun[1], r = R.sun[2]; b.drawImage(S.glow, x - r * 5, y - r * 5, r * 10, r * 10); b.drawImage(S.sun, x - S.D / 2, y - S.D / 2, S.D, S.D) }
     for (const c of [...S.layers, ...S.floor]) for (let x = 0; x < wide; x += TW) b.drawImage(c, x, c.y, TW + .6, c.h)
     { const q = b.createLinearGradient(0, GY, 0, H); q.addColorStop(0, 'rgba(6,3,12,0)'); q.addColorStop(1, 'rgba(6,3,12,.6)'); b.fillStyle = q; b.fillRect(0, GY, wide, H - GY) } await pause()
     // ---- each picture of the flip book: which part of the scene changes, and what stands there

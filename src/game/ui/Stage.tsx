@@ -9,16 +9,13 @@ import { REALMS } from '../rules/items'
 import { TUNING } from '../rules/tuning'
 import { fallsBefore, isBoss } from '../rules/waves'
 import type { Reward } from '../rules/types'
-import { Bar, Chest, Coin, Count, PixelButton, span, tint } from './bits'
+import { Bar, Chest, Coin, Count, PixelButton, realmStill, span, tint } from './bits'
 import { layers } from './chest'
 import { Rewards } from './Rewards'
 import { markSeen, useArt, useToday, whileAway } from './useGame'
 import { start, type Live, type Look, type Moment, type Size } from './live'
 import { get } from '../../lib/store'
 import { labelled } from '../../lib/lab'
-
-// A still of each realm, shown until the live fight has started, so the stage is never an empty box.
-const STILLS = import.meta.glob<string>('../../assets/realms/*.webp', { eager: true, import: 'default', query: '?url' }), picture = (realm: number) => STILLS[`../../assets/realms/${realm}.webp`]
 
 // Which of today's habits have already had their moment on stage. Kept per device, so a gym session that synced while the app was shut still plays.
 const SEEN = labelled('streakbound-cast')
@@ -69,7 +66,7 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
 
   const left = v.secs * (1 - v.part), step = (v.wave - 1) % TUNING.wave.perBoss, badge = <><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>power</small></strong><Bar kind="xp" value={v.into} max={v.need} label="Level progress" /></span></>
   return <div className="game stage" ref={box} style={tint(art, v.realm)}>
-    <img className="still" src={picture(v.realm)} alt="" />
+    <img className="still" src={realmStill(v.realm)} alt="" />
     <div className="live" ref={cv} role="img" aria-label={`Your hero fighting through ${realm.name}`} />
     <div className="hud">
       {tip ? <Hint className="lvl" say={`Level ${v.level}, ${v.power} power`} title="Where power comes from" tip={tip}>{badge}</Hint> : <button className="lvl" onClick={onPower} aria-label={`Level ${v.level}, ${v.power} power`}>{badge}</button>}
@@ -88,6 +85,6 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
     </div> : <div className="prow acts">
       {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? `Open ${v.rewards.length} chests` : 'Open chest'}</PixelButton>}
     </div>}
-    {list && <Rewards s={s} list={list} realm={v.realm} picture={picture(v.realm)} onClose={() => setList(null)} />}
+    {list && <Rewards s={s} list={list} realm={v.realm} picture={realmStill(v.realm)} onClose={() => setList(null)} />}
   </div>
 }

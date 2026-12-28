@@ -66,8 +66,9 @@ export function faults(all: Played[], today: DateKey): string[] {
   for (const p of all) {
     const { s, bot } = p, g = s.game; if (!g.start) continue
     const last = g.acted ? keyOf(new Date(g.acted)) : g.start
-    // Days that were settled for good before the last visit: what was done has to be in the hero's effort.
-    for (const d of range(g.start, addDays(last, -1))) { const e = effortOf(deedsOn(s, d)); if (e > (g.days[d]?.e ?? 0)) { out.push(`${bot.name}: ${d} is worth ${e} effort but counted as ${g.days[d]?.e ?? 0}.`); break } }
+    // Days the last visit still looked at: what was done has to be in the hero's effort. Older ones keep what they were worth under the rules of their time.
+    const from = addDays(last, -T.backfillDays)
+    for (const d of range(from > g.start ? from : g.start, addDays(last, -1))) { const e = effortOf(deedsOn(s, d)); if (e > (g.days[d]?.e ?? 0)) { out.push(`${bot.name}: ${d} is worth ${e} effort but counted as ${g.days[d]?.e ?? 0}.`); break } }
     for (const h of s.habits) if (h.schedule.type === 'daily') {
       let run = isDone(s, h, today) ? 1 : 0; for (let d = addDays(today, -1); d >= h.created && isDone(s, h, d); d = addDays(d, -1)) run++
       const says = streakOf(h, d => isDone(s, h, d), h.created, today).current; if (says !== run) out.push(`${bot.name}: ${h.name} has a streak of ${run} days but shows ${says}.`)

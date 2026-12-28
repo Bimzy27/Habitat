@@ -12,9 +12,9 @@ export interface DayLine {
 }
 export function dayLine(s: State, day: DateKey, now: number, app: string, platform: DayLine['platform']): DayLine | null {
   if (!s.game.start || day < s.game.start) return null
-  const g = bank(s.game, Math.max(now, s.game.at)).game, v = view(g, streaksOf(s, day), day), deeds = deedsOn(s, day)
+  const g = bank(s.game, Math.max(now, s.game.at)).game, v = view(g, streaksOf(s, day), day), deeds = deedsOn(s, day), planned = deeds.filter(d => d.part >= 1 || !d.free) // a weekly goal that still has time was not missed
   return {
-    day, n: range(s.game.start, day).length, due: deeds.length, done: deeds.filter(d => d.part >= 1).length, effort: v.effort, flame: v.flame, streak: bestStreak(s, day).days, level: v.level, power: v.power, wave: v.best, climb: g.climb,
+    day, n: range(s.game.start, day).length, due: planned.length, done: deeds.filter(d => d.part >= 1).length, effort: v.effort, flame: v.flame, streak: bestStreak(s, day).days, level: v.level, power: v.power, wave: v.best, climb: g.climb,
     rank: rankOf(g.worn).n, items: v.owned.size, opened: Object.keys(g.loot).length, waiting: v.rewards.length, gold: Math.floor(g.gold), app: app.slice(0, 20), platform
   }
 }

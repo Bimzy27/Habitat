@@ -17,8 +17,8 @@ const Widget = registerPlugin<{
   info(): Promise<Info>
   take(): Promise<{ queue: Tap[]; open?: Wish }>
   save(o: { snap: string; taken: string[] }): Promise<void>
-  /** sheet: one JPEG as base64. map: where everything is on it (SceneMap). */
-  scene(o: { key: string; sheet: string; map: string }): Promise<void>
+  /** sheet: one JPEG as base64. map: where everything is on it (SceneMap). took: how many milliseconds drawing it took, for the phone's log. */
+  scene(o: { key: string; sheet: string; map: string; took: number }): Promise<void>
   add(): Promise<{ asked: boolean }>
   addListener(e: 'wake', f: () => void): Promise<PluginListenerHandle>
 }>('Widget')
@@ -54,8 +54,8 @@ async function draw() {
     const look: Look = { race, realm: v.realm, tier: v.tier, worn, still }, key = JSON.stringify([VERSION, w, h, look])
     // Without a widget on the home screen one set is enough, so that a new one has something to show.
     if (i.key === key || i.key && !i.placed) return
-    await quiet(); const { drawScene } = await loadScene(), { sheet, map } = await drawScene(w, h, look)
-    await Widget.scene({ key, sheet, map: JSON.stringify(map) })
+    await quiet(); const { drawScene } = await loadScene(), from = performance.now(), { sheet, map } = await drawScene(w, h, look)
+    await Widget.scene({ key, sheet, map: JSON.stringify(map), took: Math.round(performance.now() - from) })
   } finally { drawing = false }
 }
 

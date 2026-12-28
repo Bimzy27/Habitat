@@ -229,11 +229,12 @@ class Fight extends Fx {
   /** Orders what this fight will need, long before it does: his steps, the moves he favours now, and everyone who lives here. */
   plan() {
     if (!REEL.painter || this.calm) return; const l = this.lair, me = this.self(), now = [me, this.realm, this.deck?.list, this.deck?.next, REEL.painter && 1].join(); if (now === this.planned) return; this.planned = now; REEL.forget()
-    const him = (word, job) => { const key = me + word; if (!REEL.has(key)) REEL.ask({ key, ...this.who(), ...job }, 0) }, them = k => { for (const near of [false, true]) for (let i = 0; i < ROUND; i++) { const [key, job] = this.soldier({ k }, near, i); if (!REEL.has(key)) REEL.ask({ key, ...job() }, 0) } }
+    let later = false // his steps and his first chain come quickly. The rest leaves room for everything else the phone has to do.
+    const him = (word, job) => { const key = me + word; if (!REEL.has(key)) REEL.ask({ key, ...this.who(), ...job, later }, 0) }, them = k => { for (const near of [false, true]) for (let i = 0; i < ROUND; i++) { const [key, job] = this.soldier({ k }, near, i); if (!REEL.has(key)) REEL.ask({ key, ...job(), later }, 0) } }
     // First every third picture, so he moves early on, only a little coarsely. Then what lies between.
     const early = l => [0, 1, 2].flatMap(n => l.filter((_, i) => i % 3 === n))
     for (const [w, job] of early(this.steps())) him(w, job)
-    for (const k of [...(this.deck?.list || []), this.deck?.next]) if (k) for (const [w, job] of early(this.frames(k, true))) him(w, job); for (let i = 0; i < 24; i++) him('idle' + i, { pose: 'breath', u: (i + .5) / 24, shut: false })
+    for (const k of [...(this.deck?.list || []), this.deck?.next]) if (k) { for (const [w, job] of early(this.frames(k, true))) him(w, job); later = true } for (let i = 0; i < 24; i++) him('idle' + i, { pose: 'breath', u: (i + .5) / 24, shut: false })
     for (const k of new Set([...this.E.filter(e => !e.boss).map(e => e.k), ...l.waves.flat()])) if (RIVALS[this.side][k]) them(k)
   }
   corpse(o) { const g = this.g, u = o.t / o.life, f = FOE[o.e.k], cy = -f.h * o.e.s, a = o.a, sep = EASE.o(clamp(u * 2.4)) * 13; for (const s of [-1, 1]) { g.save(); g.globalAlpha = clamp((1 - u) * 3.5); g.translate(o.x, GY - o.z + cy); g.translate(-Math.sin(a) * s * sep * .7 + s * 3 * u + 16 * u, Math.cos(a) * s * sep * (s > 0 ? .5 : 1) + (s < 0 ? u * u * 30 : 0)); g.rotate(s * u * .5); const w = new Path2D(), c = Math.cos(a), n = Math.sin(a), pt = (x, y) => [x * c - y * n, x * n + y * c]; [[-200, 0], [200, 0], [200, s * 200], [-200, s * 200]].forEach((q, i) => i ? w.lineTo(...pt(...q)) : w.moveTo(...pt(...q))); g.clip(w); g.translate(-o.e.x, -(GY - o.e.z) - cy); this.foe(o.e); g.restore() } }

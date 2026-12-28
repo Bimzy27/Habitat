@@ -17,12 +17,13 @@ const got = new Map(), coming = new Map(); let bytes = 0
 const size = c => c.width * c.height * 4, picture = n => { const c = got.get(n); if (c) { got.delete(n); got.set(n, c) } return c }
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
 /** The same painting with a colour laid over it, inside its own outline. */
-const wash = (b, how, colour, al = 1) => { const c = canvas(b.width, b.height), g = c.getContext('2d'); g.drawImage(b, 0, 0); g.globalCompositeOperation = how; g.globalAlpha = al; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return c }
+const wash = (b, how, colour, al = 1) => { const c = canvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: THRIFT.soft }); g.drawImage(b, 0, 0); g.globalCompositeOperation = how; g.globalAlpha = al; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return c }
 // How much of a realm's colour its monsters take on. Fire is at home in Cinder, so there it keeps its own.
 const TINT = { wolf: .42, spider: .5, bat: .45, skeleton: .22, ghost: .4, golem: .34, elemental: .85 }
 const FAR = [[/^(human|dwarf|elf)-/, '#ecd6d2'], [/^(orc|goblin)-/, '#ccd6b8'], [/^darkelf-/, '#cfc4e2'], [/./, '#a9a6c4']]
-/** The painter keeps the pieces at half their size. They are painted several times larger than the fight shows them, so it looks the same, and four times as many fit. */
-export const THRIFT = { on: false }
+/** The painter keeps the pieces at half their size. They are painted several times larger than the fight shows them, so it looks the same, and four times as many fit.
+ * soft: whoever draws here does it without the graphics chip, so pieces that are coloured in must not live on it either. Fetching them back is slow. */
+export const THRIFT = { on: false, soft: false }
 const fetched = async n => {
   const url = URLS[`../../assets/pieces/${n}.webp`]; if (!url) throw Error('No picture of ' + n)
   const r = await fetch(new URL(url, import.meta.url)); if (!r.ok) throw Error(n + ' ' + r.status); return createImageBitmap(await r.blob())

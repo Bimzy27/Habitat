@@ -42,11 +42,10 @@ export function Portrait({ worn, race, realm, tier, shot, motion, label, classNa
   }, [art, JSON.stringify(worn), race, realm, tier, motion, shot?.join()])
   return <canvas ref={ref} className={className} role="img" aria-label={label} />
 }
-export function RealmArt({ i }: { i: number }) {
-  const ref = useRef<HTMLCanvasElement>(null), art = useArt()
-  useEffect(() => { const c = ref.current; if (!c || !art) return; const d = Math.min(2, devicePixelRatio || 1); c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d); art.drawRealm(c, i) }, [art, i])
-  return <canvas ref={ref} aria-hidden />
-}
+const STILLS = import.meta.glob<string>('../../assets/realms/*.webp', { eager: true, import: 'default', query: '?url' })
+/** The still picture of a realm, made from its scenery with `npm run art -- realms --save all`. */
+export const realmStill = (realm: number) => STILLS[`../../assets/realms/${realm}.webp`]
+export function RealmArt({ i }: { i: number }) { return <img className="realm-art" src={realmStill(i)} alt="" /> }
 export const tint = (art: Art | null, realm: number) => { const p = art?.palette[realm] ?? { dark: '#0c2423', panel: '#1a4740', rim: '#f4ffb4', hot: '#a4ee6c' }; return { '--g-dark': p.dark, '--g-panel': p.panel, '--g-rim': p.rim, '--g-hot': p.hot } as React.CSSProperties }
 
 /** A chest, closed. The big one that opens is played by trove.ts. */

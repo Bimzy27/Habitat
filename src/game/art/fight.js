@@ -244,7 +244,7 @@ class Fight extends Fx {
   scenery() {
     const S = this.set = paintScene(this.R, this.sharp), g = this.g, W = this.V, k = this.u, o = this.sky ||= {}, m = 24
     // Sky, sun and glow never move, so they are one picture.
-    if (o.S !== S || o.k !== k || o.W !== W) { o.S = S; o.k = k; o.W = W; o.c ||= document.createElement('canvas'); o.c.width = Math.ceil((W + m * 2) * k); o.c.height = Math.ceil((HZ + 6 + m) * k); const q = o.c.getContext('2d', { alpha: false }); q.setTransform(k, 0, 0, k, m * k, m * k); for (let x = -30; x < W + 30; x += TW) q.drawImage(S.sky, x, -10, TW + .6, H); if (this.R.sun) { const x = W * this.R.sun[0], y = this.R.sun[1], r = this.R.sun[2]; q.drawImage(S.glow, x - r * 5, y - r * 5, r * 10, r * 10); q.drawImage(S.sun, x - S.D / 2, y - S.D / 2, S.D, S.D) } }
+    if (o.S !== S || o.k !== k || o.W !== W) { o.S = S; o.k = k; o.W = W; o.c ||= document.createElement('canvas'); o.c.width = Math.ceil((W + m * 2) * k); o.c.height = Math.ceil((HZ + 6 + m) * k); const q = o.c.getContext('2d', { alpha: false }); q.setTransform(k, 0, 0, k, m * k, m * k); for (let x = -30; x < W + 30; x += TW) q.drawImage(S.sky, x, -10, TW + .6, HZ + 18); if (this.R.sun) { const x = W * this.R.sun[0], y = this.R.sun[1], r = this.R.sun[2]; q.drawImage(S.glow, x - r * 5, y - r * 5, r * 10, r * 10); q.drawImage(S.sun, x - S.D / 2, y - S.D / 2, S.D, S.D) } }
     g.drawImage(o.c, -m, -m, o.c.width / k, o.c.height / k); S.layers.forEach((c, i) => this.tile(c, SPEED.layers[i])); S.floor.forEach((c, i) => this.tile(c, SPEED.floor[i]))
   }
   /** From the view's units to the fighters'. The ground stays where it is. */

@@ -25,7 +25,7 @@ import { Crest } from './Nameplate'
 import { NamePicker } from './Ranks'
 import { play } from './useGame'
 import { locale, num, pct, spell, tr } from '../../lib/words'
-import { borrow, sfx } from '../../lib/sound'
+import { borrow, sfx, soon } from '../../lib/sound'
 import './dungeons.css'
 
 const FOES = import.meta.glob<string>('../../assets/pieces/boss*-[45].webp', { eager: true, import: 'default', query: '?url' })
@@ -93,7 +93,7 @@ const Loot = ({ haul }: { haul: Haul }) => <span className="haul">{haul.gold > 0
 function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: Door; streak: number; week: string; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null), boss = useRef<HTMLDivElement>(null), me = useRef<HTMLDivElement>(null), close = useRef(onClose), [picks, setPicks] = useState<BoonId[]>([]), [end, setEnd] = useState<{ score: number; damage: number; blows: number[]; haul: Haul; bar: Life | null } | null>(null), [at, setAt] = useState(0); close.current = onClose
   const r = useRaid(), own = raceOf(s.game.race).side, rooms = useRef(roomsOf(s.game, door)), realm = raidRealm(week), blows = blowsOf(blowsAt(door, v.power), picks), full = blowsOf(D.blows[1], ['flurry', 'finish']), room = picks.length, done = !!end && at >= end.blows.length
-  useLayoutEffect(() => { const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current()) }, [])
+  useLayoutEffect(() => { soon('found-1', 'crit', 'thump', 'slam', 'victory', 'roar-' + realm); const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current()) }, [])
   const take = (all: BoonId[], el?: Element) => {
     if (end || room >= ROOMS) return
     if (el) { sfx('found-1'); punch(el); burst(el, { n: 16, reach: 80, ring: true }) } setPicks(all); if (all.length < ROOMS) return

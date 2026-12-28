@@ -47,6 +47,9 @@ const START = ['tap', 'press', 'page', 'done', 'undone', 'logged', 'allday'], FI
 export const NAMES = [...START, ...FIGHT, 'deny', 'surge', 'levelup', 'fell', 'victory', 'chest-drop', 'chest-shake', 'chest-burst', 'found-0', 'found-1', 'found-2', 'found-3', 'legend', 'gem', 'equip', 'forge', 'pick', 'crumble', 'axe', 'timber', 'plant', 'cast', 'bite', 'catch',
   ...['stretch', 'gym', 'move', 'food', 'water', 'rest', 'focus'].map(k => 'spell-' + k), ...REALM_MUSIC.map((_, i) => 'roar-' + i)]
 
+/** Fetches what a page is about to need, all at once, when it opens. A sound that is only fetched when it is due comes too late on a slow phone, and is then left out. */
+export function soon(...names: string[]) { if (ctx && vol.on) for (const n of names) for (const u of takes(n)) void load(u) }
+
 export interface How { rate?: number; vol?: number; /** seconds from now */ wait?: number }
 /** Plays a sound once. */
 export function sfx(name: string, { rate = 1, vol: v = 1, wait = 0 }: How = {}) {

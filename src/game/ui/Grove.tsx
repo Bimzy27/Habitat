@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Ask, Gives } from '../../components/Hint'
 import { burst, party, punch } from '../../components/juice'
 import { today } from '../../lib/dates'
@@ -9,11 +9,12 @@ import type { Game } from '../rules/types'
 import { ItemIcon, PixelButton } from './bits'
 import { play } from './useGame'
 import { low, pct, spell, tr } from '../../lib/words'
-import { sfx } from '../../lib/sound'
+import { sfx, soon } from '../../lib/sound'
 
 const BLOWS = 3, SIZE = { sapling: 40, young: 54, ripe: 70, ancient: 80 }, days = (n: number) => spell(n, 'day'), MIXED = pct(TUNING.grove.mixed - 1, 0)
 /** The trees that stand, and what to plant where nothing does. */
 export function GroveField({ g }: { g: Game }) {
+  useEffect(() => soon('axe', 'timber', 'plant', 'found-3'), [])
   const d = today(), f = gather(g, d), room = plotsOf(f), more = nextPlot(f), [kind, setKind] = useState<WoodId>('birch'), [blow, setBlow] = useState({ i: -1, n: 0 }), [says, setSays] = useState(''); if (!g.grove) return null
   const trees = Array.from({ length: room }, (_, i) => treeView(f, i)), ripe = trees.filter(isRipe).length, empty = trees.filter(t => !t).length
   /** Three blows fell a tree, so nobody loses a tree that should have grown older to one stray tap. */

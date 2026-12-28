@@ -12,7 +12,7 @@ import type { Game } from '../rules/types'
 import { ItemIcon, PixelButton, RealmArt } from './bits'
 import { play } from './useGame'
 import { num, pct, tr } from '../../lib/words'
-import { sfx } from '../../lib/sound'
+import { sfx, soon } from '../../lib/sound'
 
 /** ms: from the bite until the ring lies on the float, how far off still counts for something, and how long the fish stays. */
 const RING = { meets: 1000, off: 600, ends: 1300 }, CALM = .7
@@ -21,6 +21,7 @@ const bites = (x: { when?: 'day' | 'night' }) => x.when === 'day' ? tr('bites by
 const Stars = ({ n }: { n: number }) => <span className="stars" role="img" aria-label={tr('{n} of {max} stars', { n, max: 3 })}>{[1, 2, 3].map(i => <i key={i} className={i <= n ? 'on' : ''} />)}</span>
 /** Casting a line: wait for the bite, then pull when the ring closes on the float. */
 export function WaterSide({ g }: { g: Game }) {
+  useEffect(() => soon('cast', 'bite', 'catch', 'found-1', 'found-2'), [])
   const d = today(), f = gather(g, d), bait = baitOf(f), known = watersOf(f), [water, setWater] = useState(known - 1), [at, setAt] = useState<'idle' | 'wait' | 'bite'>('idle'), [got, setGot] = useState<Catch | null>(null), since = useRef(0), clock = useRef(0), ref = useRef<HTMLDivElement>(null)
   useEffect(() => () => clearTimeout(clock.current), [])
   const pull = (grade: number) => {

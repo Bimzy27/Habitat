@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronsDown } from 'lucide-react'
 import { Ask, Gives, Hint } from '../../components/Hint'
 import { burst, flash, party, punch } from '../../components/juice'
@@ -11,12 +11,13 @@ import { ItemIcon, PixelButton } from './bits'
 import { play } from './useGame'
 import { STAT } from '../rules/stats'
 import { pct, tr } from '../../lib/words'
-import { sfx } from '../../lib/sound'
+import { sfx, soon } from '../../lib/sound'
 
 const FOUND = { rock: tr('Bare rock'), vein: tr('A vein of ore'), geode: tr('A geode'), down: tr('The way down') }
 
 /** The floor he is digging, block by block. */
 export function MineFace({ g }: { g: Game }) {
+  useEffect(() => soon('pick', 'crumble', 'gem', 'coin', 'gate', 'found-1'), [])
   const d = today(), v = digView(gather(g, d)), ref = useRef<HTMLDivElement>(null), [says, setSays] = useState(''); if (!v) return null
   const hit = (i: number, el: Element) => {
     const f = gather(g, d), n = strike(f, i); if (n === g) return

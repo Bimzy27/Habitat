@@ -16,7 +16,7 @@ import { TUNING } from '../rules/tuning'
 import { equip, play, useArt, useToday } from './useGame'
 import './trades.css'
 import { locale, tr, tx } from '../../lib/words'
-import { sfx } from '../../lib/sound'
+import { sfx, soon } from '../../lib/sound'
 
 /** Ore, timber and fish that came with the gold, the most first. */
 const matsIn = (from: Loot[]) => TRADES.map(t => ({ t, n: Math.round(from.reduce((a, l) => a + (l.mats?.[t.id] ?? 0), 0)) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
@@ -64,7 +64,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   const later = (f: () => void, ms: number) => { clearTimeout(timer.current); rush.current = f; timer.current = window.setTimeout(f, ms) }
 
   useLayoutEffect(() => {
-    const d = box.current!, el = nook.current!; if (!d.open) d.showModal(); const t = trove.current = new Trove(cv.current!, still), off = onBack(() => close.current())
+    soon('chest-drop', 'chest-shake', 'chest-burst', 'coin', 'gem', ...CHIME); const d = box.current!, el = nook.current!; if (!d.open) d.showModal(); const t = trove.current = new Trove(cv.current!, still), off = onBack(() => close.current())
     const fit = () => { const w = d.clientWidth, h = d.clientHeight, b = el.getBoundingClientRect(), o = d.getBoundingClientRect(); t.place(w, h, b.left - o.left + b.width / 2, b.bottom - o.top - 8, Math.min(b.width * .74, b.height / 1.04, 330)); const m = t.mouth(), q = show.current!.getBoundingClientRect(); d.style.setProperty('--mouth', `${m.y - (q.top - o.top + q.height / 2)}px`) }
     const watch = new ResizeObserver(fit); watch.observe(d); watch.observe(el); fit(); t.drop(list[0].grade); if (!still) sfx('chest-drop', { wait: DROP / 1000 }); landed.current = performance.now() + DROP
     return () => { clearTimeout(timer.current); watch.disconnect(); t.stop(); off() }

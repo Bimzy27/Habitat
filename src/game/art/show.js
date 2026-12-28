@@ -1,8 +1,9 @@
 import { Fight } from './fight.js'
 import { heroPieces, lairPieces, need, sideOf } from './painted.js'
 import { FIGURE } from './heroes.js'
-/** What a fight needs before it can show itself: him, and the monsters of this realm. Soldiers come a moment later. */
-const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, realm }) => need([...heroPieces(hero, gear), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])
+import { sight } from './scenes.js'
+/** What a fight needs before it can show itself: him, the place, and the monsters of this realm. Soldiers come a moment later. */
+const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, realm }) => Promise.all([sight(realm), need([...heroPieces(hero, gear), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])
 /* Runs one live fight on a canvas: the clock, what waits its turn, and how fine it is drawn on this phone. It is told things in plain
    messages and never asked anything back, so it works the same in a thread of its own (show-worker.js) as on the page. */
 export class Show {

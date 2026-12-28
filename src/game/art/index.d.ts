@@ -36,7 +36,6 @@ export const ART: Record<string, { slot: string; x?: string | null }>
 export function drawItem(cv: HTMLCanvasElement, id: string): Promise<void>
 /** Gets the paintings of this hero in this gear ready. stand() shows only what is there. */
 export function dress(race: string | undefined, worn: Worn): Promise<void>
-export function drawRealm(cv: HTMLCanvasElement, realm: number): void
 export function stand(cv: HTMLCanvasElement, o: { realm?: number; tier?: number; worn: Worn; race?: string; shot?: [number, number, number] }): Fight
 export const palette: { dark: string; panel: string; rim: string; hot: string }[]
 /** One live fight with its own clock, see src/game/ui/live.ts for what it can be told. */

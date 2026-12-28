@@ -89,6 +89,15 @@ fighting() {
   local n; for i in $(seq 20); do shot 6-fight; sleep 1; shot next; n=$(moved 6-fight next); if [ "$n" -ge 2 ]; then echo "The hero is fighting ($n% of the stage moved, try $i)"; rm shots/next.png; return 0; fi; sleep 2; done
   echo "::error::Nothing moves on the stage"; why; exit 1
 }
+# The light page behind the stage must never show through it. One bad picture can be the simulated graphics card, so it looks at several.
+whole() {
+  local i n=0; for i in $(seq 8); do shot hole; if python3 -c "
+import sys
+from PIL import Image
+d = Image.open('shots/hole.png').convert('RGB').crop((80, 600, 1000, 1000)).resize((92, 40), 0); d = d.get_flattened_data() if hasattr(d, 'get_flattened_data') else d.getdata()
+sys.exit(sum(max(abs(a - b) for a, b in zip(p, (232, 236, 250))) < 4 for p in d) < 180)"; then n=$((n + 1)); cp shots/hole.png "shots/hole-$i.png"; picture "hole-$i"; fi; sleep 1; done
+  echo "Pictures of the stage with a hole in it: $n of 8"; if [ "$n" -gt 2 ]; then echo "::error::The page shows through the stage"; why; exit 1; fi
+}
 
 echo "== App usage tracking"
 # "Started" comes before the home screen does, and until then the phone ignores what is opened on it.
@@ -127,13 +136,21 @@ adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
 mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TOTAL RSS" | tr -s ' ') | $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s ' \n' ' ')"; }
-mem start
+whole; mem start
 echo "== Home screen widget"
 onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+\]"$' | tr -d ']"' || true; }
-go "Settings" "Create account"
-for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -gt 300 ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
 # The home screen asks where to put it, with a button of the same name. Only once its question is there can that one be tapped.
-go "Add to home screen" "com.google.android.apps.nexuslauncher"; shot 7-asked; tap "Add to home screen"; sleep 3
+# Android can start the app again at any moment, when a part of the phone it uses was updated. That ends on the first screen, so then it goes back.
+asked() {
+  if ! screen | grep -qF "Add to home screen"; then
+    go "Settings" "Create account"
+    for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -gt 300 ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
+  fi
+  tap_if "Add to home screen" 3 || return 1
+  for _ in $(seq 8); do if screen | grep -qF "com.google.android.apps.nexuslauncher"; then echo "The home screen asks"; return 0; fi; sleep 2; done; return 1
+}
+for i in 1 2 3; do if asked; then break; fi; echo "The home screen did not ask (try $i)"; restarts; done
+wait_for "com.google.android.apps.nexuslauncher"; shot 7-asked; tap "Add to home screen"; sleep 3
 # Android may have put it on the second page. It shows that page once, then goes back to the first.
 adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3
 page=2; for _ in 1 2 3 4; do if screen | grep -qF "Log food by voice"; then page=1; break; fi; sleep 1; done # several looks, because a single one can fail
@@ -151,7 +168,7 @@ tap "Open 2 chests"; go "Open the chest" "Ember Heart"; tap "Open next \(1\)"; w
 tap 'Game[^"]*'; wait_for "Fed by your habits"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
-adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 5; shot 6-start; fighting
+adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 5; shot 6-start; fighting; whole
 # The app draws the moving pictures for the widget a few seconds after it starts, and only while it is open. This emulator needs anything from
 # 20 seconds to over a minute for that, so each visit is longer than the last. It goes on as soon as something moves.
 n=0; for i in 20 20 30 45 60; do

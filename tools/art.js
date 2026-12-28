@@ -5,6 +5,7 @@ import { Poser } from '/src/game/art/poses.js'
 import { heroPieces, lairPieces, foePieces, need, sideOf } from '/src/game/art/painted.js'
 import { FIGURE } from '/src/game/art/heroes.js'
 import { drawItem } from '/src/game/art/index.js'
+import { sight } from '/src/game/art/scenes.js'
 import { ICONS } from '/src/game/art/icons.js'
 import { TOKENS } from '/src/game/art/tokens.js'
 import { Trove } from '/src/game/ui/trove.ts'
@@ -22,7 +23,7 @@ async function stand(race, gear, realm = 0) {
   for (let i = 0; i < 90; i++) f.idle(1 / 60); f.blink = 1; f.draw()
 }
 async function battle(race, gear, realm, boss, steps = 70) {
-  const c = mk(500, 420), side = sideOf(hero(race)); await need([...heroPieces(hero(race), gear), ...lairPieces(side, realm, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm, gear, race, might: 200, moves: ['Woodcutter', 'Whirlwind', 'Skyfall'] }); f.sheet = { miss: .05, dodge: .12, parry: .1, block: .15, health: 480, absorb: .2, dps: 34 }
+  const c = mk(500, 420), side = sideOf(hero(race)); await sight(realm); await need([...heroPieces(hero(race), gear), ...lairPieces(side, realm, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm, gear, race, might: 200, moves: ['Woodcutter', 'Whirlwind', 'Skyfall'] }); f.sheet = { miss: .05, dodge: .12, parry: .1, block: .15, health: 480, absorb: .2, dps: 34 }
   f.stage = { wave: 1, part: .4, boss }; f.E = []; f.wave = realm; f.spawn(f.hx + 170); for (let i = 0; i < steps; i++) f.step(1 / 60); f.word = null; f.card = 0; f.draw()
 }
 const SHOWS = {
@@ -71,7 +72,7 @@ worn: async () => {
     }
   },
   /** The empty realms. `npm run art -- realms --save all` makes the stills in src/assets/realms, shown until the fight has started. */
-  realms: () => { for (let r = 0; r < 7; r++) { const c = mk(570, 480), f = new Fight(c, { fixed: 1, app: true, realm: r, lite: true }); f.sharp = 1.6; f.g = c.getContext('2d'); f.g.setTransform(f.u, 0, 0, f.u, 0, 0); f.scenery(); f.tile(f.set.front, 0); c.id = r } },
+  realms: async () => { for (let r = 0; r < 7; r++) { await sight(r); const c = mk(570, 480), f = new Fight(c, { fixed: 1, app: true, realm: r, lite: true }); f.sharp = 1.6; f.g = c.getContext('2d'); f.g.setTransform(f.u, 0, 0, f.u, 0, 0); f.scenery(); f.tile(f.set.front, 0); c.id = r } },
   /** Every realm in the middle of a fight, then its boss. */
   fights: async () => { for (let r = 0; r < 7; r++) { await battle(RACES[r % 6], { ...SET(r), ...arms[r % arms.length] }, r, false); await battle(RACES[(r + 3) % 6], arms[(r + 2) % arms.length], r, true) } }
 }

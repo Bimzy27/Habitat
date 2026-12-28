@@ -9,7 +9,7 @@ import { Back, HabitIcon, Sheet } from '../../components/ui'
 import { ascend, capOf, levelFor, study, studyCost, studyHours, train, trainAll, trainCost, trying, wearBest } from '../rules/game'
 import { feathered, habitBoost } from '../rules/layers'
 import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, RARITIES, REALMS, RELICS, slotsFor, TOPICS, TRACKS } from '../rules/items'
-import { raceOf } from '../rules/races'
+import { raceOf, STYLES } from '../rules/races'
 import { STAT } from '../rules/stats'
 import { canLearn, forget, inPath, learn, learnAll, PATHS, ROW, spent, TALENT } from '../rules/talents'
 import { TUNING } from '../rules/tuning'
@@ -19,7 +19,7 @@ import { Bar, Chest, Coin, Count, ItemIcon, PixelButton, Portrait, PowerPop, RAR
 import { Character } from './Character'
 import { ItemSheet, PaperDoll } from './Items'
 import { RanksScreen } from './Ranks'
-import { play, useArt, useToday } from './useGame'
+import { equip, play, useArt, useToday } from './useGame'
 
 const pct = (n: number) => `${Math.round(n * 1000) / 10}%`
 
@@ -74,17 +74,20 @@ function Bag({ s, g, v, onClose }: PageProps & { onClose: () => void }) {
     {item && <ItemSheet s={s} g={g} item={item} pos={slotsFor(item)[0]} v={v} onClose={() => setItem(null)} />}
   </div></Sheet>
 }
+const ARMS: Record<string, string> = { heavy: 'ax-wood', shield: 'of-kite', swift: 'da-shiv', bow: 'bo-short', staff: 'st-oak' }
+/** The five ways to fight, and what to hold for each. */
+const Ways = ({ now }: { now: string }) => <ul className="ways">{STYLES.map(x => <li key={x.id} className={x.id === now ? 'on' : ''} aria-current={x.id === now || undefined}><ItemIcon id={ARMS[x.id]} size={38} /><span><b>{x.name}</b><small>{x.arms}</small></span></li>)}</ul>
 function Gear({ s, g, v }: PageProps) {
   const [shown, setShown] = useState(true), [bag, setBag] = useState(false), race = raceOf(g.race), name = useBoard().me?.name, best = wearBest(g, today()), by = best === g ? 0 : trying(g, today())(best.worn) - v.power
   // He celebrates what the person chose, or a new level, not the small steps the fight makes by itself.
   const joy = `${g.acted}/${v.level}`, cheer = useRef({ joy, n: 0, power: v.power }); if (cheer.current.joy !== joy) cheer.current = { joy, power: v.power, n: cheer.current.n + (v.power > cheer.current.power ? 1 : 0) }; else cheer.current.power = v.power
   return <>
-    <div className={'plate ' + race.side}><b>{name ? `${name}, ` : ''}{race.name} {v.style.name}</b><Reshape s={s} className="pbtn" /></div>
+    <div className={'plate ' + race.side}><b>{name ? `${name}, ` : ''}{race.name} {v.style.name}</b><Ask say="What decides how you fight" title="Your gear decides how you fight" tip={<Ways now={v.style.id} />} /><Reshape s={s} className="pbtn" /></div>
     <section className="sheet-hero">
       <PaperDoll s={s} g={g} v={v} cheer={cheer.current.n} />
       <Might power={v.power} onSeen={setShown}><Ask say="What makes your power" title="Where power comes from" tip={<PowerTip v={v} />} /></Might>
       {v.sets.map(x => <div className="setrow" key={x.name}><b>{x.name} set</b><em>+{pct(x.bonus)}</em><Pips n={x.worn} of={10} label={`${x.worn} of 10 worn`} /></div>)}
-      <div className="prow two">{best !== g && <PixelButton main spark onClick={() => play(x => wearBest(x, today()))}>Wear strongest{by > 0 ? ` +${by.toLocaleString()}` : ''}</PixelButton>}<PixelButton onClick={() => setBag(true)}>Bag {v.owned.size}</PixelButton></div>
+      <div className="prow two">{best !== g && <PixelButton main spark onClick={() => equip(x => wearBest(x, today()))}>Wear strongest{by > 0 ? ` +${by.toLocaleString()}` : ''}</PixelButton>}<PixelButton onClick={() => setBag(true)}>Bag {v.owned.size}</PixelButton></div>
     </section>
     <PowerPop power={v.power} hidden={shown} />
     {bag && <Bag s={s} g={g} v={v} now={0} onClose={() => setBag(false)} />}

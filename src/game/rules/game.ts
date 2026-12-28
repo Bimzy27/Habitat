@@ -3,8 +3,8 @@ import { addDays, keyOf, range } from '../../lib/dates'
 import type { Deed, Game, Kind, Loot, Rarity, Report, Reward, Streak, View } from './types'
 import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, TOPICS, TRACKS } from './items'
 import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
-import { gearOf, ownedItems, piecesOf } from './gear'
-import { type RaceId, type StyleId, styleById, styleOf } from './races'
+import { gearOf, ownedItems, piecesOf, styleWorn } from './gear'
+import { type RaceId } from './races'
 import { canLearn, pointsLeft, TALENT } from './talents'
 import { TUNING as T } from './tuning'
 import { bossesBefore, fallsBefore, fight, isBoss, seconds } from './waves'
@@ -12,9 +12,9 @@ export { ownedItems, takeOff, wear } from './gear'
 
 export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null })
 /** Fills in what a newer version added, and leaves out what is gone. */
-export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noLook(g)) })
-/** The hero's hair and skin could once be changed. Old saves and older apps still send that field: it is ignored everywhere. */
-export const noLook = <T extends object>(g: T): Omit<T, 'look'> => { const { look: _, ...rest } = g as T & { look?: unknown }; return rest }
+export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noPicks(g)) })
+/** Hair and skin (look) and a way of fighting (path) could once be picked. Old saves and older apps still send them: they are ignored everywhere. */
+export const noPicks = <T extends object>(g: T): Omit<T, 'look' | 'path'> => { const { look: _, path: _p, ...rest } = g as T & { look?: unknown; path?: unknown }; return rest }
 export const begin = (g: Game, today: DateKey, now: number): Game => !g.start ? { ...g, start: today, at: now, gold: T.gold.startWith, rules: 2 } : (g.rules ?? 1) >= 2 ? g : { ...fillBare(g, today), rules: 2 }
 /** Old heroes come with four slots filled. The first time the new rules see one, the empty slots are filled from his bag. What he chose stays on. */
 function fillBare(g: Game, today: DateKey): Game {
@@ -129,8 +129,9 @@ export function roll(r: Reward, g: Game, now: number): Loot {
     const last = pick ? from.filter(i => i.rarity === pick) : from; if (last.length) items.push(last[Math.floor(rnd() * last.length)].id)
   }
   const pool = () => ITEMS.filter(i => i.realm === undefined && !owned.has(i.id) && !items.includes(i.id))
-  const first = r.id === 'chest-0' ? styleById(g.path).first.filter(id => !owned.has(id)) : []
-  if (first.length) items.push(...first); else { const some = pool().filter(bare); draw(some.length ? some : pool()) }
+  // The very first find is a plain weapon of any kind, so the first change of style comes early.
+  const arms = r.id === 'chest-0' ? pool().filter(i => i.slot === 'weapon' && i.rarity === 'common') : []
+  if (arms.length) draw(arms); else { const some = pool().filter(bare); draw(some.length ? some : pool()) }
   if (items.length < 2) draw(pool().filter(i => i.slot !== ITEM[items[0]]?.slot))
   return { items, gold: items.length ? gold : gold * T.nothingNew, at: now, v: 2 }
 }
@@ -153,7 +154,7 @@ export function view(g: Game, streaks: Streak[], today: DateKey): View {
   const f = gather(g, today), p = powerOf(f), { power, boss, sheet } = p, gear = gearOf(g, f.owned, f.level, 1), { wave, part } = g.run, next = Math.ceil(wave / T.wave.perFall), tier = T.swordDays.filter(n => f.active >= n).length
   const ascend = f.best >= T.opens.feathers ? Math.floor((f.effort - g.from) / T.fullDay * wave / T.feathers.per) : 0
   return {
-    level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(boss), layers: layersOf(f, power), sheet, gear: Math.round(gear.points), sets: gear.sets, style: styleOf(ITEM[g.worn.weapon ?? ''], ITEM[g.worn.off ?? '']), points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.relics.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
+    level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(boss), layers: layersOf(f, power), sheet, gear: Math.round(gear.points), sets: gear.sets, style: styleWorn(g.worn), points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.relics.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
     wave, part, best: f.best, boss: isBoss(wave), secs: seconds(wave, isBoss(wave) ? boss : power), realm: realmAt(next), lap: Math.floor((next - 1) / (PER * REALMS.length)), foe: bossAt(next),
     rewards: SOURCES.flatMap(x => x(f, streaks)).filter(r => !g.loot[r.id]), toChest: T.effortPerChest - f.effort % T.effortPerChest, rate: Math.round(rateOf(f, power, p.gold)), away: awayOf(f), surge: surgeOf(f, p.surge),
     combos: T.combos.filter(([, l]) => f.level >= l).map(([n]) => n), owned: f.owned, relics: f.relics, mastery: f.mastery, ascend, ready: readyOf(g, f, ascend)
@@ -166,10 +167,9 @@ export const open = (g: Game, r: Reward, now: number): Game => { if (g.loot[r.id
 export const tokensLeft = (g: Game) => Math.max(0, T.tokens.filter(l => l <= levelNow(g)).length - (g.remade ?? 0))
 /** The level that brings the next token to someone who has none left, or null after the last one. */
 export const nextToken = (g: Game): number | null => T.tokens.find((l, i) => l > levelNow(g) && i >= (g.remade ?? 0)) ?? null
-/** Who he is, and how he would like to fight. This is chosen once: after that another people costs a change token.
- *  The style only decides the first weapon: after that it follows the weapon in his hand. */
-export function become(g: Game, race: RaceId, path?: StyleId): Game {
-  if (!g.race) return { ...g, race, path: path ?? g.path }
+/** Who he is. This is chosen once: after that another people costs a change token. How he fights is not asked, it follows his gear. */
+export function become(g: Game, race: RaceId): Game {
+  if (!g.race) return { ...g, race }
   return race === g.race || !tokensLeft(g) ? g : { ...g, race, remade: (g.remade ?? 0) + 1 }
 }
 /** His power in another outfit, for comparing before putting something on. */
@@ -211,5 +211,5 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const { days: _d, loot: _l, forge: _f, ...hero } = own
   // Who he is follows the device where a token was spent, so a change is never undone and never paid twice.
   const spent = (x: Game) => x.race ? x.remade ?? 0 : -1, who = spent(other) > spent(own) ? other : own
-  return { ...hero, ...(who.race ? { race: who.race, ...(own.path ?? other.path ? { path: own.path ?? other.path } : {}), ...(who.remade ? { remade: who.remade } : {}) } : {}), ...(own.rules || !other.rules ? {} : { rules: other.rules }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
+  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...(own.rules || !other.rules ? {} : { rules: other.rules }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
 }

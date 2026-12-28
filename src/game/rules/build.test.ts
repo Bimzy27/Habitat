@@ -3,7 +3,7 @@ import { addDays, midnight } from '../../lib/dates'
 import { bank, become, begin, blankGame, fillGame, nextToken, open, ownedItems, reconcile, settle, takeOff, tokensLeft, trainAll, trying, view, wear, wearBest } from './game'
 import { itemStats } from './gear'
 import { DOLL, ITEM, ITEMS, POSITIONS, slotsFor } from './items'
-import { raceOf, RACES, STYLES, styleOf } from './races'
+import { raceOf, RACES, STYLES } from './races'
 import { BUILDS, derive, noMods, type Stats } from './stats'
 import { canLearn, forget, inPath, learn, learnAll, PATHS, pointsLeft, spent } from './talents'
 import type { Deed, Game, Kind } from './types'
@@ -41,7 +41,12 @@ describe('gear', () => {
     for (const id of ownedItems(best)) for (const p of slotsFor(ITEM[id])) if (ITEM[id].slot !== 'weapon' && ITEM[id].slot !== 'off') expect(score(wear(best, id, p).worn)).toBeLessThanOrEqual(top)
   })
   it('makes old chests hold more, the same every time', () => { const g = game({ loot: { 'b0-1': { items: ['antler'], gold: 0, at: 1 }, 'chest-3': { items: ['knight'], gold: 0, at: 1 } } }), o = ownedItems(g); expect([...o].filter(i => ITEM[i].realm === 0).sort()).toEqual(['antler', 'ha-wood', 'sh-wood']); expect(o.size).toBe(5); expect([...ownedItems(g)]).toEqual([...o]) })
-  it('starts him with the weapon he asked for', () => { for (const s of STYLES) { const g = open(become(game(), 'elf', s.id), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1); expect(s.first.every(i => g.loot['chest-0'].items.includes(i))).toBe(true); const w = s.first.reduce((x, i) => wear(x, i), g); expect(styleOf(ITEM[w.worn.weapon!], ITEM[w.worn.off ?? '']).id).toBe(s.id) } })
+  it('lets nothing but the gear in hand decide how he fights', () => {
+    const g = having(['ax-wood', 'knight', 'of-kite', 'da-shiv', 'bo-short', 'st-oak']), as = (...ids: string[]) => view(ids.reduce((x, i) => wear(x, i), g), [], D).style.id
+    expect([as('ax-wood'), as('knight', 'of-kite'), as('da-shiv'), as('bo-short'), as('st-oak')]).toEqual(['heavy', 'shield', 'swift', 'bow', 'staff']); expect(as('knight', 'of-kite', 'bo-short', 'da-shiv')).toBe('swift')
+  })
+  it('finds a plain weapon first', () => { const [first] = open(game(), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1).loot['chest-0'].items; expect(ITEM[first]).toMatchObject({ slot: 'weapon', rarity: 'common' }) })
+  it('forgets the way of fighting that could once be picked', () => { const g = fillGame({ race: 'elf', path: 'bow' } as Partial<Game>); expect(g.race).toBe('elf'); expect('path' in g).toBe(false) })
 })
 describe('talents', () => {
   const lv = 40
@@ -54,11 +59,11 @@ describe('two devices', () => { it('keep a side that only one of them knows abou
 describe('who you are', () => {
   const days = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [addDays(D, i), { e: 100, p: 0 }]))
   it('is chosen once, and changed only for a token that habits earned', () => {
-    const g = become(game(), 'orc', 'bow'); expect(g).toMatchObject({ race: 'orc', path: 'bow' }); expect(become(g, 'elf')).toBe(g); expect(nextToken(g)).toBe(10)
-    const on = { ...g, days: days(12) }; expect(tokensLeft(on)).toBe(1); expect(become(on, 'orc')).toBe(on); const e = become(on, 'elf'); expect(e).toMatchObject({ race: 'elf', path: 'bow', remade: 1 }); expect(tokensLeft(e)).toBe(0); expect(become(e, 'orc')).toBe(e); expect(nextToken(e)).toBe(20)
+    const g = become(game(), 'orc'); expect(g).toMatchObject({ race: 'orc' }); expect(become(g, 'elf')).toBe(g); expect(nextToken(g)).toBe(10)
+    const on = { ...g, days: days(12) }; expect(tokensLeft(on)).toBe(1); expect(become(on, 'orc')).toBe(on); const e = become(on, 'elf'); expect(e).toMatchObject({ race: 'elf', remade: 1 }); expect(tokensLeft(e)).toBe(0); expect(become(e, 'orc')).toBe(e); expect(nextToken(e)).toBe(20)
     expect(nextToken({ ...g, days: days(1200), remade: 99 })).toBeNull()
   })
-  it('stays changed when an older device was used last', () => { const old = game({ race: 'orc', path: 'bow', acted: 9 }), now = game({ race: 'elf', path: 'bow', remade: 1, acted: 2 }); for (const [x, y] of [[old, now], [now, old]]) expect(reconcile(x, y)).toMatchObject({ race: 'elf', remade: 1 }) })
+  it('stays changed when an older device was used last', () => { const old = game({ race: 'orc', acted: 9 }), now = game({ race: 'elf', remade: 1, acted: 2 }); for (const [x, y] of [[old, now], [now, old]]) expect(reconcile(x, y)).toMatchObject({ race: 'elf', remade: 1 }) })
 })
 describe('peoples', () => { it('keep the hero of someone who was an ogre, now a dark elf', () => { expect(raceOf('ogre')).toMatchObject({ name: 'Dark elf', side: 'maw' }) }); it('are worth about the same', () => { const p = RACES.map(r => view(game({ race: r.id }), [], D).power); expect(Math.max(...p) / Math.min(...p)).toBeLessThan(1.05) }) })
 

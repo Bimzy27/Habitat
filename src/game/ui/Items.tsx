@@ -3,13 +3,13 @@ import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { Sheet } from '../../components/ui'
 import { capOf, forgeCost, levelFor, takeOff, trying, upgrade, wear } from '../rules/game'
-import { itemLevel, itemStats, weaponLine } from '../rules/gear'
+import { itemLevel, itemStats, styleWorn, weaponLine } from '../rules/gear'
 import { DOLL, ITEM, ITEMS, itemSlot, NOUN, REALMS, slotsFor, SLOTS } from '../rules/items'
 import { add, ATTRS, SCHOOLS, STAT, type StatKey, type Stats } from '../rules/stats'
 import { TUNING } from '../rules/tuning'
 import type { Game, Item, ItemSlot, Slot, View } from '../rules/types'
 import { Coin, ItemIcon, PixelButton, Portrait, PowerPop, RARITY, tint } from './bits'
-import { play, useArt } from './useGame'
+import { a, equip, play, useArt } from './useGame'
 
 const GHOST: Record<ItemSlot, string> = { head: 'visor', neck: 'ne-moon', shoulder: 'sh-iron', back: 'traveller', body: 'squire', wrist: 'wr-iron', hands: 'ha-iron', waist: 'wa-iron', legs: 'le-iron', feet: 'fe-iron', ring: 'ri-rune', trinket: 'tr-orb', weapon: 'knight', off: 'of-kite' }
 const pct = (n: number) => `${Math.round(n * 100)}%`, num = (n: number) => n >= 10 ? Math.round(n).toLocaleString() : (Math.round(n * 10) / 10).toString(), WHITE: string[] = [...ATTRS, 'armor']
@@ -22,6 +22,7 @@ export function Tooltip({ item: i, g, level }: { item: Item; g: Game; level: num
     <h3>{i.name}{n > 0 ? ` +${n}` : ''}</h3><p className="il">Item level {itemLevel(i, n, level)}</p>
     <p className="pair"><span>{i.slot === 'weapon' ? i.two ? 'Two-hand' : 'One-hand' : NOUN[i.slot]}</span><span>{i.type === NOUN[i.slot] ? '' : i.type}</span></p>
     {w && <><p className="pair"><span>{w.low.toLocaleString()} to {w.high.toLocaleString()} damage</span><span>Speed {w.speed.toFixed(2)}</span></p><p>({w.dps.toFixed(1)} damage per second)</p></>}
+    {(w && i.slot === 'weapon' || i.type === 'Shield') && <p className="fights">Makes you {a(styleWorn(wear(g, i.id).worn).name)}</p>}
     {st.armor ? <p>{st.armor.toLocaleString()} armor</p> : null}
     {l.filter(([k]) => WHITE.includes(k)).map(([k, v]) => <p key={k}>+{num(v)} {STAT[k]}</p>)}{l.filter(([k]) => (SCHOOLS as string[]).includes(k)).map(([k, v]) => <p key={k}>+{num(v)} {STAT[k]}</p>)}
     {l.filter(([k]) => !WHITE.includes(k) && !(SCHOOLS as string[]).includes(k)).map(([k, v]) => <p key={k} className="green">Equip: +{num(v)} {STAT[k]}</p>)}
@@ -47,7 +48,7 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
       {has ? <>
         {!at && <Compare g={g} item={item} pos={pos} level={v.level} />}
         <div className="prow">
-          <PixelButton main onClick={() => { play(x => at ? takeOff(x, at) : wear(x, item.id, pos)); onClose() }}>{at ? 'Take off' : 'Equip'}</PixelButton>
+          <PixelButton main onClick={() => { equip(x => at ? takeOff(x, at) : wear(x, item.id, pos)); onClose() }}>{at ? 'Take off' : 'Equip'}</PixelButton>
           <PixelButton spark disabled={need === null || wait || g.gold < cost} onClick={() => play(x => upgrade(x, item.id))}>{need === null ? 'Fully upgraded' : <>Upgrade to +{n + 1}<Coin />{cost.toLocaleString()}</>}</PixelButton>
         </div>
         {wait ? <p className="dim">The next upgrade opens at level {need}. Habits raise your level. Right now everything goes up to +{capOf(g, 'forge')}.</p> : need !== null && g.gold < cost && <p className="dim">You have {Math.floor(g.gold).toLocaleString()} gold. Your hero earns about {v.rate.toLocaleString()} an hour, plus more for every wave.</p>}

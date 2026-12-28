@@ -33,6 +33,8 @@ export const slotsFor = (i: { slot: ItemSlot }): Slot[] => i.slot === 'ring' ? [
 export const itemSlot = (s: Slot): ItemSlot => s.replace(/\d$/, '') as ItemSlot
 /** How much of a full item's points each slot carries. */
 export const WEIGHT: Record<ItemSlot, number> = { weapon: 1, head: 1, body: 1, legs: 1, shoulder: .75, hands: .75, waist: .75, feet: .75, back: .55, wrist: .55, neck: .55, ring: .55, off: .55, trinket: .7 }
+/** What a new hero wears before the first find. The screen that creates him shows it. */
+export const STARTER: Partial<Record<Slot, string>> = {}
 export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary']
 
 type Row = [id: string, name: string, rarity: Rarity, build: Build, type: string, realm?: number, more?: Partial<Item>]

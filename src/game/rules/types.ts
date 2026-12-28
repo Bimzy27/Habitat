@@ -62,7 +62,6 @@ export interface Game {
   race?: string // who he is, chosen once when the hero is created. Without it the app asks before anything else
   remade?: number // change tokens spent on becoming someone else
   reset?: number // when everything was wiped to start over. Tells records from before apart from the new hero, on every device
-  path?: string // the way of fighting picked at the start, which decides the first weapon
 }
 export interface Reward { id: string; title: string; why: string; grade: 'chest' | 'streak' | 'boss' }
 /** One progression system. mult: how much stronger he is with it than without. */

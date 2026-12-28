@@ -7,7 +7,7 @@ import { Sheet } from '../../components/ui'
 import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toLevel, toMastery, toRelic, toWave, undoToday } from '../rules/lab'
 import { bank, tokensLeft, wearBest } from '../rules/game'
 import { ITEMS, KINDS, NOUN, RARITIES, REALMS, RELICS, TOPICS, TRACKS } from '../rules/items'
-import { type RaceId, RACES, type StyleId, STYLES } from '../rules/races'
+import { type RaceId, RACES } from '../rules/races'
 import { streaksOf } from '../rules/signals'
 import { TUNING } from '../rules/tuning'
 import type { Game, ItemSlot, Kind } from '../rules/types'
@@ -37,11 +37,10 @@ function Dial({ name, value, set, step = 1, min = 0, max = 999 }: { name: string
 const Part = ({ title, children }: { title: string; children: ReactNode }) => <section><h3>{title}</h3>{children}</section>
 
 function Profiles({ busy, run }: { busy: string; run: (id: string, f: () => Promise<void>) => void }) {
-  const [race, setRace] = useState<RaceId>('human'), [path, setPath] = useState<StyleId>('heavy'), [none, setNone] = useState(false)
+  const [race, setRace] = useState<RaceId>('human'), [none, setNone] = useState(false)
   return <>
-    <div className="pair"><label>People<select value={race} onChange={e => setRace(e.target.value as RaceId)}>{RACES.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-      <label>First weapon<select value={path} onChange={e => setPath(e.target.value as StyleId)}>{STYLES.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label></div>
-    <ul className="rows">{PROFILES.map(p => <li key={p.id}><div className="wide"><b>{p.name}</b><small>{p.says}</small></div><PixelButton label={`Load ${p.name}`} disabled={!!busy} onClick={() => run(p.id, () => enter(build(p, realNow(), { race, path })))}>{busy === p.id ? 'Playing…' : 'Load'}</PixelButton></li>)}
+    <div className="pair"><label>People<select value={race} onChange={e => setRace(e.target.value as RaceId)}>{RACES.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label></div>
+    <ul className="rows">{PROFILES.map(p => <li key={p.id}><div className="wide"><b>{p.name}</b><small>{p.says}</small></div><PixelButton label={`Load ${p.name}`} disabled={!!busy} onClick={() => run(p.id, () => enter(build(p, realNow(), { race })))}>{busy === p.id ? 'Playing…' : 'Load'}</PixelButton></li>)}
       <li><div className="wide"><b>A copy of my real hero</b><small>{none ? 'There is no real hero on this device yet' : 'As it is now. The real one stays as it is'}</small></div><PixelButton label="Load my real hero" disabled={!!busy || none} onClick={() => run('mine', async () => { const s = await readReal(); if (s) await enter({ s, now: realNow() }); else setNone(true) })}>Load</PixelButton></li></ul></>
 }
 function Time({ run, busy }: { busy: string; run: (id: string, f: () => Promise<void>) => void }) {

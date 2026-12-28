@@ -4,13 +4,16 @@ import latin from '@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff
 import more from '@fontsource/lilita-one/files/lilita-one-latin-ext-400-normal.woff2?url'
 self.document = { createElement: () => new OffscreenCanvas(1, 1) }
 const shows = new Map(), face = (url, unicodeRange) => { const f = new FontFace('Lilita One', `url(${new URL(url, import.meta.url)})`, { unicodeRange }); self.fonts.add(f); return f.load().catch(() => {}) }
-const ready = Promise.all([import('./show.js'), face(latin, 'U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122'), face(more, 'U+0100-0130, U+0132-0151, U+0154-02FF, U+1E00-1EFF')])
+let going; const begin = () => going ||= Promise.all([import('./show.js'), face(latin, 'U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122'), face(more, 'U+0100-0130, U+0132-0151, U+0154-02FF, U+1E00-1EFF')])
 // Messages wait for their turn, so nothing that is said while the drawings load gets lost.
-let line = ready
-self.onmessage = ({ data: { id, say, a, cv } }) => {
-  line = line.then(([{ Show }]) => {
+let line
+self.onmessage = ({ data: { id, say, a, cv, port } }) => {
+  // This file runs twice: once for the fight, and once more as the painter who draws its pictures.
+  if (say === 'paint') { import('./painter.js').then(m => m.paint(port)).catch(e => console.warn('No painter', e)); return }
+  if (say === 'hire') { begin().then(() => import('./reel.js')).then(m => { m.REEL.hire(port); self.reel = m.REEL /* the speed walk looks at its numbers */ }); return }
+  line = (line || begin()).then(([{ Show }]) => {
     if (say === 'start') shows.set(id, new Show(cv, { ...a[0], started: () => self.postMessage({ id, on: true }) }))
     else { shows.get(id)?.[say](...a); if (say === 'stop') shows.delete(id) }
-    return ready
-  }).catch(e => { shows.delete(id); self.postMessage({ id, error: String(e?.stack || e) }); return ready })
+    return going
+  }).catch(e => { shows.delete(id); self.postMessage({ id, error: String(e?.stack || e) }); return going })
 }

@@ -30,18 +30,18 @@ const SHOWS = {
   tokens: () => { for (const k in TOKENS) ICONS['t-' + k] = TOKENS[k]; const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in TOKENS) { const c = mk(144, 144); c.id = k; f.icon(c, 't-' + k, .965) } },
   /** Every monster and soldier, with the room it is drawn in. Fails when one sticks out of it, or reaches further than its outline says, because its picture is cut out along that. */
   foes: () => {
-    const cut = [], L = 260, U = 330, add = REEL.add
+    const cut = [], L = 260, U = 330, { add, draw } = REEL
     for (const race of ['human', 'orc']) for (const [k, boss] of FOES) {
       if (race === 'orc' && !['scout', 'warrior', 'caster'].includes(k)) continue
       const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true, race }), e = { id: 1, k, boss, s: 1, sq: 0, hit: 0, z: 0, hp: 1 }, c = mk(L * 2, U + 30), g = c.getContext('2d', { willReadFrequently: true }); let box, far = [0, 0, 0, 0]
-      REEL.clear(); REEL.add = (_key, _f, _k, b, fn) => { box = b; const was = f.g; f.g = g; g.setTransform(1, 0, 0, 1, L, U); f.mark = [1e9, 1e9, -1e9, -1e9]; fn(); far = f.mark.map((v, i) => (i < 2 ? Math.min : Math.max)(far[i], v - (i % 2 ? U : L))); f.g = was; f.mark = null; return { c: g.canvas, x: 0, y: 0, w: 1, h: 1 } }
+      f.budget = 1e9; REEL.clear(); REEL.add = (_key, s) => s; REEL.draw = (f, _k, b, fn) => { box = b; const was = f.g; f.g = g; g.setTransform(1, 0, 0, 1, L, U); f.mark = [1e9, 1e9, -1e9, -1e9]; fn(); far = f.mark.map((v, i) => (i < 2 ? Math.min : Math.max)(far[i], v - (i % 2 ? U : L))); f.g = was; f.mark = null; return { c: g.canvas, x: 0, y: 0, w: 1, h: 1 } }
       for (let realm = 0; realm < 7; realm++) for (let i = 0; i < 16; i++) { f.realm = realm; e.age = i * .19; e.from = 0; e.x = f.hx + (i % 2 ? 40 : 200); f.foe(e) }
       const { data } = g.getImageData(0, 0, c.width, c.height); let l = L, r = -L, u = 0
       for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (data[(y * c.width + x) * 4 + 3] > 160) { l = Math.min(l, x - L); r = Math.max(r, x - L); u = Math.min(u, y - U) }
       const out = l < Math.max(box[0], far[0] - 5) || r >= Math.min(box[0] + box[2], far[2] + 5) || u < Math.max(box[1], far[1] - 5); g.setTransform(1, 0, 0, 1, L, U); g.strokeStyle = out ? 'red' : '#fff'; g.strokeRect(...box)
       if (out) cut.push(`${k}${boss ? ' as a boss' : ''} against a ${race} reaches from ${l} to ${r} and up to ${u}, room ${box}, noted ${far.map(Math.round)}`)
     }
-    REEL.add = add; if (cut.length) throw Error('cut off\n' + cut.join('\n'))
+    Object.assign(REEL, { add, draw }); if (cut.length) throw Error('cut off\n' + cut.join('\n'))
   },
   /** The empty realms. `npm run art -- realms --save all` makes the stills in src/assets/realms, shown until the fight has started. */
   realms: () => { for (let r = 0; r < 7; r++) { const c = mk(570, 480), f = new Fight(c, { fixed: 1, app: true, realm: r, lite: true }); f.sharp = 1.6; f.g = c.getContext('2d'); f.g.setTransform(f.u, 0, 0, f.u, 0, 0); f.scenery(); f.tile(f.set.front, 0); c.id = r } },

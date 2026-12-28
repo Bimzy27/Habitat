@@ -5,7 +5,7 @@ export class Show {
   /** look: who fights and where, in the words of Fight. size: { w, h, d } in screen units and pixels per unit. */
   constructor(cv, { look, size, wave, still, started }) {
     this.still = still; this.size = size; this.queue = []; this.seen = true
-    const f = this.f = new Fight(cv, { app: true, ...look, room: size }); f.sheet = look.sheet; f.on(...wave); this.next = f.realm
+    const f = this.f = new Fight(cv, { app: true, calm: still, ...look, room: size }); f.sheet = look.sheet; f.on(...wave); this.next = f.realm
     for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); started?.(); if (!still) this.run()
   }
   /** He changed: other gear, more power, another realm. */
@@ -17,7 +17,7 @@ export class Show {
   see(on) { this.seen = on }
   stop() { cancelAnimationFrame(this.id); this.f.dispose() }
   run() {
-    const f = this.f; let last = performance.now(), slow = 12, eased = last, wait = 0, busy = 0, rest = 30
+    const f = this.f; let last = performance.now(), wait = 0, busy = 0, seen = [], calm = 0, second = false; const rest = 30, from0 = last; let since = last
     const tick = t => {
       this.id = requestAnimationFrame(tick); if (!this.seen) { last = t; return }
       if (wait <= 0 && this.queue.length && !f.wipe) { const [name, a] = this.queue.shift(); f[name](...a); wait = 1.25; busy = 3 }
@@ -25,9 +25,14 @@ export class Show {
       if (this.next !== f.realm && !f.wipe && !(f.won > .2)) f.go(this.next)
       // Half speed drawing while nothing special happens saves battery.
       const gap = t - last; if (busy <= 0 && gap < rest || gap < rest - 30) return
-      last = t; wait -= gap / 1000; busy -= gap / 1000; const from = performance.now(); f.step(Math.min(1 / 20, gap / 1000)); f.draw(); slow = slow * .95 + (performance.now() - from) * .05
-      // Too slow: first drop the glow, then a little sharpness, then the frame rate. Never so coarse that edges look blocky.
-      if (slow > 18 && t - eased > 2500) { if (!f.lite) f.lite = true; else if ((f.maxDpr ?? 2) > 1.5 && this.size.d > 1.5) { f.maxDpr = 1.5; f.resize() } else if (slow > 24) rest = 62; eased = t; slow = 12 }
+      last = t; wait -= gap / 1000; busy -= gap / 1000; const from = performance.now(); f.step(Math.min(1 / 20, gap / 1000)); f.draw()
+      // Judged by many frames at once, so one slow moment changes nothing. The first seconds do not count, because everything is still being made.
+      if (t - from0 < 1500) { since = t; return } seen.push(performance.now() - from > 20 || gap > 55); if (t - since < 2500 || seen.length < 5) return
+      const late = seen.filter(Boolean).length / seen.length; seen = []; since = t
+      // Too slow: first drop the glow, then a little sharpness. Never the frame rate, and never so coarse that edges look blocky.
+      if (late > .4) { calm = 0; if (!f.lite) f.lite = true; else if ((f.maxDpr ?? 2) > 1.5 && this.size.d > 1.5) { f.maxDpr = 1.5; f.resize() } }
+      // The glow comes back once after a good while, in case the phone was only busy with something else.
+      else if (f.lite && !second && late < .04 && ++calm > 12) { second = true; f.lite = false }
     }
     this.id = requestAnimationFrame(tick)
   }

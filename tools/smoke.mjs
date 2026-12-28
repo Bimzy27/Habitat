@@ -4,10 +4,12 @@
      npm run smoke -- --walk old   a hero saved by version 1.5, with everything open
      npm run smoke -- --walk ranks   the leaderboard and profiles, with a pretend account service
      npm run smoke -- --walk android   the web side of the home screen widget, on a pretend phone
+     npm run smoke -- --walk menus   every sheet the other walks pass by. All the walks run it on a small phone with large text
      npm run smoke -- --walk lab     the test lab: profiles, cheats, the clock, and that the real hero stays as it was
      npm run smoke -- --walk speed   how busy the page is during a fight
      npm run smoke:all             all of them at once, about a minute. Every release has to pass this
      npm run smoke -- --wide       on a desktop      --narrow  on a small phone      --still  with reduced motion
+     npm run smoke -- --big        with the phone's text set to large (130%). Goes well with --narrow
      npm run smoke -- --dev        straight from the source, without a build */
 import { readFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
@@ -16,6 +18,13 @@ import { BUDGET } from '../src/widget/budget.js'
 const wide = arg('wide'), walk = arg('walk') || 'new', url = await serve(arg('dev') ? 'dev' : 'preview'), b = await browser(), page = await b.newPage({ viewport: wide ? { width: 1200, height: 860 } : { width: arg('narrow') ? 360 : 393, height: arg('narrow') ? 640 : 852 }, deviceScaleFactor: wide ? 1 : 2, hasTouch: !wide, isMobile: !wide, serviceWorkers: 'block', reducedMotion: arg('still') ? 'reduce' : 'no-preference' })
 const bad = [], t0 = Date.now(), log = s => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)}s  ${s}`), check = (ok, says) => { if (!ok) bad.push(says) }
 page.on('pageerror', e => bad.push('Script error: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) bad.push('Console: ' + m.text().slice(0, 300)) }); page.setDefaultTimeout(8000); await page.route(/api\.github\.com|supabase\.co/, r => r.abort())
+// A phone as the Android app sees it: under a status bar and above the three buttons. WebView makes every text larger by itself when the phone's text is, whatever its unit, and nothing else.
+if (!wide) await page.addInitScript(big => {
+  addEventListener('DOMContentLoaded', () => { document.documentElement.style.setProperty('--safe-area-inset-top', '28px'); document.documentElement.style.setProperty('--safe-area-inset-bottom', '48px') })
+  if (big === 1) return
+  const done = new WeakSet(), rules = l => { for (const r of l) { if (r.cssRules?.length) rules(r.cssRules); const f = r.style?.fontSize; if (f && /^[\d.]+(px|rem)$/.test(f) && !done.has(r)) { done.add(r); r.style.fontSize = `calc(${f} * ${big})` } } }, all = () => { for (const s of document.styleSheets) try { rules(s.cssRules) } catch { /* not ours */ } }
+  new MutationObserver(all).observe(document, { childList: true, subtree: true }); addEventListener('load', all, true)
+}, arg('big') ? 1.3 : 1)
 const button = (name, o = {}) => page.getByRole('button', { name, ...o }).first(), pause = ms => page.waitForTimeout(ms), close = () => page.keyboard.press('Escape').then(() => pause(350)), tab = n => page.locator('nav').getByRole('button', { name: n }).click()
 async function look(name, fullPage = false) {
   const [over, cut] = await page.evaluate(() => {
@@ -23,6 +32,21 @@ async function look(name, fullPage = false) {
     return [[...document.querySelectorAll('main *, dialog *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 2 || r.left < -2) && !e.closest('svg, canvas') && getComputedStyle(e).position !== 'fixed' && !clipped(e) }),
       [...document.querySelectorAll('button:not(.talents button, .np)')].filter(e => { const r = e.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(e); const b = t.getBoundingClientRect(); return r.width && e.innerText?.trim() && (b.width > r.width + 2 || b.height > r.height + 8) })].map(l => l.slice(0, 3).map(name))
   })
+  // What a scrolling panel hides counts too: every button has to be whole and free to tap once it is scrolled to, and nothing may be wider than the panel it is in.
+  const [hidden, broad] = await page.evaluate(() => {
+    const top = [...document.querySelectorAll('dialog[open]')].at(-1), root = top ?? document.querySelector('.app, .create, main') ?? document.body, name = e => (e.getAttribute('aria-label') || e.innerText || e.className || e.tagName).toString().replace(/\s+/g, ' ').slice(0, 40), was = [...document.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth).map(e => [e, e.scrollTop, e.scrollLeft]), y = scrollY, hidden = []
+    for (const e of root.querySelectorAll('button, input:not([type=file]), select, textarea, a[href]')) {
+      if (!e.checkVisibility({ visibilityProperty: true }) || !e.offsetWidth || getComputedStyle(e).pointerEvents === 'none') continue
+      e.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = e.getBoundingClientRect(); let l = 0, t = 0, R = innerWidth, B = innerHeight
+      for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (o.overflowX !== 'visible' && p !== document.body && p !== document.documentElement) { const q = p.getBoundingClientRect(); l = Math.max(l, q.left); t = Math.max(t, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom) } if (o.position === 'fixed') break }
+      const tall = r.height > B - t, out = r.left < l - 1 || r.right > R + 1 || (!tall && (r.top < t - 1 || r.bottom > B + 1)), at = document.elementFromPoint((Math.max(l, r.left) + Math.min(R, r.right)) / 2, (Math.max(t, r.top) + Math.min(B, r.bottom)) / 2)
+      if (at?.closest('.toasts')) continue // gone in a moment
+      if (out || !(at && (e.contains(at) || at.contains(e) || at.closest('label')?.contains(e)))) hidden.push(name(e) + (out ? '' : ' under ' + (at ? name(at) : 'nothing')))
+    }
+    const broad = [...root.querySelectorAll('.sheet-body, .pop, .panel, .itemview, .trove, .sheet-in > footer, .sheet-in > header, .card, .wearer, .rows li')].filter(e => e.scrollWidth > e.clientWidth + 1).map(name)
+    for (const [e, a, b] of was) e.scrollTo({ top: a, left: b, behavior: 'instant' }); scrollTo({ top: y, behavior: 'instant' }); return [hidden.slice(0, 4), broad.slice(0, 3)]
+  })
+  check(!hidden.length, `${name}: buttons cut off or covered (${hidden.join(', ')})`); check(!broad.length, `${name}: wider than its panel (${broad.join(', ')})`)
   check(!over.length, `${name}: runs off the screen (${over.join(', ')})`); check(!cut.length, `${name}: text cut off in a button (${cut.join(', ')})`); await page.screenshot({ path: `shots/${name}.png`, fullPage }); log(name)
 }
 /** How much of the fight changes in half a second. */
@@ -75,6 +99,17 @@ const WALKS = {
     await button(/^Change your hero, 2 tokens/).click(); await page.getByRole('radio', { name: /Relentless/ }).click(); await page.getByRole('radio', { name: 'Dark elf' }).click(); await pause(700); await look('change'); await button(/become a dark elf/).click(); await pause(700); check(await button(/^Change your hero, 1 token$/).count() === 1, 'The change did not cost a token'); await page.evaluate(() => scrollTo(0, 0)); await look('old-darkelf')
     await button(/^Main hand/).click(); await pause(500); await look('old-slot'); await page.locator('.fits button:not(.on)').first().click(); await pause(900); await look('old-item'); await button('Equip').click(); await pause(500); await close()
     await button('Back').click(); await feature('Stats', async () => { await page.getByRole('tab', { name: 'Defense' }).click(); await page.getByRole('button', { name: /^Dodge/ }).click(); await look('old-stats') }); await features(['Trainer', 'Relics', 'Professions', 'Feathers', 'Journey'], 'old'); await tab('Habits'); await pause(2500); await look('old-fight'); await fighting('as an ogre')
+    await button(/^Open \d+ chests/).click(); await button('Open all').click(); await page.getByText(/chests opened/).waitFor(); await pause(1500); await look('old-chests')
+  },
+  /** Everything that opens over the page and has buttons in it. look() finds the ones that are cut off. */
+  async menus() {
+    await start('Relentless', 'Goblin'); await page.getByRole('checkbox', { name: 'Stretch with Bend' }).click(); await button(/Open 2 chests/).click(); await page.getByText('Ember Heart').waitFor(); await pause(700); await look('menu-chest'); await button(/Open next/).click(); await page.getByText(/^Common, Weapon/).waitFor(); await pause(600); await look('menu-chest-last'); await button('Keep in bag').click()
+    const sheet = async (as, then) => { await page.getByRole('dialog').waitFor(); await pause(450); await look(as); await then?.(); if (await page.locator('dialog[open]').count()) await close() }, log = async n => { await tab('Log'); await page.getByRole('dialog').getByRole('button', { name: n }).click() }
+    await tab('Log'); await sheet('menu-log'); await log('Photo'); await sheet('menu-photo'); await log('Type'); await page.getByLabel('What you ate').fill('two eggs, a banana, toast'); await sheet('menu-type', async () => { await button('Work out calories').click(); await page.getByText('Check and save').waitFor(); await pause(300); await look('menu-review'); await button(/^Save .* kcal/).click() })
+    await page.locator('.meal li button').first().click(); await sheet('menu-food'); await log('Weight'); await sheet('menu-weight'); await log('Workout'); await sheet('menu-workout'); await log('New habit'); await sheet('menu-habit-new', async () => { await page.getByRole('radio', { name: 'Set days' }).click(); await look('menu-habit-days') }); await button(/^Edit Gym/).click(); await sheet('menu-habit-edit', async () => { await button('Delete habit').click(); await look('menu-habit-delete') })
+    await tab('Habits'); for (const [t, b, as] of [[/^Calendar/, null, 'menu-day'], [/^Trends/, 'Arrange charts', 'menu-arrange']]) { await page.locator('.tiles').getByRole('button', { name: t }).click(); await (b ? button(b) : page.locator('.cell:has(.now), .cell.now').first()).click(); await sheet(as); await button('Back').click() }
+    await button('Settings').click(); await button('Sign in').click(); await sheet('menu-signin', async () => { await button('Forgot password').click(); await look('menu-forgot') }); await button('Create account').click(); await sheet('menu-account'); await button('Reset my progress').click(); await sheet('menu-reset'); await button('Back').click()
+    await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Gear/ }).click(); await page.locator('.page').waitFor(); await button(/^Main hand/).click(); await sheet('menu-slot', async () => { await page.locator('.fits button').first().click(); await pause(700); await look('menu-item'); await close() })
   },
   async ranks() {
     const ranks = async () => { await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Ranks/ }).click() }; await start('Relentless', 'Dark elf'); await ranks(); await page.getByText('Create account').waitFor(); await pause(300); await look('ranks-out')

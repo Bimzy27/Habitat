@@ -41,16 +41,16 @@ const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { weapon: [1.
 
 export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; item: Item; pos: Slot; v: View; onClose: () => void }) {
   const has = v.owned.has(item.id), at = slotsFor(item).find(k => g.worn[k] === item.id), n = g.forge[item.id] ?? 0, cost = forgeCost(item, n), art = useArt(), need = levelFor('forge', n), wait = need !== null && v.level < need, show = wear(g, item.id, pos)
-  return <Sheet title={item.name} onClose={onClose}>
+  const foot = has && <div className="game prow" style={tint(art, v.realm)}>
+    {!(at && STARTER[at] === item.id) && <PixelButton main onClick={() => { equip(x => at ? takeOff(x, at) : wear(x, item.id, pos)); onClose() }}>{at ? 'Take off' : 'Equip'}</PixelButton>}
+    <PixelButton spark disabled={need === null || wait || g.gold < cost} onClick={() => play(x => upgrade(x, item.id))}>{need === null ? 'Fully upgraded' : <>Upgrade to +{n + 1}<Coin />{cost.toLocaleString()}</>}</PixelButton>
+  </div>
+  return <Sheet title={item.name} onClose={onClose} foot={foot}>
     <div className="game itemview" style={{ ...tint(art, v.realm), ['--r' as string]: RARITY[item.rarity].color }}>
       {FOCUS[item.slot] ? <Portrait className="big-hero" worn={show.worn} race={g.race} realm={v.realm} tier={v.tier} shot={FOCUS[item.slot]} motion={s.settings.motion} label={`Your hero with ${item.name}`} cheer={n} /> : <div className="lone"><ItemIcon id={item.id} size={132} /></div>}
       <PowerPop power={v.power} inside /><Tooltip item={item} g={g} level={v.level} />
       {has ? <>
         {!at && <Compare g={g} item={item} pos={pos} level={v.level} />}
-        <div className="prow">
-          {!(at && STARTER[at] === item.id) && <PixelButton main onClick={() => { equip(x => at ? takeOff(x, at) : wear(x, item.id, pos)); onClose() }}>{at ? 'Take off' : 'Equip'}</PixelButton>}
-          <PixelButton spark disabled={need === null || wait || g.gold < cost} onClick={() => play(x => upgrade(x, item.id))}>{need === null ? 'Fully upgraded' : <>Upgrade to +{n + 1}<Coin />{cost.toLocaleString()}</>}</PixelButton>
-        </div>
         {wait ? <p className="dim">The next upgrade opens at level {need}. Habits raise your level. Right now everything goes up to +{capOf(g, 'forge')}.</p> : need !== null && g.gold < cost && <p className="dim">You have {Math.floor(g.gold).toLocaleString()} gold. Your hero earns about {v.rate.toLocaleString()} an hour, plus more for every wave.</p>}
       </> : <p className="dim">Not found yet. {item.realm !== undefined ? `A boss of ${REALMS[item.realm].name} guards it.` : 'It is in one of your chests.'}</p>}
     </div>

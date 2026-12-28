@@ -4,13 +4,13 @@ import type { DateKey, State } from '../lib/types'
 import { addDays, fmt, friendly, lastDays, today, weekStart } from '../lib/dates'
 import { isDone, streak, weekCount } from '../lib/streaks'
 import { activeOn, eatenOn, latestWeight, plan } from '../lib/nutrition'
-import { BEND, set, WIDGETS } from '../lib/store'
+import { set, WIDGETS } from '../lib/store'
 import { isAndroid } from '../lib/native'
 import { HEALTH } from '../lib/update'
 import { StreakCalendar } from '../components/StreakCalendar'
 import { HabitRow, openApp } from '../components/HabitRow'
 import { Bars, Line, type Point } from '../components/Charts'
-import { Back, HabitIcon, Sheet } from '../components/ui'
+import { Back, HabitIcon, Pick, Sheet } from '../components/ui'
 import type { Go } from '../App'
 
 /** Whether this device can fill the charts by itself. */
@@ -46,14 +46,16 @@ const Gym = ({ s, go }: { s: State; go: Go }) => {
     <Bars title="Gym days per week" points={points} unit="days" color={`var(--s-${h.color})`} target={goal ? { value: goal, label: 'Goal' } : undefined} height={130} empty="Tick off a gym day or log a workout and your weeks will show here." />
   </Card>
 }
-const Bend = ({ s, go }: { s: State; go: Go }) => {
-  const h = s.habits.find(x => !x.archived && x.source.kind === 'app' && x.source.packageName === BEND)
-  const use = s.appUsage[BEND], k = h && streak(s, h)
-  const open = isAndroid && h && <button className="btn small" onClick={() => openApp(h)}>Open Bend</button>
-  return <Card art="stretch" title="Bend" action={open} big={k && <>{k.current}<span> day{k.current === 1 ? '' : 's'} in a row, best {k.best}</span></>}>
-    {!h ? <div className="empty"><p>Add the "Stretch with Bend" habit to follow your streak here.</p><button className="btn small" onClick={() => go('habits')}>Add it</button></div>
-      : <Bars title="Minutes in Bend, last 14 days" points={pts(14, d => use?.[d] ?? null)} unit="min" color={`var(--s-${h.color})`} height={130}
-        empty={isAndroid ? <><p>Let Streakbound see how long Bend is open and your stretches will tick themselves off.</p><button className="btn small" onClick={() => go('settings')}>Set up</button></> : 'Your phone counts the minutes. Sign in with the same account there and here to see them.'} />}
+/** Minutes in the apps someone linked to a habit, one app at a time. */
+const LinkedApps = ({ s, go }: { s: State; go: Go }) => {
+  const linked = s.habits.flatMap(h => !h.archived && h.source.kind === 'app' ? [{ h, id: h.source.packageName, name: h.source.appName }] : []).filter((x, i, all) => all.findIndex(y => y.id === x.id) === i), [pick, setPick] = useState('')
+  const now = linked.find(x => x.id === pick) ?? linked[0]
+  if (!now) return <Card art="star" title="Linked apps"><div className="empty"><p>Link an app to a habit and the minutes you spend in it show here.</p><button className="btn small" onClick={() => go('habits')}>Your habits</button></div></Card>
+  const { h, id, name } = now, k = streak(s, h)
+  return <Card art={h.icon} title={name} action={isAndroid && <button className="btn small" onClick={() => openApp(h)}>Open {name}</button>} big={<>{k.current}<span> {k.unit}{k.current === 1 ? '' : 's'} in a row, best {k.best}</span></>}>
+    {linked.length > 1 && <Pick label="App" value={id} options={linked.map(x => ({ v: x.id, label: x.name }))} onChange={setPick} />}
+    <Bars title={`Minutes in ${name}, last 14 days`} points={pts(14, d => s.appUsage[id]?.[d] ?? null)} unit="min" color={`var(--s-${h.color})`} height={130}
+      empty={isAndroid ? <><p>Let Streakbound see how long {name} is open to fill this chart.</p><button className="btn small" onClick={() => go('settings')}>Set up</button></> : 'Your phone counts the minutes. Sign in with the same account there and here to see them.'} />
   </Card>
 }
 const WeightCard = ({ s, go }: { s: State; go: Go }) => {
@@ -74,7 +76,7 @@ const Steps = ({ s, go }: { s: State; go: Go }) => {
   </Card>
 }
 
-const CHARTS: Record<string, (p: { s: State; go: Go }) => ReactNode> = { eaten: Eaten, burned: Burned, gym: Gym, bend: Bend, weight: WeightCard, steps: Steps }
+const CHARTS: Record<string, (p: { s: State; go: Go }) => ReactNode> = { eaten: Eaten, burned: Burned, gym: Gym, bend: LinkedApps, weight: WeightCard, steps: Steps }
 /** The charts, in the person's own order. The list also holds parts of older versions, which stay where they are. */
 function Arrange({ s, onClose }: { s: State; onClose: () => void }) {
   const list = s.widgets.filter(w => w.id in CHARTS)

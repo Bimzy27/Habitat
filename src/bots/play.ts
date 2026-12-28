@@ -1,6 +1,7 @@
 import type { DateKey, FoodEntry, Habit, State } from '../lib/types'
 import { addDays, keyOf, midnight, range, weekday, weekStart } from '../lib/dates'
 import { blank } from '../lib/store'
+import { change, on } from '../lib/streaks'
 import { ascend, bank, become, begin, blankGame, open, settle, view, wearBest } from '../game/rules/game'
 import { openAll, spend } from '../game/rules/lab'
 import { buy, credit, dailyChests, rescue, tokensOf, useShields } from '../game/rules/purse'
@@ -44,8 +45,9 @@ const MEALS: [string, FoodEntry['meal'], number][] = [['Oats with fruit', 'Break
 /** Writes down what is known of a day by now: ticks as they are made, and what the phone counted by itself. */
 function live(b: Bot, s: State, d: DateKey, now: number): State {
   const n: State = { ...s, logs: { ...s.logs }, daily: { ...s.daily }, appUsage: { ...s.appUsage } }, open = midnight(d).getTime(), over = now >= midnight(addDays(d, 1)).getTime()
-  for (const h of n.habits) {
-    const did = does(b, h, d), at = open + (Math.min(b.hours.at(-1)!, b.hours[Math.floor(luck(b.id, d, h.id, 'at') * b.hours.length)]) - .2) * HOUR, src = h.source
+  for (const x of n.habits) {
+    if (d < x.created) continue
+    const h = on(x, d), did = does(b, h, d), at = open + (Math.min(b.hours.at(-1)!, b.hours[Math.floor(luck(b.id, d, h.id, 'at') * b.hours.length)]) - .2) * HOUR, src = h.source
     if (src.kind === 'steps') {
       // The phone counts all day, whether the goal is reached or not. Nobody walks exactly 8,000.
       const all = Math.round(did ? h.target * (1 + luck(b.id, d, 'steps') * .6) : h.target * (.2 + luck(b.id, d, 'steps') * .7)), part = over ? 1 : Math.min(1, Math.max(0, ((now - open) / HOUR - 6) / (b.hours.at(-1)! - 6))), steps = Math.floor(all * part)
@@ -68,9 +70,19 @@ function live(b: Bot, s: State, d: DateKey, now: number): State {
   return n
 }
 
+/** Changes habits the way a person does in the editor. Only on the day itself, so playing on later never does it twice. */
+function edit(b: Bot, s: State, d: DateKey): State {
+  for (const { on: n, i, to } of b.edits ?? []) {
+    const id = `${b.id}-${i}`, h = s.habits.find(x => x.id === id); if (nth(b, d) !== n) continue
+    if (!to) s = { ...s, habits: s.habits.filter(x => x !== h), logs: Object.fromEntries(Object.entries(s.logs).map(([k, { [id]: _, ...l }]) => [k, l])) }
+    else if (h || 'name' in to) s = change(s, h ? { ...h, ...to } : { ...to as Bot['habits'][number], id, color: i % 8 + 1, created: d }, d)
+  }
+  return s
+}
+
 /** Opens the app once: habits first, then chests, gear and everything there is to spend on. */
 function visit(b: Bot, s: State, now: number): State {
-  const day = keyOf(new Date(now)), first = firstDay(b), from = addDays(day, -6)
+  const day = keyOf(new Date(now)), first = firstDay(b), from = addDays(day, -6); s = edit(b, s, day)
   for (const d of range(from > first ? from : first, day)) s = live(b, s, d, now)
   let g = settle(begin(bank(s.game, now).game, day, now), d => deedsOn(s, d), day, now)
   g = credit({ ...s, game: g }, day, now)

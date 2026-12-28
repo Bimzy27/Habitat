@@ -16,29 +16,16 @@ import { checkClaudeKey } from '../lib/ai'
 import { forgetMeals, useNow } from '../lib/memory'
 import { Back, Field, Num, Pick, Sheet, toast } from '../components/ui'
 import { Card } from './Trends'
+import { Consent, useAppAccess } from '../components/Consent'
 import { WidgetCard } from '../widget/HomeWidget'
 
-/** Asked before Android asks. Google Play wants people to read what is taken and where it goes, and to agree, before any of it is read. */
-const READS = {
-  apps: { title: 'Read app usage?', reads: 'Streakbound reads how many minutes a day the apps you link to a habit were open, to tick that habit for you. Android lets it see every app, but it only looks at the ones you picked.', next: 'Android opens next. Find Streakbound there and turn it on.' },
-  health: { title: 'Read health data?', reads: 'Streakbound reads your workouts with their distance and calories, your steps, active calories and weight. They tick your habits, fill your charts and strengthen your hero.', next: 'Health Connect asks next, and you choose what to share.' }
-}
-function Consent({ what, onYes, onNo }: { what: keyof typeof READS; onYes: () => void; onNo: () => void }) {
-  const t = READS[what]
-  return <Sheet title={t.title} onClose={onNo} foot={<><button className="btn solid full" onClick={onYes}>Agree and continue</button><button className="btn full" onClick={onNo}>Not now</button></>}>
-    <p>{t.reads}</p><p>This happens each time you open the app. It is kept on this device, and if you sign in, also in your account so your other devices can show it. It is never sold or used for ads.</p>
-    <p className="note">{t.next} You can turn it off again in Android settings. <button className="link" onClick={() => openUrl(PRIVACY)}>Privacy policy</button></p></Sheet>
-}
-
 function Connections({ s }: { s: State }) {
-  const [access, setAccess] = useState(false), [msg, setMsg] = useState(''), [ask, setAsk] = useState<'apps' | 'health' | null>(null), [busy, setBusy] = useState(false)
-  const check = () => AppUsage.hasAccess().then(r => { setAccess(r.granted); if (r.granted) syncAll() }).catch(() => {})
-  useEffect(() => { if (!isAndroid) return; check(); const f = () => { if (!document.hidden) check() }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
+  const access = useAppAccess(), [msg, setMsg] = useState(''), [ask, setAsk] = useState<'apps' | 'health' | null>(null), [busy, setBusy] = useState(false)
   const connect = async () => { setBusy(true); setMsg(''); try { setMsg((await connectHealth()) ?? '') } catch (e) { setMsg((e as Error).message) } setBusy(false) }
   const apps = [...new Set(s.habits.flatMap(h => !h.archived && h.source.kind === 'app' ? [h.source.appName] : []))]
-  if (!isAndroid) return <Card title="Connections"><p className="note">Bend and Health Connect are read by the Android app. Sign in with the same account on both and what your phone reads shows up here too.</p></Card>
+  if (!isAndroid) return <Card title="Connections"><p className="note">The Android app can read Health Connect and the time in apps you link to a habit. Sign in with the same account on both and what your phone reads shows up here too.</p></Card>
   return <Card title="Connections">
-    <div className="conn"><div><strong>{apps.length ? apps.join(', ') : 'Bend and other apps'}</strong><p>Android tells Streakbound how many minutes each app you follow was open. Past your minimum, the habit ticks itself.</p></div>
+    <div className="conn"><div><strong>{apps.length ? apps.join(', ') : 'Other apps'}</strong><p>{apps.length ? 'Android tells Streakbound how many minutes the apps you linked were open.' : 'Optional. Open a habit and link an app to it to see its minutes, or to have it tick the habit.'}</p></div>
       {access ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" onClick={() => setAsk('apps')}>Turn on</button>}</div>
     {!access && !PLAY && <details><summary>Streakbound is greyed out or says "Restricted setting"</summary><p className="note">Android does this for apps installed outside the Play Store. Open App info, tap the three dots at the top right, choose "Allow restricted settings", then come back and tap Turn on.</p><button className="btn small" onClick={() => AppUsage.openAppInfo()}>Open App info</button></details>}
     {HEALTH && <div className="conn"><div><strong>Health Connect</strong><p>Workouts, steps, active calories and weight from Samsung Health, Fitbit, Google Fit, Strava and others that share with it.</p></div>

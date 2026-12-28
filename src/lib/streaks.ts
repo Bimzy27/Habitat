@@ -1,11 +1,16 @@
-import type { DateKey, Habit, State } from './types'
+import type { DateKey, Habit, Rules, State } from './types'
 import { addDays, range, today as now, weekday, weekStart } from './dates'
 
+/** The habit as it was on a day. Whoever changes a habit keeps the days before under the rules they were lived by. */
+export const on = (h: Habit, d: DateKey): Habit => { const p = h.past?.find(p => d <= p.to); return p ? { ...h, schedule: p.schedule, target: p.target, source: p.source, past: undefined } : h }
+const rules = (h: Rules) => JSON.stringify([h.schedule, h.target, h.source])
+
 /** What the synced data says about a habit on a day, before any hand-entered value. */
-export function autoValue(s: State, h: Habit, d: DateKey): number {
-  const src = h.source
+export function autoValue(s: State, habit: Habit, d: DateKey): number {
+  const h = on(habit, d), src = h.source
   switch (src.kind) {
     case 'app': {
+      if (src.watch) return 0
       const min = s.appUsage[src.packageName]?.[d] ?? 0
       return min >= src.minMinutes ? h.target : 0
     }
@@ -17,23 +22,47 @@ export function autoValue(s: State, h: Habit, d: DateKey): number {
   }
 }
 export const valueOn = (s: State, h: Habit, d: DateKey) => s.logs[d]?.[h.id] ?? autoValue(s, h, d)
-export const isDone = (s: State, h: Habit, d: DateKey) => valueOn(s, h, d) >= h.target
-export const isAuto = (s: State, h: Habit, d: DateKey) => s.logs[d]?.[h.id] === undefined && autoValue(s, h, d) >= h.target
+export const isDone = (s: State, h: Habit, d: DateKey) => valueOn(s, h, d) >= on(h, d).target
+export const isAuto = (s: State, h: Habit, d: DateKey) => s.logs[d]?.[h.id] === undefined && autoValue(s, h, d) >= on(h, d).target
 
 /** How much one press of a counter adds. */
 export const stepOf = (h: Habit) => h.target >= 1000 ? 500 : h.target >= 100 ? 10 : 1
 
-export const isDue = (h: Habit, d: DateKey) => h.schedule.type !== 'days' || h.schedule.days.includes(weekday(d))
+export const isDue = (habit: Habit, d: DateKey) => { const { schedule: x } = on(habit, d); return x.type !== 'days' || x.days.includes(weekday(d)) }
 
 export function firstDay(s: State, h: Habit): DateKey {
   let first = h.created
   const see = (d: DateKey) => { if (d < first) first = d }
   for (const d in s.logs) if (s.logs[d][h.id] !== undefined) see(d)
-  if (h.source.kind === 'app') Object.keys(s.appUsage[h.source.packageName] ?? {}).forEach(see)
-  if (h.source.kind === 'workout') s.workouts.forEach(w => see(w.date))
-  if (h.source.kind === 'steps') Object.keys(s.daily).forEach(see)
-  if (h.source.kind === 'food') s.foods.forEach(f => see(f.date))
+  for (const { source } of [h, ...h.past ?? []]) {
+    if (source.kind === 'app' && !source.watch) Object.keys(s.appUsage[source.packageName] ?? {}).forEach(see)
+    if (source.kind === 'workout') s.workouts.forEach(w => see(w.date))
+    if (source.kind === 'steps') Object.keys(s.daily).forEach(see)
+    if (source.kind === 'food') s.foods.forEach(f => see(f.date))
+  }
   return first
+}
+
+/**
+ * Saves a changed habit. The new rules start today: earlier days keep the old ones, so linking an app, taking the link off or raising a goal
+ * costs no streak, and lowering a goal wins none. What was already done today stays done.
+ */
+export function change(s: State, next: Habit, today = now()): State {
+  const old = s.habits.find(h => h.id === next.id)
+  if (!old) return { ...s, habits: [...s.habits, next] }
+  let past = old.past ?? [], logs = s.logs
+  if (rules(old) !== rules(next)) {
+    const yesterday = addDays(today, -1), last = past.at(-1)
+    if (last?.to === yesterday) { if (rules(last) === rules(next)) past = past.slice(0, -1) } // changed twice in a day, or changed back
+    else if (firstDay(s, old) < today) past = [...past, { to: yesterday, schedule: old.schedule, target: old.target, source: old.source }]
+  }
+  const h: Habit = { ...next, past: past.length ? past : undefined }, after = { ...s, habits: s.habits.map(x => x.id === h.id ? h : x) }
+  if (JSON.stringify(old.source) !== JSON.stringify(h.source)) {
+    const { [h.id]: hand, ...rest } = logs[today] ?? {}
+    // A half-finished count by hand would otherwise keep the new source from being read today.
+    if (isDone(s, old, today)) { if (!isDone(after, h, today)) logs = { ...logs, [today]: { ...logs[today], [h.id]: h.target } } } else if (hand !== undefined && h.source.kind !== 'manual') logs = { ...logs, [today]: rest }
+  }
+  return { ...after, logs }
 }
 
 export interface StreakInfo { current: number; best: number; unit: 'day' | 'week'; runs: DateKey[][] }
@@ -56,8 +85,10 @@ export function streakOf(h: Habit, done: (d: DateKey) => boolean, first: DateKey
     for (let w = weekStart(first); w <= today; w = addDays(w, 7)) {
       const week = range(w, addDays(w, 6)), days = week.filter(d => d <= today && done(d))
       const inProgress = addDays(w, 6) >= today
-      if (days.length >= h.schedule.times) { run.push(...days); current++ }
-      else if (inProgress || days.length + week.filter(d => !done(d) && kept(d)).length >= h.schedule.times) run.push(...days)
+      // A week from before the goal was changed is held to the goal it had.
+      const was = on(h, w).schedule, times = was === h.schedule ? h.schedule.times : was.type === 'weekly' ? was.times : Math.min(h.schedule.times, was.type === 'days' ? was.days.length : 7)
+      if (days.length >= times) { run.push(...days); current++ }
+      else if (inProgress || days.length + week.filter(d => !done(d) && kept(d)).length >= times) run.push(...days)
       else { close(); if (days.length) runs.push(days); current = 0 }
       best = Math.max(best, current)
     }
@@ -65,9 +96,11 @@ export function streakOf(h: Habit, done: (d: DateKey) => boolean, first: DateKey
     return { current, best, unit: 'week', runs }
   }
 
+  // Days from when it was still a number of times a week only break the streak once a whole week went by without it.
+  const due = (d: DateKey) => on(h, d).schedule.type === 'weekly' ? !range(addDays(d, -6), d).some(done) : isDue(h, d)
   for (const d of range(first, today)) {
     if (done(d)) { run.push(d); current++ }
-    else if (isDue(h, d) && d !== today && !kept(d)) { close(); current = 0 }
+    else if (due(d) && d !== today && !kept(d)) { close(); current = 0 }
     best = Math.max(best, current)
   }
   close()

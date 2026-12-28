@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.json.JSONException;
 
-/** Lets the web layer see how long chosen apps, such as Bend, were open each day. */
+/** Lets the web layer see how long the apps someone linked to a habit were open each day. */
 @CapacitorPlugin(name = "AppUsage")
 public class AppUsagePlugin extends Plugin {
 

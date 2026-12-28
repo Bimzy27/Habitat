@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Check, ExternalLink, FastForward, Minus, Plus } from 'lucide-react'
 import type { DateKey, Habit, State } from '../lib/types'
-import { isAuto, isDone, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
+import { isAuto, isDone, on, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
 import { setLog } from '../lib/store'
 import { today, weekStart } from '../lib/dates'
 import { AppUsage, isAndroid } from '../lib/native'
@@ -13,7 +13,7 @@ import { burst, punch } from './juice'
 
 export const toggle = (s: State, h: Habit, d: DateKey) => {
   const done = isDone(s, h, d), hand = s.logs[d]?.[h.id]
-  if (!done) return setLog(d, h.id, h.target)
+  if (!done) return setLog(d, h.id, on(h, d).target)
   // Clearing a hand-entered tick falls back to synced data; if that also says done, record a clear "no".
   const without = { ...s, logs: { ...s.logs, [d]: Object.fromEntries(Object.entries(s.logs[d] ?? {}).filter(([k]) => k !== h.id)) } }
   setLog(d, h.id, hand !== undefined && !isDone(without, h, d) ? null : 0)
@@ -22,20 +22,22 @@ export const openApp = async (h: Habit) => {
   if (h.source.kind !== 'app') return
   if (!(await AppUsage.launch({ packageName: h.source.packageName })).opened) toast(`${h.source.appName} is not installed on this phone.`)
 }
-export const sourceNote = (h: Habit) => h.source.kind === 'app' ? `Seen in ${h.source.appName}` : h.source.kind === 'workout' ? 'From your workouts' : h.source.kind === 'steps' ? 'From your steps' : 'From your food log'
+export const sourceNote = (h: Habit) => h.source.kind === 'workout' ? 'From your workouts' : h.source.kind === 'steps' ? 'From your steps' : 'From your food log'
 
 /** gives: what it is worth in the game. Only shown for today, where it can still be earned. */
-export function HabitRow({ s, h, d, plain, gives }: { s: State; h: Habit; d: DateKey; plain?: boolean; gives?: Worth }) {
-  const v = valueOn(s, h, d), done = isDone(s, h, d), k = streak(s, h), count = h.target > 1
+export function HabitRow({ s, h: habit, d, plain, gives }: { s: State; h: Habit; d: DateKey; plain?: boolean; gives?: Worth }) {
+  const h = on(habit, d), v = valueOn(s, h, d), done = isDone(s, h, d), k = streak(s, habit), count = h.target > 1
   // However it was finished, by hand, by a counter or by another app, the ring bursts. Only after the fact, so ticking is never slowed.
   const tick = useRef<HTMLButtonElement>(null), was = useRef({ done, d })
   useEffect(() => { if (done && !was.current.done && was.current.d === d) { const c = `var(--s-${h.color})`; burst(tick.current, { colors: [c, '#ffd45c', c, '#fff3c0'], n: 18, reach: 44, ring: true, ms: 780, size: 23 }); punch(tick.current?.querySelector('.token') ?? null, 1.42, 520) } was.current = { done, d } }, [done, d])
   const step = stepOf(h)
   const wk = h.schedule.type === 'weekly' ? `${weekCount(s, h, weekStart(d))} of ${h.schedule.times} this week` : ''
-  const sub = [isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? `${k.current} ${k.unit}${k.current > 1 ? 's' : ''}` : ''].filter(Boolean)
+  // Time in a linked app shows whether it ticks the habit or not.
+  const mins = h.source.kind === 'app' ? Math.floor(s.appUsage[h.source.packageName]?.[d] ?? 0) : 0
+  const sub = [h.source.kind === 'app' ? mins > 0 ? `${mins} min in ${h.source.appName}` : '' : isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? `${k.current} ${k.unit}${k.current > 1 ? 's' : ''}` : ''].filter(Boolean)
   return (
     <li className={'habit' + (done ? ' done' : '')} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
-      <button ref={tick} className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, h, d)}>
+      <button ref={tick} className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, habit, d)}>
         {count && !done && <svg className="ring" viewBox="0 0 52 52" aria-hidden><circle cx="26" cy="26" r="24.5" pathLength="100" strokeDasharray={`${Math.min(100, (v / h.target) * 100)} 100`} /></svg>}
         <HabitIcon name={h.icon} size={36} />
         {done && <span className="badge"><Check size={13} strokeWidth={4} /></span>}

@@ -145,11 +145,11 @@ restarts
 wait_for "0 of 3 habits done"; shot 2-today
 go "Settings" "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
 wait_for 'text="On"' # access to app usage was seen. Health Connect has the same word, but is not connected here
-adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
+adb shell input keyevent KEYCODE_BACK; wait_for "Stretch"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
-wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
+wait_for "Stretch"; echo "Data survived a restart"; shot 4-restarted
 mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TOTAL RSS" | tr -s ' ') | $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s ' \n' ' ')"; }
-opens; wait_for "Stretch with Bend"; mem start
+opens; wait_for "Stretch"; mem start
 echo "== Home screen widget"
 onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+\]"$' | tr -d ']"' || true; }
 # The home screen asks where to put it, with a button of the same name. Only once its question is there can that one be tapped.
@@ -172,7 +172,7 @@ home
 wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget
 # A habit ticked here, with the app closed, has to be waiting for it when it opens.
 adb shell am kill "$APP"; sleep 1; echo "running: $(adb shell pidof "$APP" || echo no)"
-tap "Stretch with Bend, not done yet"; wait_for "Stretch with Bend, done"; shot 7-ticked
+tap "Stretch, not done yet"; wait_for "Stretch, done"; shot 7-ticked
 adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"
 # The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
 wait_for "Open 2 chests"; sleep 5; shot 5-surge

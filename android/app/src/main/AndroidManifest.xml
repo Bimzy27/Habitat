@@ -65,7 +65,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Reads how long apps such as Bend were open. The person turns this on in Android settings. -->
+    <!-- Reads how long the apps someone linked to a habit were open. The person turns this on in Android settings. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 
     <!-- Streakbound only reads the few Health Connect types it shows, so drop the rest of what the plugin asks for. -->
@@ -112,7 +112,6 @@
     <uses-permission android:name="android.permission.health.WRITE_NUTRITION" tools:node="remove" />
 
     <queries>
-        <package android:name="com.bowerydigital.bend" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

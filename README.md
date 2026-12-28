@@ -13,10 +13,11 @@ Your habits hold the line. An idle hack-and-slash game driven by your daily habi
 - Three professions, each played its own way with what your habits bring: dig through the mine and read the rock, grow a grove and decide when to fell, and pull at the right moment to fill a book of fish. They also go on by themselves while the app is closed. Ore hardens your gear, timber builds your stronghold and fish make a feast. A full day of habits is worth two days of work
 - A leaderboard for signed-in players, ordered by renown, power or streak. You choose a name, and your nameplate wears the colors and crest of your side. Your habits, food and email are never shown, and you can hide yourself at any time
 - Streak calendar where every habit is a ribbon that stays joined for as long as the streak lasts
-- Widgets for calories eaten and burned, gym visits, Bend minutes, weight, steps and streaks, which you can hide and reorder
+- Widgets for calories eaten and burned, gym visits, minutes in linked apps, weight, steps and streaks, which you can hide and reorder
 - Habits every day, on set days, or a number of times a week, with amounts and reminders
 - Food logging by photo, voice, text or exact numbers, with a daily target worked out from your weight goal
-- Habits that tick themselves off from other apps (Bend and any other app on your phone), workouts, steps or food logs
+- Habits you make yourself: name, look, days, amount and reminder, and change them without losing a streak
+- An optional link per habit to any app on your phone, your workouts, steps or food log, to show it or tick it off
 
 An account is optional. Without one, data stays on the device. Signed in, the phone and web apps share one profile, work offline, and merge changes when they reconnect. API keys never leave the device.
 
@@ -34,11 +35,11 @@ Streakbound only asks AI when it has to:
 
 | Source | How | Needs |
 |---|---|---|
-| Bend, or any app | Android's usage access: minutes the app was open per day | Turn on usage access in Settings |
+| Any app you link to a habit | Android's usage access: minutes the app was open per day | Turn on usage access in Settings |
 | Workouts, steps, active calories, weight | Health Connect (read only) | Tap Connect in Settings |
 | Food photos | Claude or Gemini, called directly from the device | Your own API key in Settings. Claude Max and Ultra plans include monthly API credits that cover it |
 
-Bend has no public API and does not list Health Connect support on Android, which is why Streakbound uses screen time for it.
+Most apps have no public API, which is why Streakbound uses screen time for linked apps.
 
 ## Releases
 

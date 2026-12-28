@@ -7,10 +7,12 @@ export type Schedule =
 export type WorkoutGroup = 'gym' | 'stretch' | 'cardio' | 'any'
 export type Source =
   | { kind: 'manual' }
-  | { kind: 'app'; packageName: string; appName: string; minMinutes: number }
+  | { kind: 'app'; packageName: string; appName: string; minMinutes: number; watch?: boolean } // watch: only show the minutes, never tick
   | { kind: 'workout'; group: WorkoutGroup }
   | { kind: 'steps' }
   | { kind: 'food' }
+/** What a habit asked for. Kept for the days before it was changed, so a change never rewrites the past. */
+export interface Rules { schedule: Schedule; target: number; source: Source }
 export interface Habit {
   id: string
   name: string
@@ -23,6 +25,7 @@ export interface Habit {
   reminder?: string // HH:MM
   created: DateKey
   archived?: boolean
+  past?: (Rules & { to: DateKey })[] // earlier rules, oldest first, each up to and including a day. Read through on() in streaks.ts
 }
 export type Meal = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snacks'
 export interface FoodItem { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number }

@@ -9,7 +9,9 @@ import { TEMPLATES } from '../lib/store'
  */
 type T = Omit<Habit, 'id' | 'created' | 'color'>
 const own = (name: string, icon: string, schedule: Habit['schedule'], target = 1, unit?: string): T => ({ name, icon, schedule, target, unit, source: { kind: 'manual' } })
-const [bend, gym, food, water, walk, read, sleep, calm] = TEMPLATES
+const [stretch, gym, food, water, stroll, read, sleep, calm] = TEMPLATES
+/** The same two with something linked to them, by the person's own choice. */
+const bend: T = { ...stretch, name: 'Stretch with Bend', source: { kind: 'app', packageName: 'com.bowerydigital.bend', appName: 'Bend', minMinutes: 3 } }, walk: T = { ...stroll, target: 8000, unit: 'steps', source: { kind: 'steps' } }
 const run: T = { name: 'Run', icon: 'bike', schedule: { type: 'weekly', times: 2 }, target: 1, source: { kind: 'workout', group: 'cardio' } }
 const study = own('Study', 'book', { type: 'days', days: [0, 1, 2, 3, 4] }), guitar = own('Guitar', 'book', { type: 'daily' }), pages = own('Read 20 pages', 'book', { type: 'daily' }, 20, 'pages')
 /** The same habit, ticked by hand by someone without the Android app. */
@@ -28,6 +30,7 @@ export interface Bot {
   opens?: 'all' | 'never' // chests
   spends?: 'well' | 'gear' | 'never' // everything there is to spend on, only the best outfit, or nothing
   climbs?: boolean // sets out again when the game suggests it
+  edits?: { on: number; i: number; to: Partial<T> | null }[] // changes habit i on the n-th day, makes it if there is none, or deletes it with null
 }
 /** The day the bots went live. */
 export const LAUNCH: DateKey = '2026-12-28'
@@ -56,6 +59,8 @@ export const BOTS: Bot[] = [
   { id: 'casual-gear', name: 'Mirelle', race: 'ogre', who: 'Wears the best, ignores upgrades', before: 30, habits: [bend, gym, food, water, walk], keep: .92, spends: 'gear', hours: [7.5, 20.5] },
   { id: 'web', name: 'Alden', race: 'human', who: 'Ticks everything by hand', before: 14, habits: [hand(bend), hand(gym), hand(food), water], keep: .85, hours: [8, 13, 21] },
   { id: 'reader', name: 'Quillon', race: 'elf', who: 'Focus habits only', before: 14, habits: [pages, calm, guitar], keep: .9, hours: [7, 22] },
+  { id: 'tinkerer', name: 'Maren', race: 'human', who: 'Makes own habits and keeps changing them', before: 30, habits: [stretch, pages, water], keep: .93, hours: [8, 13, 21], edits: [
+    { on: 6, i: 0, to: bend }, { on: 10, i: 3, to: own('Cold shower', 'water', { type: 'daily' }) }, { on: 13, i: 1, to: { target: 30 } }, { on: 17, i: 0, to: hand(stretch) }, { on: 20, i: 2, to: null }, { on: 22, i: 4, to: guitar }, { on: 25, i: 3, to: { schedule: { type: 'weekly', times: 3 } } }] },
   { id: 'new-keen', name: 'Rukka', race: 'orc', who: 'New and keen', before: 2, habits: [bend, food, water, walk], keep: .93, hours: [7, 12, 21], climbs: true },
   { id: 'new-average', name: 'Thessaly', race: 'elf', who: 'New, average', before: 0, habits: [bend, water, read], keep: .7, hours: [9, 21.5] },
   { id: 'new-shaky', name: 'Fizzwick', race: 'goblin', who: 'New, not sure yet', before: 0, habits: [gym, food, walk], keep: .55, hours: [20.5] }

@@ -12,7 +12,7 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 - Commit subjects become the release notes, so write them for the person using the app.
 - Google Play gets the same app as a bundle, `Streakbound-google-play.aab`, on every release (`STORE=play` at build time, `PLAY` in `src/lib/update.ts`). It has no update button and no test lab: Play does not allow an app to update itself. It is uploaded by hand, and only when the owner says so.
 - `public/privacypolicy.html`, `delete-account.html` and `rules.html` are the addresses Google Play and Google sign-in know. Never move them. When the app reads, stores or sends something new, change the privacy policy in the same change, and the Data safety form in Play Console before that version goes to Play.
-- Anything read from the phone needs a `Consent` sheet in `Settings.tsx` first, and only ask for Health Connect types that show up in the app.
+- Anything read from the phone needs a `Consent` sheet (`components/Consent.tsx`) first, and only ask for Health Connect types that show up in the app.
 - CI adds `android/signing.p12` on the first run. Never delete or regenerate it: existing installs could no longer update.
 - The Android SDK is often not reachable from a Claude session. Let CI compile Android changes and read the run's result.
 
@@ -27,6 +27,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Rules or numbers in `game/rules` | `npm test` (6 s, the `balance` tests play a month) | nothing if green. If a bound moved, say why in the commit |
 | Drawings in `game/art` | `npm run art -- heroes`, `progress` (rags to legend), `styles`, `worn` (every item on a body), `items`, `foes` (fails when a painting is missing), `fights`, `realms`, `trades`, `tokens`, `icons` or `chests` (the opening, moment by moment) (3 to 7 s each) | `shots/art-*.png` |
 | Hero, items, saved data | `npm run smoke -- --walk old` | an old save has to carry over |
+| Making, changing, linking or deleting habits | `npm run smoke -- --walk habits` | `shots/habit-*.png` |
 | `src/widget`, food by photo or voice | `npm run smoke -- --walk android` | `shots/widget.png` |
 | `game/art/show*`, `reel.js`, `ui/live.ts`, effects | `npm run smoke -- --walk speed` (16 s) | the numbers it prints, about 5 ms of scripts a second is normal |
 | The store, shields and pauses | `npm run smoke -- --walk store` | `shots/store*.png` |
@@ -62,7 +63,7 @@ How anything looks, moves or sounds is agreed on one whiteboard: https://claude.
 ## Where things are
 
 - `src/lib/types.ts` the whole data model. `store.ts` keeps it as one object in IndexedDB. `migrate()` must keep old data and backups loading, so give every new field a default in `blank()`.
-- `src/lib/streaks.ts` streak rules. Synced habits are worked out when read (`autoValue`). A hand-entered value in `logs` always wins. `null` clears it.
+- `src/lib/streaks.ts` streak rules. Habits are the person's own: no idea in `TEMPLATES` may need another app, and a link to one (`source`) is optional and set per habit. `change()` is the one way to save a changed habit: the old rules stay in `past` for the days before, so no edit costs or wins a streak. Read the rules of a day through `on(habit, day)`, never straight from the habit. Synced habits are worked out when read (`autoValue`). A hand-entered value in `logs` always wins. `null` clears it.
 - `src/lib/sync.ts` Health Connect and app usage. `android/.../UsageReader.java` turns Android usage events into minutes per day.
 - `src/lib/records.ts` splits the data into records. `engine.ts` syncs them: the newest edit of each record wins, longest app time wins. `cloud.ts` handles sign-in and timing. A new top-level field in `State` must be added to `flatten`, `apply` and `KNOWN`, or it will not sync. Raise `FORMAT` in `engine.ts` at the same time.
 - `src/lib/google.ts` signing in with Google. On the web the page leaves for Google and comes back. On Android `GoogleAccountPlugin.java` shows the phone's accounts, and anything but a clear "no" from the person falls back to the browser, which works whatever key the app was signed with. The button only shows when Supabase says Google is on, and from then on new accounts come from Google only (agreed with the owner), while accounts made with an email can still sign in. Supabase joins a Google account to the account with the same confirmed email, so nobody loses data: keep emails confirmed. Emailed links must keep working on another device, so the main client stays on the implicit flow and only the browser on Android uses PKCE.
@@ -128,7 +129,7 @@ How anything looks, moves or sounds is agreed on one whiteboard: https://claude.
 
 ## Limits worth knowing
 
-- Bend has no API and no listed Health Connect support on Android. Only minutes open are visible, not routines or Bend's own streak number. Android keeps about a week of detail, so history starts at install.
+- Of a linked app only the minutes it was open are visible, not what was done in it. Android keeps about a week of detail, so history starts at install.
 - Supabase pauses free projects after a week without use. The app keeps working offline and syncs once the project is resumed.
 
 The live fight takes a moment to start (long on slow devices), so `Stage` shows a still of the realm from `src/assets/realms/<number>.webp` until the first frame is drawn. If a realm's scenery changes, make the stills again with `npm run art -- realms --save all`. The release check compares two pictures of the stage and fails when nothing moves.

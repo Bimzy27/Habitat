@@ -29,6 +29,7 @@ export const TUNING = {
   sameArms: 0.67, // how often a new weapon suits the way he already fights
   streakDays: [3, 7, 21, 50, 100, 200, 365],
   streakWeeks: [2, 5, 10, 20, 40],
+  streakMost: 10, // how many chests each of these lengths gives in all, however many habits someone makes
   // What chests hold gets better with the full days behind him: plain iron first, legends for those who stay. A streak chest is one line ahead.
   // It goes by when a chest was earned, so there is nothing to gain by keeping it shut.
   odds: [

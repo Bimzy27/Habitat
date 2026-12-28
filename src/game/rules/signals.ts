@@ -1,6 +1,6 @@
 import type { DateKey, Habit, State } from '../../lib/types'
 import { range, weekday, weekStart } from '../../lib/dates'
-import { earnedStreak, isDone, isDue, valueOn } from '../../lib/streaks'
+import { earnedStreak, isDone, isDue, on, valueOn } from '../../lib/streaks'
 import type { Deed, Kind, Streak } from './types'
 
 /** What a habit feels like in the fight. Only affects which power is cast, never how much it is worth. */
@@ -16,11 +16,12 @@ export function kindOf(h: Habit): Kind {
  * and nothing past a goal is reported, so the game cannot reward eating less or training too much.
  */
 export function deedsOn(s: State, d: DateKey): Deed[] {
-  return s.habits.filter(h => !h.archived && (h.created <= d || s.logs[d]?.[h.id] !== undefined)).flatMap(h => {
+  return s.habits.filter(h => !h.archived && (h.created <= d || s.logs[d]?.[h.id] !== undefined)).flatMap(now => {
+    const h = on(now, d)
     const deed = (part: number, extra: boolean): Deed => ({ id: h.id, name: h.name, kind: kindOf(h), part, extra })
     if (h.schedule.type === 'weekly') {
-      const times = h.schedule.times, now = isDone(s, h, d), before = range(weekStart(d), d).filter(x => isDone(s, h, x)).length
-      return now ? before <= times ? [deed(1, true)] : [] : before < times ? [{ ...deed(0, true), ...(times - before <= 6 - weekday(d) ? { free: true } : {}) }] : []
+      const times = h.schedule.times, did = isDone(s, h, d), before = range(weekStart(d), d).filter(x => isDone(s, now, x)).length
+      return did ? before <= times ? [deed(1, true)] : [] : before < times ? [{ ...deed(0, true), ...(times - before <= 6 - weekday(d) ? { free: true } : {}) }] : []
     }
     if (!isDue(h, d)) return []
     return [deed(Math.min(1, Math.max(0, valueOn(s, h, d) / (h.target || 1))), false)]

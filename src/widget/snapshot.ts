@@ -1,6 +1,6 @@
 import type { DateKey, Habit, State } from '../lib/types'
 import { addDays, keyOf, weekStart } from '../lib/dates'
-import { isDone, isDue, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
+import { isDone, isDue, on, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
 import { bank, view } from '../game/rules/game'
 import { streaksOf } from '../game/rules/signals'
 
@@ -18,12 +18,12 @@ const DAYS = 8, EVERY = 15 * 60_000
 /** Other apps only tick a habit when Streakbound can see them, so without that a tap is a plain tick. */
 function actOf(h: Habit, seen: (pkg: string) => boolean): [Act, string] {
   switch (h.source.kind) {
-    case 'app': return seen(h.source.packageName) ? ['launch', h.source.packageName] : ['tick', '']
+    case 'app': if (h.source.watch) break; return seen(h.source.packageName) ? ['launch', h.source.packageName] : [h.target > 1 ? 'add' : 'tick', '']
     case 'food': return ['food', '']
     case 'workout': return ['workout', '']
     case 'steps': return ['home', '']
-    default: return [h.target > 1 ? 'add' : 'tick', '']
   }
+  return [h.target > 1 ? 'add' : 'tick', '']
 }
 
 export function snapshot(s: State, now: number, o: { ai: boolean; dark: number; seen: (pkg: string) => boolean }): Snapshot {
@@ -58,7 +58,7 @@ export function applyTaps(s: State, taps: Tap[]): State {
   for (const t of taps) {
     const h = s.habits.find(x => x.id === t.id), at = { ...s, logs }
     if (!h || h.archived || isDone(at, h, t.d)) continue
-    const n = t.add ? Math.min(h.target, valueOn(at, h, t.d) + t.add) : h.target
+    const goal = on(h, t.d).target, n = t.add ? Math.min(goal, valueOn(at, h, t.d) + t.add) : goal
     logs = { ...logs, [t.d]: { ...logs[t.d], [h.id]: n } }
   }
   return logs === s.logs ? s : { ...s, logs }

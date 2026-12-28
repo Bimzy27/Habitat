@@ -4,6 +4,7 @@ import type { Sheet } from '../rules/stats'
 import type { Kind, Slot } from '../rules/types'
 import { spoken } from '../../lib/words'
 import { labelled } from '../../lib/lab'
+import { fought } from '../../lib/sound'
 
 export interface Look { realm: number; tier: number; might: number; moves: string[]; gear: Partial<Record<Slot, string>>; race?: string; sheet?: Sheet }
 export interface Size { w: number; h: number; d: number }
@@ -15,8 +16,8 @@ export interface Live { look(l: Look): void; wave(...w: Wave): void; moment(...m
 
 let worker: Worker | null | undefined, count = 0
 const heard = new Map<number, (m: { on?: boolean; error?: string; told?: string; text?: string; at?: number }) => void>()
-/** What the fight says about how smoothly it runs. at: on the clock of the whole phone, because a thread has one of its own. */
-const told = (what?: string, text = '', at = performance.timeOrigin + performance.now()) => what === 'stuck' ? stuck() : what === 'tally' ? tally(text) : note(text, at - performance.timeOrigin)
+/** What the fight says: what there is to hear, and how smoothly it runs. at: on the clock of the whole phone, because a thread has one of its own. */
+const told = (what?: string, text = '', at = performance.timeOrigin + performance.now()) => what === 'heard' ? fought(text) : what === 'stuck' ? stuck() : what === 'tally' ? tally(text) : note(text, at - performance.timeOrigin)
 const open = () => new Worker(new URL('../art/show-worker.js', import.meta.url), { type: 'module' })
 let painter: Worker | undefined
 /** A second thread draws the pictures for the fight. It comes once the first fight is on screen, so it never delays that. Without it the fight draws them itself, only less smoothly. */

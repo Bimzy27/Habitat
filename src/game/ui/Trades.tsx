@@ -16,6 +16,7 @@ import { GroveField } from './Grove'
 import { WaterSide } from './Water'
 import { play } from './useGame'
 import './trades.css'
+import { sfx } from '../../lib/sound'
 import { locale, low, num, pct, tr } from '../../lib/words'
 
 const big = (n: number) => n < 1e5 ? Math.floor(n).toLocaleString(locale) : new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
@@ -30,7 +31,7 @@ export const newFinds = (v: View) => { const was = shown(); return v.trades.redu
 function Found({ t }: { t: TradeView }) {
   const ref = useRef<HTMLDivElement>(null), [find, setFind] = useState<number | null>(null)
   useEffect(() => { const was = shown(); if (t.found <= (was[t.id] ?? 0)) return; setFind(t.found - 1); try { localStorage.setItem(KEY, JSON.stringify({ ...was, [t.id]: t.found })) } catch { /* shows again next time */ } }, [t.id, t.found])
-  useEffect(() => { if (find === null) return; burst(ref.current, { n: 26, reach: 130, size: 20, ring: true }); party(ref.current) }, [find])
+  useEffect(() => { if (find === null) return; sfx('found-3'); burst(ref.current, { n: 26, reach: 130, size: 20, ring: true }); party(ref.current) }, [find])
   return find === null ? null : <div className="panel found" ref={ref} role="status"><ItemIcon id={`find-${t.id}-${find}`} size={92} /><div><small>{tr('You found a keepsake')}</small><b>{TRADE[t.id].finds[find]}</b><p className="green">{tr('+{p} all attributes, for good', { p: pct(TUNING.trades.find) })}</p></div></div>
 }
 

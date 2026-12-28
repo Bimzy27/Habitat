@@ -33,6 +33,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Dungeons and the raid | `npm run smoke -- --walk dungeons` | `shots/dungeon*.png`. It uses a pretend account service |
 | The store, shields and pauses | `npm run smoke -- --walk store` | `shots/store*.png` |
 | Feathers, vows, heirlooms, the Book of Deeds, the report on coming back | `npm run smoke -- --walk chapters --narrow --big` | `shots/chapter-*.png`, `book*.png`, `return.png` |
+| Sound and music (`lib/sound.ts`) | `npm run smoke -- --walk sound` | it checks what plays where, not whether it is nice: only ears can |
 | Leaderboard, profiles, account | `npm run smoke -- --walk ranks` | it uses a pretend account service |
 | Signing in, `lib/google.ts` | `npm run smoke -- --walk google` | it uses a pretend account service. The accounts on a real phone can only be tried on one |
 | The test lab (`rules/lab.ts`, `ui/Lab.tsx`, `lib/lab.ts`) | `npm run smoke -- --walk lab` | it also checks that the real hero stays untouched |
@@ -96,6 +97,11 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - To hide the bots from the leaderboard: `update private.switches set on_now = false where name = 'show_bots'`. To remove them for good, switch the workflow off, then `delete from auth.users where id in (select user_id from private.bots)`. Do one of these before real players arrive.
   - The live bots keep what they earned under older rules, so the checks and the pace in the report come from the same bots played again from day one by the rules of today.
   - A new progression system needs a bot that uses it and a check in `report.ts`.
+- `src/lib/sound.ts` everything that is heard. `sfx('coin')` plays a sound, `ui/Music.tsx` picks the track. Rules to keep:
+  - Habits stay calm: no music there and no clatter from the fight, only what is worth a sound (a habit done, its spell, a level, a boss that falls: `BIG`).
+  - The fight never waits for sound. `ring(name)` in `art/fight.js` notes what happened, `show.js` sends the names along with a picture, the page plays them.
+  - A new sound: a line in `tools/sound.py`, its name in `NAMES`, then `sfx`. Several takes (`hit-1`, `hit-2`) are picked by chance. A button taps by itself, so give it a sound only if it does something special (`spark` on `PixelButton` is the anvil). A new realm needs a track and a roar.
+  - The recordings are made with Layer (music Lyria 3 Pro, the rest Sonilo), cut and levelled for a phone's speaker by `tools/sound.py`. The raw ones are in the project's files, `sound/raw`. MP3, because every WebView plays it.
 - `src/lib/freezes.ts` the fight report: when the fight or the page stood still and what was going on. It stays on the phone until the person copies it (Settings, About, Copy fight report). Ask for it when somebody's phone stutters, instead of guessing. Never put anything personal in it.
 - `src/lib/ai.ts` Claude and Gemini calls. Keys are the user's own, stay on the device and are left out of backups. Never put a key in the repo. Anthropic does not let apps like this use a Claude plan's login or usage, so do not add a claude.ai sign-in for estimates. Max and Ultra plans include API credits that work with a key.
 - `src/lib/memory.ts` keeps AI use low: remembered meals, foods learned from the log, spending totals. `look.ts` compares photos on the device. Its threshold was measured on real food photos, so measure again before changing it. Never reuse a photo match without asking the person.

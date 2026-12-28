@@ -21,6 +21,7 @@ import { Consent, useAppAccess } from '../components/Consent'
 import { WidgetCard } from '../widget/HomeWidget'
 import { LanguagePick } from '../components/Language'
 import { locale, num, tr } from '../lib/words'
+import { sfx } from '../lib/sound'
 
 function Connections({ s }: { s: State }) {
   const access = useAppAccess(), [msg, setMsg] = useState(''), [ask, setAsk] = useState<'apps' | 'health' | null>(null), [busy, setBusy] = useState(false)
@@ -65,6 +66,14 @@ function Ai({ s }: { s: State }) {
       {s.scans.length > 0 && <div className="row between"><span className="note">{tr('{n} meal remembered|{n} meals remembered', { n: s.scans.length })}</span><button className="link" onClick={() => { const old = s.scans; forgetMeals(); toast(tr('Meals forgotten'), () => set(y => ({ ...y, scans: old }))) }}>{tr('Forget them')}</button></div>}</>}
   </Card>
 }
+
+/** One loudness. It lets go of a sample, so the ear can judge. The music is only heard in the game. */
+const Loud = ({ s, k, label, try: sample }: { s: State; k: 'music' | 'fx' | 'ui'; label: string; try?: string }) => { const x = s.settings.sound, v = x[k]; return <label className="loud"><span>{label}</span><b>{v ? v : tr('Off')}</b>
+  <input type="range" min={0} max={10} step={1} value={v} disabled={!x.on} style={{ ['--v' as string]: v / 10 }} onChange={e => { patchSettings({ sound: { ...x, [k]: +e.target.value } }); if (sample) requestAnimationFrame(() => sfx(sample)) }} /></label> }
+const SoundCard = ({ s }: { s: State }) => <Card title={tr('Sound')}>
+  <label className="check"><input type="checkbox" checked={s.settings.sound.on} onChange={e => patchSettings({ sound: { ...s.settings.sound, on: e.target.checked } })} />{tr('Play sound')}</label>
+  <Loud s={s} k="music" label={tr('Music in the game')} /><Loud s={s} k="fx" label={tr('Fights and rewards')} try="hit" /><Loud s={s} k="ui" label={tr('Buttons and habits')} try="done" />
+</Card>
 
 function Updates() {
   const [u, setU] = useState<Update | null | undefined>(), [err, setErr] = useState('')
@@ -126,6 +135,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPending(await f.text()) }} />
       </Card></div>}
       {!LAB && <div className="w"><Reset onBackup={backup} onDone={onBack} /></div>}
+      <div className="w"><SoundCard s={s} /></div>
       <div className="w"><Card title={tr('Appearance')}><Pick label={tr('Theme')} value={s.settings.theme} options={[{ v: 'auto', label: tr('Match phone') }, { v: 'light', label: tr('Light') }, { v: 'dark', label: tr('Dark') }]} onChange={theme => patchSettings({ theme })} />
         <LanguagePick />
         <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />{tr('Animate the hero')}</label><p className="note">{tr('Turn this off to save battery. Habits still count.')}</p>

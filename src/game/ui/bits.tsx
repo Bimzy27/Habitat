@@ -6,6 +6,7 @@ import { burst, flash, isStill, party, punch } from '../../components/juice'
 import { BOX, closed, type Grade } from './chest'
 import { type Art, useArt } from './useGame'
 import { locale, spell, tr, tx } from '../../lib/words'
+import { sfx } from '../../lib/sound'
 
 /** Keeps a fault in the game from ever getting in the way of the habits around it. */
 export class Safe extends Component<{ children: ReactNode; quiet?: boolean; onBad?: () => void }, { bad: boolean }> {
@@ -65,7 +66,7 @@ export function Rank({ worn, title }: Pick<Game, 'worn' | 'title'>) {
   useEffect(() => { if (r.n > was.current) { punch(ref.current, 1.2, 520); flash(ref.current, 900); party(ref.current) } was.current = r.n }, [r.n])
   return <div ref={ref} className="rank"><b>{r.name}</b>{r.to && <><Bar value={Math.round(r.next * 100)} max={100} label={tr('Gear on the way to {rank}', { rank: r.to })} kind="xp" /><small>{r.to}</small></>}</div>
 }
-export const PixelButton = ({ children, onClick, main, disabled, label, spark }: { children: ReactNode; onClick: () => void; main?: boolean; disabled?: boolean; label?: string; spark?: boolean }) => <button aria-label={label} className={'pbtn' + (main ? ' main' : '')} onClick={e => { punch(e.currentTarget); if (spark) burst(e.currentTarget, { n: 14, reach: 62 }); onClick() }} disabled={disabled}>{children}</button>
+export const PixelButton = ({ children, onClick, main, disabled, label, spark }: { children: ReactNode; onClick: () => void; main?: boolean; disabled?: boolean; label?: string; spark?: boolean }) => <button aria-label={label} className={'pbtn' + (main ? ' main' : '')} onClick={e => { punch(e.currentTarget); if (spark) { sfx('forge'); burst(e.currentTarget, { n: 14, reach: 62 }) } onClick() }} disabled={disabled}>{children}</button>
 
 /** A number that runs up to its new value, so a jump is seen. With bump it also hops when it jumps by a good deal. */
 export function Count({ to, from, bump }: { to: number; from?: number; bump?: boolean }) {

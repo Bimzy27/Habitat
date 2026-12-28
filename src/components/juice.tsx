@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type CSSProperties } from 'react'
+import { sfx } from '../lib/sound'
 /* Sparkle and bounce for the whole app. Everything here is decoration: it never takes a tap, never moves the layout,
    and does nothing at all when the person or their phone asks for less motion. */
 
@@ -40,7 +41,7 @@ export function party(near: Element | null = null) {
   }
 }
 /** Runs the shower once, at the moment the last habit of the day is ticked. */
-export function useParty(all: boolean, day: string) { const was = useRef({ all, day }); useEffect(() => { if (all && !was.current.all && was.current.day === day) party(); was.current = { all, day } }, [all, day]) }
+export function useParty(all: boolean, day: string) { const was = useRef({ all, day }); useEffect(() => { if (all && !was.current.all && was.current.day === day) { party(); sfx('allday', { wait: .35 }) } was.current = { all, day } }, [all, day]) }
 
 // Places round the edge of a square, the same ones every time, so a redraw does not make them jump.
 const spot = (i: number) => { const a = i * 2.4, d = 40 + (i * 37 % 17); return { left: `${50 + Math.cos(a) * d}%`, top: `${50 + Math.sin(a) * d}%`, animationDelay: `${-(i * .61 % 2.2)}s` } }

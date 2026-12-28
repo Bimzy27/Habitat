@@ -29,6 +29,8 @@ if (!wide) await page.addInitScript(big => {
   const done = new WeakSet(), rules = l => { for (const r of l) { if (r.cssRules?.length) rules(r.cssRules); const f = r.style?.fontSize; if (f && /^[\d.]+(px|rem)$/.test(f) && !done.has(r)) { done.add(r); r.style.fontSize = `calc(${f} * ${big})` } } }, all = () => { for (const s of document.styleSheets) try { rules(s.cssRules) } catch { /* not ours */ } }
   new MutationObserver(all).observe(document, { childList: true, subtree: true }); addEventListener('load', all, true)
 }, arg('big') ? 1.3 : 1)
+// Not every phone knows how to split the words of every language, so nothing may count on it.
+if (arg('lang')) await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '* { hyphens: manual !important }' }))))
 // Every other walk speaks English. This one looks up what a button is called in the language it runs in.
 const lang = arg('lang') || 'en', book = lang === 'en' || lang === 'xx' ? {} : JSON.parse(readFileSync(`src/words/${lang}.json`, 'utf8')), stretch = s => `⟦${s}${' ~~~~~'.repeat(Math.ceil(s.replace(/\{\w+\}/g, '').length / 20))}⟧`
 const said = en => (book[en] ?? en.replace(/@[\w ]+$/, '')).split('|').map(s => lang === 'xx' ? stretch(s) : s), T = en => new RegExp(`^(?:${said(en).map(s => s.split(/\{\w+\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*?')).join('|')})$`)

@@ -9,8 +9,12 @@ export interface Board {
   rows: Player[]; me: Player | null; sides: Record<Side, { players: number; renown: number }>
   at: number | null // when it was last loaded
   busy: boolean; error: string
+  hidden: string[]
 }
-const none = (): Board => ({ user: null, sort: 'renown', side: null, rows: [], me: null, sides: { dawn: { players: 0, renown: 0 }, maw: { players: 0, renown: 0 } }, at: null, busy: false, error: '' })
+/** Players this device does not want to see. Kept here only, so nobody learns they were hidden. */
+const HIDE = 'streakbound-hidden'
+export const hidden = (): string[] => { try { const x = JSON.parse(localStorage.getItem(HIDE) ?? '[]'); return Array.isArray(x) ? x.filter(n => typeof n === 'string') : [] } catch { return [] } }
+const none = (): Board => ({ user: null, sort: 'renown', side: null, rows: [], me: null, sides: { dawn: { players: 0, renown: 0 }, maw: { players: 0, renown: 0 } }, at: null, busy: false, error: '', hidden: hidden() })
 let b = none(), ask = 0
 const subs = new Set<() => void>(), put = (p: Partial<Board>) => { b = { ...b, ...p }; subs.forEach(f => f()) }
 export const useBoard = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => b, () => b)
@@ -40,6 +44,10 @@ export async function claimName(user: string, name: string, hero: Standing) { aw
 export async function sendNow(user: string, hero: Standing) { await call('save_player', { hero }); sent = JSON.stringify(hero); sentAt = Date.now(); await loadBoard(user) }
 export async function showMe(user: string, shown: boolean) { await call('show_player', { shown }); await loadBoard(user) }
 export const report = (name: string) => call('report_player', { player_name: name })
+
+const keep = (names: string[]) => { try { localStorage.setItem(HIDE, JSON.stringify(names.slice(-200))) } catch { /* then they are only hidden until the next start */ } put({ hidden: names }) }
+export const hide = (name: string) => keep([...new Set([...b.hidden, name])])
+export const unhideAll = () => keep([])
 
 let sent = '', sentAt = 0
 const EVERY = 60_000

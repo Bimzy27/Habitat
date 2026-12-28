@@ -16,7 +16,9 @@ import { Calendar, Trends } from './screens/Trends'
 import { Habits } from './screens/Habits'
 import { Food } from './screens/Food'
 import { Body } from './screens/Body'
-import { openUrl, Settings } from './screens/Settings'
+import { Settings } from './screens/Settings'
+import { Leave, LEAVING } from './screens/Leave'
+import { openUrl } from './lib/links'
 import { Welcome } from './screens/Welcome'
 import { CreateHero } from './game/ui/Allegiance'
 import { Camp, GameDot } from './game/ui/Camp'
@@ -60,6 +62,7 @@ export function App() {
     r.dataset.side = game ? 'game' : 'habits'
     if (isAndroid) SystemBars.setStyle({ style: game ? SystemBarsStyle.Dark : s.settings.theme === 'auto' ? SystemBarsStyle.Default : s.settings.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {}) }, [s.settings.theme, game])
 
+  if (LEAVING) return <><Leave /><Toasts /></>
   if (!s.onboarded) return <><Welcome s={s} /><AccountPrompts /><Toasts /></>
   // Everyone creates their hero once. A fault in there must never keep anyone from their habits.
   if (create) return <><Safe quiet onBad={() => setSkip(true)}><CreateHero s={s} /></Safe><AccountPrompts /><Toasts /></>

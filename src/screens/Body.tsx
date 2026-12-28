@@ -60,7 +60,7 @@ export function Body({ s, go, start }: { s: State; go: Go; start?: string }) {
       </Card></div>
       <div className="w"><Card title="Goal"><GoalForm s={s} /></Card></div>
       <div className="w"><Card title="Weight" action={<button className="btn small" onClick={() => setSheet('weight')}>Log weight</button>}><WeightChart s={s} days={90} /></Card></div>
-      <div className="w"><Card title="Workouts">{recent.length ? <ul className="plainlist">{recent.map(w => <li key={w.id}><span><strong>{w.label}</strong><small>{friendly(w.date)}, {w.minutes} min{w.app ? `, ${w.app}` : ''}</small></span><b>{w.kcal ? `${w.kcal} kcal` : ''}</b>
+      <div className="w"><Card title="Workouts">{recent.length ? <ul className="plainlist">{recent.map(w => <li key={w.id}><span><strong>{w.label}</strong><small>{friendly(w.date)}, {w.minutes} min{w.km ? `, ${w.km} km` : ''}{w.app ? `, ${w.app}` : ''}</small></span><b>{w.kcal ? `${w.kcal} kcal` : ''}</b>
         {w.from === 'manual' && <button className="icon-btn" aria-label={`Remove ${w.label}`} onClick={() => { set(x => ({ ...x, workouts: x.workouts.filter(y => y.id !== w.id) })); toast('Workout removed', () => set(x => ({ ...x, workouts: [...x.workouts, w] }))) }}><Trash2 size={16} /></button>}</li>)}</ul> : <div className="empty">Log a gym session and it ticks off your gym habit too.</div>}</Card></div>
     </div>
     {sheet === 'weight' && <LogWeight s={s} onClose={() => setSheet(null)} />}

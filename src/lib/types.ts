@@ -41,6 +41,7 @@ export interface Workout {
   label: string
   minutes: number
   kcal: number
+  km?: number // from the phone, when the workout covered a distance
   from: 'manual' | 'health'
   app?: string
   dev?: string // the phone that synced it

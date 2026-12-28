@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Browser } from '@capacitor/browser'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 import { Check } from 'lucide-react'
@@ -7,7 +6,8 @@ import type { State } from '../lib/types'
 import { connectHealth, syncAll } from '../lib/sync'
 import { AppUsage, isAndroid } from '../lib/native'
 import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
-import { checkForUpdate, REPO, VERSION, type Update } from '../lib/update'
+import { openUrl, PRIVACY, RULES } from '../lib/links'
+import { checkForUpdate, PLAY, REPO, VERSION, type Update } from '../lib/update'
 import { today } from '../lib/dates'
 import { enterLab, LAB, leaveLab } from '../lib/lab'
 import { cloudReady, linked, resetProgress, useAccount } from '../lib/cloud'
@@ -18,23 +18,35 @@ import { Back, Field, Num, Pick, Sheet, toast } from '../components/ui'
 import { Card } from './Trends'
 import { WidgetCard } from '../widget/HomeWidget'
 
-export const openUrl = (url: string) => isAndroid ? Browser.open({ url }) : window.open(url, '_blank', 'noopener')
+/** Asked before Android asks. Google Play wants people to read what is taken and where it goes, and to agree, before any of it is read. */
+const READS = {
+  apps: { title: 'Read app usage?', reads: 'Streakbound reads how many minutes a day the apps you link to a habit were open, to tick that habit for you. Android lets it see every app, but it only looks at the ones you picked.', next: 'Android opens next. Find Streakbound there and turn it on.' },
+  health: { title: 'Read health data?', reads: 'Streakbound reads your workouts with their distance and calories, your steps, active calories and weight. They tick your habits, fill your charts and strengthen your hero.', next: 'Health Connect asks next, and you choose what to share.' }
+}
+function Consent({ what, onYes, onNo }: { what: keyof typeof READS; onYes: () => void; onNo: () => void }) {
+  const t = READS[what]
+  return <Sheet title={t.title} onClose={onNo} foot={<><button className="btn solid full" onClick={onYes}>Agree and continue</button><button className="btn full" onClick={onNo}>Not now</button></>}>
+    <p>{t.reads}</p><p>This happens each time you open the app. It is kept on this device, and if you sign in, also in your account so your other devices can show it. It is never sold or used for ads.</p>
+    <p className="note">{t.next} You can turn it off again in Android settings. <button className="link" onClick={() => openUrl(PRIVACY)}>Privacy policy</button></p></Sheet>
+}
 
 function Connections({ s }: { s: State }) {
-  const [access, setAccess] = useState(false), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
+  const [access, setAccess] = useState(false), [msg, setMsg] = useState(''), [ask, setAsk] = useState<'apps' | 'health' | null>(null), [busy, setBusy] = useState(false)
   const check = () => AppUsage.hasAccess().then(r => { setAccess(r.granted); if (r.granted) syncAll() }).catch(() => {})
   useEffect(() => { if (!isAndroid) return; check(); const f = () => { if (!document.hidden) check() }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f) }, [])
+  const connect = async () => { setBusy(true); setMsg(''); try { setMsg((await connectHealth()) ?? '') } catch (e) { setMsg((e as Error).message) } setBusy(false) }
   const apps = [...new Set(s.habits.flatMap(h => !h.archived && h.source.kind === 'app' ? [h.source.appName] : []))]
   if (!isAndroid) return <Card title="Connections"><p className="note">Bend and Health Connect are read by the Android app. Sign in with the same account on both and what your phone reads shows up here too.</p></Card>
   return <Card title="Connections">
     <div className="conn"><div><strong>{apps.length ? apps.join(', ') : 'Bend and other apps'}</strong><p>Android tells Streakbound how many minutes each app you follow was open. Past your minimum, the habit ticks itself.</p></div>
-      {access ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" onClick={() => AppUsage.openAccessSettings()}>Turn on</button>}</div>
-    {!access && <details><summary>Streakbound is greyed out or says "Restricted setting"</summary><p className="note">Android does this for apps installed outside the Play Store. Open App info, tap the three dots at the top right, choose "Allow restricted settings", then come back and tap Turn on.</p><button className="btn small" onClick={() => AppUsage.openAppInfo()}>Open App info</button></details>}
+      {access ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" onClick={() => setAsk('apps')}>Turn on</button>}</div>
+    {!access && !PLAY && <details><summary>Streakbound is greyed out or says "Restricted setting"</summary><p className="note">Android does this for apps installed outside the Play Store. Open App info, tap the three dots at the top right, choose "Allow restricted settings", then come back and tap Turn on.</p><button className="btn small" onClick={() => AppUsage.openAppInfo()}>Open App info</button></details>}
     <div className="conn"><div><strong>Health Connect</strong><p>Workouts, steps, active calories and weight from Samsung Health, Fitbit, Google Fit, Strava and others that share with it.</p></div>
-      {s.settings.health ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" disabled={busy} onClick={async () => { setBusy(true); setMsg(''); try { setMsg((await connectHealth()) ?? '') } catch (e) { setMsg((e as Error).message) } setBusy(false) }}>Connect</button>}</div>
+      {s.settings.health ? <span className="ok"><Check size={16} />On</span> : <button className="btn small solid" disabled={busy} onClick={() => setAsk('health')}>Connect</button>}</div>
     {msg && <p className="callout" role="alert">{msg}</p>}
     <button className="btn small" onClick={async () => { const e = await syncAll(); toast(e.length ? e.join('. ') : 'Up to date') }}>Sync now</button>
     {s.settings.lastSync && <p className="note">Last synced {new Date(s.settings.lastSync).toLocaleString()}. Streakbound also syncs each time you open it.</p>}
+    {ask && <Consent what={ask} onNo={() => setAsk(null)} onYes={() => { setAsk(null); if (ask === 'apps') AppUsage.openAccessSettings(); else connect() }} />}
   </Card>
 }
 
@@ -43,7 +55,7 @@ function Ai({ s }: { s: State }) {
   const check = async () => { setState('busy'); setErr(''); const e = await checkClaudeKey(x.claudeKey); setErr(e ?? ''); setState(e ? 'idle' : 'ok') }
   const money = u.usd === 0 ? 'nothing' : u.usd < 0.01 ? 'less than US$0.01' : `about US$${u.usd.toFixed(2)}`
   return <Card title="AI food estimates">
-    <p className="note">Reads your food photos, and works out anything you say or type that Streakbound does not know yet.</p>
+    <p className="note">Reads your food photos, and works out anything you say or type that Streakbound does not know yet. Each photo or text you ask about goes straight to the service you pick.</p>
     <Pick label="Service" value={x.provider} options={[{ v: 'none', label: 'Off' }, { v: 'claude', label: 'Claude' }, { v: 'gemini', label: 'Gemini' }]} onChange={provider => patchSettings({ provider })} />
     {x.provider === 'claude' && <>
       {!x.claudeKey && <ol className="steps">
@@ -67,11 +79,12 @@ function Ai({ s }: { s: State }) {
 function Updates() {
   const [u, setU] = useState<Update | null | undefined>(), [err, setErr] = useState('')
   const look = () => { setErr(''); setU(undefined); checkForUpdate().then(setU).catch(e => setErr((e as Error).message)) }
-  useEffect(() => { if (isAndroid) look() }, [])
+  useEffect(() => { if (isAndroid && !PLAY) look() }, [])
   return <Card title="About">
     <p>Streakbound {VERSION}</p>
-    {isAndroid && (u ? <button className="btn solid" onClick={() => openUrl(u.url)}>Download {u.version}</button> : <div className="row"><button className="btn small" onClick={look}>Check for update</button><span className="note">{err || (u === null ? 'You have the latest version.' : 'Checking…')}</span></div>)}
-    {REPO && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>All releases</button>}
+    {isAndroid && !PLAY && (u ? <button className="btn solid" onClick={() => openUrl(u.url)}>Download {u.version}</button> : <div className="row"><button className="btn small" onClick={look}>Check for update</button><span className="note">{err || (u === null ? 'You have the latest version.' : 'Checking…')}</span></div>)}
+    <p className="note">Streakbound is not a medical device and does not diagnose, treat, cure or prevent any condition. Calories and targets are estimates. Ask a doctor or dietitian for medical advice.</p>
+    <div className="row"><button className="link" onClick={() => openUrl(PRIVACY)}>Privacy policy</button><button className="link" onClick={() => openUrl(RULES)}>Player rules</button>{REPO && !PLAY && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>All releases</button>}</div>
   </Card>
 }
 
@@ -126,7 +139,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
       <div className="w"><Card title="Appearance"><Pick label="Theme" value={s.settings.theme} options={[{ v: 'auto', label: 'Match phone' }, { v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} onChange={theme => patchSettings({ theme })} />
         <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />Animate the hero</label><p className="note">Turn this off to save battery. Habits still count.</p>
         <button className="link" onClick={() => set(x => ({ ...x, onboarded: false }))}>Run the setup again</button></Card></div>
-      {!LAB && <div className="w"><LabCard /></div>}
+      {!LAB && !PLAY && <div className="w"><LabCard /></div>}
       <div className="w"><Updates /></div>
     </div>
   </>

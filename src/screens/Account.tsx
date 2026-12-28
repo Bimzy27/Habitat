@@ -5,6 +5,7 @@ import { Field, Sheet, toast } from '../components/ui'
 import { Card } from './Trends'
 import type { State } from '../lib/types'
 import { useSharing } from '../lib/analytics'
+import { openUrl, PRIVACY } from '../lib/links'
 import { NameRow } from '../game/ui/Ranks'
 
 /** Google's own mark. Its shape and colours are theirs and may not be changed. */
@@ -31,7 +32,7 @@ export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 
   if (mode === 'sent') return <Sheet title={title} onClose={onClose}><p>If {email} has an account, a reset link is on its way. It opens the Streakbound website, where you can choose a new password.</p><button className="btn full" onClick={() => go('in')}>Back to sign in</button></Sheet>
   if (mode === 'confirm') return <Sheet title={title} onClose={onClose} foot={<button className="btn solid full" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await signIn(email.trim(), pw); onClose() } catch (x) { setErr((x as Error).message) } setBusy(false) }}>{busy ? 'Signing in…' : 'I opened the link'}</button>}>
     <p>We sent a link to {email}. Open it, then come back here.</p>{err && <p className="callout" role="alert">{err}</p>}</Sheet>
-  const stored = <p className="note">Your habits, food, weight and synced workouts are stored in your account so each device can show them. API keys are not. A few numbers a day about your progress help balance the game. You can stop that in Settings.</p>
+  const stored = <p className="note">Your habits, food, weight and synced workouts are stored in your account so each device can show them. API keys are not. A few numbers a day about your progress help balance the game. You can stop that in Settings. <button type="button" className="link" onClick={() => openUrl(PRIVACY)}>Privacy policy</button></p>
   if (google && !byMail && mode !== 'forgot') return <Sheet title={title} onClose={onClose}>
     <button className="btn full google" disabled={busy} onClick={viaGoogle}><G />{busy ? 'Waiting for Google…' : 'Continue with Google'}</button>
     {err && <p className="callout" role="alert">{err}</p>}

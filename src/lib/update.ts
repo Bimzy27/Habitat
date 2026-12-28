@@ -1,6 +1,9 @@
 import { Capacitor } from '@capacitor/core'
 declare const __APP_VERSION__: string
 declare const __REPO__: string
+declare const __PLAY__: boolean
+/** The version for Google Play. Play installs its updates, and does not allow an app to bring its own. */
+export const PLAY = typeof __PLAY__ !== 'undefined' && __PLAY__
 export const VERSION = typeof __APP_VERSION__ === 'undefined' ? '0.0.0' : __APP_VERSION__
 export const REPO = typeof __REPO__ === 'undefined' ? '' : __REPO__
 export const newer = (a: string, b: string) => {
@@ -10,7 +13,7 @@ export const newer = (a: string, b: string) => {
 }
 export interface Update { version: string; url: string; notes: string }
 export async function checkForUpdate(): Promise<Update | null> {
-  if (!Capacitor.isNativePlatform() || !REPO) return null
+  if (PLAY || !Capacitor.isNativePlatform() || !REPO) return null
   const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { cache: 'no-store' })
   if (!r.ok) throw new Error(`GitHub answered ${r.status}`)
   const j = await r.json()

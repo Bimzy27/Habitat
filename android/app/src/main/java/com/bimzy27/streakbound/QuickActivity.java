@@ -59,7 +59,7 @@ public class QuickActivity extends Activity {
     @SuppressWarnings("deprecation")
     private void listen() {
         try {
-            startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_PROMPT, "What did you eat?"), VOICE);
+            startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.widget_ask)).putExtra(RecognizerIntent.EXTRA_LANGUAGE, WidgetStore.state(this).locale.toLanguageTag()), VOICE);
         } catch (ActivityNotFoundException | SecurityException e) {
             open("voice", "");
         }

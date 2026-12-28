@@ -155,9 +155,9 @@ public class StreakWidget extends AppWidgetProvider {
         int per = perRow(w), rows = rows(w, h, s.habits.size()), slots = rows * per - 2, n = s.habits.size(), shown = n > slots ? slots - 1 : n;
         List<String> out = new ArrayList<>();
         out.add(String.join("|", String.valueOf(Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, 0)), String.valueOf(updated(c)), w + "x" + h, rows + "", screen(c).densityDpi + "",
-            WidgetStore.prefs(c).getString("sheet", ""), s.wave % 10 == 0 ? "boss" : "", s.dark + "", s.ai + ""));
+            WidgetStore.prefs(c).getString("sheet", ""), s.wave % 10 == 0 ? "boss" : "", s.dark + "", s.ai + "", s.locale.toLanguageTag()));
         out.add(s.level + "|" + s.wave + "|" + s.part + "|" + s.streak);
-        out.add(String.valueOf(s.note()));
+        out.add(String.valueOf(note(c, s)));
         for (int i = 0; i < CELLS.length; i++) {
             int at = slot(i, per, rows);
             if (at < 0) out.add("");
@@ -216,15 +216,15 @@ public class StreakWidget extends AppWidgetProvider {
             v.setInt(R.id.body, "setBackgroundColor", s.dark);
             v.setOnClickPendingIntent(R.id.scene, go(c, "home", ""));
             v.setViewVisibility(R.id.row1, rows > 1 ? View.VISIBLE : View.GONE);
-            food(c, v, R.id.photo, "Log food with a photo", s.ai ? "camera" : "photo");
-            food(c, v, R.id.voice, "Log food by voice", "listen");
+            food(c, v, R.id.photo, s.say("photo", "Log food with a photo"), s.ai ? "camera" : "photo");
+            food(c, v, R.id.voice, s.say("voice", "Log food by voice"), "listen");
             fight(c, b, s.wave % 10 == 0, wide, Math.round(sceneHigh(h, rows) * dp));
         }
         boolean numbers = all || !old.get(1).equals(now.get(1)), waiting = all || !old.get(2).equals(now.get(2));
-        if (numbers) b.picture(R.id.hud, art.hud(wide, s.level, s.wave, s.part, s.streak));
-        if (numbers || waiting) v.setContentDescription(R.id.scene, "Streakbound, level " + s.level + ", wave " + s.wave + (s.streak > 0 ? ", " + s.streak + " days in a row" : "") + (s.note() == null ? "" : ". " + s.note()));
+        if (numbers) b.picture(R.id.hud, art.hud(wide, s.level, s.wave, s.say("wave", "Wave {n}", s.wave), s.part, s.streak));
+        if (numbers || waiting) v.setContentDescription(R.id.scene, "Streakbound, " + s.say("level", "Level {n}", s.level) + ", " + s.say("wave", "Wave {n}", s.wave) + (s.streak > 0 ? ", " + s.say("streak", "Streak {n}", s.streak) : "") + (note(c, s) == null ? "" : ". " + note(c, s)));
         if (waiting) {
-            Bitmap note = s.note() == null || sceneHigh(h, rows) <= 84 ? null : art.note(s.note(), wide);
+            Bitmap note = note(c, s) == null || sceneHigh(h, rows) <= 84 ? null : art.note(note(c, s), wide);
             v.setViewVisibility(R.id.note, note == null ? View.GONE : View.VISIBLE);
             if (note != null) {
                 b.picture(R.id.note, note);
@@ -236,19 +236,23 @@ public class StreakWidget extends AppWidgetProvider {
             if (!all && old.get(i + 3).equals(what)) continue;
             int at = slot(i, per, rows);
             v.setViewVisibility(CELLS[i], what.isEmpty() ? View.GONE : what.equals("empty") ? View.INVISIBLE : View.VISIBLE);
-            if (at >= 0 && at < shown) habit(c, b, CELLS[i], art, s.habits.get(at), burst, cell);
+            if (at >= 0 && at < shown) habit(c, b, CELLS[i], art, s, s.habits.get(at), burst, cell);
             else if (what.startsWith("+")) {
                 b.picture(CELLS[i], art.more(n - shown, cell));
-                v.setContentDescription(CELLS[i], (n - shown) + " more habits");
+                v.setContentDescription(CELLS[i], (n - shown) + ", " + s.say("more", "More habits"));
                 v.setOnClickPendingIntent(CELLS[i], go(c, "home", ""));
             }
         }
         return b;
     }
 
-    private static void habit(Context c, Built b, int id, WidgetArt art, WidgetState.Habit h, String burst, int cell) {
+    private static String note(Context c, WidgetState s) {
+        return s.ready ? s.note() : c.getString(R.string.widget_start);
+    }
+
+    private static void habit(Context c, Built b, int id, WidgetArt art, WidgetState s, WidgetState.Habit h, String burst, int cell) {
         boolean counts = h.goal > 1, here = "tick".equals(h.act) || "add".equals(h.act);
-        String so = h.done() ? "done" : counts ? short_(h.value) + " of " + short_(h.goal) : "not done yet";
+        String so = h.done() ? s.say("done", "Done") : counts ? s.say("of", "{n} of {max}").replace("{n}", short_(h.value)).replace("{max}", short_(h.goal)) : s.say("yet", "Not done yet");
         b.picture(id, art.habit(icon(c, h.icon), h.color, h.done(), counts ? (float) (h.value / h.goal) : 0, counts ? short_(h.value) + "/" + short_(h.goal) : null, h.id.equals(burst), cell));
         b.views.setContentDescription(id, h.name + ", " + so);
         if (here && (!h.done() || h.ticked)) {

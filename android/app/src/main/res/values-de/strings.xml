@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Written by npm run words from src/words. -->
+<resources>
+    <string name="widget_about">Dein Held, deine Gewohnheiten und Essen eintragen per Foto oder Stimme.</string>
+    <string name="widget_start">Öffne Streakbound zum Starten</string>
+    <string name="widget_ask">Was hast du gegessen?</string>
+</resources>

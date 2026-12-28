@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -28,6 +29,9 @@ final class WidgetState {
         }
     }
 
+    /** The app's words in the person's language, as {@code snapshot.ts} wrote them. Empty before the app was opened once, and after an update until it is. */
+    private JSONObject words = new JSONObject();
+    Locale locale = Locale.getDefault();
     boolean ready, ai;
     int level = 1, wave = 1, streak, chests, stored, dark = 0xFF0C2423;
     float part;
@@ -41,6 +45,10 @@ final class WidgetState {
         WidgetState s = new WidgetState();
         if (snap == null) return s;
         s.ready = true;
+        if (snap.optJSONObject("words") != null) {
+            s.words = snap.optJSONObject("words");
+            s.locale = Locale.forLanguageTag(s.words.optString("lang", "en"));
+        }
         s.ai = snap.optBoolean("ai");
         s.level = snap.optInt("level", 1);
         s.chests = snap.optInt("chests");
@@ -101,9 +109,24 @@ final class WidgetState {
         return null;
     }
 
+    /** What waits for a tap. Before the app was opened once, that is the app itself (see {@code StreakWidget.note}). */
     String note() {
-        if (!ready) return "Open Streakbound to start";
-        if (stored > 0) return "Tap to unleash " + stored + (stored == 1 ? " habit" : " habits");
-        return chests > 0 ? chests + (chests == 1 ? " chest" : " chests") + " to open" : null;
+        if (stored > 0) {
+            JSONArray all = words.optJSONArray("stored");
+            String own = all == null ? "" : all.optString(stored - 1);
+            return own.isEmpty() ? "Tap to unleash " + stored + (stored == 1 ? " habit" : " habits") : own;
+        }
+        return chests > 0 ? say("chests", chests + (chests == 1 ? " chest" : " chests") + " to open") : null;
+    }
+
+    /** What the app calls this, or the English for it. */
+    String say(String key, String english) {
+        String own = words.optString(key);
+        return own.isEmpty() ? english : own;
+    }
+
+    /** The same with a number in it, written the way the person's language writes it. */
+    String say(String key, String english, int n) {
+        return say(key, english).replace("{n}", String.format(locale, "%,d", n));
     }
 }

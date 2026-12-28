@@ -12,7 +12,7 @@ import { HabitRow, openApp } from '../components/HabitRow'
 import { Bars, Line, type Point } from '../components/Charts'
 import { Back, HabitIcon, Pick, Sheet } from '../components/ui'
 import type { Go } from '../App'
-import { locale, num, tr } from '../lib/words'
+import { locale, num, tr, spell } from '../lib/words'
 
 /** Whether this device can fill the charts by itself. */
 const reads = isAndroid && HEALTH
@@ -107,7 +107,7 @@ const Streaks = ({ s }: { s: State }) => {
     <ul className="streaks">{rows.map(({ h, k }) => (
       <li key={h.id} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
         <span><HabitIcon name={h.icon} size={26} />{h.name}</span>
-        <b>{k.current} {k.unit}{k.current === 1 ? '' : 's'}</b>
+        <b>{spell(k.current, k.unit)}</b>
         <div className="track" role="img" aria-label={tr('Current {n}, best {best}', { n: k.current, best: k.best })}><i style={{ width: `${k.best ? (k.current / k.best) * 100 : 0}%` }} /></div>
         <small>{k.current > 0 && k.current >= k.best ? tr('Your best yet') : tr('Best {n}', { n: k.best })}</small>
       </li>))}</ul>

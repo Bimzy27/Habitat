@@ -3,12 +3,13 @@ import { addDays, keyOf, weekStart } from '../lib/dates'
 import { isDone, isDue, on, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
 import { bank, view } from '../game/rules/game'
 import { streaksOf } from '../game/rules/signals'
+import { locale, tr } from '../lib/words'
 
 /** What a tap on a habit does: count it on the spot, start its app, or open the right screen. */
 export type Act = 'tick' | 'add' | 'launch' | 'food' | 'workout' | 'home'
 export interface WidgetHabit { id: string; name: string; icon: string; color: number; v: number; goal: number; step: number; act: Act; to: string }
 /** The outlook for the widget. It runs without the app, so it holds the next days as they will be if nothing is done. */
-export interface Snapshot { level: number; dark: number; ai: boolean; chests: number; waves: [at: number, wave: number, part: number][]; days: { d: DateKey; streak: number; habits: WidgetHabit[] }[] }
+export interface Snapshot { level: number; dark: number; ai: boolean; chests: number; waves: [at: number, wave: number, part: number][]; days: { d: DateKey; streak: number; habits: WidgetHabit[] }[]; words: Record<'lang' | 'wave' | 'level' | 'streak' | 'chests' | 'photo' | 'voice' | 'more' | 'done' | 'yet' | 'of', string> & { stored: string[] } }
 /** A tap on the widget: a finished habit, or one step of one that is counted. */
 export interface Tap { n: string; id: string; d: DateKey; add?: number }
 
@@ -43,7 +44,13 @@ export function snapshot(s: State, now: number, o: { ai: boolean; dark: number; 
     const habits = due.map((h): WidgetHabit => { const [act, to] = actOf(h, o.seen); return { id: h.id, name: h.name, icon: h.icon, color: COLORS[(h.color - 1) % 8], v: valueOn(s, h, d), goal: h.target, step: stepOf(h), act, to } })
     return { d, streak: Math.max(0, ...all.map(h => streak(s, h, d)).filter(k => k.unit === 'day').map(k => k.current)), habits }
   })
-  return { level: v.level, dark: o.dark, ai: o.ai, chests: v.rewards.length, waves, days }
+  // Android has no words of its own for these, so they come along in the language of the app. `stored` has one sentence for each number of taps.
+  const words: Snapshot['words'] = {
+    lang: locale ?? 'en', wave: tr('Wave {n}'), level: tr('Level {n}'), streak: `${tr('Streak')} {n}`, chests: v.rewards.length ? tr('{n} chest to open|{n} chests to open', { n: v.rewards.length }) : '',
+    stored: Array.from({ length: Math.min(40, Math.max(0, ...days.map(d => d.habits.length))) }, (_, i) => tr('Tap to unleash {n} habit|Tap to unleash {n} habits', { n: i + 1 })),
+    photo: tr('Log food with a photo'), voice: tr('Log food by voice'), more: tr('More habits'), done: tr('Done'), yet: tr('Not done yet'), of: tr('{n} of {max}')
+  }
+  return { level: v.level, dark: o.dark, ai: o.ai, chests: v.rewards.length, waves, days, words }
 }
 
 /** Whether the widget needs a new outlook. The old one runs on by itself, so it only grows old when something else happened than it foretold, or after half an hour. */

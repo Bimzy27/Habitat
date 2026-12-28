@@ -35,6 +35,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Signing in, `lib/google.ts` | `npm run smoke -- --walk google` | it uses a pretend account service. The accounts on a real phone can only be tried on one |
 | The test lab (`rules/lab.ts`, `ui/Lab.tsx`, `lib/lab.ts`) | `npm run smoke -- --walk lab` | it also checks that the real hero stays untouched |
 | `src/bots`, or how a changed number feels | `npm run bots` (25 s, add `-- --days 20` to look further ahead) | the report it prints: every check that says LOOK |
+| Any text a person can read | `npm run words`, `npm test`, then `npm run smoke -- --walk words --lang de --narrow --big` (habits) or `--walk words-game` (game) | what `npm run words` calls missing, and `shots/de-*.png`. `--lang xx` finds texts that never went through `tr` |
 | `supabase/` | `npm run db` (2 s, an empty throwaway Postgres) | then apply it to the live project, and keep the file name equal to the version it got |
 | `android/`, Capacitor | open a pull request | the `phone` job |
 
@@ -59,6 +60,18 @@ How anything looks, moves or sounds is agreed on one whiteboard: https://claude.
 - To read it, use the `claude-artifacts` tools with slug `fb6967e6-6257-461b-af88-4b73f8dbef6e`: `db_list` of `elements`, limit 1000. Each element has a type, words, a place and a size, and belongs to the section (`container`) whose box it lies in. Open pictures with `read_asset` and the id after `_blob/`.
 - Yellow blocks are rules to follow, pink ones are things to keep out. "Your references" holds the owner's examples and what to take from them: borrow the feeling, never another game's characters, names or logos. "Open questions" holds the owner's answers.
 - After a change to the art has shipped, bring the board up to date: replace the picture and the caption beside it. Leave the owner's words, rules and references alone, and do not rebuild the board. If the board cannot be reached, go by the notes below and say so.
+
+## Languages
+
+The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translated by Claude. It follows the phone, or the choice under Settings.
+
+- English stands in the code and is the key: `tr('Wave {n}', { n })`, `tr('{n} day|{n} days', { n })` for counting, `tr('Food@diary')` when one English word means two things (what follows the @ is never shown). `tx` puts elements into a sentence. Never glue a sentence together from parts, and never put an article before a name. Numbers go through `num` and `pct`, dates through `locale`.
+- A new or changed text needs all 15 translations in `src/words/*.json` in the same change: a test fails otherwise. `npm run words` shows what is missing (`-- de` in full), throws out what nobody says any more, and writes Android's own strings. Address people the informal way (Hindi: आप), and do not give the player a gender.
+- After changing `ja`, `ko` or `zh-*` run `python3 tools/faces.py`: it cuts the title letters down to the characters in use. Other scripts take theirs from `src/lib/faces.js`.
+- Lists made when a file is loaded may call `tr`, because `main.tsx` opens the app only after the words are there. A change of language loads the page again.
+- `src/lib/foodWords.ts` turns a meal in any language into the English words `parseFood` knows. Keys ending in `@food` hold every way to say a food, split by `/`, the first is the one shown.
+- The threads of the fight and the widget get their words sent along (`spoken()`, `words` in the snapshot).
+- Only in English: the test lab, the bots, release notes and the pages in `public/`.
 
 ## Where things are
 

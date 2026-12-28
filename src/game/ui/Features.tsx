@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ChevronsRight } from 'lucide-react'
 import type { State } from '../../lib/types'
 import type { Go } from '../../App'
@@ -36,7 +36,7 @@ function Might({ power, onSeen, children }: { power: number; onSeen: (seen: bool
   const ref = useRef<HTMLElement>(null), was = useRef(power), [by, setBy] = useState<{ n: number; id: number } | null>(null)
   useEffect(() => { const n = power - was.current; was.current = power; if (n <= 0) return; setBy({ n, id: Date.now() }); punch(ref.current, 1.22, 560); burst(ref.current, { n: 16, reach: 80, ring: false, size: 17 }); const h = setTimeout(() => setBy(null), 1300); return () => clearTimeout(h) }, [power])
   useEffect(() => { const o = new IntersectionObserver(e => onSeen(e[e.length - 1].isIntersecting)); if (ref.current) o.observe(ref.current); return () => o.disconnect() }, [])
-  return <div className={'might' + (by ? ' up' : '')}><span>{tr('Power')}</span><strong ref={ref}><Count to={power} /></strong>{by && <b className="gain" key={by.id} aria-hidden>{tr('+{n} power', { n: by.n })}</b>}{children}</div>
+  return <div className={'might' + (by ? ' up' : '')}><span>{tr('Power')}</span><strong ref={ref} style={{ '--n': num(power).length } as CSSProperties}><Count to={power} /></strong>{by && <b className="gain" key={by.id} aria-hidden>{tr('+{n} power', { n: by.n })}</b>}{children}</div>
 }
 
 // ---- pictures that explain, see components/Hint.tsx

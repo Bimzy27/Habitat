@@ -21,7 +21,7 @@ import { Leave, LEAVING } from './screens/Leave'
 import { openUrl } from './lib/links'
 import { Welcome } from './screens/Welcome'
 import { CreateHero } from './game/ui/Allegiance'
-import { Camp, GameDot } from './game/ui/Camp'
+import { Camp, GameDot, StoreDot } from './game/ui/Camp'
 import { FeaturePage } from './game/ui/Features'
 import { Herald } from './game/ui/Ranks'
 import { cloudReady } from './lib/cloud'
@@ -31,7 +31,7 @@ import { Keeper } from './game/ui/useGame'
 import { AccountPrompts } from './screens/Account'
 import { HomeWidget, type Wish } from './widget/HomeWidget'
 
-/** Two sides and nothing else in the footer. Habits is real life, Game is what it feeds. Whatever comes next is a tile on one of them. */
+/** Habits is real life, Game is what it feeds, and the Store is the game's shop. Whatever comes next is a tile on one of the two sides. */
 const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'train', 'trades', 'study', 'feathers', 'store', 'journey', 'relics', 'ranks', 'stats'] as const
 type Tab = (typeof HABITS)[number] | (typeof GAME)[number]
 const inGame = (t: Tab) => (GAME as readonly string[]).includes(t)
@@ -71,7 +71,8 @@ export function App() {
     <nav aria-label="Main"><img className="brand" src="./logo.png" alt="Streakbound" />
       <button className="side" aria-current={!game && at.tab !== 'settings' ? 'page' : undefined} onClick={() => go('home')}><Token name="tab-habits" />Habits</button>
       <button className="plus" aria-label="Log" onClick={() => setLog(true)}><Plus size={30} strokeWidth={2.8} /></button>
-      <button className="side" aria-current={game ? 'page' : undefined} onClick={() => go('hero')}><Token name="tab-hero" />Game<Safe quiet><GameDot s={s} /></Safe></button>
+      <button className="side" aria-current={game && at.tab !== 'store' ? 'page' : undefined} onClick={() => go('hero')}><Token name="tab-hero" />Game<Safe quiet><GameDot s={s} /></Safe></button>
+      <button className="side" aria-current={at.tab === 'store' ? 'page' : undefined} onClick={() => go('store')}><Token name="tab-store" />Store<Safe quiet><StoreDot s={s} /></Safe></button>
       <button className="side only-wide" aria-current={at.tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}><Token name="tab-settings" />Settings</button></nav>
     <main>
       {up && !game && <div className="update"><span>Streakbound {up.version} is ready.</span><button className="btn small solid" onClick={() => openUrl(up.url)}>Download</button><button className="link" onClick={() => setUp(null)}>Later</button></div>}

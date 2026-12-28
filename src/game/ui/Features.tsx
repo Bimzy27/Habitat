@@ -147,9 +147,10 @@ function Stats({ v }: PageProps) {
 
 /**
  * Every feature of the game: one entry is one tile in the camp and one page behind it. A new system is added here, never to the footer.
+ * Without a group it has no tile: the store is a tab in the footer.
  * With the same id as a layer in rules/layers.ts it stays hidden until the wave that opens it. badge: a short note on the tile.
  */
-export interface Feature { id: string; name: string; icon: string; group: 'upgrade' | 'explore'; badge?: (g: Game, v: View, now: number) => string; Page: (p: PageProps) => ReactNode }
+export interface Feature { id: string; name: string; icon: string; group?: 'upgrade' | 'explore'; badge?: (g: Game, v: View, now: number) => string; Page: (p: PageProps) => ReactNode }
 export const FEATURES: Feature[] = [
   { id: 'gear', name: 'Gear', icon: 'layer-gear', group: 'upgrade', Page: Gear },
   { id: 'talents', name: 'Talents', icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
@@ -157,7 +158,7 @@ export const FEATURES: Feature[] = [
   { id: 'trades', name: 'Professions', icon: 'layer-trades', group: 'upgrade', badge: (_, v) => newFinds(v) ? 'New' : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },
   { id: 'study', name: 'Workshop', icon: 'layer-study', group: 'upgrade', badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
   { id: 'feathers', name: 'Feathers', icon: 'layer-feathers', group: 'upgrade', Page: Feathers },
-  { id: 'store', name: 'Store', icon: 'gem', group: 'explore', Page: ({ s, g }) => <Store s={s} g={g} /> },
+  { id: 'store', name: 'Store', icon: 'gem', Page: ({ s, g }) => <Store s={s} g={g} /> },
   { id: 'journey', name: 'Journey', icon: 'realm', group: 'explore', Page: Journey },
   { id: 'relics', name: 'Relics', icon: 'relic-heart', group: 'explore', Page: Relics },
   { id: 'ranks', name: 'Ranks', icon: 'tab-ranks', group: 'explore', Page: ({ s }) => <RanksScreen s={s} /> },
@@ -168,7 +169,7 @@ const short = (ms: number) => ms > 3600e3 ? `${Math.round(ms / 3600e3)} h` : `${
 export function FeaturePage({ s, id, onBack, go }: { s: State; id: string; onBack: () => void; go: Go }) {
   const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!
   return <div className={'game page p-' + id} style={tint(art, v.realm)}>
-    <header className="top"><Back onClick={onBack} /><div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={Math.floor(g.gold)} bump /></span>}{id === 'store' && <span className="purse" aria-label={`${gemsOf(g)} gems`}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
+    <header className="top">{f.group && <Back onClick={onBack} />}<div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={Math.floor(g.gold)} bump /></span>}{id === 'store' && <span className="purse" aria-label={`${gemsOf(g)} gems`}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
     <f.Page s={s} g={g} v={v} now={now} go={go} />
     {id !== 'gear' && <PowerPop power={v.power} />}
   </div>

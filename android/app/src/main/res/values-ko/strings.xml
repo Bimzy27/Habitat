@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Written by npm run words from src/words. -->
+<resources>
+    <string name="widget_about">내 영웅과 습관, 사진이나 말로 하는 음식 기록.</string>
+    <string name="widget_start">Streakbound를 열어 시작하세요</string>
+    <string name="widget_ask">무엇을 먹었나요?</string>
+</resources>

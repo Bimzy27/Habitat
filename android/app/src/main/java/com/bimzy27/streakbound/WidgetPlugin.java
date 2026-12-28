@@ -1,4 +1,4 @@
-package com.bimzy27.habitat;
+package com.bimzy27.streakbound;
 
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;

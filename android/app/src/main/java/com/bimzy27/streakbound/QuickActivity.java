@@ -1,4 +1,4 @@
-package com.bimzy27.habitat;
+package com.bimzy27.streakbound;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;

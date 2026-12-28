@@ -1,6 +1,6 @@
 # Streakbound: notes for Claude
 
-The app had two other names before 1.10. Do not bring them back anywhere. `src/lib/before.ts` moves saves, sign-ins and backups from the first name to this one, and is the only place in the app that knows it: leave it in, or old installs open empty.
+The app had two other names before 1.10. Do not bring them back anywhere. `src/lib/before.ts` moves saves, sign-ins and backups from the first name to this one, and is the only place in the app that knows it: leave it in, or old installs open empty. The Android app id changed with the name, to `com.bimzy27.streakbound`, so phones see it as another app than the one from before. Never change it again.
 
 Idle hack-and-slash game driven by daily habits, with streaks and calories. One React + TypeScript codebase (Vite), wrapped for Android with Capacitor 9. The owner mostly works from an Android phone, so keep summaries short and finish changes end to end.
 

@@ -1,4 +1,4 @@
-package com.bimzy27.habitat;
+package com.bimzy27.streakbound;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on an emulator: checks that app-usage tracking works, then that the real release APK opens and shows its screens.
 set -euo pipefail
-APP=com.bimzy27.habitat
+APP=com.bimzy27.streakbound
 A=android/app/build/outputs/apk
 mkdir -p shots
 python3 -c "import PIL" 2>/dev/null || pip install --quiet --break-system-packages pillow

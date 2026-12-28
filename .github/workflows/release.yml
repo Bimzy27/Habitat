@@ -84,8 +84,8 @@ jobs:
               echo "::error title=Password too short::SIGNING_PASSWORD protects a key stored in a public repo. Use 20 or more random characters."
               exit 1
             fi
-            keytool -genkeypair -storetype PKCS12 -keystore android/signing.p12 -alias habitat -keyalg RSA -keysize 4096 \
-              -validity 36500 -dname "CN=Habitat" -storepass:env PASSWORD
+            keytool -genkeypair -storetype PKCS12 -keystore android/signing.p12 -alias streakbound -keyalg RSA -keysize 4096 \
+              -validity 36500 -dname "CN=Streakbound" -storepass:env PASSWORD
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add android/signing.p12

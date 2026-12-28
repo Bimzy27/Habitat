@@ -1,4 +1,4 @@
-package com.bimzy27.habitat;
+package com.bimzy27.streakbound;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -41,7 +41,7 @@ import org.json.JSONObject;
  */
 public class StreakWidget extends AppWidgetProvider {
 
-    static final String TOUCH = "com.bimzy27.habitat.TOUCH";
+    static final String TOUCH = "com.bimzy27.streakbound.TOUCH";
     static final int ROW = 60, PAD = 4, CELL = 56, WIDE = 340, HIGH = 180;
     /** The habit buttons: the first row has room for eight beside the two for food, the second for ten. */
     private static final int[] CELLS = {

@@ -15,7 +15,7 @@ select t.fails('select public.claim_name(''Abc'', ''{}'')', 'sign_in');
 set request.uid = '00000000-0000-0000-0000-000000000001';
 select t.is('nothing yet', public.leaderboard() -> 'me', 'null'::jsonb); select public.save_player(t.hero('elf', 9, 9)); select t.is('no name, no entry', public.leaderboard() ->> 'rows', '[]');
 select t.fails(format('select public.claim_name(%L, t.hero(''elf'', 1, 1))', n), 'name_shape') from unnest(array['ab', '1abc', 'has space', 'waytoolongforthisbox', 'nämé', 'a<b>c', '']) n;
-select t.fails(format('select public.claim_name(%L, t.hero(''elf'', 1, 1))', n), 'name_barred') from unnest(array['Admin_1', 'Adm1n', 'Mod', 'D4_rn', 'StreakBlade']) n;
+select t.fails(format('select public.claim_name(%L, t.hero(''elf'', 1, 1))', n), 'name_barred') from unnest(array['Admin_1', 'Adm1n', 'Mod', 'D4_rn', 'StreakBound']) n;
 select public.claim_name('Modest', t.hero('elf', 100, 10)); select public.claim_name('Aria', t.hero('elf', 100, 10));
 select t.fails('select public.claim_name(''Other'', t.hero(''elf'', 100, 10))', 'name_wait'); select public.claim_name('ARIA', t.hero('elf', 100, 10));
 set request.uid = '00000000-0000-0000-0000-000000000002'; select t.fails('select public.claim_name(''aria'', t.hero(''orc'', 1, 1))', 'name_taken'); select t.fails('select public.claim_name(''Grom'', ''{}'')', 'null value'); select public.claim_name('Grom', t.hero('orc', 800, 0));

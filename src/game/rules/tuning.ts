@@ -77,7 +77,7 @@ export const TUNING = {
   tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.
   // The store. Gems come from the daily chest and from bosses, and buy shields and pauses. Nothing here may ever touch Power, chests or the leaderboard.
   // big: every so many daily chests, one holds more. hold: how many can be bought ahead. Earned ones have no limit.
-  shop: false as boolean, // whether gems can be spent yet. Until then the store tab says that it is coming, and streaks earn every token
+  shop: false as boolean, // whether gems can be spent yet. Until then the store says that it is coming, its tab is hidden (lib/flags.ts), and streaks earn every token
   gems: { daily: 10, big: 30, every: 7, boss: 5 },
   shield: { every: 14, price: 100, hold: 3 }, // earned with each two weeks of a streak, saves one missed day
   pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak

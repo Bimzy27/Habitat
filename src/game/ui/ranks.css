@@ -19,3 +19,4 @@
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; } .row.between { justify-content: space-between; }
 @media (max-width: 370px) { .sidepick .crest { display: none; } .np .in { gap: 7px; grid-template-columns: 26px 42px minmax(0, 1fr) auto; padding-right: 14px; } .np .frame { width: 42px; height: 42px; } .face { width: 38px !important; height: 38px !important; } }
 @media (min-width: 900px) { .ranks:not(.profile, .form) { max-width: 760px; margin: 0 auto; width: 100%; } }
+.game .bot { display: inline-block; margin-right: 6px; padding: 1px 6px; border: 1.5px solid #8f8794; border-radius: 3px; color: #f6ead0; background: #2f2a38; font: 400 .75rem/1.2 var(--pix); vertical-align: 1px; }

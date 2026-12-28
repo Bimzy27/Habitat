@@ -27,6 +27,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | `game/art/show*`, `reel.js`, `ui/live.ts`, effects | `npm run smoke -- --walk speed` (16 s) | the numbers it prints, about 5 ms of scripts a second is normal |
 | Leaderboard, profiles, account | `npm run smoke -- --walk ranks` | it uses a pretend account service |
 | The test lab (`rules/lab.ts`, `ui/Lab.tsx`, `lib/lab.ts`) | `npm run smoke -- --walk lab` | it also checks that the real hero stays untouched |
+| `src/bots`, or how a changed number feels | `npm run bots` (25 s, add `-- --days 20` to look further ahead) | the report it prints: every check that says LOOK |
 | `supabase/` | `npm run db` (2 s, an empty throwaway Postgres) | then apply it to the live project, and keep the file name equal to the version it got |
 | `android/`, Capacitor | open a pull request | the `phone` job |
 
@@ -66,6 +67,10 @@ How anything looks, moves or sounds is agreed on one whiteboard: https://claude.
   - Renown = cube root of Power, plus 1% per day of the longest running streak, up to 100. The sum exists twice, `renownOf` and `private.renown`: change both.
   - The game runs on the device, so scores are taken on trust within the limits of the table. Treat everything about another player as untrusted text and pass it through `readPlayer`.
   - Barred words live only in the database (`private.barred_names`), because this repo is public. Reports are in `private.reports`. To free a rude name, rename the row.
+- Analytics: `game/rules/dayline.ts` makes one line of numbers per player per day, `src/lib/analytics.ts` sends it for signed-in players through `log_days`. Never a habit's name, food, weight or email. People can leave under Account in Settings, which also deletes what was sent. Look things up in the views `private.daily` (bots and real players apart) and `private.activity`. Only the server says who is a bot (`private.bots`).
+- `src/bots` the pretend players that test the game: `people.ts` who they are, `play.ts` how they live (what a day brings follows from id and date alone), `report.ts` the checks and their bounds, `live.ts` the real accounts. `.github/workflows/bots.yml` moves them on four times a day and puts the report on the branch `bots` (README.md is the latest, `reports/` one a day). It reaches the database through `supabase/functions/bots`, which trusts only that workflow on `main`, by GitHub's signed token, so there is no key. After changing that function, deploy it with `verify_jwt` off. That branch is public: nothing about real players may go there.
+  - To hide the bots from the leaderboard: `update private.switches set on_now = false where name = 'show_bots'`. To remove them for good, switch the workflow off, then `delete from auth.users where id in (select user_id from private.bots)`. Do one of these before real players arrive.
+  - A new progression system needs a bot that uses it and a check in `report.ts`.
 - `src/lib/ai.ts` Claude and Gemini calls. Keys are the user's own, stay on the device and are left out of backups. Never put a key in the repo. Anthropic does not let apps like this use a Claude plan's login or usage, so do not add a claude.ai sign-in for estimates. Max and Ultra plans include API credits that work with a key.
 - `src/lib/memory.ts` keeps AI use low: remembered meals, foods learned from the log, spending totals. `look.ts` compares photos on the device. Its threshold was measured on real food photos, so measure again before changing it. Never reuse a photo match without asking the person.
 - `src/lib/nutrition.ts` targets. Keep the safety limits: calorie floor, healthy-weight floor, adults only, pace cap.

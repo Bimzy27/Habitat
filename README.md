@@ -19,6 +19,8 @@ Your habits hold the line. An idle hack-and-slash game driven by your daily habi
 
 An account is optional. Without one, data stays on the device. Signed in, the phone and web apps share one profile, work offline, and merge changes when they reconnect. API keys never leave the device.
 
+For signed-in players the app also sends a few numbers a day that help balance the game: how many habits were planned and kept, and how far the hero is. Never which habits, food, weight or email. You can stop this under Account in Settings, which also deletes what was sent. While the game is being tested, the leaderboard includes pretend players, each marked as a bot.
+
 ## Keeping AI cheap
 
 Streakbound only asks AI when it has to:
@@ -61,5 +63,6 @@ Needs Node 24. `npm run dev` starts it, `npm run check` runs everything a releas
 npm install
 npm run dev       # web app
 npm test          # streaks, calorie plan, food parser
+npm run bots      # plays the pretend players and reports how the game feels
 npm run android   # build and copy into the Android project
 ```

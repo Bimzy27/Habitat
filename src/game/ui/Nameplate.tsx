@@ -39,10 +39,10 @@ const MEDAL = ['', 'first', 'second', 'third']
 /** One player, dressed in the colours of their side. */
 export function Nameplate({ p, sort = 'renown', onClick }: { p: Player; sort?: Sort; onClick?: () => void }) {
   const race = raceOf(p.race), value = sort === 'power' ? short(p.power) : sort === 'streak' ? p.streak.toLocaleString() : p.renown.toLocaleString(), unit = sort === 'power' ? 'power' : sort === 'streak' ? 'in a row' : 'renown'
-  return <button className={`np ${p.side}${p.me ? ' me' : ''} ${MEDAL[p.place ?? 0] ?? ''}`} onClick={onClick} disabled={!onClick} aria-label={`${p.place ? `Place ${p.place}, ` : ''}${p.name}${p.me ? ', you' : ''}, ${SIDES[p.side].name}, level ${p.level} ${race.name} ${styleById(p.style).name}. Renown ${p.renown}, power ${p.power}, streak ${days(p.streak)}`}>
+  return <button className={`np ${p.side}${p.me ? ' me' : ''} ${MEDAL[p.place ?? 0] ?? ''}`} onClick={onClick} disabled={!onClick} aria-label={`${p.place ? `Place ${p.place}, ` : ''}${p.name}${p.me ? ', you' : p.bot ? ', a bot' : ''}, ${SIDES[p.side].name}, level ${p.level} ${race.name} ${styleById(p.style).name}. Renown ${p.renown}, power ${p.power}, streak ${days(p.streak)}`}>
     <span className="in">
       <b className="place">{p.place ?? '–'}</b><span className="frame"><Face race={p.race} /></span>
-      <span className="who2"><strong>{p.name}</strong><small>Level {p.level} {race.name} {styleById(p.style).name}</small><small className="marks">{sort !== 'power' && <span><Bolt />{short(p.power)}</span>}{sort !== 'streak' && <span><Flame />{days(p.streak)}</span>}{sort !== 'renown' && <span>Renown {p.renown.toLocaleString()}</span>}</small></span>
+      <span className="who2"><strong>{p.name}</strong><small>{p.bot && <i className="bot">Bot</i>}Level {p.level} {race.name} {styleById(p.style).name}</small><small className="marks">{sort !== 'power' && <span><Bolt />{short(p.power)}</span>}{sort !== 'streak' && <span><Flame />{days(p.streak)}</span>}{sort !== 'renown' && <span>Renown {p.renown.toLocaleString()}</span>}</small></span>
       <span className="score"><Crest side={p.side} size={24} /><b>{value}</b><small>{unit}</small></span>
     </span>
   </button>

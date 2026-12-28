@@ -1,0 +1,34 @@
+name: Bots
+
+# Pretend players who keep habits and play the game every day (src/bots). Four times a day they catch up with the clock, and a report about how the
+# game feels goes to the branch 'bots'. No secrets: supabase/functions/bots knows this workflow by the token GitHub signs for it.
+on:
+  schedule:
+    - cron: '17 20,2,7,12 * * *' # 6:47, 12:47, 17:47 and 22:47 in Adelaide, and an hour earlier in winter
+  workflow_dispatch:
+
+concurrency: { group: bots }
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - id: play
+        run: npm run -s bots -- --live --out "$RUNNER_TEMP/out"
+        env: { TZ: Australia/Adelaide }
+      - name: Keep the report
+        if: ${{ !cancelled() && steps.play.outcome != 'skipped' }}
+        run: |
+          [ -f "$RUNNER_TEMP/out/README.md" ] || exit 0
+          cd "$RUNNER_TEMP"; URL="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git clone -q --depth 1 --branch bots "$URL" kept 2>/dev/null || { git init -q -b bots kept; git -C kept remote add origin "$URL"; }
+          cp -r out/. kept/; cd kept; git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Bots, $(TZ=Australia/Adelaide date '+%Y-%m-%d %H:%M')" && git push -q origin bots || echo 'Nothing new'

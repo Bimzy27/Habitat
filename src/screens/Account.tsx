@@ -4,6 +4,7 @@ import { choose, deleteAccount, newPassword, sendReset, signIn, signOut, signUp,
 import { Field, Sheet, toast } from '../components/ui'
 import { Card } from './Trends'
 import type { State } from '../lib/types'
+import { useSharing } from '../lib/analytics'
 import { NameRow } from '../game/ui/Ranks'
 
 export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 'up' }) {
@@ -30,7 +31,7 @@ export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 
       <Field label="Email"><input type="email" name="email" autoComplete="email" autoCapitalize="none" value={email} onChange={e => setEmail(e.target.value)} /></Field>
       {mode !== 'forgot' && <Field label="Password" hint={mode === 'up' ? 'At least 8 characters.' : undefined}><input type="password" name="password" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} value={pw} onChange={e => setPw(e.target.value)} /></Field>}
       {err && <p className="callout" role="alert">{err}</p>}
-      {mode === 'up' && <p className="note">Your habits, food, weight and synced workouts are stored in your account so each device can show them. API keys are not.</p>}
+      {mode === 'up' && <p className="note">Your habits, food, weight and synced workouts are stored in your account so each device can show them. API keys are not. A few numbers a day about your progress help balance the game. You can stop that in Settings.</p>}
       <button className="btn solid full" disabled={busy}>{busy ? 'One moment…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'}</button>
     </form>
     <div className="row between">
@@ -38,6 +39,13 @@ export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 
       {mode === 'in' && <button className="link" onClick={() => go('forgot')}>Forgot password</button>}
     </div>
   </Sheet>
+}
+
+/** Taking part in the analytics, see lib/analytics.ts. */
+function Sharing() {
+  const [on, set] = useSharing(), [busy, setBusy] = useState(false); if (on === null) return null
+  return <><label className="check"><input type="checkbox" checked={on} disabled={busy} onChange={async e => { const x = e.target.checked; setBusy(true); try { await set(x); toast(x ? 'Thank you' : 'Stopped, and what was sent is deleted') } catch { toast('That did not work. Check your connection.') } setBusy(false) }} />Help balance the game</label>
+    <p className="note">Sends a few numbers a day: how many habits you planned and kept, and how far your hero is. Never which habits, your food, weight or email.</p></>
 }
 
 export function AccountCard({ s }: { s: State }) {
@@ -55,6 +63,7 @@ export function AccountCard({ s }: { s: State }) {
     <NameRow s={s} />
     <p className="state" role="status">{a.phase === 'syncing' ? <><RefreshCw size={16} />Syncing</> : a.phase === 'offline' ? <><CloudOff size={16} />Offline. Changes are saved here and sync later.</> : a.phase === 'error' ? <><TriangleAlert size={16} />Sync stopped: {a.error}</> : <><Check size={16} />{a.last ? `Synced at ${new Date(a.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'Signed in'}</>}</p>
     <div className="row"><button className="btn small" disabled={a.phase === 'syncing'} onClick={() => syncNow()}>Sync now</button><button className="btn small" onClick={() => setSheet('out')}>Sign out</button></div>
+    <Sharing />
     <button className="link danger" onClick={() => setSheet('delete')}>Delete account</button>
     {sheet === 'out' && <Sheet title="Sign out" onClose={() => setSheet(null)}><p>Your account keeps everything. What should happen to the copy on this device?</p>
       <button className="btn full" disabled={busy} onClick={() => leave(false)}>Keep it here</button><button className="btn full danger" disabled={busy} onClick={() => leave(true)}>Remove it from this device</button></Sheet>}

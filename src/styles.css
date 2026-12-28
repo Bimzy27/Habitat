@@ -37,10 +37,10 @@ small { font-size: .8125rem; color: var(--ink-2); }
 
 main { max-width: 1240px; margin: 0 auto; padding: calc(var(--top) + 18px) 16px calc(var(--bottom) + 92px); }
 nav { position: fixed; z-index: 5; inset: auto 0 0; display: flex; }
-.app > nav { display: grid; grid-template-columns: minmax(0, 1.6fr) 72px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; }
+.app > nav { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); align-items: center; gap: 6px; } .app > nav.four { grid-template-columns: minmax(0, 1.6fr) 72px minmax(0, 1fr) minmax(0, 1fr); }
 nav .side { position: relative; flex: 1; min-width: 0; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 400 1rem/1 'Lilita One', var(--head); }
 nav .plus { flex: none; display: grid; place-items: center; transition: transform .22s cubic-bezier(.3, 1.8, .5, 1); } nav .plus:active { transform: scale(.92); }
-.ping { position: absolute; top: 7px; right: 7px; width: 12px; height: 12px; border-radius: 50%; background: #f5a300; } nav .ping { top: 5px; right: 5px; }
+.ping { position: absolute; top: 7px; right: 7px; width: 12px; height: 12px; border-radius: 50%; background: #f5a300; } nav .ping { top: 5px; right: calc(50% - 32px); }
 .glyph { --g: color-mix(in srgb, var(--tint, var(--s-3)) 30%, transparent); } nav .token { width: 34px; height: 34px; opacity: .75; filter: saturate(.6); } nav [aria-current] .token { opacity: 1; filter: none; } .top { --tint: var(--s-1); }
 .brand, .only-wide { display: none !important; }
 .top { display: flex; align-items: center; gap: 4px; margin-bottom: 14px; } .top > div { flex: 1; min-width: 0; } .top p { color: var(--ink-2); }
@@ -141,7 +141,7 @@ input[type='number'] { appearance: textfield; } input[type='number']::-webkit-in
 
 @media (min-width: 760px) {
   .app { display: grid; grid-template-columns: 208px minmax(0, 1fr); } .app > main { width: 100%; padding: 30px 28px 48px; } .only-wide { display: flex !important; } .only-phone { display: none; } .brand { display: block !important; width: 172px; height: auto; margin: 2px 10px 18px; }
-  .app > nav { display: flex; position: sticky; top: 0; height: 100dvh; flex-direction: column; align-items: stretch; gap: 6px; border: 0; padding: 26px 12px; } nav .side { flex: none; flex-direction: row; justify-content: flex-start; gap: 9px; padding: 0 14px; font-size: 1.125rem; } 
+  .app > nav { display: flex; position: sticky; top: 0; height: 100dvh; flex-direction: column; align-items: stretch; gap: 6px; border: 0; padding: 26px 12px; } nav .side { flex: none; flex-direction: row; justify-content: flex-start; gap: 9px; padding: 0 14px; font-size: 1.125rem; } nav .ping { right: 5px; } 
   .sheet { margin: auto; border-radius: 20px 4px; } .toasts { bottom: 28px; }
 }
 @media (min-width: 1000px) {

@@ -160,7 +160,7 @@ const WALKS = {
       if (id === 'trades') for (let k = 0; k < 3; k++) { await tap('.trade-tabs button', k); await pause(500); await look(as(`trade-${k}`), true); await hints('.page .ask', `trade-${k}-ask`); await hints('.page .perk', `trade-${k}-perk`); const f = page.locator('.finds .has, .book button'); if (await f.count()) { await f.first().click(); await pause(250); await look(as(`trade-${k}-find`)); await close() } if (k === 1) for (let j = 0; j < 3; j++) await tap('.plot.ripe'); if (k === 2) { await tap('.craft .prow.line .pbtn'); await page.locator('.catch').waitFor(); await pause(300) } if (k === 0) await tap('.rockface button', 6); await pause(300); await look(as(`trade-${k}-after`), true) }
       await back(); await page.locator('.camp').waitFor()
     }
-    await page.locator('nav .side').nth(2).click(); await pause(500); await look(as('store'))
+    await page.evaluate(() => localStorage.setItem('streakbound-flags', 'store')); await page.reload(); await page.locator('nav .side').nth(2).click(); await pause(500); await look(as('store'))
   },
   /** Everything that opens over the page and has buttons in it. look() finds the ones that are cut off. */
   async menus() {
@@ -182,7 +182,10 @@ const WALKS = {
     await page.goto('about:blank'); await page.goto(url); await page.getByText('Save your 39 day streak').waitFor(); await pause(1500); check(await page.getByText('uses 1 of your 1 shield').count() === 1, 'A long streak did not bring its first shield'); await look('store-save', true); await button('Use a shield').click(); await pause(600)
     check(!await page.getByText('Save your').count(), 'Still asks for a shield'); check(await page.locator('.habit').first().getByText('39 days').count() === 1, 'The shield did not bring the streak back')
     for (const c of await page.getByRole('checkbox').all()) await c.click(); await pause(600); await page.evaluate(() => scrollTo(0, 0)); await look('store-chest-today', true); await button('Open the daily chest').click(); await unseal(); await pause(800); check(await page.getByText('+30 gems').count() > 0, 'The seventh daily chest is not the big one'); await look('store-chest'); await button('Done', { exact: true }).click(); await pause(400)
-    await tab('Store'); await page.getByText('Coming soon').waitFor(); await pause(700); check(await page.locator('main button').count() === 0, 'Something in the store can be tapped before it opens'); await look('store', true)
+    // The Store tab is hidden (lib/flags.ts). It is shown here for a moment, so that it keeps working.
+    const flag = async v => { await page.evaluate(x => localStorage.setItem('streakbound-flags', x), v); await page.reload(); await page.locator('nav .side').first().waitFor(); await pause(600) }
+    check(await page.locator('nav').getByText('Store').count() === 0, 'The Store tab shows before its time'); await flag('store')
+    await tab('Store'); await page.getByText('Coming soon').waitFor(); await pause(700); check(await page.locator('main button').count() === 0, 'Something in the store can be tapped before it opens'); await look('store', true); await flag('')
     await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Daily chest/ }).click(); await page.locator('.page').waitFor(); await pause(700); check(await page.getByLabel('270 gems').count() === 1, 'The gems of the daily chest were not kept'); check(await button(/^Buy/).count() === 0, 'Tokens are for sale before the store opens'); await look('store-daily', true)
     await hint('What tokens do', 'store-hint'); await button('Use').click(); await page.getByRole('dialog').waitFor(); await pause(400); await look('store-pause'); await button('Use 1 pause').click(); await pause(500); await look('store-after', true); await page.evaluate(() => scrollTo(0, 0)); await tab('Habits'); await page.getByText('Paused until').waitFor(); await pause(500); await look('store-paused')
   },

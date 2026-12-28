@@ -147,7 +147,7 @@ function Stats({ v }: PageProps) {
 
 /**
  * Every feature of the game: one entry is one tile in the camp and one page behind it. A new system is added here, never to the footer.
- * Without a group it has no tile: the store is a tab in the footer.
+ * Without a group it has no tile: the store is a tab in the footer, while lib/flags.ts shows it.
  * With the same id as a layer in rules/layers.ts it stays hidden until the wave that opens it. badge: a short note on the tile.
  */
 export interface Feature { id: string; name: string; icon: string; group?: 'upgrade' | 'explore'; badge?: (g: Game, v: View, now: number) => string; Page: (p: PageProps) => ReactNode }

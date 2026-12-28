@@ -10,6 +10,7 @@ import { TUNING } from '../rules/tuning'
 import { fallsBefore, isBoss } from '../rules/waves'
 import type { Reward } from '../rules/types'
 import { Bar, Chest, Coin, Count, PixelButton, span, tint } from './bits'
+import { layers } from './chest'
 import { Rewards } from './Rewards'
 import { markSeen, useArt, useToday, whileAway } from './useGame'
 import { start, type Live, type Look, type Moment, type Size } from './live'
@@ -46,6 +47,8 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
   }, [still, s.game.race])
   // Chests open over the whole screen, so the fight behind them can rest.
   useEffect(() => { covered.current = !!list; peek.current() }, [list])
+  // A chest that waits to be opened is fetched ahead, or it would fall in unseen.
+  const waiting = [...new Set(v.rewards.map(r => r.grade))].join(); useEffect(() => { if (waiting) for (const g of waiting.split(',')) layers(g as Reward['grade']).catch(() => {}) }, [waiting])
   // The scenery waits while rewards are open, so the change is seen.
   useEffect(() => { shown.current = look.realm; fight.current?.look(look) }, [look.realm, v.tier, v.power, v.combos.length, s.game.worn])
   // The fight on screen follows the waves. A jump is announced: by a habit, or by a boss that falls.

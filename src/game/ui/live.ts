@@ -1,7 +1,9 @@
 import { loadArt, type Art } from './useGame'
+import { note, tally } from '../../lib/freezes'
 import type { Sheet } from '../rules/stats'
 import type { Kind, Slot } from '../rules/types'
 import { spoken } from '../../lib/words'
+import { labelled } from '../../lib/lab'
 
 export interface Look { realm: number; tier: number; might: number; moves: string[]; gear: Partial<Record<Slot, string>>; race?: string; sheet?: Sheet }
 export interface Size { w: number; h: number; d: number }
@@ -12,16 +14,32 @@ export interface Opening { look: Look; size: Size; wave: Wave; still: boolean }
 export interface Live { look(l: Look): void; wave(...w: Wave): void; moment(...m: Moment): void; resize(s: Size): void; see(on: boolean): void; stop(): void }
 
 let worker: Worker | null | undefined, count = 0
-const heard = new Map<number, (m: { on?: boolean; error?: string }) => void>()
+const heard = new Map<number, (m: { on?: boolean; error?: string; told?: string; text?: string; at?: number }) => void>()
+/** What the fight says about how smoothly it runs. at: on the clock of the whole phone, because a thread has one of its own. */
+const told = (what?: string, text = '', at = performance.timeOrigin + performance.now()) => what === 'stuck' ? stuck() : what === 'tally' ? tally(text) : note(text, at - performance.timeOrigin)
+const open = () => new Worker(new URL('../art/show-worker.js', import.meta.url), { type: 'module' })
+let painter: Worker | undefined
+/** A second thread draws the pictures for the fight. It comes once the first fight is on screen, so it never delays that. Without it the fight draws them itself, only less smoothly. */
+function hire(give: (port: MessagePort) => void) {
+  try { const { port1, port2 } = new MessageChannel(); painter = open(); painter.onerror = e => console.warn('No painter', e.message); painter.postMessage({ say: 'paint', port: port1 }, [port1]); give(port2) } catch { /* it draws for itself */ }
+}
+// Which WebView left the fight standing in its thread. With that one it starts on the page right away, and a newer one gets another chance.
+const DEAF = labelled('streakbound-fight-here'), browser = /Chrome\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? navigator.userAgent
+const wasDeaf = () => { try { return localStorage.getItem(DEAF) === browser } catch { return false } }
+let fail: (error: string) => void = () => {}
+/** The thread is no longer told when to draw. If the page still is, the fight goes on there. */
+function stuck() {
+  if (document.hidden || !worker) return; const late = setTimeout(() => cancelAnimationFrame(id), 300)
+  const id = requestAnimationFrame(() => { clearTimeout(late); if (!worker) return; try { localStorage.setItem(DEAF, browser) } catch { /* it finds out again next time */ } fail('its thread was no longer told to draw') })
+}
 /** The fight's own thread. It stays for as long as the app is open, so what it has drawn before is still there. null: this browser cannot do it. */
 function thread(): Worker | null {
-  if (worker !== undefined) return worker; const open = () => new Worker(new URL('../art/show-worker.js', import.meta.url), { type: 'module' })
+  if (worker !== undefined) return worker
   try {
+    if (wasDeaf()) { note('this WebView let the fight stand still before, so it runs on the page'); return worker = null }
     if (!('transferControlToOffscreen' in HTMLCanvasElement.prototype) || !new OffscreenCanvas(1, 1).getContext('2d')) return worker = null
-    const w = worker = open(), fail = (error: string) => { worker = null; w.terminate(); painter?.terminate(); for (const f of [...heard.values()]) f({ error }) }
-    w.onmessage = e => { heard.get(e.data.id)?.(e.data); if (e.data.on && !painter) hire() }; w.onerror = e => fail(e.message || 'The thread could not start')
-    // A second one draws the pictures for the first. It comes once the first fight is on screen, so it never delays that. Without it the fight draws them itself, only less smoothly.
-    let painter: Worker | undefined; const hire = () => { try { const { port1, port2 } = new MessageChannel(); painter = open(); painter.onerror = e => console.warn('No painter', e.message); painter.postMessage({ say: 'paint', port: port1 }, [port1]); w.postMessage({ say: 'hire', port: port2 }, [port2]) } catch { /* it draws for itself */ } }
+    const w = worker = open(); fail = error => { if (worker !== w) return; worker = null; w.terminate(); painter?.terminate(); painter = undefined; for (const f of [...heard.values()]) f({ error }) }
+    w.onmessage = e => { heard.get(e.data.id)?.(e.data); if (e.data.on && !painter) hire(port => w.postMessage({ say: 'hire', port }, [port])) }; w.onerror = e => fail(e.message || 'The thread could not start')
     return w
   } catch { return worker = null }
 }
@@ -32,16 +50,16 @@ const verbs = ['look', 'wave', 'moment', 'resize', 'see'] as const
  * it starts again on the page itself, and what it was told last still holds.
  */
 export function start(box: HTMLElement, o: Opening, on: () => void): Live {
-  const id = ++count, now = { ...o }; let cv: HTMLCanvasElement, tell: (say: string, a: unknown[]) => void = () => {}, over = false
-  const canvas = () => { cv?.remove(); cv = document.createElement('canvas'); box.append(cv) }, shown = () => { if (!over) { cv.dataset.on = ''; on() } }
-  const here = () => { canvas(); loadArt().then((art: Art) => { if (over) return; const show = new art.Show(cv, { ...now, started: shown }) as unknown as Record<string, (...a: unknown[]) => void>; tell = (say, a) => show[say](...a) }).catch(e => console.warn('The fight could not start', e)) }
+  const id = ++count, now = { ...o }; let seen = true; let cv: HTMLCanvasElement, old: HTMLCanvasElement | undefined, tell: (say: string, a: unknown[]) => void = () => {}, over = false
+  const canvas = () => { old = cv; if (old) old.style.cssText = 'position: absolute; inset: 0' /* its last picture stays until the new one is there */; cv = document.createElement('canvas'); box.append(cv) }, shown = () => { if (!over) { cv.dataset.on = ''; if (old) setTimeout(() => old?.remove(), 300); on() } }
+  const here = () => { canvas(); loadArt().then((art: Art) => { if (over) return; const show = new art.Show(cv, { ...now, started: shown, told }) as unknown as Record<string, (...a: unknown[]) => void>; tell = (say, a) => show[say](...a); if (!seen) tell('see', [false]); if (!now.still && !painter) hire(port => art.REEL.hire(port)) }).catch(e => console.warn('The fight could not start', e)) }
   // With less motion the fight is one still picture, and some Android WebViews now and then show only a patch of one that comes from another thread. It costs next to nothing, so the page draws it.
   const w = o.still ? null : thread()
   if (w) {
     canvas(); const off = cv!.transferControlToOffscreen()
-    heard.set(id, m => { if (m.on) shown(); if (m.error && !over) { console.warn('The fight moves to the page', m.error); heard.delete(id); here() } })
+    heard.set(id, m => { if (m.told) return told(m.told, m.text, m.at); if (m.on) { note('fight started'); shown() } if (m.error && !over) { console.warn('The fight moves to the page', m.error); note('fight moved to the page: ' + m.error.slice(0, 200)); heard.delete(id); here() } })
     tell = (say, a) => w.postMessage({ id, say, a }); w.postMessage({ id, say: 'start', a: [o], cv: off, words: spoken() }, [off])
   } else here()
-  const live = Object.fromEntries(verbs.map(v => [v, (...a: unknown[]) => { if (v === 'look') now.look = a[0] as Look; if (v === 'wave') now.wave = a as Wave; if (v === 'resize') now.size = a[0] as Size; tell(v, a) }]))
-  return { ...live, stop: () => { over = true; heard.delete(id); tell('stop', []); cv.remove() } } as Live
+  const live = Object.fromEntries(verbs.map(v => [v, (...a: unknown[]) => { if (v === 'look') now.look = a[0] as Look; if (v === 'wave') now.wave = a as Wave; if (v === 'resize') now.size = a[0] as Size; if (v === 'see') seen = a[0] as boolean; tell(v, a) }]))
+  return { ...live, stop: () => { over = true; heard.delete(id); tell('stop', []); cv.remove(); old?.remove() } } as Live
 }

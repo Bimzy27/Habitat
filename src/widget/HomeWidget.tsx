@@ -7,6 +7,7 @@ import { flush, get, set } from '../lib/store'
 import { VERSION } from '../lib/update'
 import { today } from '../lib/dates'
 import { bank, view } from '../game/rules/game'
+import { note } from '../lib/freezes'
 import type { Look } from './scene.js'
 import { applyTaps, outdated, snapshot, type Snapshot, type Tap } from './snapshot'
 import { tr } from '../lib/words'
@@ -55,7 +56,7 @@ async function draw() {
     const look: Look = { race, realm: v.realm, tier: v.tier, worn, still }, key = JSON.stringify([VERSION, w, h, look])
     // Without a widget on the home screen one set is enough, so that a new one has something to show.
     if (i.key === key || i.key && !i.placed) return
-    await quiet(); const { drawScene } = await loadScene(), from = performance.now(), { sheet, map } = await drawScene(w, h, look)
+    await quiet(); note('widget drawing starts'); const { drawScene } = await loadScene(), from = performance.now(), { sheet, map } = await drawScene(w, h, look); note('widget drawn')
     await Widget.scene({ key, sheet, map: JSON.stringify(map), took: Math.round(performance.now() - from) })
   } finally { drawing = false }
 }

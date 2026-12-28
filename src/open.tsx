@@ -14,6 +14,9 @@ import { startCloud } from './lib/cloud'
 import { App } from './App'
 import { LAB } from './lib/lab'
 import { tr } from './lib/words'
+import { watch } from './lib/freezes'
+
+watch()
 
 const Lab = LAB ? lazy(() => import('./game/ui/Lab')) : null
 const root = createRoot(document.getElementById('root')!)

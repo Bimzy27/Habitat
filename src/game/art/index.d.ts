@@ -40,3 +40,5 @@ export function stand(cv: HTMLCanvasElement, o: { realm?: number; tier?: number;
 export const palette: { dark: string; panel: string; rim: string; hot: string }[]
 /** One live fight with its own clock, see src/game/ui/live.ts for what it can be told. */
 export class Show { constructor(cv: HTMLCanvasElement, o: object) }
+/** The pictures of everyone on the page. hire() takes the line to a painter, who draws them in a thread of its own. */
+export const REEL: { painter: unknown; hire(port: MessagePort): void }

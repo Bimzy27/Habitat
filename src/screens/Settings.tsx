@@ -9,6 +9,7 @@ import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
 import { openUrl, PRIVACY, RULES } from '../lib/links'
 import { checkForUpdate, HEALTH, PLAY, REPO, VERSION, type Update } from '../lib/update'
 import { today } from '../lib/dates'
+import { report } from '../lib/freezes'
 import { enterLab, LAB, leaveLab } from '../lib/lab'
 import { cloudReady, linked, resetProgress, useAccount } from '../lib/cloud'
 import { AccountCard } from './Account'
@@ -73,7 +74,7 @@ function Updates() {
     <p>Streakbound {VERSION}</p>
     {isAndroid && !PLAY && (u ? <button className="btn solid" onClick={() => openUrl(u.url)}>{tr('Download {v}', { v: u.version })}</button> : <div className="row"><button className="btn small" onClick={look}>{tr('Check for update')}</button><span className="note">{err || (u === null ? tr('You have the latest version.') : tr('Checking…'))}</span></div>)}
     <p className="note">{tr('Streakbound is not a medical device and does not diagnose, treat, cure or prevent any condition. Calories and targets are estimates. Ask a doctor or dietitian for medical advice.')}</p>
-    <div className="row"><button className="link" onClick={() => openUrl(PRIVACY)}>{tr('Privacy policy')}</button><button className="link" onClick={() => openUrl(RULES)}>{tr('Player rules')}</button>{REPO && !PLAY && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>{tr('All releases')}</button>}</div>
+    <div className="row"><button className="link" onClick={() => openUrl(PRIVACY)}>{tr('Privacy policy')}</button><button className="link" onClick={() => openUrl(RULES)}>{tr('Player rules')}</button>{REPO && !PLAY && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>{tr('All releases')}</button>}{!PLAY && <button className="link" onClick={() => navigator.clipboard.writeText(report()).then(() => toast(tr('Copied')), () => toast(tr('Could not copy it')))}>{tr('Copy fight report')}</button>}</div>
   </Card>
 }
 

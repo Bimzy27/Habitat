@@ -15,6 +15,7 @@ import { Rewards } from './Rewards'
 import { markSeen, useArt, useToday, whileAway } from './useGame'
 import { start, type Live, type Look, type Moment, type Size } from './live'
 import { get } from '../../lib/store'
+import { note } from '../../lib/freezes'
 import { labelled } from '../../lib/lab'
 import { tr, tx } from '../../lib/words'
 
@@ -40,8 +41,10 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
     const el = cv.current; if (!el) return
     const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: devicePixelRatio || 1 }), f = fight.current = start(el, { look, size: size(), wave: [v.wave, v.part, v.boss], still }, () => {})
     let on = true; const see = peek.current = () => { const now = seen.current && !document.hidden && !covered.current; if (now !== on) f.see(on = now) }
+    // Some WebViews say too late, or never, that the stage is on screen again. So it also looks for itself now and then, or the fight would rest in plain sight.
+    const here = () => { const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight }, check = setInterval(() => { if (!document.hidden && seen.current !== here()) { note(`stage was taken for ${seen.current ? 'visible' : 'hidden'}`); seen.current = here() } see() }, 1000)
     const fit = new ResizeObserver(() => f.resize(size())), eye = new IntersectionObserver(e => { seen.current = e[e.length - 1].isIntersecting; see() }); fit.observe(el); eye.observe(el); document.addEventListener('visibilitychange', see)
-    return () => { fit.disconnect(); eye.disconnect(); document.removeEventListener('visibilitychange', see); fight.current = null; f.stop() }
+    return () => { clearInterval(check); fit.disconnect(); eye.disconnect(); document.removeEventListener('visibilitychange', see); fight.current = null; f.stop() }
   }, [still, s.game.race])
   // Chests open over the whole screen, so the fight behind them can rest.
   useEffect(() => { covered.current = !!list; peek.current() }, [list])

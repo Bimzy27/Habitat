@@ -12,9 +12,8 @@ import type { Reward } from '../rules/types'
 import { Bar, Chest, Coin, Count, PixelButton, realmStill, span, tint } from './bits'
 import { layers } from './chest'
 import { Rewards } from './Rewards'
-import { markSeen, useArt, useToday, whileAway } from './useGame'
+import { useArt, useToday } from './useGame'
 import { start, type Live, type Look, type Moment, type Size } from './live'
-import { get } from '../../lib/store'
 import { note } from '../../lib/freezes'
 import { labelled } from '../../lib/lab'
 import { tr, tx } from '../../lib/words'
@@ -27,14 +26,15 @@ const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stri
 /** The hero, fighting on his own. Finished habits fire their power here. Tapping the power opens the game, or explains it when the game is already open. */
 export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip?: ReactNode }) {
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Live | null>(null), seen = useRef(true), level = useRef(v.level)
-  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), [away, setAway] = useState(() => whileAway(s.game)), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(false), covered = useRef(false), peek = useRef(() => {}), shown = useRef(v.realm)
+  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(0), covered = useRef(false), peek = useRef(() => {}), shown = useRef(v.realm)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
   const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) toast(text); else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
   const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn, race: s.game.race, sheet: v.sheet }
 
   useEffect(() => {
-    markSeen(); const h = setInterval(() => { if (!document.hidden) markSeen() }, 10_000), flip = () => { if (document.hidden) return markSeen(); const r = whileAway(get().game); if (r) { quiet.current = true; setAway(r) } markSeen() }
-    document.addEventListener('visibilitychange', flip); return () => { markSeen(); clearInterval(h); document.removeEventListener('visibilitychange', flip) }
+    // Waves cleared while nobody looked are told by Return.tsx, not shouted as a jump.
+    let gone = 0; const flip = () => { if (document.hidden) gone = Date.now(); else if (Date.now() - gone > 30 * 60_000) quiet.current = performance.now() + 2500 }
+    document.addEventListener('visibilitychange', flip); return () => document.removeEventListener('visibilitychange', flip)
   }, [])
   // The fight itself runs beside the page (live.ts). From here it is only told what changed.
   useEffect(() => {
@@ -56,7 +56,7 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
   useEffect(() => {
     const f = fight.current, was = last.current, jump = g.climb === was.climb ? v.wave - was.wave : 0, fell = jump > 0 && fallsBefore(v.wave) > fallsBefore(was.wave); last.current = { wave: v.wave, climb: g.climb }
     f?.wave(v.wave, v.part, v.boss); if (!jump) return
-    if (quiet.current) quiet.current = false
+    if (performance.now() < quiet.current) quiet.current = 0
     else if (jump > 1 || surge.current) { surge.current = false; say(tr('+{n} wave|+{n} waves', { n: jump }), 'surge', jump) } else if (fell) { const name = bossAt(fallsBefore(v.wave)); say(tr('{foe} falls', { foe: name }), 'fell', name) } else if (jump > 0 && isBoss(v.wave - 1)) say(tr('{foe} retreats', { foe: v.foe }))
   }, [v.wave, v.part, v.boss])
 
@@ -81,14 +81,9 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
         <span className="left">{span(left)}</span>
       </div>
     </div>
-    {away && !list ? <div className="away" role="status">
-      <h3>{tr('While you were away')}</h3>
-      <p>{[away.waves ? tr('{n} wave cleared|{n} waves cleared', { n: away.waves }) : tr('Still on the same wave'), away.bosses && tr('{n} boss beaten|{n} bosses beaten', { n: away.bosses })].filter(Boolean).join(', ')}</p>
-      <p><Coin />{tr('{gold} in {time}', { gold: away.gold, time: span(away.hours * 3600) })}</p>
-      <PixelButton main onClick={() => setAway(null)}>{tr('Carry on')}</PixelButton>
-    </div> : <div className="prow acts">
+    <div className="prow acts">
       {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}</PixelButton>}
-    </div>}
+    </div>
     {list && <Rewards s={s} list={list} realm={v.realm} picture={realmStill(v.realm)} onClose={() => setList(null)} />}
   </div>
 }

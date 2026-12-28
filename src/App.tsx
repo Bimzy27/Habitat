@@ -28,6 +28,7 @@ import { cloudReady } from './lib/cloud'
 import { LAB } from './lib/lab'
 import { Safe } from './game/ui/bits'
 import { raceOf } from './game/rules/races'
+import { Return } from './game/ui/Return'
 import { Keeper } from './game/ui/useGame'
 import { AccountPrompts } from './screens/Account'
 import { HomeWidget, type Wish } from './widget/HomeWidget'
@@ -35,7 +36,7 @@ import { tr } from './lib/words'
 import { shown } from './lib/flags'
 
 /** Habits is real life, Game is what it feeds, and the Store is the game's shop, hidden for now (lib/flags.ts). Whatever comes next is a tile on one of the two sides. */
-const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'train', 'trades', 'study', 'feathers', 'daily', 'store', 'journey', 'relics', 'ranks', 'stats'] as const
+const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'train', 'trades', 'study', 'feathers', 'daily', 'store', 'journey', 'relics', 'book', 'ranks', 'stats'] as const
 const STORE = shown('store')
 type Tab = (typeof HABITS)[number] | (typeof GAME)[number]
 const inGame = (t: Tab) => (GAME as readonly string[]).includes(t)
@@ -97,6 +98,7 @@ export function App() {
       {at.tab === 'settings' && <Settings s={s} onBack={() => go('home')} />}
     </main>
     <Safe><Keeper s={s} /></Safe>
+    <Safe quiet><Return s={s} quiet={!!at.given || !!at.start || log} /></Safe>
     {cloudReady && <Safe><Herald s={s} /></Safe>}
     {isAndroid && !LAB && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
     {log && <Log s={s} go={go} onClose={() => setLog(false)} />}

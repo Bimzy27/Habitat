@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import { addDays, midnight } from '../../lib/dates'
+import { bookOf, bynameOf, callHim } from './book'
+import { allowed, heir, heirCost, HEIRS, isOpen, LATER, loose, offers, pass, passAll, startWave, swear, told, VOWS } from './chapters'
+import { ascend, bank, begin, blankGame, fillGame, open, reconcile, train, view } from './game'
+import { ITEMS } from './items'
+import { doToday, give, maxed } from './lab'
+import { AWAY, glimpse, since } from './since'
+import { TUNING as T } from './tuning'
+import type { Game } from './types'
+import { blank, fromTemplate, TEMPLATES } from '../../lib/store'
+import type { State } from '../../lib/types'
+
+const D = '2027-01-04', HOUR = 3600_000, T0 = midnight(D).getTime() + 8 * HOUR
+/** A hero with n full days behind him, today included, at a wave. */
+const hero = (wave: number, n: number, p: Partial<Game> = {}): Game => ({ ...begin(blankGame(), addDays(D, 1 - n), T0), run: { wave, part: 0 }, days: Object.fromEntries(Array.from({ length: n }, (_, i) => [addDays(D, -i), { e: 100, p: 0, b: 100, k: { focus: 100 } }])), ...p })
+const see = (g: Game) => view(g, [], D)
+
+describe('what opens when', () => {
+  it('never two systems at the same wave, and always says what is next', () => { const w = Object.values(T.opens); expect([...w].sort((a, b) => a - b)).toEqual(w); expect(new Set(w).size).toBe(w.length); expect(see(hero(60, 1)).next).toMatchObject({ wave: T.opens.mine }); expect(see(hero(800, 10)).next).toMatchObject({ days: T.later.hand }); expect(see(hero(800, 90)).next).toBeNull() })
+  it('leaves an old player everything he had opened', () => {
+    const { rules: _, ...bare } = hero(260, 9), old = { ...bare, rules: 2 }, n = begin(old, D, T0); expect(n.kept).toEqual(['relics', 'mine', 'study', 'wood']); expect(see(n).layers.filter(l => l.open)).toEqual(see(old).layers.filter(l => l.open)); expect(begin(n, D, T0)).toBe(n); expect(isOpen(n, 'fish')).toBe(false); expect(isOpen(hero(260, 9), 'wood')).toBe(false)
+    const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...far } = hero(260, 9, { acted: 9 }); expect(isOpen({ ...fillGame(reconcile(old, far)) }, 'wood')).toBe(true) // whichever device was used last
+  })
+})
+describe('vows', () => {
+  it('are offered three at a time, the same ones on every device', () => { const g = hero(900, 90); for (let c = 1; c < 30; c++) { const o = offers(g, 9000, c); expect(o).toHaveLength(3); expect(offers(structuredClone(g), 9000, c)).toEqual(o) } expect(new Set(Array.from({ length: 30 }, (_, c) => offers(g, 9000, c)).flat()).size).toBe(VOWS.length); expect(offers(g, 1500, 1).map(v => v.id)).toEqual(['giants', 'dawn', 'craft']) })
+  it('can only be sworn when offered, and two only later', () => { const g = hero(900, 20); expect(allowed(g, ['hand', 'giants', 'dawn'], 2000, 1)).toEqual(['giants']); const o = offers(g, 9000, 1).map(v => v.id); expect(allowed(g, o, 9000, 1)).toHaveLength(2); expect(swear(g, ['giants'], 2000)).toBe(g); const on = swear({ ...g, climb: 1, tops: [900] }, ['giants'], 2000); expect(on.vow).toEqual(['giants']); expect(swear(on, ['dawn'], 2000)).toBe(on) })
+  it('do what they say', () => {
+    const g = hero(900, 60, { loot: Object.fromEntries(['heart', 'heart', 'quill'].map((relic, i) => [`b0-${i + 1}`, { items: [], gold: 0, at: 1, relic }])), feast: 'stew', gold: 1e6, train: { might: 5 } }), under = (id: string, x = g) => see({ ...x, vow: [id] }), v = see(g), power = (id: string) => under(id).power / v.power
+    expect(under('giants').power).toBeGreaterThan(v.power); expect(under('giants').bossPower / under('giants').power).toBeLessThan(v.bossPower / v.power); expect(under('giants').relics).toEqual(v.relics); expect(under('giants').level).toBe(v.level) // the quill must not rewrite old experience
+    expect(under('dawn').surge / v.surge).toBeCloseTo(T.vows.dawn.surge); expect(under('dawn').secs).toBeGreaterThan(v.secs); expect(under('craft').trades[0].rate / v.trades[0].rate).toBeCloseTo(T.vows.craft.work); expect(under('craft').rate).toBeLessThan(v.rate)
+    expect(train({ ...g, vow: ['hand'] }, 'might').train.might).toBe(5); expect(power('hand')).toBeLessThan(1); expect(under('hand').ascend).toBeGreaterThan(v.ascend); expect(under('table').bossPower / under('table').power).toBeGreaterThan(v.bossPower / v.power)
+    const kept = { ...g, chapters: [{ c: 0, f: 20, d: 9, v: ['dawn'] }, { c: 1, f: 20, d: 9, v: ['craft'] }, { c: 2, f: 9, d: 2, v: ['hand'] }] }; expect(under('old', kept).power).toBeGreaterThan(see(kept).power); expect(under('old').power).toBe(v.power)
+    for (const id of VOWS.map(x => x.id)) { expect(power(id), id).toBeGreaterThan(.7); expect(under(id).rewards).toEqual(v.rewards) }
+  })
+})
+describe('setting out again', () => {
+  it('pays for every full day, and more the further he got', () => { const f = (w: number, n: number) => see(hero(w, n)).ascend; expect(f(800, 14)).toBeCloseTo(2 * f(800, 7), -1); expect(f(1600, 14)).toBeGreaterThan(2 * f(800, 14)); expect(f(600, 14)).toBe(0) })
+  it('leaves a chest with a find and a relic, but only after a full chapter', () => {
+    const full = ascend(hero(900, T.feathers.full), D, ['giants']), short = ascend(hero(900, T.feathers.full - 2), D), chest = (g: Game) => see(g).rewards.filter(r => r.id.startsWith('chapter-')); expect(full).toMatchObject({ climb: 1, vow: ['giants'] }); expect(chest(full)).toHaveLength(1); expect(chest(short)).toHaveLength(0); expect([told(full), told(short)]).toEqual([1, 0])
+    const l = open(full, chest(full)[0], T0).loot['chapter-0']; expect(l.items).toHaveLength(1); expect(l.relic).toBeTruthy(); expect(l.gold).toBe(T.chapter.gold); expect(see(ascend(full, D)).wave).toBe(1); expect(ascend(full, D)).toBe(full) // nothing for doing it twice
+  })
+})
+describe('heirlooms', () => {
+  const g = hero(900, 20, { feathers: 60, climb: 1, tops: [900], train: { might: 10, speed: 3 } })
+  it('take feathers, never the strength they gave', () => { const p = see(g).power, n = pass(g, 'purse'); expect(loose(n)).toBe(60 - heirCost('purse', 0)); expect(see(n).power).toBe(p); expect(see(n).rate).toBeGreaterThan(see(g).rate); const all = passAll(g); expect(all.heirs).toBeTruthy(); expect(loose(all)).toBeLessThan(60); expect(passAll(all)).toBe(all); expect(pass({ ...g, feathers: 2 }, 'way').heirs).toBeUndefined() })
+  it('come three at a time, with the chapters', () => { expect(pass(g, 'drum')).toBe(g); expect(pass({ ...g, climb: 3 }, 'drum').heirs).toEqual({ drum: 1 }); expect(pass({ ...g, climb: 3 }, 'boots').heirs).toBeUndefined(); expect([0, 1, 2].map(t => HEIRS.filter(h => h.tier === t).length)).toEqual([3, 3, 3]); for (const h of HEIRS) { let x = { ...g, climb: 9, feathers: 1e9 }; for (let i = 0; i < 30; i++) x = pass(x, h.id); expect(x.heirs![h.id]).toBe(h.max) } })
+  it('give the next chapter a head start, without paying a boss twice', () => { const n = ascend({ ...g, run: { wave: 1000, part: 0 }, heirs: { way: 4, drill: 2 } }, D); expect(n.run.wave).toBe(600); expect(startWave(n)).toBe(600); expect(n.train).toEqual({ might: 4, speed: 1 }); expect(see(n).rewards.filter(r => r.grade === 'boss')).toHaveLength(19) })
+  it('hurry him through waves he knows, and no further', () => { const x = { ...g, run: { wave: 150, part: 0 } }, fast = { ...x, heirs: { boots: 6 } }, on = (y: Game) => bank(y, y.at + HOUR).game.run.wave; expect(on(fast)).toBeGreaterThan(on(x)); expect(see(fast).secs).toBeLessThan(see(x).secs); const past = { ...g, tops: [140], run: { wave: 150, part: 0 } }; expect(on({ ...past, heirs: { boots: 6 } })).toBe(on(past)) })
+  it('survive two devices, and never cost more than there was', () => { const a = { ...g, heirs: { way: 3 }, acted: 5 }, { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...b } = { ...g, heirs: { purse: 3 }, acted: 9 }, n = fillGame(reconcile(a, b)); expect(n.heirs).toEqual({ way: 3, purse: 3 }); expect(loose(n)).toBeGreaterThanOrEqual(0); expect(heir(n, 'way')).toBeCloseTo(.45) })
+})
+describe('the Book of Deeds', () => {
+  const s = hero(1, 1)
+  it('starts empty, fills with what he finds, and can be finished', () => { const b = bookOf(s, see(s)); expect(b.n).toBe(0); expect(b.sections.find(x => x.id === 'items')!.pages).toHaveLength(ITEMS.filter(i => i.rarity !== 'poor').length); const m = { ...maxed(s, D, T0), chapters: VOWS.map((v, c) => ({ c, f: 50, d: 9, v: [v.id] })) }, all = bookOf(m, see(m)); expect(all.sections.filter(x => x.n < x.pages.length).map(x => x.id)).toEqual([]); expect(all.n).toBe(all.of) })
+  it('gives titles to those who earned them, and never power', () => { const ids = ITEMS.map(i => i.id), g = give(s, ids), v = see(g), n = callHim(g, v, 'items'); expect(bynameOf(n)).toBe('Full Armory'); expect(see(n).power).toBe(v.power); expect(callHim(s, see(s), 'items')).toBe(s); expect(bynameOf(callHim(n, v, 'items'))).toBe('') })
+})
+describe('since last time', () => {
+  const base = blank(), s: State = { ...base, onboarded: true, habits: TEMPLATES.slice(0, 3).map((t, i) => ({ ...fromTemplate(t, i), created: D, source: { kind: 'manual' as const } })), game: hero(100, 3) }
+  it('tells what went up while he fought alone', () => { const n = since(glimpse(s, T0)!, glimpse(s, T0 + 8 * HOUR)!)!; expect(n.hours).toBeCloseTo(8); expect(n.wave![1]).toBeGreaterThan(100); expect(n.gold).toBeGreaterThan(0); expect(n.level).toBeUndefined(); expect(n.habits).toBe(0) })
+  it('counts habits that ticked themselves', () => { const did = doToday(s, T0 + 2 * HOUR); expect(since(glimpse(s, T0)!, glimpse(did, T0 + 2 * HOUR)!)!.habits).toBe(3) })
+  it('keeps quiet after a short break, another hero, or nothing at all', () => { const a = glimpse(s, T0)!; expect(since(a, glimpse(s, T0 + AWAY - 1)!)).toBeNull(); expect(since({ ...a, start: '2020-01-01' }, glimpse(s, T0 + 5 * HOUR)!)).toBeNull(); expect(since(a, { ...a, at: T0 + 5 * HOUR })).toBeNull(); expect(since({ ...a, gold: 1e9, wave: 900, power: 1e9 }, { ...a, at: T0 + 5 * HOUR })).toBeNull(); expect(glimpse(blank(), T0)).toBeNull() })
+  it('says nothing about waves when another chapter began meanwhile', () => { const a = glimpse(s, T0)!; expect(since(a, { ...a, at: T0 + 5 * HOUR, climb: 1, wave: 400, gold: a.gold + 5 })!.wave).toBeUndefined() })
+  it('names what opened', () => { const a = glimpse(s, T0)!; expect(since(a, { ...a, at: T0 + 5 * HOUR, open: [...a.open, 'mine'] })!.opened).toEqual(['mine']) })
+})
+it('spreads what comes later', () => { for (let i = 1; i < LATER.length; i++) { const by = LATER[i].at - LATER[i - 1].at; expect(by).toBeGreaterThanOrEqual(14); expect(by).toBeLessThanOrEqual(25) } })

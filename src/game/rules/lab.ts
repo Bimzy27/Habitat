@@ -2,6 +2,7 @@ import type { DateKey, State } from '../../lib/types'
 import { addDays, keyOf } from '../../lib/dates'
 import { blank, fromTemplate, TEMPLATES } from '../../lib/store'
 import { ascend, bank, begin, blankGame, forgeCost, forgeOf, open, settle, study, tradeAll, train, trainCost, upgrade, view, wearBest, workAll } from './game'
+import { HEIRS, isFull, offers, passAll } from './chapters'
 import { ownedItems } from './gear'
 import { ITEM, ITEMS, KINDS, REALMS, RELICS, STARTER, TOPICS, TRACKS } from './items'
 import { gather } from './layers'
@@ -76,6 +77,10 @@ export function toCrafts(g: Game, today: DateKey, n: number): Game {
   const { effort } = gather(g, today)
   return { ...g, dig: g.dig && { ...g.dig, from: effort - (g.dig.spent + n) * T.dig.effort }, water: g.water && { ...g.water, from: effort - (g.water.spent + n) * T.water.effort }, grove: g.grove && { ...g.grove, trees: g.grove.trees.map(t => t && { ...t, at: effort - 16 * T.fullDay }) } }
 }
+/** A chapter that is ready to end: as many full days of habits in it as it takes. */
+export const toFull = (g: Game, today: DateKey): Game => ({ ...g, from: Math.min(g.from, gather(g, today).effort - T.feathers.full * T.fullDay) })
+/** The chapter he is in. The ones before it count as full. */
+export const toChapter = (g: Game, n: number): Game => { const climb = Math.max(0, n - 1), old = (g.chapters ?? []).filter(c => c.c < climb && isFull(c)); return { ...g, climb, tops: Array.from({ length: climb }, (_, i) => g.tops[i] ?? Math.max(1, ...g.tops)), chapters: old, vow: climb ? g.vow : [] } }
 export const finishWork = (g: Game): Game => g.lab ? { ...g, lab: null, study: { ...g.study, [g.lab.id]: (g.study[g.lab.id] ?? 0) + 1 } } : g
 /** Everything there is, for looking at the far end of the game. */
 export function maxed(g: Game, today: DateKey, now: number): Game {
@@ -87,7 +92,7 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   for (const t of TRADES) n = toStock(toTrade(n, t.id, 40), t.id, 1e6)
   const all = (l: { id: string }[], v: number) => Object.fromEntries(l.map(x => [x.id, v])); n = { ...n, tools: all(TRADES, 20), halls: all(HALLS, T.cap.hall(60)), dishes: all(DISHES, T.cap.hall(60)) }
   n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
-  n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 100), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
+  n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), heirs: all(HEIRS, 5), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
   return wearBest(learnAll(n, 60), today)
 }
 
@@ -132,14 +137,14 @@ export const PROFILES: Profile[] = [
   { id: 'boot', name: 'First start', says: 'A new install, with the setup', about: 0 },
   { id: 'new', name: 'Day one', says: 'Setup done, first habit still to do', about: 0 },
   { id: 'relics', name: 'First realm boss', says: `Wave ${T.opens.relics - 2}, relics open next`, about: 1, ...before(T.opens.relics) },
-  { id: 'study', name: 'Second realm', says: `Wave ${T.opens.study - 2}, the workshop opens next`, about: 2, ...before(T.opens.study) },
-  { id: 'trades', name: 'All three professions', says: `Wave ${T.opens.fish - 2}, fishing opens next`, about: 8, ...before(T.opens.fish) },
+  { id: 'study', name: 'Second realm', says: `Wave ${T.opens.study - 2}, the workshop opens next`, about: 5, ...before(T.opens.study) },
+  { id: 'trades', name: 'All three professions', says: `Wave ${T.opens.fish - 2}, fishing opens next`, about: 12, ...before(T.opens.fish) },
   { id: 'half', name: 'Half the habits', says: '30 days, every other habit done', about: 30, keep: .5 },
-  { id: 'feathers', name: 'Middle of the game', says: `Wave ${T.opens.feathers - 2}, feathers open next`, about: 10, ...before(T.opens.feathers) },
+  { id: 'feathers', name: 'Middle of the game', says: `Wave ${T.opens.feathers - 2}, feathers open next`, about: 15, ...before(T.opens.feathers) },
   { id: 'hoard', name: 'Nothing opened yet', says: '14 good days, no chest opened, no gold spent', about: 14, smart: false },
   { id: 'back', name: 'Back after a break', says: '30 good days, then 10 days away', about: 40, after: m => playDays(m, 10, false, 0) },
-  { id: 'ascend', name: 'Ready to set out again', says: `${T.feathers.worthIt} feathers or more waiting`, about: 10, until: v => v.ready.feathers },
-  { id: 'second', name: 'Second climb', says: 'Set out again, then 7 more days', about: 17, until: v => v.ready.feathers, after: m => playDays(on(ascend)(m), 7) },
+  { id: 'ascend', name: 'Ready to set out again', says: `A full chapter, ${T.feathers.full} days or more`, about: 15, until: v => v.ascend > 0 },
+  { id: 'second', name: 'Second chapter', says: 'Set out again under a vow, then 7 more days', about: 23, until: v => v.ascend > 0, after: m => playDays(on((g, d) => passAll(ascend(g, d, offers(g, gather(g, d).effort, g.climb + 1).slice(0, 1).map(x => x.id))))(m), 7) },
   { id: 'end', name: 'Endgame', says: `Wave ${LAST - 2}, last boss of the last realm`, about: 27, ...before(LAST) },
   { id: 'max', name: 'Everything maxed', says: 'Level 60, every item, relic and upgrade', about: 9, after: on(maxed) }
 ]

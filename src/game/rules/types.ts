@@ -54,6 +54,8 @@ export interface Tree { k: 'birch' | 'oak' | 'iron'; at: number }
 export interface Grove { trees: (Tree | null)[]; heart: number; totems: Record<string, number>; felled: number }
 /** Fishing. log: by kind of fish, how many and the best size from 0 to 1. */
 export interface Water { from: number; spent: number; log: Record<string, { n: number; best: number }> }
+/** A chapter that is over. c: which climb, f: the feathers it brought, d: the full days of habits in it, v: its vows. */
+export interface Chapter { c: number; f: number; d: number; v: string[] }
 export interface Run { wave: number; part: number } // part: 0 to 1 through this wave
 export interface Lab { id: string; until: number }
 
@@ -74,7 +76,12 @@ export interface Game {
   climb: number // how many times he has set out again
   tops: number[] // the wave reached in each earlier climb
   from: number // total effort when this climb began
-  feathers: number
+  feathers: number // all there ever were. What is left to spend follows from heirs (loose in chapters.ts)
+  vow?: string[] // what this chapter is climbed under
+  chapters?: Chapter[] // the ones that are over, since vows came
+  heirs?: Record<string, number> // what feathers were spent on
+  kept?: string[] // systems he had opened before the waves for them moved
+  byname?: string // the title from the Book of Deeds he wears
   train: Record<string, number>
   study: Record<string, number>
   talents: Record<string, number>
@@ -105,11 +112,14 @@ export interface View {
   rate: number; away: number; surge: number // gold an hour, hours he fights alone, hours a full day of habits is worth at once
   combos: string[]
   owned: Set<string>
-  relics: Record<string, number>
+  relics: Record<string, number> // how many he has of each
+  charms: Record<string, number> // what they count for, which a vow can double
   mastery: Record<Kind, { level: number; into: number; need: number }>
   trades: TradeView[]; crafts: Record<TradeId, number> // professions, and what waits to be done in each: strikes, trees and plots, bait
   feast: boolean // whether today's habits put the feast on the table
   ascend: number // feathers waiting if he sets out again now
+  full: number; told: number // full days of habits so far, and in this chapter
+  next: { name: string; wave?: number; days?: number } | null // what opens next
   ready: Record<string, boolean> // layers where the person can do something right now
 }
 /** What happened while nobody was looking. */

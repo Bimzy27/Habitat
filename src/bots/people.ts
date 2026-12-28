@@ -30,6 +30,7 @@ export interface Bot {
   opens?: 'all' | 'never' // chests
   spends?: 'well' | 'gear' | 'never' // everything there is to spend on, only the best outfit, or nothing
   climbs?: boolean // sets out again when the game suggests it
+  vows?: string[] // always under these, instead of trying them all
   edits?: { on: number; i: number; to: Partial<T> | null }[] // changes habit i on the n-th day, makes it if there is none, or deletes it with null
 }
 /** The day the bots went live. */

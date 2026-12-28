@@ -1,5 +1,6 @@
 import type { Game, Mats, TradeId } from './types'
 import { REALMS } from './items'
+import { isOpen, sworn, workBy } from './chapters'
 import { TUNING as T } from './tuning'
 import { pct, tr } from '../../lib/words'
 
@@ -46,18 +47,20 @@ type Knows = { g: Game; level: number; best: number; feast: boolean }
 /** What the rules of a single profession need to know. effort: all of it, from the first day on. */
 export type Crew = Knows & { effort: number }
 /** Hours of work done in an hour. */
-export const speedOf = ({ g, best, feast }: Knows, id: TradeId) => (1 + (g.tools[id] ?? 0) * T.trades.tool) * (1 + (g.halls.shed ?? 0) * T.halls.work) * (feast && best >= T.opens.fish && dishOf(g) === 'pie' ? 1 + dish('work', g.dishes.pie ?? 0) : 1) * (focusOf(g) === id ? T.trades.focus : 1)
+export const speedOf = ({ g, feast }: Knows, id: TradeId) => (1 + (g.tools[id] ?? 0) * T.trades.tool) * (1 + (g.halls.shed ?? 0) * T.halls.work) * workBy(g) * (feast && isOpen(g, 'fish') && served(g, 'pie') ? 1 + dish('work', g.dishes.pie ?? 0) : 1) * (focusOf(g) === id ? T.trades.focus : 1)
 export const focusOf = (g: Game): TradeId => TRADE[g.focus as TradeId]?.id ?? 'mine'
 export const dishOf = (g: Game) => DISHES.some(d => d.id === g.feast) ? g.feast : 'stew'
+/** Whether a dish is on the table. One is, unless a vow brings them all. */
+export const served = (g: Game, id: string) => sworn(g, 'table') || dishOf(g) === id
 export const tradeView = (f: Knows): TradeView[] => TRADES.map(t => {
   const x = f.g.trades[t.id] ?? { w: 0, s: 0 }, level = levelOf(x.w, f.level), from = start(level), need = start(level + 1) - from, capped = level >= skillCap(f.level)
-  return { id: t.id, open: f.best >= t.opens, level, into: Math.min(need, x.w - from), need, capped: capped && x.w - from >= need, spot: spotAt(level), found: findsAt(level), stock: Math.floor(x.s), rate: speedOf(f, t.id) * yieldAt(level), tool: f.g.tools[t.id] ?? 0 }
+  return { id: t.id, open: isOpen(f.g, t.id), level, into: Math.min(need, x.w - from), need, capped: capped && x.w - from >= need, spot: spotAt(level), found: findsAt(level), stock: Math.floor(x.s), rate: speedOf(f, t.id) * yieldAt(level), tool: f.g.tools[t.id] ?? 0 }
 })
 /** Lets every open profession work for a while. One long stretch gives exactly what many short ones do. */
 export function work(f: Knows, hours: number): Game['trades'] {
-  if (hours <= 0 || f.best < T.opens.mine) return f.g.trades
+  if (hours <= 0 || !isOpen(f.g, 'mine')) return f.g.trades
   const out = { ...f.g.trades }, cap = skillCap(f.level), full = start(cap + 1)
-  for (const t of TRADES) if (f.best >= t.opens) {
+  for (const t of TRADES) if (isOpen(f.g, t.id)) {
     let { w, s } = out[t.id] ?? { w: 0, s: 0 }, left = hours * speedOf(f, t.id), n = levelOf(w, f.level)
     while (left > 0) { const room = (n < cap ? start(n + 1) : full) - w, step = room > 0 ? Math.min(left, room) : left; s += step * yieldAt(n); if (room > 0) w += step; left -= step; if (n < cap && step === room) { n++; w = start(n) } }
     out[t.id] = { w, s }
@@ -70,8 +73,8 @@ export function earn(f: Knows, id: TradeId, hours: number, rich = hours): Game['
   return { ...f.g.trades, [id]: { w: Math.max(x.w, Math.min(full, x.w + hours * by)), s: x.s + rich * by * yieldAt(levelOf(x.w, f.level)) } }
 }
 /** What some hours of plain work are worth in goods, for chests. */
-export function goods(f: Pick<Knows, 'g' | 'level' | 'best'>, hours: number): Mats | undefined {
-  const l = TRADES.filter(t => f.best >= t.opens).map(t => [t.id, Math.round(hours * yieldAt(levelOf(f.g.trades[t.id]?.w ?? 0, f.level)))]); return l.length ? Object.fromEntries(l) : undefined
+export function goods(f: Pick<Knows, 'g' | 'level'>, hours: number): Mats | undefined {
+  const l = TRADES.filter(t => isOpen(f.g, t.id)).map(t => [t.id, Math.round(hours * yieldAt(levelOf(f.g.trades[t.id]?.w ?? 0, f.level)))]); return l.length ? Object.fromEntries(l) : undefined
 }
 export const store = (g: Game, m: Mats | undefined, by = 1): Game['trades'] => { const out = { ...g.trades }; for (const k in m) { const x = out[k as TradeId] ?? { w: 0, s: 0 }; out[k as TradeId] = { ...x, s: Math.max(0, x.s + m[k as TradeId]! * by) } } return out }
 export const stock = (g: Game, id: TradeId) => Math.floor(g.trades[id]?.s ?? 0)

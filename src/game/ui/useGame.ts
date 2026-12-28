@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import type { State } from '../../lib/types'
 import { get, set } from '../../lib/store'
 import { today } from '../../lib/dates'
-import { labelled } from '../../lib/lab'
 import { isStill } from '../../components/juice'
 import { toast } from '../../components/ui'
 import { styleWorn } from '../rules/gear'
@@ -10,7 +9,7 @@ import { bank, begin, settle, view, worth } from '../rules/game'
 import { TUNING } from '../rules/tuning'
 import { deedsOn, streaksOf } from '../rules/signals'
 import { credit, dailyChests, tokensOf } from '../rules/purse'
-import type { Game, Report, Reward, View } from '../rules/types'
+import type { Game, Reward, View } from '../rules/types'
 import { a, tr } from '../../lib/words'
 
 
@@ -44,15 +43,6 @@ export function useToday(s: State, live = false): Today {
     const g = bank(s.game, now).game, deeds = deedsOn(s, d), v = view(g, streaks, d), w = worth(deeds)
     return { g, v, now, daily, deeds: deeds.map(x => ({ id: x.id, name: x.name, kind: x.kind, extra: x.extra, done: x.part >= 1, xp: Math.round(w.get(x.id)! * (1 + v.boost)), hours: v.surge * w.get(x.id)! / TUNING.fullDay, chest: Math.round(w.get(x.id)! / TUNING.effortPerChest * 100) })) }
   }, [s, d, now, daily])
-}
-
-// When this device last showed the fight. Only used to tell what happened since.
-const SEEN = labelled('streakbound-seen')
-export const markSeen = () => { try { localStorage.setItem(SEEN, String(Date.now())) } catch { /* only costs the report */ } }
-export function whileAway(g: Game): Report | null {
-  let last = 0; try { last = Number(localStorage.getItem(SEEN)) } catch { /* no report */ }
-  const now = Date.now(); if (!g.start || !last || now - last < 30 * 60_000) return null
-  const r = bank(last > g.at ? bank(g, last).game : g, now).report; return r.hours >= .5 && (r.waves || r.gold) ? r : null
 }
 
 /** Writes each day's effort down as it happens, and saves the fight now and then. The only place where habits flow into the game. */

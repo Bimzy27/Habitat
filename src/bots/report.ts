@@ -8,6 +8,7 @@ import { gemsOf } from '../game/rules/purse'
 import { bestStreak } from '../game/rules/standing'
 import { toolCost, TRADES, tradeView } from '../game/rules/trades'
 import { bookStars, FISH } from '../game/rules/water'
+import { LATER, loose, passAll } from '../game/rules/chapters'
 import { TUNING as T } from '../game/rules/tuning'
 import type { Bot } from './people'
 
@@ -35,7 +36,7 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   const by = Object.fromEntries(all.map(p => [p.bot.id, p])), out: Check[] = [], add = (name: string, ok: boolean | null, says: string) => out.push({ name, state: ok === null ? 'early' : ok ? 'ok' : 'look', says })
   /** Compares two bots on the latest of these days that both have reached. */
   const both = (a: string, b: string, days = [30, 21, 14, 7]) => { for (const n of days) { const x = by[a] && onDay(by[a], n), y = by[b] && onDay(by[b], n); if (x && y) return { n, x, y } } return null }
-  const pair = (name: string, a: string, b: string, f: (x: DayLine, y: DayLine, n: number) => [boolean, string]) => { const c = both(a, b); if (c) add(name, ...f(c.x, c.y, c.n)); else add(name, null, 'Not enough days yet.') }
+  const pair = (name: string, a: string, b: string, f: (x: DayLine, y: DayLine, n: number) => [boolean, string], days?: number[]) => { const c = both(a, b, days); if (c) add(name, ...f(c.x, c.y, c.n)); else add(name, null, 'Not enough days yet.') }
 
   // Do habits decide? Every pair of bots on the same day: the one that kept clearly more should not be behind.
   const at = [30, 14, 7].map(n => ({ n, l: all.filter(p => !p.bot.climbs && p.bot.opens !== 'never' && p.bot.spends !== 'gear').flatMap(p => { const l = onDay(p, n); return l && l.climb === 0 ? [{ who: p.bot.name, kept: mean(range(p.s.game.start!, l.day).map(d => p.s.game.days[d]?.e ?? 0)), wave: l.wave }] : [] }) })).find(x => x.l.length >= 5)
@@ -44,13 +45,15 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   pair('Doing nothing gets you little', 'idle', 'perfect', (x, y, n) => [x.wave / y.wave < .3, `On day ${n}, ${by.idle.bot.name} is at wave ${num(x.wave)} without a single habit, ${pct(x.wave / y.wave)} of the best. Wanted: under 30%.`])
   pair('The number of habits does not decide', 'one', 'eight', (x, y, n) => [x.level / y.level > .7 && x.level / y.level < 1.3, `On day ${n}, one habit gives level ${x.level} and eight give level ${y.level}. Wanted: within 30%.`])
   pair('A weekly goal is worth keeping', 'gym-only', 'half', (x, y, n) => [x.level >= y.level * .7, `On day ${n}, three gym visits a week (all kept) give level ${x.level}. Half of five habits gives level ${y.level}. Wanted: at least 70% of that.`])
-  pair('Setting out again is a choice, not a must', 'perfect-climber', 'perfect', (x, y, n) => [x.power / y.power < 5, `On day ${n}, with the same habits, setting out again gives ${times(x.power / y.power)} the power (level ${x.level} against ${y.level}). Wanted: under 5x.`])
-  pair('Upgrades matter, but not too much', 'casual-gear', 'steady', (x, y, n) => [x.wave / y.wave > .5, `On day ${n}, wearing the best without any upgrades reaches wave ${num(x.wave)} against ${num(y.wave)}: ${pct(x.wave / y.wave)}. Wanted: over 50%.`])
+  pair('Setting out again pays, but is not a must', 'perfect-climber', 'perfect', (x, y, n) => [x.wave / y.wave >= (n < 30 ? 1 : 1.05) && x.wave / y.wave <= 1.4, `On day ${n}, with the same habits, setting out again gets ${pct(x.wave / y.wave)} as far (wave ${num(x.wave)} against ${num(y.wave)}) with ${times(x.power / y.power)} the power. Wanted: 105 to 140% of the way, so it pays but nobody has to.`], [60, 45, 30, 21, 14])
+  pair('Upgrades matter, but not too much', 'casual-gear', 'steady', (x, y, n) => [x.wave / y.wave > .45, `On day ${n}, wearing the best without any upgrades, and never setting out again, reaches wave ${num(x.wave)} against ${num(y.wave)}: ${pct(x.wave / y.wave)}. Wanted: over 45%.`])
 
   // Pace, for someone who keeps nearly everything
   const s = by.steady; if (s) {
     const legend = reached(s, l => l.rank >= T.ranks.length - 1), day = s.lines.at(-1)?.n ?? 0; add('Legend takes about a month', legend ? legend >= 25 && legend <= 45 : day > 45 ? false : null, legend ? `${s.bot.name} became a Legend on day ${legend}. Wanted: day 25 to 45.` : `${s.bot.name} is ${rank(s.lines.at(-1)?.rank ?? 0)} on day ${day}.`)
-    const opens = ([['relics', T.opens.relics], ['mining', T.opens.mine], ['the workshop', T.opens.study], ['woodcutting', T.opens.wood], ['fishing', T.opens.fish], ['feathers', T.opens.feathers]] as const).map(([n, w]) => [n, reached(s, l => l.wave >= w)] as const); add('Something new opens every week', opens[5][1] ? opens[5][1] <= 21 && opens[5][1] >= 7 : null, `${s.bot.name} got ${opens.map(([n, d]) => `${n} ${d ? `on day ${d}` : 'not yet'}`).join(', ')}. After that nothing new opens. Wanted: the last one between day 7 and 21.`)
+    const opens = ([['relics', T.opens.relics], ['mining', T.opens.mine], ['the workshop', T.opens.study], ['woodcutting', T.opens.wood], ['fishing', T.opens.fish], ['feathers', T.opens.feathers]] as const).map(([n, w]) => [n, reached(s, l => l.wave >= w)] as const); const on = opens.flatMap(([, d]) => d ?? []); add('Something new opens, one thing at a time', opens[5][1] ? opens[5][1] <= 24 && opens[5][1] >= 14 && new Set(on).size === on.length && on.every((d, i) => !i || d - on[i - 1] <= 8) : null, `${s.bot.name} got ${opens.map(([n, d]) => `${n} ${d ? `on day ${d}` : 'not yet'}`).join(', ')}. After that a vow opens at ${LATER.map(l => l.at).join(', ')} full days. Wanted: never two on a day, a week apart at most, the last between day 14 and 24.`)
+    // A chapter is over after a week of full days. The feathers in it should grow, and buy something every time.
+    const told = s.s.game.chapters ?? []; add('Chapters last about a week and pay more each time', told.length < 4 ? null : told.every(c => c.d >= T.feathers.full && c.d <= 20) && told[told.length - 1].f > told[1].f && passAll(s.s.game) === s.s.game && new Set(told.flatMap(c => c.v)).size >= 2, `${s.bot.name} finished ${told.length} chapters with ${told.map(c => c.f).join(', ')} feathers, under ${new Set(told.flatMap(c => c.v)).size} different vows, and has ${loose(s.s.game)} feathers left. Wanted: a week each, more feathers later on, all of them spent, and more than one kind of vow.`)
   }
   const stuck = all.filter(p => { const now = p.lines.at(-1), was = now && [...p.lines].reverse().find(l => l.day <= addDays(now.day, -7)); return now && was && now.day >= addDays(today, -1) && mean(p.lines.filter(l => l.day > was.day).map(l => l.effort)) >= 40 && now.level === was.level && now.rank === was.rank })
   add('Nobody who tries is stuck', !stuck.length, stuck.length ? `No new level or rank for a week in spite of habits: ${stuck.map(p => p.bot.name).join(', ')}.` : 'Everyone who kept habits this week gained a level or a rank.')

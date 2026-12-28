@@ -55,7 +55,7 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
       {has ? <>
         {!at && <Compare g={g} item={item} pos={pos} level={v.level} />}
         {wait ? <p className="dim">{tr('The next upgrade opens at level {n}. Habits raise your level. Right now everything goes up to +{max}.', { n: need!, max: capOf(g, 'forge') })}</p> : need !== null && g.gold < cost && <p className="dim">{tr('You have {n} gold. Your hero earns about {rate} an hour, plus more for every wave.', { n: Math.floor(g.gold), rate: v.rate })}</p>}
-        {!wait && need !== null && dug < ore && <p className="dim">{v.best < TRADE.mine.opens ? tr('Ore comes from mining, which opens at wave {n}.', { n: TRADE.mine.opens }) : tr('You have {n} ore. Mining brings more, and a full day of habits brings the most.', { n: dug })}</p>}
+        {!wait && need !== null && dug < ore && <p className="dim">{!v.trades[0].open ? tr('Ore comes from mining, which opens at wave {n}.', { n: TRADE.mine.opens }) : tr('You have {n} ore. Mining brings more, and a full day of habits brings the most.', { n: dug })}</p>}
       </> : <p className="dim">{item.realm !== undefined ? tr('Not found yet. A boss of {realm} guards it.', { realm: REALMS[item.realm].name }) : tr('Not found yet. It is in one of your chests.')}</p>}
     </div>
   </Sheet>

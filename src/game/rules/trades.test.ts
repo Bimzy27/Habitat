@@ -16,7 +16,7 @@ const grown = (n: number, p: Partial<Game> = {}) => at(600, { start: addDays(D, 
 
 describe('professions', () => {
   it('have a spot and a keepsake for every realm', () => { for (const t of TRADES) { expect(t.spots).toHaveLength(REALMS.length); expect(t.finds).toHaveLength(REALMS.length) } expect(new Set(TRADES.flatMap(t => [...t.spots, ...t.finds])).size).toBe(42); expect(T.trades.spots).toHaveLength(REALMS.length) })
-  it('open one by one and work side by side', () => { expect([100, 101, 251, 401].map(w => see(at(w)).trades.filter(t => t.open).length)).toEqual([0, 1, 2, 3]); expect(Object.keys(bank(at(90), T0 + HOUR / 60).game.trades)).toEqual([]); const g = bank(at(600), T0 + 5 * HOUR).game; expect(Object.keys(g.trades)).toEqual(['mine', 'wood', 'fish']); expect(g.trades.mine!.w).toBeCloseTo(10); expect(g.trades.wood!.w).toBeCloseTo(5) })
+  it('open one by one and work side by side', () => { expect([150, 151, 401, 551].map(w => see(at(w)).trades.filter(t => t.open).length)).toEqual([0, 1, 2, 3]); expect(Object.keys(bank(at(90), T0 + HOUR / 60).game.trades)).toEqual([]); const g = bank(at(600), T0 + 5 * HOUR).game; expect(Object.keys(g.trades)).toEqual(['mine', 'wood', 'fish']); expect(g.trades.mine!.w).toBeCloseTo(10); expect(g.trades.wood!.w).toBeCloseTo(5) })
   it('give the same however often they are asked, across levels and spots', () => {
     const g = grown(12, { tools: { mine: 6 } }); let a = g; for (let i = 1; i <= 92; i++) a = bank(a, T0 + i * HOUR / 4).game; const b = bank(g, T0 + 23 * HOUR).game
     for (const t of TRADES) { expect(a.trades[t.id]!.w).toBeCloseTo(b.trades[t.id]!.w, 5); expect(a.trades[t.id]!.s).toBeCloseTo(b.trades[t.id]!.s, 4) } expect(see(b).trades[0].level).toBeGreaterThan(1)
@@ -29,7 +29,7 @@ describe('professions', () => {
 describe('what goods buy', () => {
   it('takes the price once, and stops at what his level allows', () => {
     const g = grown(10, { gold: 1e9, trades: { mine: { w: 0, s: 0 }, wood: { w: 0, s: 1e9 }, fish: { w: 0, s: 1e9 } } }); expect(raise(g, 'hall', 5).trades.wood!.s).toBe(1e9 - T.halls.cost); expect(raise(g, 'nonsense', 5)).toBe(g); expect(raise(g, 'hall', 0)).toBe(g); expect(season({ ...g, trades: {} }, 'stew', 5).dishes).toEqual({}); expect(sharpen(g, 'mine', 5).tools.mine).toBe(1)
-    const level = see(g).level, all = tradeAll(g, { level, best: 600 }); expect(new Set(Object.values(all.halls))).toEqual(new Set([T.cap.hall(level)])); expect(Object.values(all.dishes)).toHaveLength(4); expect(tradeAll(all, { level, best: 600 })).toBe(all); expect(tradeAll(g, { level, best: 90 })).toBe(g); expect(tradeAll(g, { level, best: 600 }, 'fish').halls).toEqual({})
+    const level = see(g).level, all = tradeAll(g, { level }); expect(new Set(Object.values(all.halls))).toEqual(new Set([T.cap.hall(level)])); expect(Object.values(all.dishes)).toHaveLength(4); expect(tradeAll(all, { level })).toBe(all); expect(tradeAll({ ...g, run: { wave: 90, part: 0 } }, { level }).halls).toEqual({}); expect(tradeAll(g, { level }, 'fish').halls).toEqual({})
   })
   it('keeps upgrades with the slot when something better goes in', () => {
     const g = grown(20, { gold: 1e6, loot: { a: { items: ['squire', 'paladin'], gold: 0, at: 1, v: 3 } }, trades: { mine: { w: 0, s: 1000 } } }), a = upgrade(upgrade(upgrade(g, 'squire'), 'squire'), 'squire'); expect(forgeOf(a, 'paladin')).toBe(3); expect(a.trades.mine!.s).toBe(1000 - oreCost(ITEM.squire, 2)); expect(oreCost(ITEM.squire, 1)).toBe(0); expect(forgeCost(ITEM.squire, 1)).toBe(forgeCost(ITEM.paladin, 1))

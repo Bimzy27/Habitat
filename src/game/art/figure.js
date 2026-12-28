@@ -134,6 +134,8 @@ class Figure {
   /** What the other hand carries: a shield, a second blade, or something that glows. */
   hold(off, [x, y], p) { const k = this.kit('off', {}); if (off.c.held === 'blade') { const a = p.dx < 0 ? .5 : -.35, c = Math.cos(a), s = Math.sin(a); off.draw({ ...k, L: this.Q.L * .52, w: this.Q.w * .7, at: (u, v) => [x + c * u - s * v, y + s * u + c * v] }) } else HELD[off.c.held](k, off.c, x + (off.c.held === 'shield' ? 5 : 3), y - (off.c.held === 'shield' ? 0 : 9), off.c.held === 'shield' ? .82 : .62) }
   head(p) { const a = p.lean * .5 - .04, c = Math.cos(a), s = Math.sin(a), R = this.Z.rig.R, [x, y] = p.hd, A = (u, v) => [x + (u * c - v * s) * R, y + (u * s + v * c) * R]; if (this.emit) this.hat(A); else this.Z.head(this, p, A) }
+  /** The light of a blade carried on his back does not shine through his head. */
+  hide(p) { if (p.dx > .2) return; const g = this.g, R = this.Z.rig.R; g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 1; g.fill(oval(p.hd[0] - 3, p.hd[1] - 4, R * 1.2, R * 1.15)); g.fill(oval(p.sh[0], p.sh[1] + 12, 15, 15)); g.restore() }
   shadow(x, r) { this.g.drawImage(SHADE.c ||= shade(), x - r * 1.15, GY + 3 - r * .2, r * 2.3, r * .4) }
   /** A soldier of the other side. He is drawn by the same hand as the hero, turned round and dressed for the realm. */
   rival(e, t, near) {

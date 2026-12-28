@@ -14,11 +14,14 @@ let worker: Worker | null | undefined, count = 0
 const heard = new Map<number, (m: { on?: boolean; error?: string }) => void>()
 /** The fight's own thread. It stays for as long as the app is open, so what it has drawn before is still there. null: this browser cannot do it. */
 function thread(): Worker | null {
-  if (worker !== undefined) return worker
+  if (worker !== undefined) return worker; const open = () => new Worker(new URL('../art/show-worker.js', import.meta.url), { type: 'module' })
   try {
     if (!('transferControlToOffscreen' in HTMLCanvasElement.prototype) || !new OffscreenCanvas(1, 1).getContext('2d')) return worker = null
-    const w = worker = new Worker(new URL('../art/show-worker.js', import.meta.url), { type: 'module' }), fail = (error: string) => { worker = null; w.terminate(); for (const f of [...heard.values()]) f({ error }) }
-    w.onmessage = e => heard.get(e.data.id)?.(e.data); w.onerror = e => fail(e.message || 'The thread could not start'); return w
+    const w = worker = open(), fail = (error: string) => { worker = null; w.terminate(); painter?.terminate(); for (const f of [...heard.values()]) f({ error }) }
+    w.onmessage = e => { heard.get(e.data.id)?.(e.data); if (e.data.on && !painter) hire() }; w.onerror = e => fail(e.message || 'The thread could not start')
+    // A second one draws the pictures for the first. It comes once the first fight is on screen, so it never delays that. Without it the fight draws them itself, only less smoothly.
+    let painter: Worker | undefined; const hire = () => { try { const { port1, port2 } = new MessageChannel(); painter = open(); painter.onerror = e => console.warn('No painter', e.message); painter.postMessage({ say: 'paint', port: port1 }, [port1]); w.postMessage({ say: 'hire', port: port2 }, [port2]) } catch { /* it draws for itself */ } }
+    return w
   } catch { return worker = null }
 }
 const verbs = ['look', 'wave', 'moment', 'resize', 'see'] as const

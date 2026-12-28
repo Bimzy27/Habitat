@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit, State } from '../../lib/types'
-import { addDays, midnight } from '../../lib/dates'
+import { addDays, midnight, weekStart } from '../../lib/dates'
 import { blank, migrate } from '../../lib/store'
 import { apply, flatten, print } from '../../lib/records'
 import { ART } from '../art/gear.js'
@@ -23,6 +23,7 @@ describe('effort', () => {
   it('makes a full day worth the same with two habits or eight', () => { for (const n of [1, 2, 8]) expect(effortOf(Array.from({ length: n }, (_, i) => deed(`${i}`)))).toBe(TUNING.fullDay) })
   it('counts part of a habit', () => expect(effortOf([deed('water', .5), deed('read', 0)])).toBe(25))
   it('has a ceiling for the day', () => expect(effortOf([deed('a'), ...Array.from({ length: 6 }, (_, i) => deed(`x${i}`, 1, true))])).toBe(TUNING.dayCap))
+  it('makes a weekly goal a full day when it is all there is', () => { const gym = (id: string, part = 1) => deed(id, part, true); expect(effortOf([gym('g')])).toBe(100); expect(effortOf([gym('g'), gym('run', 0)])).toBe(100); expect(effortOf([gym('g'), gym('run')])).toBe(125); expect(effortOf([gym('g', 0)])).toBe(0) })
   it('gives one deed its share', () => expect(worth([deed('a'), deed('b'), deed('gym', 1, true)]).get('gym')).toBe(TUNING.extraDeed))
 })
 describe('what the game is told', () => {
@@ -45,6 +46,11 @@ describe('keeping score', () => {
     let g = on(game(), by); expect(g.days[D].e).toBe(100)
     done = 0; g = on(g, by); expect(g.days[D].e).toBe(0)
     done = 1; g = on(g, by); done = 0; g = on(g, by, addDays(D, 1), T0 + 24 * HOUR); expect(g.days[D].e).toBe(100)
+  })
+  it('keeps momentum over rest days, but not over a weekly goal that slips away', () => {
+    const w = weekStart(D), play = (gym: number[]) => { const s = app([habit('g', { created: w, schedule: { type: 'weekly', times: 3 } })], Object.fromEntries(gym.map(i => [addDays(w, i), { g: 1 }]))); let g = begin(blankGame(), w, midnight(w).getTime()); for (let i = 0; i < 14; i++) g = settle(g, d => deedsOn(s, d), addDays(w, i), midnight(addDays(w, i)).getTime() + 20 * HOUR); return g }
+    const kept = play([0, 2, 4, 7, 9, 11]), lost = play([0, 2, 4]); expect(kept.days[addDays(w, 1)]).toMatchObject({ e: 0, r: 1 }); expect(view(kept, [], addDays(w, 13)).flame).toBe(6); expect(lost.days[addDays(w, 10)]?.r).toBe(1); expect(lost.days[addDays(w, 12)]).toBeUndefined(); expect(view(lost, [], addDays(w, 13)).flame).toBeLessThan(3)
+    expect(settle(kept, () => [], addDays(w, 13), kept.at)).toBe(kept)
   })
   it('does nothing when nothing changed, so devices do not ping-pong', () => { const g = on(game(), () => [deed('a')]); expect(on(g, () => [deed('a')], D, T0 + HOUR)).toBe(g) })
   it('pushes him ahead for a habit, once, however often it is ticked and unticked', () => {

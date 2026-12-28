@@ -1,5 +1,5 @@
 import type { DateKey, Habit, State } from '../../lib/types'
-import { range, weekStart } from '../../lib/dates'
+import { range, weekday, weekStart } from '../../lib/dates'
 import { isDone, isDue, streak, valueOn } from '../../lib/streaks'
 import type { Deed, Kind, Streak } from './types'
 
@@ -20,7 +20,7 @@ export function deedsOn(s: State, d: DateKey): Deed[] {
     const deed = (part: number, extra: boolean): Deed => ({ id: h.id, name: h.name, kind: kindOf(h), part, extra })
     if (h.schedule.type === 'weekly') {
       const times = h.schedule.times, now = isDone(s, h, d), before = range(weekStart(d), d).filter(x => isDone(s, h, x)).length
-      return now ? before <= times ? [deed(1, true)] : [] : before < times ? [deed(0, true)] : []
+      return now ? before <= times ? [deed(1, true)] : [] : before < times ? [{ ...deed(0, true), ...(times - before <= 6 - weekday(d) ? { free: true } : {}) }] : []
     }
     if (!isDue(h, d)) return []
     return [deed(Math.min(1, Math.max(0, valueOn(s, h, d) / (h.target || 1))), false)]

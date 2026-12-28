@@ -26,8 +26,8 @@ function fillBare(g: Game, today: DateKey): Game {
 // ---- effort
 /** What each deed is worth today, in effort. */
 export function worth(deeds: Deed[]): Map<string, number> {
-  const core = deeds.filter(d => !d.extra).length
-  return new Map(deeds.map(d => [d.id, d.extra ? (core ? T.extraDeed : T.extraAlone) : T.fullDay / core]))
+  const core = deeds.filter(d => !d.extra).length, did = deeds.filter(d => d.extra && d.part).length, alone = did ? (T.extraAlone + (did - 1) * T.extraDeed) / did : T.extraAlone
+  return new Map(deeds.map(d => [d.id, d.extra ? (core || did && !d.part ? T.extraDeed : alone) : T.fullDay / core]))
 }
 export function effortOf(deeds: Deed[]) {
   const w = worth(deeds)
@@ -41,14 +41,16 @@ function kindsOf(deeds: Deed[]) {
 /**
  * Writes down what was done, and spends it: a finished habit pushes him ahead at once and shortens his study.
  * Today follows the ticks both ways, though a surge is only paid once. Earlier days can only grow, so editing or
- * deleting a habit never takes away what was earned. Returns the same object when nothing changed.
+ * deleting a habit never takes away what was earned. A past day on which nothing was due is written down as rest. Returns the same object when nothing changed.
  */
 export function settle(g: Game, deedsOn: (d: DateKey) => Deed[], today: DateKey, now: number): Game {
   if (!g.start) return g
   const from = addDays(today, -T.backfillDays), change: Game['days'] = {}
   let fresh = 0
   for (const d of range(from > g.start ? from : g.start, today)) {
-    const deeds = deedsOn(d), e = effortOf(deeds), old = g.days[d], news = !old ? e > 0 : d === today ? e !== old.e : e > old.e
+    const deeds = deedsOn(d), e = effortOf(deeds), old = g.days[d]
+    if (d < today && !e && !old?.e && !old?.r && deeds.every(x => x.free)) { change[d] = old ? { ...old, r: 1 } : { e: 0, p: 0, b: 0, r: 1 }; continue }
+    const news = !old ? e > 0 : d === today ? e !== old.e : e > old.e
     if (!news && (!old || old.k || !e)) continue
     const paid = old?.b ?? 0, end = news ? e : old!.e
     fresh += Math.max(0, end - paid); change[d] = { e: end, p: old?.p ?? 0, b: Math.max(paid, end), k: kindsOf(deeds) }

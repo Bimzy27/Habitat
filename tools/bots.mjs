@@ -11,10 +11,10 @@ const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws
 let code = 0
 try {
   const [{ BOTS }, play, { report }, { keyOf }] = [await use('/src/bots/people.ts'), await use('/src/bots/play.ts'), await use('/src/bots/report.ts'), await use('/src/lib/dates.ts')]
-  const now = Date.now() + (live ? 0 : (+arg('days') || 0) * 864e5), notes = []; let all
+  const now = Date.now() + (live ? 0 : (+arg('days') || 0) * 864e5), notes = [], again = () => BOTS.map(bot => ({ bot, ...play.catchUp(bot, play.newBot(bot), now) })), fresh = again(); let all
   if (live) { const { runLive } = await use('/src/bots/live.ts'); const r = await runLive(now, process.env.APP_VERSION ?? ''); all = r.all; notes.push(...r.notes); if (r.failed) code = 1 }
-  else all = BOTS.map(bot => ({ bot, ...play.catchUp(bot, play.newBot(bot), now) }))
-  const text = report(all, now, notes), out = arg('out'); console.log(text)
+  else all = fresh
+  const text = report(all, now, notes, fresh), out = arg('out'); console.log(text)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text)
   if (out) { mkdirSync(`${out}/reports`, { recursive: true }); writeFileSync(`${out}/README.md`, text); writeFileSync(`${out}/reports/${keyOf(new Date(now))}.md`, text) }
 } catch (e) { console.error(e); code = 1 }

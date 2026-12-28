@@ -29,7 +29,7 @@ export function gather(g: Game, day: DateKey): Facts {
     xp += Math.round(e * (1 + flame * T.flame.perDay + (relics.quill ?? 0) * .04)); effort += e
     for (const k in x?.k) points[k as Kind] += (x!.k![k as Kind] ?? 0) / T.fullDay * T.mastery.perDay
     if (e) active++
-    if (d !== day) flame = e ? Math.min(T.flame.max, flame + 1) : Math.max(0, flame - T.flame.lose)
+    if (d !== day) flame = e ? Math.min(T.flame.max, flame + 1) : x?.r ? flame : Math.max(0, flame - T.flame.lose)
   }
   let level = 1, into = xp
   while (into >= T.xpToNext(level)) into -= T.xpToNext(level++)

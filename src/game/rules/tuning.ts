@@ -5,11 +5,11 @@ export const TUNING = {
   // A full day is worth 100 effort, however many habits it holds, so adding habits is never a way to get ahead.
   fullDay: 100,
   extraDeed: 25, // each session of a "times a week" habit, up to the weekly goal
-  extraAlone: 50, // the same, on a day with nothing else planned
+  extraAlone: 100, // the first one on a day with nothing else planned: he did what the day asked, so it is a full day. More that day add extraDeed each
   dayCap: 150,
   backfillDays: 7, // how far back late syncs and forgotten ticks still count
 
-  // Momentum: an active day adds one, a missed day takes two. It never drops straight to nothing.
+  // Momentum: an active day adds one, a missed day takes two, and a day with nothing due leaves it alone. It never drops straight to nothing.
   flame: { max: 10, lose: 2, perDay: 0.05 },
   xpToNext: (level: number) => 60 + 18 * level,
 

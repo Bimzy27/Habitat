@@ -18,6 +18,7 @@ import type { Style } from './races'
 export type Kind = 'stretch' | 'gym' | 'move' | 'food' | 'water' | 'rest' | 'focus'
 /** One thing the person did, or could do, on a day. */
 export interface Deed {
+  free?: boolean // a weekly goal that can still be reached without this day
   id: string
   name: string
   kind: Kind
@@ -45,8 +46,8 @@ export interface Game {
   at: number // the moment the fight has been worked out up to
   acted: number // when the person last chose something, such as an outfit. Settles which device wins.
   worn: Worn
-  // e: effort that day, p: average power it was done with, b: effort already turned into a surge, k: effort by kind of habit
-  days: Record<DateKey, { e: number; p: number; b?: number; k?: Partial<Record<Kind, number>> }>
+  // e: effort that day, p: average power it was done with, b: effort already turned into a surge, k: effort by kind of habit, r: 1 for a day of rest, when nothing was due
+  days: Record<DateKey, { e: number; p: number; b?: number; k?: Partial<Record<Kind, number>>; r?: number }>
   loot: Record<string, Loot> // rewards already opened, by reward id
   forge: Record<string, number> // upgrades by item id
   run: Run

@@ -34,7 +34,8 @@ export function start(box: HTMLElement, o: Opening, on: () => void): Live {
   const id = ++count, now = { ...o }; let cv: HTMLCanvasElement, tell: (say: string, a: unknown[]) => void = () => {}, over = false
   const canvas = () => { cv?.remove(); cv = document.createElement('canvas'); box.append(cv) }, shown = () => { if (!over) { cv.dataset.on = ''; on() } }
   const here = () => { canvas(); loadArt().then((art: Art) => { if (over) return; const show = new art.Show(cv, { ...now, started: shown }) as unknown as Record<string, (...a: unknown[]) => void>; tell = (say, a) => show[say](...a) }).catch(e => console.warn('The fight could not start', e)) }
-  const w = thread()
+  // With less motion the fight is one still picture, and some Android WebViews now and then show only a patch of one that comes from another thread. It costs next to nothing, so the page draws it.
+  const w = o.still ? null : thread()
   if (w) {
     canvas(); const off = cv!.transferControlToOffscreen()
     heard.set(id, m => { if (m.on) shown(); if (m.error && !over) { console.warn('The fight moves to the page', m.error); heard.delete(id); here() } })

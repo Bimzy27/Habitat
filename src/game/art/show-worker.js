@@ -15,7 +15,7 @@ self.onmessage = ({ data: { id, say, a, cv, port, words } }) => {
   if (say === 'hire') { begin().then(() => import('./reel.js')).then(m => { m.REEL.hire(port); self.reel = m.REEL /* the speed walk looks at its numbers */ }); return }
   if (words) speak(words.lang, words.words, words.locale) // before the drawings load: some look their texts up right then
   line = (line || begin()).then(([{ Show }]) => {
-    if (say === 'start') shows.set(id, new Show(cv, { ...a[0], started: () => self.postMessage({ id, on: true }) }))
+    if (say === 'start') shows.set(id, new Show(cv, { ...a[0], started: () => self.postMessage({ id, on: true }), told: (what, text, at) => self.postMessage({ id, told: what, text, at }) }))
     else { shows.get(id)?.[say](...a); if (say === 'stop') shows.delete(id) }
     return going
   }).catch(e => { shows.delete(id); self.postMessage({ id, error: String(e?.stack || e) }); return going })

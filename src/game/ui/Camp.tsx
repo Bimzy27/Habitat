@@ -3,6 +3,7 @@ import type { State } from '../../lib/types'
 import type { Go } from '../../App'
 import { Hint } from '../../components/Hint'
 import { HabitIcon } from '../../components/ui'
+import { isOpen } from '../rules/chapters'
 import { TUNING } from '../rules/tuning'
 import { Bar, Chest, Coin, ItemIcon, RealmArt, tint } from './bits'
 import { chestAt, ChestTip, type Feature, FEATURES, HowItWorks, LevelTip, PowerTip, RestedTip } from './Features'
@@ -14,7 +15,7 @@ import { pct, tr } from '../../lib/words'
 export function GameDot({ s }: { s: State }) { const { v, daily } = useToday(s); return v.rewards.length || daily.length || Object.values(v.ready).some(Boolean) ? <i className="ping" role="img" aria-label={tr('Something is ready')} /> : null }
 /** The game's own front page: the fight, what habits brought in, and a tile for every feature. */
 export function Camp({ s, go }: { s: State; go: Go }) {
-  const { g, v, now, daily } = useToday(s, true), art = useArt(), [help, setHelp] = useState(false), shut = (id: string) => id === 'trades' ? !v.trades.some(t => t.open) : v.layers.find(l => l.id === id && !l.open), next = v.next, at = next?.days ? tr('{n} full day|{n} full days', { n: next.days }) : tr('Wave {n}', { n: next?.wave ?? 0 })
+  const { g, v, now, daily } = useToday(s, true), art = useArt(), [help, setHelp] = useState(false), shut = (id: string) => id === 'trades' ? !v.trades.some(t => t.open) : id === 'dungeons' ? !isOpen(g, id) : v.layers.find(l => l.id === id && !l.open), next = v.next, at = next?.days ? tr('{n} full day|{n} full days', { n: next.days }) : tr('Wave {n}', { n: next?.wave ?? 0 })
   const tile = (f: Feature) => { const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : v.ready[f.id]; return <button key={f.id} onClick={() => go(f.id as 'gear')} aria-label={ready ? tr('{what}, ready', { what: f.name }) : f.name}>{f.icon === 'realm' ? <span className="porthole"><RealmArt i={v.realm} /></span> : f.icon === 'daily' ? <Chest grade="daily" size={52} /> : f.icon.startsWith('tab-') ? <HabitIcon name={f.icon} size={46} /> : <ItemIcon id={f.icon} size={46} />}<b>{f.name}</b>{badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" />}</button> }
   const group = (id: Feature['group'], title: string, icon: ReactNode, end?: ReactNode) => <section><h2>{icon}{title}</h2><div className="gtiles">{FEATURES.filter(f => f.group === id && !shut(f.id)).map(tile)}{end}</div></section>
   return <div className="game camp" style={tint(art, v.realm)}>

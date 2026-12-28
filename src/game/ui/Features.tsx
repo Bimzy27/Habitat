@@ -24,6 +24,7 @@ import { Book } from './Book'
 import { Character } from './Character'
 import { Feathers } from './Feathers'
 import { ItemSheet, PaperDoll } from './Items'
+import { Dungeons } from './Dungeons'
 import { RanksScreen } from './Ranks'
 import { Daily, Store } from './Store'
 import { newFinds, Trades } from './Trades'
@@ -156,6 +157,7 @@ export const FEATURES: Feature[] = [
   { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
   { id: 'feathers', name: tr('Feathers'), icon: 'layer-feathers', group: 'upgrade', badge: (_, v) => v.ascend && isFull({ d: v.told }) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g }) => <Daily s={s} g={g} /> },
+  { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },
   { id: 'journey', name: tr('Journey'), icon: 'realm', group: 'explore', Page: Journey },
   { id: 'relics', name: tr('Relics'), icon: 'relic-heart', group: 'explore', Page: Relics },
   { id: 'book', name: tr('Book of Deeds'), icon: 'of-tome', group: 'explore', badge: (g, v) => { const b = bookOf(g, v); return pct(Math.floor(b.n / b.of * 100) / 100) }, Page: Book },

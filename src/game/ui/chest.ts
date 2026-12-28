@@ -10,9 +10,12 @@ export interface Layers { body: HTMLCanvasElement; lid: HTMLCanvasElement; lock:
 
 const FILES = import.meta.glob<string>('../../assets/chests/*.webp', { eager: true, import: 'default', query: '?url' }), file = (name: string) => FILES[`../../assets/chests/${name}.webp`]
 /** The closed chest, for buttons and lists. */
-export const closed = (g: Grade) => file(g)
+export const closed = (g: Grade) => file(look(g))
+
+/** Monday's chest from the dungeons wears the horns of the bosses. */
+const look = (g: Grade) => g === 'raid' ? 'boss' : g
 
 const ready = new Map<Grade, Promise<Layers>>()
 const picture = (src: string) => new Promise<HTMLCanvasElement>((ok, no) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = 580; c.height = 522; c.getContext('2d')!.drawImage(i, 0, 0, 580, 522); ok(c) }; i.onerror = no; i.src = src })
 /** The layers for the big moment, loaded once. Ask as soon as a chest is waiting, so it is there when it drops in. */
-export function layers(g: Grade) { let q = ready.get(g); if (!q) { ready.set(g, q = Promise.all([`${g}-body`, `${g}-lid`, 'lock'].map(n => picture(file(n)))).then(([body, lid, lock]) => ({ body, lid, lock }))); q.catch(() => ready.delete(g)) } return q }
+export function layers(g: Grade) { let q = ready.get(g); if (!q) { ready.set(g, q = Promise.all([`${look(g)}-body`, `${look(g)}-lid`, 'lock'].map(n => picture(file(n)))).then(([body, lid, lock]) => ({ body, lid, lock }))); q.catch(() => ready.delete(g)) } return q }

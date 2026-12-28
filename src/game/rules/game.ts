@@ -13,12 +13,13 @@ import { seed } from './luck'
 import { digAll, joinDig, strikesOf } from './mine'
 import { carve, firstGrove, joinGrove, tend, TOTEMS, waiting } from './grove'
 import { baitOf, castAll, joinWater } from './water'
+import { delveAll, firstDelve, type Hero as Fighter, joinDelve, keysOf, raidChests, raidHaul } from './dungeon'
 import { bossesBefore, fallsBefore, fight, isBoss, seconds } from './waves'
 import { allowed, alone, feathersBy, heir, HEIRS, isFull, isOpen, keptOf, known, LATER, lesson, pass, startWave } from './chapters'
 import { tr } from '../../lib/words'
 export { forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
 
-export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, ledger: {}, guards: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, dig: null, grove: null, water: null, focus: '', feast: '' })
+export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, ledger: {}, guards: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, dig: null, grove: null, water: null, delve: null, focus: '', feast: '' })
 /** Fills in what a newer version added, and leaves out what is gone. */
 export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noPicks(g)) })
 /** Hair and skin (look) and a way of fighting (path) could once be picked. Old saves and older apps still send them: they are ignored everywhere. */
@@ -76,9 +77,9 @@ export function settle(g: Game, deedsOn: (d: DateKey) => Deed[], today: DateKey,
  * keeps every level and every good but is not handed hundreds of strikes at once.
  */
 function openCrafts(g: Game, day: DateKey): Game {
-  const mine = isOpen(g, 'mine'), wood = isOpen(g, 'wood'), fish = isOpen(g, 'fish'); if (!(!g.dig && mine || !g.grove && wood || !g.water && fish)) return g
+  const mine = isOpen(g, 'mine'), wood = isOpen(g, 'wood'), fish = isOpen(g, 'fish'), delve = isOpen(g, 'dungeons'); if (!(!g.dig && mine || !g.grove && wood || !g.water && fish || !g.delve && delve)) return g
   const { effort } = gather(g, day)
-  return { ...g, dig: g.dig ?? (mine ? { from: effort - T.dig.start * T.dig.effort, spent: 0, floor: 1, open: 0, stones: {} } : null), grove: g.grove ?? (wood ? firstGrove(effort) : null), water: g.water ?? (fish ? { from: effort - T.water.start * T.water.effort, spent: 0, log: {} } : null) }
+  return { ...g, dig: g.dig ?? (mine ? { from: effort - T.dig.start * T.dig.effort, spent: 0, floor: 1, open: 0, stones: {} } : null), grove: g.grove ?? (wood ? firstGrove(effort) : null), water: g.water ?? (fish ? { from: effort - T.water.start * T.water.effort, spent: 0, log: {} } : null), delve: g.delve ?? (delve ? firstDelve(effort) : null) }
 }
 
 // ---- the clock
@@ -138,7 +139,7 @@ const streakChests: Source = (f, streaks) => {
 const bossChests: Source = f => [...f.g.tops, f.g.run.wave].flatMap((wave, climb, all) => Array.from({ length: fallsBefore(wave) }, (_, i) => i).slice(fallsBefore(Math.max(1, ...all.slice(0, climb)))).map(i => ({ id: `b${climb}-${i + 1}`, grade: 'boss' as const, title: bossAt(i + 1), why: tr('Wave {n}', { n: (i + 1) * T.wave.perFall }) })))
 /** What a full chapter leaves behind. */
 const chapterChests: Source = f => (f.g.chapters ?? []).filter(c => isFull(c)).map(c => ({ id: `chapter-${c.c}`, grade: 'streak' as const, title: tr('Spoils of chapter {n}', { n: c.c + 1 }), why: tr('{n} feather|{n} feathers', { n: c.f }) }))
-export const SOURCES: Source[] = [chapterChests, bossChests, effortChests, streakChests]
+export const SOURCES: Source[] = [f => raidChests(f.g), chapterChests, bossChests, effortChests, streakChests]
 const PER = T.wave.fallsPerRealm
 export const realmAt = (n: number) => Math.floor((n - 1) / PER) % REALMS.length
 export const bossAt = (n: number) => REALMS[realmAt(n)].bosses[(n - 1) % PER]
@@ -160,6 +161,7 @@ function having(owned: Iterable<string>) {
  */
 export function roll(r: Reward, g: Game, now: number): Loot {
   if (r.grade === 'daily') return { items: [], gold: 0, gems: gemsIn(r, g), at: now, v: 3 }
+  if (r.grade === 'raid') { const f = gather(g, keyOf(new Date(now))), p = powerOf(f); return { items: [], ...raidHaul(f, rateOf(f, p.power, p.gold), r.id.slice(5)), at: now, v: 3 } }
   const owned = ownedItems(g), rnd = seed(`${r.id}/${g.start}`), has = having(owned), one = <X,>(l: X[]): X | undefined => l[Math.floor(rnd() * l.length)], n = +r.id.split('-').pop()!
   const least = (l: Item[]) => { const low = Math.min(...l.map(i => has(i.slot))); return l.filter(i => has(i.slot) === low) }
   if (r.grade === 'boss') {
@@ -195,17 +197,17 @@ const craftsOf = (f: Facts): Record<TradeId, number> => ({ mine: strikesOf(f), w
 function readyOf(g: Game, f: Facts, ascend: number): Record<string, boolean> {
   return {
     gear: !sameOutfit(bestOutfit(f), g.worn) || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
-    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), feathers: isFull({ d: (f.effort - g.from) / T.fullDay }) && ascend > 0 || HEIRS.some(h => pass(g, h.id) !== g)
+    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean), dungeons: keysOf(f) > 0, study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), feathers: isFull({ d: (f.effort - g.from) / T.fullDay }) && ascend > 0 || HEIRS.some(h => pass(g, h.id) !== g)
   }
 }
 export function view(g: Game, streaks: Streak[], today: DateKey): View {
   const f = gather(g, today), p = powerOf(f), { power, boss, sheet } = p, gear = gearOf(g, f.owned, f.level, 1), { wave, part } = g.run, next = Math.ceil(wave / T.wave.perFall), tier = T.swordDays.filter(n => f.active >= n).length
-  const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor(told * (wave / T.feathers.per) ** T.feathers.steep * feathersBy(g)) : 0, full = f.effort / T.fullDay, [to, by] = known(g), layers = layersOf(f, power), shut = layers.filter(l => !l.open).sort((a, b) => a.opens - b.opens)[0], later = LATER.find(l => full < l.at)
+  const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor(told * (wave / T.feathers.per) ** T.feathers.steep * feathersBy(g)) : 0, full = f.effort / T.fullDay, [to, by] = known(g), layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...(isOpen(g, 'dungeons') ? [] : [{ name: tr('Dungeons'), opens: T.opens.dungeons }])].sort((a, b) => a.opens - b.opens)[0], later = LATER.find(l => full < l.at)
   return {
     level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(boss), layers, sheet, gear: Math.round(gear.points), sets: gear.sets, style: styleWorn(g.worn), points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.held.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
     wave, part, best: f.best, boss: isBoss(wave), secs: seconds(wave, isBoss(wave) ? boss : power) / (wave < to ? by : 1) / alone(g), realm: realmAt(next), lap: Math.floor((next - 1) / (PER * REALMS.length)), foe: bossAt(next),
     rewards: SOURCES.flatMap(x => x(f, streaks)).filter(r => !g.loot[r.id]), toChest: T.effortPerChest - f.effort % T.effortPerChest, rate: Math.round(rateOf(f, power, p.gold)), away: awayOf(f), surge: surgeOf(f, p.surge),
-    combos: T.combos.filter(([, l]) => f.level >= l).map(([n]) => n), owned: f.owned, relics: f.held, charms: f.relics, mastery: f.mastery, trades: tradeView(f), crafts: craftsOf(f), feast: f.feast, ascend, full, told, next: shut ? { name: shut.name, wave: shut.opens } : later ? { name: later.name, days: later.at } : null, ready: readyOf(g, f, ascend)
+    combos: T.combos.filter(([, l]) => f.level >= l).map(([n]) => n), owned: f.owned, relics: f.held, charms: f.relics, mastery: f.mastery, keys: keysOf(f), trades: tradeView(f), crafts: craftsOf(f), feast: f.feast, ascend, full, told, next: shut ? { name: shut.name, wave: shut.opens } : later ? { name: later.name, days: later.at } : null, ready: readyOf(g, f, ascend)
   }
 }
 
@@ -247,6 +249,10 @@ export function workAll(g: Game, today: DateKey, now: number, only?: TradeId): G
 }
 /** Turns heartwood into the totem that is furthest behind, for as long as it lasts. */
 export function carveAll(g: Game, cap: number): Game { for (let i = 0; i < 400; i++) { const n = carve(g, [...TOTEMS].sort((a, b) => (g.grove?.totems[a.id] ?? 0) - (g.grove?.totems[b.id] ?? 0))[0].id, cap); if (n === g) break; g = n } return g }
+/** What he brings to a dungeon: his longest running streak (lead in purse.ts, so a day saved by a shield counts), his Power and his gold an hour. */
+export const fighter = (v: Pick<View, 'power' | 'rate'>, streak: number): Fighter => ({ streak, power: v.power, rate: v.rate })
+/** Uses every key in a plain way. */
+export const delve = (g: Game, streak: number, today: DateKey, now: number): Game => delveAll(gather(g, today), fighter(view(g, [], today), streak), now)
 export { dishCost, hallCost, toolCost }
 export function train(g: Game, id: string): Game { const n = g.train[id] ?? 0, cost = trainCost(n); return !lesson(g) || n >= capOf(g, 'train') || g.gold < cost ? g : { ...g, gold: g.gold - cost, train: { ...g.train, [id]: n + 1 } } }
 /** Spends gold on whichever track is cheapest, as long as there is any. */
@@ -283,5 +289,5 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...hero } = own
   // Who he is follows the device where a token was spent, so a change is never undone and never paid twice.
   const spent = (x: Game) => x.race ? x.remade ?? 0 : -1, who = spent(other) > spent(own) ? other : own, kept = [...new Set([...keptOf(own), ...keptOf(other)])].sort()
-  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...((own.heirs || other.heirs) && { heirs: most(own.heirs ?? {}, other.heirs ?? {}) }), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
+  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...((own.heirs || other.heirs) && { heirs: most(own.heirs ?? {}, other.heirs ?? {}) }), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
 }

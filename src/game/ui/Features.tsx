@@ -10,16 +10,18 @@ import { Back, HabitIcon, Sheet } from '../../components/ui'
 import { ascend, capOf, levelFor, study, studyCost, studyHours, train, trainAll, trainCost, trying, upgradeAll, wearBest } from '../rules/game'
 import { feathered, habitBoost } from '../rules/layers'
 import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, RARITIES, REALMS, RELICS, slotsFor, TOPICS, TRACKS } from '../rules/items'
+import { gemsOf } from '../rules/purse'
 import { raceOf, STYLES } from '../rules/races'
 import { STAT } from '../rules/stats'
 import { canLearn, forget, inPath, learn, learnAll, PATHS, ROW, spent, TALENT } from '../rules/talents'
 import { TUNING } from '../rules/tuning'
 import type { Game, Item, Kind, View } from '../rules/types'
 import { Reshape } from './Allegiance'
-import { Bar, Chest, Coin, Count, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RARITY, RealmArt, span, tint } from './bits'
+import { Bar, Chest, Coin, Count, Gem, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RARITY, RealmArt, span, tint } from './bits'
 import { Character } from './Character'
 import { ItemSheet, PaperDoll } from './Items'
 import { RanksScreen } from './Ranks'
+import { Store } from './Store'
 import { newFinds, Trades } from './Trades'
 import { equip, play, useArt, useToday } from './useGame'
 
@@ -155,6 +157,7 @@ export const FEATURES: Feature[] = [
   { id: 'trades', name: 'Professions', icon: 'layer-trades', group: 'upgrade', badge: (_, v) => newFinds(v) ? 'New' : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },
   { id: 'study', name: 'Workshop', icon: 'layer-study', group: 'upgrade', badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
   { id: 'feathers', name: 'Feathers', icon: 'layer-feathers', group: 'upgrade', Page: Feathers },
+  { id: 'store', name: 'Store', icon: 'gem', group: 'explore', Page: ({ s, g }) => <Store s={s} g={g} /> },
   { id: 'journey', name: 'Journey', icon: 'realm', group: 'explore', Page: Journey },
   { id: 'relics', name: 'Relics', icon: 'relic-heart', group: 'explore', Page: Relics },
   { id: 'ranks', name: 'Ranks', icon: 'tab-ranks', group: 'explore', Page: ({ s }) => <RanksScreen s={s} /> },
@@ -165,7 +168,7 @@ const short = (ms: number) => ms > 3600e3 ? `${Math.round(ms / 3600e3)} h` : `${
 export function FeaturePage({ s, id, onBack, go }: { s: State; id: string; onBack: () => void; go: Go }) {
   const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!
   return <div className={'game page p-' + id} style={tint(art, v.realm)}>
-    <header className="top"><Back onClick={onBack} /><div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={Math.floor(g.gold)} bump /></span>}</header>
+    <header className="top"><Back onClick={onBack} /><div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={Math.floor(g.gold)} bump /></span>}{id === 'store' && <span className="purse" aria-label={`${gemsOf(g)} gems`}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
     <f.Page s={s} g={g} v={v} now={now} go={go} />
     {id !== 'gear' && <PowerPop power={v.power} />}
   </div>

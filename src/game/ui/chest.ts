@@ -1,6 +1,6 @@
-/* The three chests: paintings on one canvas of 200 by 180, seen from the front. Each has an open box full of gold, the lid that sits on it, and a small picture of it closed.
+/* The four chests: paintings on one canvas of 200 by 180, seen from the front. Each has an open box full of gold, the lid that sits on it, and a small picture of it closed.
    The skull that locks it is part of the box, and once more on its own, because it lies over the lid while the chest is shut.
-   They differ in shape as well as colour: a spike for effort, a crown for streaks, horns for bosses. Light, sparks and the flying lid belong to trove.ts. */
+   They differ in shape as well as colour: a spike for effort, a crown for streaks, horns for bosses, a ruby for a full day. Light, sparks and the flying lid belong to trove.ts. */
 import type { Reward } from '../rules/types'
 
 export type Grade = Reward['grade']

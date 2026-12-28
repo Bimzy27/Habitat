@@ -4,9 +4,10 @@ import { fmt, today } from '../../lib/dates'
 import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab'
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
-import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toStock, toTrade, toLevel, toMastery, toRelic, toWave, undoToday } from '../rules/lab'
+import { build, doToday, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toStock, toTrade, toLevel, toMastery, toPurse, toRelic, toWave, undoToday } from '../rules/lab'
 import { TRADES } from '../rules/trades'
 import { bank, forgeOf, tokensLeft, wearBest } from '../rules/game'
+import { gemsOf, tokensOf } from '../rules/purse'
 import { ITEMS, KINDS, NOUN, RARITIES, REALMS, RELICS, TOPICS, TRACKS } from '../rules/items'
 import { type RaceId, RACES } from '../rules/races'
 import { streaksOf } from '../rules/signals'
@@ -64,6 +65,7 @@ function Hero({ s }: { s: State }) {
       <Dial name="Change tokens" value={tokensLeft(g)} max={99} set={n => play(x => ({ ...x, remade: (x.remade ?? 0) + tokensLeft(x) - n }))} /></ul>
       <p>A level comes with the effort behind it, so raising it fills chests too. Habits of the last week always count.</p>
       <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton onClick={() => play(x => ({ ...x, race: undefined }))}>Create hero again</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>
+    <Part title="Store"><ul className="rows"><Dial name="Gems" value={gemsOf(g)} step={100} max={1e6} set={n => play(x => toPurse(x, 'g', n - gemsOf(x)))} /><Dial name="Streak shields" value={tokensOf(g, 'shield')} max={99} set={n => play(x => toPurse(x, 's', n - tokensOf(x, 'shield')))} /><Dial name="Streak pauses" value={tokensOf(g, 'pause')} max={99} set={n => play(x => toPurse(x, 'p', n - tokensOf(x, 'pause')))} /></ul></Part>
     <Part title="Trainer"><ul className="rows">{TRACKS.map(t => <Dial key={t.id} name={t.name} value={g.train[t.id] ?? 0} set={n => rec('train', t.id, n)} />)}</ul></Part>
     <Part title="Professions"><ul className="rows">{TRADES.flatMap(t => { const x = v.trades.find(y => y.id === t.id)!; return [<Dial key={t.id} name={t.name} value={x.level} min={1} max={v.level + TUNING.trades.ahead} set={n => play(y => toTrade(y, t.id, n))} />, <Dial key={t.id + '-stock'} name={t.stuff[0].toUpperCase() + t.stuff.slice(1)} value={x.stock} step={1000} max={1e9} set={n => play(y => toStock(y, t.id, n))} />] })}</ul></Part>
     <Part title="Workshop"><ul className="rows">{TOPICS.map(t => <Dial key={t.id} name={t.name} value={g.study[t.id] ?? 0} set={n => rec('study', t.id, n)} />)}</ul>{g.lab && <div className="prow"><PixelButton onClick={() => play(finishWork)}>Finish the work now</PixelButton></div>}</Part>

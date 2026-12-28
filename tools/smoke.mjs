@@ -7,6 +7,7 @@
      npm run smoke -- --walk menus   every sheet the other walks pass by. All the walks run it on a small phone with large text
      npm run smoke -- --walk lab     the test lab: profiles, cheats, the clock, and that the real hero stays as it was
      npm run smoke -- --walk google  signing in with Google on the web and on a pretend phone, with a pretend account service
+     npm run smoke -- --walk store   the daily chest, gems, saving a streak with a shield, and a pause
      npm run smoke -- --walk speed   how busy the page is during a fight
      npm run smoke:all             all of them at once, about a minute. Every release has to pass this
      npm run smoke -- --wide       on a desktop      --narrow  on a small phone      --still  with reduced motion
@@ -113,6 +114,18 @@ const WALKS = {
     await tab('Habits'); for (const [t, b, as] of [[/^Calendar/, null, 'menu-day'], [/^Trends/, 'Arrange charts', 'menu-arrange']]) { await page.locator('.tiles').getByRole('button', { name: t }).click(); await (b ? button(b) : page.locator('.cell:has(.now), .cell.now').first()).click(); await sheet(as); await button('Back').click() }
     await button('Settings').click(); await button('Sign in').click(); await sheet('menu-signin', async () => { await button('Forgot password').click(); await look('menu-forgot') }); await button('Create account').click(); await sheet('menu-account'); await button('Reset my progress').click(); await sheet('menu-reset'); await page.getByText('not a medical device').scrollIntoViewIfNeeded(); await look('settings-about'); await button('Back').click()
     await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Gear/ }).click(); await page.locator('.page').waitFor(); await button(/^Main hand/).click(); await sheet('menu-slot', async () => { await page.locator('.fits button').first().click(); await pause(700); await look('menu-item'); await close() })
+  },
+  /** A long streak that broke yesterday: saved with a shield, then the daily chest, the shop and a pause. */
+  async store() {
+    await start(); await page.evaluate(async () => {
+      const key = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0') }, db = await new Promise(r => { const o = indexedDB.open('streakbound', 1); o.onsuccess = () => r(o.result) }), t = db.transaction('kv', 'readwrite'), s = t.objectStore('kv'), st = await new Promise(r => { const q = s.get('state'); q.onsuccess = () => r(q.result) })
+      st.habits = st.habits.map(h => ({ ...h, created: key(41), schedule: { type: 'daily' }, source: { kind: 'manual' } })); for (let i = 2; i <= 40; i++) st.logs[key(i)] = Object.fromEntries(st.habits.map(h => [h.id, h.target]))
+      const { ledger: _l, guards: _g, ...old } = st.game; st.game = { ...old, start: key(40), loot: Object.fromEntries([2, 3, 4, 5, 6, 7].map(n => ['daily-' + key(n), { items: [], gold: 0, gems: 40, at: 1, v: 3 }])) }; s.put(st, 'state'); await new Promise(r => t.oncomplete = r); db.close()
+    })
+    await page.goto('about:blank'); await page.goto(url); await page.getByText('Save your 39 day streak').waitFor(); await pause(1500); check(await page.getByText('uses 1 of your 1 shield').count() === 1, 'A long streak did not bring its first shield'); await look('store-save', true); await button('Use a shield').click(); await pause(600)
+    check(!await page.getByText('Save your').count(), 'Still asks for a shield'); check(await page.locator('.habit').first().getByText('39 days').count() === 1, 'The shield did not bring the streak back')
+    for (const c of await page.getByRole('checkbox').all()) await c.click(); await pause(600); await tab('Game'); await button('Store, ready').click(); await page.locator('.page').waitFor(); await pause(900); await look('store', true); await button('Open').click(); await unseal(); await pause(800); check(await page.getByText('+30 gems').count() > 0, 'The seventh daily chest is not the big one'); await look('store-chest'); await button('Done').click(); await pause(400)
+    await hint('What tokens do', 'store-hint'); await button('Buy a streak shield for 100 gems').click(); await pause(700); check(await page.getByLabel('170 gems').count() === 1, 'The price was not paid'); await button('Use').click(); await page.getByRole('dialog').waitFor(); await pause(400); await look('store-pause'); await button('Use 1 pause').click(); await pause(500); await look('store-after', true); await page.evaluate(() => scrollTo(0, 0)); await tab('Habits'); await page.getByText('Paused until').waitFor(); await pause(500); await look('store-paused')
   },
   async ranks() {
     const ranks = async () => { await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Ranks/ }).click() }; await start('Relentless', 'Dark elf'); await ranks(); await page.getByText('Create account').waitFor(); await pause(300); await look('ranks-out')

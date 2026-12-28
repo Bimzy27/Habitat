@@ -65,6 +65,12 @@ export const TUNING = {
   dishes: { cost: [70, 1.5], all: [0.04, 0.005], boss: [0.15, 0.03], work: [0.2, 0.04], gold: [0.25, 0.05] } as Record<'cost' | 'all' | 'boss' | 'work' | 'gold', [number, number]>, // at first, and more with each improvement
 
   tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.
+  // The store. Gems come from the daily chest and from bosses, and buy shields and pauses. Nothing here may ever touch Power, chests or the leaderboard.
+  // big: every so many daily chests, one holds more. hold: how many can be bought ahead. Earned ones have no limit.
+  gems: { daily: 10, big: 30, every: 7, boss: 5 },
+  shield: { every: 14, price: 100, hold: 3 }, // earned with each two weeks of a streak, saves one missed day
+  pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak
+  rescue: 3, // the shortest streak worth asking about, in days
   swordDays: [7, 30, 100],
   combos: [['Woodcutter', 1], ['Boomerang', 1], ['Whirlwind', 2], ['Needlepoint', 4], ['Skyfall', 6], ['Earthbreaker', 9], ['Moonrise', 12], ['Tempest', 16]] as [string, number][]
 }

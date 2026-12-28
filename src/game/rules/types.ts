@@ -84,6 +84,7 @@ export interface Game {
   dig: Dig | null; grove: Grove | null; water: Water | null // what each profession has of its own. Empty until it opens (openCrafts in game.ts)
   focus: string; feast: string // the profession that works harder, and the dish on the table. Empty for the first one
   rules?: number // which rules dressed him last
+  title?: number // the highest title an outfit has given him (TUNING.ranks). The strongest outfit is not always the rarest, and nothing earned is taken away
   race?: string // who he is, chosen once when the hero is created. Without it the app asks before anything else
   remade?: number // change tokens spent on becoming someone else
   reset?: number // when everything was wiped to start over. Tells records from before apart from the new hero, on every device

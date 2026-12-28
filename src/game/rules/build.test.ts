@@ -56,6 +56,12 @@ describe('gear', () => {
     const early = find(0), late = find(45); expect(Math.max(...early)).toBeLessThan(3); expect(Math.min(...early)).toBeGreaterThan(0); expect(mean(late)).toBeGreaterThan(mean(early) + 1.5)
   })
   it('names an outfit by its quality', () => { const all = (q: string) => Object.fromEntries(POSITIONS.map(p => [p, ITEMS.find(i => slotsFor(i).includes(p) && i.rarity === q && !i.two)?.id])); expect(['common', 'uncommon', 'rare', 'legendary'].map(q => rankOf(all(q)).name)).toEqual(['Recruit', 'Fighter', 'Veteran', 'Legend']) })
+  it('lets him keep the highest title an outfit gave him', () => {
+    const all = (q: string) => Object.fromEntries(POSITIONS.map(p => [p, ITEMS.find(i => slotsFor(i).includes(p) && i.rarity === q && !i.two)?.id])), was = game({ worn: all('legendary') }), top = rankOf(was.worn).n
+    const g = bank({ ...bank(was, T0 + HOUR).game, worn: all('common') }, T0 + 2 * HOUR).game; expect(g.title).toBe(top); expect(rankOf(g.worn, g.title)).toMatchObject({ name: 'Legend', next: 1 }); expect(rankOf(all('common'), 3)).toMatchObject({ name: 'Veteran', next: 0 })
+    expect(bank(game(), T0 + HOUR).game.title).toBeUndefined(); expect(bank(game({ worn: all('rare') }), T0 + HOUR).game.title).toBe(3)
+    for (const [x, y] of [[g, game({ acted: 9 })], [game({ acted: 9 }), g]]) expect(reconcile(x, y).title).toBe(top)
+  })
   it('forgets the way of fighting that could once be picked', () => { const g = fillGame({ race: 'elf', path: 'bow' } as Partial<Game>); expect(g.race).toBe('elf'); expect('path' in g).toBe(false) })
 })
 describe('talents', () => {

@@ -19,10 +19,12 @@ export function build(T, { weapons, who }) {
   /** A stiff piece, held at its own point. */
   const rigid = (layer, name, { s = '', z = 1, sx = 1, key = name, x = 0, y = 0, a = 0 } = {}) => { const t = T[name]; if (!t) return; put(layer, key, { img: far(s, name), bone: boneOf(layer), x: t.x * z * sx + x, y: t.y * z + y, w: t.w * z * sx, h: t.h * z, a }) }
   /** A whole limb. Points: which bones pull at it, where it lies for each of them, and how strongly. */
-  const skin = (layer, name, s, [up, pad, low, end], L, bare) => { const t = T[name]; if (!t) return; const H = bare ? t.ankle + 1.5 - t.y : t.h, rows = 14, cols = 3, pts = [], ka = L / t.knee, kb = L / (t.ankle - t.knee)
-    for (let j = 0; j <= rows; j++) for (let c = 0; c <= cols; c++) { const x = t.x + t.w * c / cols, y = t.y + H * j / rows, past = y - t.knee, m = soft(past / 8 + .5), mid = 1 - Math.abs(m * 2 - 1), foot = end && !bare ? soft((y - t.ankle) / 5 + .5) : 0
-      const pull = [[up, y * ka, -x, m < .5 ? 1 - mid : 0], [pad, past * (past < 0 ? ka : kb), -x, mid], [low, past * kb, -x, m >= .5 ? 1 - mid : 0]].map(q => (q[3] *= 1 - foot, q)); if (end) pull.push([end, x, y - t.ankle, foot]); pts.push({ u: c / cols, v: H * j / rows / t.h, pull: pull.filter(q => q[3] > .001).map(q => [q[0] + '-' + s, ...q.slice(1)]) }) }
-    const tri = []; for (let j = 0; j < rows; j++) for (let c = 0; c < cols; c++) { const a = j * (cols + 1) + c, d = a + cols + 1; tri.push([a, a + 1, d], [a + 1, d + 1, d]) } put(layer, bare ? name + '-shin' : name, { img: far(s, name), pts, tri }) }
+  const skin = (layer, name, s, [up, pad, low, end], L, bare) => { const t = T[name]; if (!t) return; const H = bare ? t.ankle + 1.5 - t.y : t.h, cols = 3, pts = [], ka = L / t.knee, kb = L / (t.ankle - t.knee), foot0 = end && !bare
+    // Only the joints bend, so only they are cut finely. What lies between them moves as one piece. Every cut is work each time he is painted.
+    const cuts = [t.y, ...[-4, -2, 0, 2, 4].map(v => t.knee + v), ...(foot0 ? [-2.5, 0, 2.5].map(v => t.ankle + v) : []), t.y + H].filter(y => y >= t.y && y <= t.y + H), rows = cuts.length - 1, stiff = j => { const a = cuts[j] - t.knee, b = cuts[j + 1] - t.knee, c = cuts[j] - t.ankle, d = cuts[j + 1] - t.ankle; return (b <= -4 || a >= 4) && (!foot0 || d <= -2.5 || c >= 2.5) }
+    for (const y of cuts) for (let c = 0; c <= cols; c++) { const x = t.x + t.w * c / cols, past = y - t.knee, m = soft(past / 8 + .5), mid = 1 - Math.abs(m * 2 - 1), foot = foot0 ? soft((y - t.ankle) / 5 + .5) : 0
+      const pull = [[up, y * ka, -x, m < .5 ? 1 - mid : 0], [pad, past * (past < 0 ? ka : kb), -x, mid], [low, past * kb, -x, m >= .5 ? 1 - mid : 0]].map(q => (q[3] *= 1 - foot, q)); if (end) pull.push([end, x, y - t.ankle, foot]); pts.push({ u: c / cols, v: (y - t.y) / t.h, pull: pull.filter(q => q[3] > .001).map(q => [q[0] + '-' + s, ...q.slice(1)]) }) }
+    const tri = []; for (let j = 0; j < rows; j++) { const a = j * (cols + 1), d = a + cols + 1; if (stiff(j)) tri.push([a, a + cols, d, d + cols]); else for (let c = 0; c < cols; c++) tri.push([a + c, a + c + 1, d + c], [a + c + 1, d + c + 1, d + c]) } put(layer, bare ? name + '-shin' : name, { img: far(s, name), pts, tri }) }
   const LEG = ['thigh', 'knee', 'shin', 'ankle'], ARM = ['upper', 'elbow', 'fore'], L0 = T[n + '-leg'], sole = L0.y + L0.h - L0.ankle - 3
   for (const s of SIDE) {
     skin('leg-' + s, n + '-leg', s, LEG, LEN.leg); skin('leg-' + s, n + '-leg', s, LEG, LEN.leg, true); for (const o of ['', '0']) skin('arm-' + s, n + '-arm' + o, s, ARM, LEN.arm); for (const g of ['hammer', 'thrust', 'fist']) rigid('hand-' + s, `${n}-${s}-${g}`, { s, z: s === 'far' ? .9 : 1, key: g })
@@ -54,9 +56,9 @@ export class Rig {
   }
   mesh(g, img, o, seen) {
     const P = o.pts.map(p => { let x = 0, y = 0; for (const [b, u, v, k] of p.pull) { const q = on(this.W[b], u, v); x += q[0] * k; y += q[1] * k } seen(x, y); return [x, y, p.u * img.width, p.v * img.height] })
-    for (const t of o.tri) { const [p, q, r] = t.map(i => P[i]), a = q[0] - p[0], b = q[1] - p[1], c = r[0] - p[0], d = r[1] - p[1], u = q[2] - p[2], v = q[3] - p[3], s = r[2] - p[2], w = r[3] - p[3], k = u * w - s * v; if (!k) continue
-      const m = [(a * w - c * v) / k, (b * w - d * v) / k, (c * u - a * s) / k, (d * u - b * s) / k], cx = p[0] + (a + c) / 3, cy = p[1] + (b + d) / 3
+    for (const t of o.tri) { const [p, q, r, z4] = t.map(i => P[i]), all = z4 ? [p, q, z4, r] : [p, q, r], a = q[0] - p[0], b = q[1] - p[1], c = r[0] - p[0], d = r[1] - p[1], u = q[2] - p[2], v = q[3] - p[3], s = r[2] - p[2], w = r[3] - p[3], k = u * w - s * v; if (!k) continue
+      const m = [(a * w - c * v) / k, (b * w - d * v) / k, (c * u - a * s) / k, (d * u - b * s) / k], cx = p[0] + (a + c) / (z4 ? 2 : 3), cy = p[1] + (b + d) / (z4 ? 2 : 3)
       // Neighbours overlap by a hair, or the ground shows through the seams.
-      g.save(); g.beginPath(); for (const [x, y] of [p, q, r]) { const l = Math.hypot(x - cx, y - cy) || 1, z = 1 + .7 / l; g.lineTo(cx + (x - cx) * z, cy + (y - cy) * z) } g.clip(); g.transform(...m, p[0] - m[0] * p[2] - m[2] * p[3], p[1] - m[1] * p[2] - m[3] * p[3]); g.drawImage(img, 0, 0); g.restore() }
+      g.save(); g.beginPath(); for (const [x, y] of all) { const l = Math.hypot(x - cx, y - cy) || 1, z = 1 + .7 / l, o = z4 ? Math.sign((x - cx) * c + (y - cy) * d) * .4 / (Math.hypot(c, d) || 1) : 0; g.lineTo(cx + (x - cx) * z + c * o, cy + (y - cy) * z + d * o) } g.clip(); g.transform(...m, p[0] - m[0] * p[2] - m[2] * p[3], p[1] - m[1] * p[2] - m[3] * p[3]); g.drawImage(img, 0, 0); g.restore() }
   }
 }

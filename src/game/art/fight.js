@@ -9,7 +9,7 @@ import { GLOW, gloryOf } from './gear.js'
 import { ICONS } from './icons.js'
 import { GOODS } from './trades.js'
 import { REEL } from './reel.js'
-import { gather, gathered, Poser } from './poses.js'
+import { gather, gathered, Poser, settle, stand } from './poses.js'
 import { TIERS, FOE, LAIR, RIVALS, REST, RUN, STANCE } from './figure.js'
 /* The live fight in the app: what happens, when, and with how much sparkle. */
 // How often a figure takes a new pose, a second. In between his picture moves along smoothly.
@@ -58,10 +58,27 @@ class Fight extends Fx {
   /** What he does next is decided a little ahead, so its pictures can be ready. */
   choose() { const k = this.coming && this.hand(this.known()).includes(this.coming) ? this.coming : this.pick(); this.coming = this.pick(); this.combo(k) }
   known() { const own = WAYS[this.way]; return own ? Object.keys(own).slice(0, this.moves ? 1 + Math.ceil(this.moves.length / 2) : 9) : Object.keys(COMBOS).filter(k => this.moves ? this.moves.includes(k) : k !== 'Tempest' || this.tier > 1) }
-  pick() { const can = this.hand(this.known()), fresh = can.filter(k => !this.past.includes(k)), all = fresh.length ? fresh : can, k = all[(Math.random() * all.length) | 0]; this.past = [k]; return k }
+  pick() { const can = this.hand(this.known()), drawn = can.filter(k => this.drawn(k)), use = drawn.length ? drawn : can.slice(0, 1), fresh = use.filter(k => !this.past.includes(k)), all = fresh.length ? fresh : use, k = all[(Math.random() * all.length) | 0]; this.past = [k]; return k }
 
-  /** The three chains he favours just now. Others take their turn after a while, so their pictures get used more than once. */
-  hand(all) { if (!this.deck || this.deck.of !== all.join() || this.t > this.deck.till) { const mixed = [...all].sort(() => Math.random() - .5); this.deck = { of: all.join(), till: this.t + 45, list: mixed.slice(0, 3) } } return this.deck.list }
+  /** The three chains he favours just now, so their pictures get used more than once. Every so often a new one takes the place of the oldest, but only once it has been drawn. */
+  hand(all) {
+    let d = this.deck; if (!d || d.of !== all.join()) { const mixed = [...all].sort(() => Math.random() - .5); d = this.deck = { of: all.join(), till: this.t + 15, list: mixed.slice(0, 3), next: null } }
+    if (!d.next && this.t > d.till && d.list.every(k => this.drawn(k))) { const rest = all.filter(k => !d.list.includes(k)); d.next = rest[(Math.random() * rest.length) | 0] || null } if (d.next && this.drawn(d.next)) { d.list = [...d.list.slice(1), d.next]; d.next = null; d.till = this.t + 15 } return d.list
+  }
+  /** The moves of a chain, for the weapon in his hands. */
+  chain(k) { const swap = INSTEAD[this.way] || {}; return ((WAYS[this.way] || COMBOS)[k] || COMBOS[k] || []).map(n => swap[n] || n) }
+  /** How to draw a moment after a move. from: the pose it ended in. end: r when he runs off, c with the blade behind him. */
+  leave(from, i, end) { return { pose: 'after', from, secs: (i + .5) / POSES, moving: !!end, drag: end === 'rc' && !this.far } }
+  /** Every picture a chain needs: its word and how to draw it. The start of a move depends on the one before it. ends: with what comes after it. */
+  frames(k, ends) {
+    const out = [], play = (after, c, list) => { for (const n of list) { const m = MOVES[n], a = { n, m, after, from: { ...c, rot: 0 } }; for (let i = 0; i < m.dur * POSES; i++) { const [w, t] = this.frame(a, i); out.push([w, { pose: 'move', n, t, from: t < m.k[0][0] ? a.from : undefined }]) } c = this.keys(a, 1); after = n } }, moves = this.chain(k)
+    play('run', stand(this.way), moves); play('idle', stand(this.way), moves.slice(0, 1)); if (!ends || !moves.length) return out; const end = this.finish(moves), last = moves[moves.length - 1]
+    for (const e of ['r', 'rc', '']) for (let i = 0; i < .3 * POSES; i++) out.push([last + '>' + i + e, this.leave(end, i, e)]); for (const next of this.deck.list) { const l = this.chain(next).slice(0, 1); play(last, end, l) } return out
+  }
+  /** The pose a chain ends in. */
+  finish(moves) { let from = stand(this.way); for (const n of moves) from = { ...this.keys({ n, m: MOVES[n], from }, 1), rot: 0 }; return from }
+  /** Whether a chain can be shown without waiting for a picture. */
+  drawn(k) { if (!REEL.painter || this.calm) return true; const me = this.self(), id = me + k, was = this.done ||= new Set(); if (was.has(id)) return true; if (!this.frames(k).every(([w]) => REEL.has(me + w))) return false; was.add(id); return true }
   hurt(e, d, o = {}) {
     if (e.hp <= 0) return; if (this.sheet && !e.boss && Math.random() < this.sheet.miss) return this.say2(e.x, GY - e.z - FOE[e.k].h * e.s * 1.8, 'Miss', '#dfe6f5'); const f = FOE[e.k], y = GY - e.z - f.h * e.s, B = this.R.blade; if (!(e.boss && this.stage)) e.hp -= d; e.hit = .13; e.sq = 1; if (!e.boss) { e.vx += (o.push ?? 95) * (FOE[e.k].hp > 4 ? .5 : 1); if (o.up) e.vz = Math.max(e.vz, o.up * (FOE[e.k].hp > 4 ? .4 : 1)) } else e.vx += 14
     this.hits++; this.hitT = 1.6; const n = Math.round(d * (this.sheet ? this.sheet.dps * 1.9 : this.app ? this.might * .3 : 31 * (1 + this.tier * 1.4)) * $r(.85, 1.2)), crit = d > 1.5 || Math.random() < .16
@@ -131,9 +148,9 @@ class Fight extends Fx {
       const a = this.atk, rate = (this.buff.swift > 0 ? 1.8 : 1) / a.m.dur, n = 9, d = dt * rate / n
       for (let i = 0; i < n; i++) { a.t += d; this.c = this.keys(a, Math.min(1, a.t)); this.ink(raw * (i + 1 - n) / n) } for (const e of a.m.ev) if (a.t >= e[0] && !a.ei.has(e)) { a.ei.add(e); this.event(a, e) }
       if (a.m.ghost || this.buff.swift > 0 || (this.tier > 2 && a.t < .6)) { this.gt = (this.gt || 0) + dt; if (this.gt > .045) { this.gt = 0; this.echo() } }
-      if (a.t >= 1) { this.atk = null; this.last = a.n; this.since = 0; this.c.rot = 0; const close = this.E.some(e => e.hp > 0 && e.x - this.hx < 175); if (this.queue.length && (close || a.m.air || this.forced)) this.nextMove(); else this.queue = [] }
+      if (a.t >= 1) { this.atk = null; this.last = a.n; this.since = 0; this.c.rot = 0; this.ended = { ...this.c }; const close = this.E.some(e => e.hp > 0 && e.x - this.hx < 175); if (this.queue.length && (close || a.m.air || this.forced)) this.nextMove(); else this.queue = [] }
     } else {
-      this.since += dt; const drag = this.carry && this.pace > .5 && !this.far, way = this.way, tgt = { ...REST, sw: near(this.c.sw, way === 'bow' ? .5 : way === 'staff' ? -1.32 : drag ? 2.74 : -2.45), re: way === 'bow' ? 14 : way === 'staff' ? 15 : drag ? 13 : 9, lean: .2 * this.pace }; for (const q in REST) this.c[q] = damp(this.c[q], tgt[q], q === 'sw' ? 13 : 16, dt)
+      this.since += dt; const drag = this.carry && this.pace > .5 && !this.far, way = this.way; settle(this.c, way, drag, this.pace, dt)
       if (drag && Math.random() < dt * 34) { const p = this.look(this.pose()); this.p({ k: 'spark', x: p.tip[0], y: GY - 1, vx: $r(-190, -40), vy: $r(-130, -20), g: 460, s: $r(.8, 1.8), life: $r(.15, .4) }) }
       const st = Math.floor(this.run * 2); if (moving && st !== this.st) { this.st = st; for (let i = 0; i < 3; i++) this.p({ k: 'dust', x: this.hx - 4, y: GY, vx: $r(-70, -10), vy: $r(-46, -8), s: $r(2, 4), life: $r(.2, .4) }) }
     }
@@ -158,18 +175,30 @@ class Fight extends Fx {
   /** How much light his whole outfit gives off, 0 to 3. */
   grand() { let n = GRANDEUR.get(this.gear); if (n === undefined) GRANDEUR.set(this.gear, n = gloryOf(this.gear)); return n }
   dress() { let d = DRESS.get(this.gear); if (!d) DRESS.set(this.gear, d = JSON.stringify(this.gear)); return d }
-  // What a picture of him depends on besides the pose, and the same for a monster.
-  self() { return [this.k, this.realm, this.tier, this.hero, this.size, this.dress()].join('|') + '|' } who() { return { k: this.k, realm: this.realm, tier: this.tier, hero: this.hero, gear: this.gear, fuel: this.size > 1 } }
+  // What a picture of him depends on besides the pose, and the same for a monster. Not the realm: he looks the same everywhere, so his pictures travel with him.
+  /** Whether he could go on in this other look at once. If not, the first pictures of it are ordered. */
+  fits(o) {
+    if (!REEL.painter || !this.begun) return true; const was = {}; for (const n in o) was[n] = this[n]; Object.assign(this, o); const me = this.self(), who = this.who(), all = this.steps(); Object.assign(this, was)
+    let ok = true; for (const [w, job] of all) if (!REEL.has(me + w)) { ok = false; REEL.ask({ key: me + w, ...who, ...job }, 1) } return ok
+  }
+  /** All his steps, plain and with the blade behind him. */
+  steps() { return ['', 'c'].flatMap(end => Array.from({ length: STEPS }, (_, i) => ['run' + i + end, { pose: 'steps', u: (i + .5) / STEPS, drag: !!end && !this.far }])) }
+  self() { return [this.k, this.tier, this.hero, this.size, this.dress()].join('|') + '|' } who() { return { k: this.k, realm: this.realm, tier: this.tier, hero: this.hero, gear: this.gear, fuel: this.size > 1 } }
   /** Which pose this is, in a word, how to strike it, and the words of those that follow. */
   stance() {
     const a = this.atk, n = STEPS
     if (a) { const all = a.m.dur * POSES, i = Math.floor(Math.min(.999, a.t) * all), word = i => this.frame(a, i)[0], [w, t] = this.frame(a, i); return [w, () => ({ pose: 'move', n: a.n, t, from: a.from }), Array.from({ length: SOON }, (_, j) => i + 1 + j).filter(i => i < all).map(word).concat(i + 4 > all ? this.following(a.n) : [])] }
-    if (this.since < .3) { const i = Math.floor(this.since * POSES), end = (this.was ? 'r' : '') + (this.carry && this.was ? 'c' : ''); return [this.last + '>' + i + end, () => ({ pose: 'between', now: { c: { ...this.c }, run: this.run, pace: this.pace, low: this.low, t: this.t, cloak: this.cloak.map(o => ({ ...o, x: o.x - this.hx, px: o.px - this.hx })) } }), [1, 2, 3].map(j => this.last + '>' + (i + j) + end).concat(this.following('idle'))] }
+    if (this.since < .3) { const i = Math.floor(this.since * POSES), end = (this.was ? 'r' : '') + (this.carry && this.was ? 'c' : ''); return [this.last + '>' + i + end, () => this.leave(this.ended || this.c, i, end), [1, 2, 3].map(j => this.last + '>' + (i + j) + end).concat(this.following('idle'))] }
     if (this.pace > .5) { const i = Math.floor(this.run % 1 * n), end = this.carry ? 'c' : ''; return ['run' + i + end, () => ({ pose: 'steps', u: (i + .5) / n, drag: !!end && !this.far }), [1, 2, 3].map(j => 'run' + (i + j) % n + end).concat(this.following('run'))] }
     const i = Math.floor(this.t / TAU * 2.1 % 1 * 24), shut = this.shut; return ['idle' + i + (shut ? '-' : ''), () => ({ pose: 'breath', u: (i + .5) / 24, shut }), [1, 2, 3].map(j => 'idle' + (i + j) % 24)]
   }
+  /** Poses that can stand in for this one, the best first. */
+  instead() {
+    const a = this.atk, near = [1, -1, 2, -2, 3, -3, 4, -4], n = STEPS; if (a) { const all = a.m.dur * POSES, i = Math.floor(Math.min(.999, a.t) * all); return near.map(j => i + j).filter(i => i >= 0 && i < all).map(i => this.frame(a, i)[0]) }
+    const i = Math.floor(this.run % 1 * n), end = this.carry ? 'c' : '', idle = Math.floor(this.t / TAU * 2.1 % 1 * 24); return this.was || this.pace > .5 ? [0, ...near].flatMap(j => { const w = 'run' + (i + j + n) % n; return [w + end, w] }) : [0, ...near].map(j => 'idle' + (idle + j + 24) % 24)
+  }
   /** The first poses of the move that follows this one. */
-  following(after) { const swap = INSTEAD[this.way] || {}, n = this.queue[0] || (c => c && ((WAYS[this.way] || COMBOS)[c] || COMBOS[c])?.map(n => swap[n] || n)[0])(this.coming); return n ? [0, 1, 2].map(i => this.frame({ n, m: MOVES[n], after }, i)[0]) : [] }
+  following(after) { const n = this.queue[0] || this.coming && this.chain(this.coming)[0]; return n ? [0, 1, 2].map(i => this.frame({ n, m: MOVES[n], after }, i)[0]) : [] }
   /** One pose out of a move: its word, and when it is. Until the first key the picture also depends on what came before. */
   frame(a, i) { const t = Math.min(1, (i + .5) / (a.m.dur * POSES)); return [a.n + i + (t < a.m.k[0][0] ? a.after : ''), t] }
   /** The picture for a pose, or the one that has to do until it is there. now: nothing else can be shown, so it is drawn on the spot. */
@@ -180,7 +209,11 @@ class Fight extends Fx {
   figure(p) {
     const g = this.g, x = this.hx + this.c.ox, J = this.c.jy * 1.2
     if (this.emit) return; const [pose, strike, soon] = this.stance(), me = this.self(); if (this.shot0?.gone) this.shot0 = null
-    const s = this.shot0 = this.picture(me + pose, soon.map(w => me + w), this.shot0, () => ({ ...this.who(), ...strike() }), 2); if (s) g.drawImage(s.c, s.x + x - s.px, s.y + J - s.J, s.w, s.h)
+    let s = this.picture(me + pose, soon.map(w => me + w), this.shot0, () => ({ ...this.who(), ...strike() }), 2)
+    // Not there yet: the nearest pose that is, so he keeps moving. Standing still for a moment is what looks like a freeze.
+    if (!REEL.all.has(me + pose)) for (const w of this.instead()) { const o = REEL.all.get(me + w); if (o) { s = o; break } }
+    // For the speed walk: how long he hangs in one picture while he should have moved on.
+    const now = performance.now(), word = me + pose; if (s !== this.shot0 || word === this.word0) this.moved = now; else REEL.held.push(now - this.moved); this.word0 = word; this.shot0 = s; if (s) g.drawImage(s.c, s.x + x - s.px, s.y + J - s.J, s.w, s.h)
   }
   /** How a soldier is drawn at this step of his round, and the word for it. */
   soldier(e, near, i) { return [[this.k, this.realm, e.k, near, i, this.side].join('|'), () => ({ ...this.who(), gear: {}, fuel: false, e: { k: e.k }, near, t: 2.772 + (i + .5) / BEAST_POSES })] }
@@ -190,15 +223,17 @@ class Fight extends Fx {
     if (this.emit) return; const q = e.sq * .13; g.save(); g.translate(e.x, GY - e.z); g.scale(e.s * (1 + q), e.s * (1 - q))
     // They go through their poses there and back again, which a slow breath or a blow does anyway. It starts and turns where most of them stand still.
     const n = ROUND, u = Math.floor((e.age - (near ? e.from : 0)) * BEAST_POSES), at = u => { u %= 2 * n; return u < n ? u : 2 * n - 1 - u }, [key, job] = this.soldier(e, near, at(u)); if (e.pic?.gone) e.pic = null
-    const s = e.pic = this.picture(key, [1, 2, 3].map(j => this.soldier(e, near, at(u + j))[0]).concat(near ? [] : [0, 1].map(i => this.soldier(e, true, i)[0])), e.pic, job, 1); if (!s) { g.restore(); return }
+    let s = this.picture(key, [1, 2, 3].map(j => this.soldier(e, near, at(u + j))[0]).concat(near ? [] : [0, 1].map(i => this.soldier(e, true, i)[0])), e.pic, job, 1); if (!REEL.all.has(key)) for (const j of [1, -1, 2, -2, 3, -3]) { const o = REEL.all.get(this.soldier(e, near, at(Math.max(0, u + j)))[0]); if (o) { s = o; break } } e.pic = s; if (!s) { g.restore(); return }
     g.drawImage(s.c, s.x, s.y, s.w, s.h); if (flash) { g.globalCompositeOperation = 'lighter'; g.globalAlpha *= flash; g.drawImage(s.c, s.x, s.y, s.w, s.h); if (flash > .6) g.drawImage(s.c, s.x, s.y, s.w, s.h) } g.restore()
   }
   /** Orders what this fight will need, long before it does: his steps, the moves he favours now, and everyone who lives here. */
   plan() {
-    if (!REEL.painter || this.calm) return; const l = this.lair, me = this.self(), now = [me, this.deck?.list, REEL.painter && 1].join(); if (now === this.planned) return; this.planned = now; REEL.forget()
+    if (!REEL.painter || this.calm) return; const l = this.lair, me = this.self(), now = [me, this.realm, this.deck?.list, this.deck?.next, REEL.painter && 1].join(); if (now === this.planned) return; this.planned = now; REEL.forget()
     const him = (word, job) => { const key = me + word; if (!REEL.has(key)) REEL.ask({ key, ...this.who(), ...job }, 0) }, them = k => { for (const near of [false, true]) for (let i = 0; i < ROUND; i++) { const [key, job] = this.soldier({ k }, near, i); if (!REEL.has(key)) REEL.ask({ key, ...job() }, 0) } }
-    for (const end of ['', 'c']) for (let i = 0; i < STEPS; i++) him('run' + i + end, { pose: 'steps', u: (i + .5) / STEPS, drag: !!end && !this.far })
-    const swap = INSTEAD[this.way] || {}; for (const n of new Set((this.deck?.list || []).flatMap(c => (WAYS[this.way] || COMBOS)[c] || COMBOS[c]).map(n => swap[n] || n))) { const m = MOVES[n], a = { n, m, after: '' }; for (let i = 0; i < m.dur * POSES; i++) { const [w, t] = this.frame(a, i); if (t >= m.k[0][0]) him(w, { pose: 'move', n, t }) } }
+    // First every third picture, so he moves early on, only a little coarsely. Then what lies between.
+    const early = l => [0, 1, 2].flatMap(n => l.filter((_, i) => i % 3 === n))
+    for (const [w, job] of early(this.steps())) him(w, job)
+    for (const k of [...(this.deck?.list || []), this.deck?.next]) if (k) for (const [w, job] of early(this.frames(k, true))) him(w, job); for (let i = 0; i < 24; i++) him('idle' + i, { pose: 'breath', u: (i + .5) / 24, shut: false })
     for (const k of new Set([...this.E.filter(e => !e.boss).map(e => e.k), ...l.waves.flat()])) if (RIVALS[this.side][k]) them(k)
   }
   corpse(o) { const g = this.g, u = o.t / o.life, f = FOE[o.e.k], cy = -f.h * o.e.s, a = o.a, sep = EASE.o(clamp(u * 2.4)) * 13; for (const s of [-1, 1]) { g.save(); g.globalAlpha = clamp((1 - u) * 3.5); g.translate(o.x, GY - o.z + cy); g.translate(-Math.sin(a) * s * sep * .7 + s * 3 * u + 16 * u, Math.cos(a) * s * sep * (s > 0 ? .5 : 1) + (s < 0 ? u * u * 30 : 0)); g.rotate(s * u * .5); const w = new Path2D(), c = Math.cos(a), n = Math.sin(a), pt = (x, y) => [x * c - y * n, x * n + y * c]; [[-200, 0], [200, 0], [200, s * 200], [-200, s * 200]].forEach((q, i) => i ? w.lineTo(...pt(...q)) : w.moveTo(...pt(...q))); g.clip(w); g.translate(-o.e.x, -(GY - o.e.z) - cy); this.foe(o.e); g.restore() } }

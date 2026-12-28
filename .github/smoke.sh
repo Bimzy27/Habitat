@@ -89,14 +89,27 @@ fighting() {
   local n; for i in $(seq 20); do shot 6-fight; sleep 1; shot next; n=$(moved 6-fight next); if [ "$n" -ge 2 ]; then echo "The hero is fighting ($n% of the stage moved, try $i)"; rm shots/next.png; return 0; fi; sleep 2; done
   echo "::error::Nothing moves on the stage"; why; exit 1
 }
-# The light page behind the stage must never show through it. One bad picture can be the simulated graphics card, so it looks at several.
-whole() {
-  local i n=0; for i in $(seq 8); do shot hole; if python3 -c "
+# Whether the light page behind the stage shows through it right now.
+hole() {
+  shot hole; python3 -c "
 import sys
 from PIL import Image
 d = Image.open('shots/hole.png').convert('RGB').crop((80, 600, 1000, 1000)).resize((92, 40), 0); d = d.get_flattened_data() if hasattr(d, 'get_flattened_data') else d.getdata()
-sys.exit(sum(max(abs(a - b) for a, b in zip(p, (232, 236, 250))) < 4 for p in d) < 180)"; then n=$((n + 1)); cp shots/hole.png "shots/hole-$i.png"; picture "hole-$i"; fi; sleep 1; done
+sys.exit(sum(max(abs(a - b) for a, b in zip(p, (232, 236, 250))) < 4 for p in d) < 180)"
+}
+# The light page behind the stage must never show through it. One bad picture can be the simulated graphics card, so it looks at several.
+whole() {
+  local i n=0; for i in $(seq 8); do if hole; then n=$((n + 1)); cp shots/hole.png "shots/hole-$i.png"; picture "hole-$i"; fi; sleep 1; done
   echo "Pictures of the stage with a hole in it: $n of 8"; if [ "$n" -gt 2 ]; then echo "::error::The page shows through the stage"; why; exit 1; fi
+}
+
+# The same for the still picture shown with less motion. A bad one stays until the app is opened again and comes at random, so it opens the app many times.
+opens() {
+  local i n=0; for i in $(seq 12); do
+    adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity" > /dev/null; sleep 6
+    if hole && { sleep 1; hole; }; then n=$((n + 1)); [ "$n" -gt 1 ] || picture hole; fi
+  done
+  echo "Times the still stage had a hole in it: $n of 12"; if [ "$n" -gt 0 ]; then echo "::error::The page shows through the still stage"; why; exit 1; fi
 }
 
 echo "== App usage tracking"
@@ -136,7 +149,7 @@ adb shell input keyevent KEYCODE_BACK; wait_for "Stretch with Bend"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch with Bend"; echo "Data survived a restart"; shot 4-restarted
 mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TOTAL RSS" | tr -s ' ') | $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s ' \n' ' ')"; }
-whole; mem start
+opens; wait_for "Stretch with Bend"; mem start
 echo "== Home screen widget"
 onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+\]"$' | tr -d ']"' || true; }
 # The home screen asks where to put it, with a button of the same name. Only once its question is there can that one be tapped.

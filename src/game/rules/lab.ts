@@ -1,7 +1,7 @@
 import type { DateKey, State } from '../../lib/types'
 import { addDays, keyOf } from '../../lib/dates'
 import { blank, fromTemplate, TEMPLATES } from '../../lib/store'
-import { ascend, bank, begin, blankGame, forgeCost, forgeOf, open, settle, study, tradeAll, train, trainCost, upgrade, view, wearBest } from './game'
+import { ascend, bank, begin, blankGame, forgeCost, forgeOf, open, settle, study, tradeAll, train, trainCost, upgrade, view, wearBest, workAll } from './game'
 import { ownedItems } from './gear'
 import { ITEM, ITEMS, KINDS, REALMS, RELICS, STARTER, TOPICS, TRACKS } from './items'
 import { gather } from './layers'
@@ -10,6 +10,9 @@ import { deedsOn, streaksOf } from './signals'
 import { learnAll } from './talents'
 import { TUNING as T } from './tuning'
 import { DISHES, HALLS, TRADES } from './trades'
+import { STONES, stonesFor } from './mine'
+import { TOTEMS } from './grove'
+import { FISH } from './water'
 import type { Game, Kind, Loot, Slot, TradeId, View } from './types'
 import { fallsBefore } from './waves'
 
@@ -68,6 +71,11 @@ export const toPurse = (g: Game, k: 'g' | 's' | 'p', by: number): Game => ({ ...
 /** The level of one profession. */
 export const toTrade = (g: Game, id: TradeId, level: number): Game => { let w = 0; for (let n = 1; n < level; n++) w += T.trades.next(n); return { ...g, trades: { ...g.trades, [id]: { w, s: g.trades[id]?.s ?? 0 } } } }
 export const toStock = (g: Game, id: TradeId, s: number): Game => ({ ...g, trades: { ...g.trades, [id]: { w: g.trades[id]?.w ?? 0, s } } })
+/** Something to do in every profession that is open: that many strikes and bait, and trees that are fully grown. */
+export function toCrafts(g: Game, today: DateKey, n: number): Game {
+  const { effort } = gather(g, today)
+  return { ...g, dig: g.dig && { ...g.dig, from: effort - (g.dig.spent + n) * T.dig.effort }, water: g.water && { ...g.water, from: effort - (g.water.spent + n) * T.water.effort }, grove: g.grove && { ...g.grove, trees: g.grove.trees.map(t => t && { ...t, at: effort - 16 * T.fullDay }) } }
+}
 export const finishWork = (g: Game): Game => g.lab ? { ...g, lab: null, study: { ...g.study, [g.lab.id]: (g.study[g.lab.id] ?? 0) + 1 } } : g
 /** Everything there is, for looking at the far end of the game. */
 export function maxed(g: Game, today: DateKey, now: number): Game {
@@ -78,6 +86,7 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   for (const k of Object.keys(KINDS) as Kind[]) n = toMastery(n, today, k, 15)
   for (const t of TRADES) n = toStock(toTrade(n, t.id, 40), t.id, 1e6)
   const all = (l: { id: string }[], v: number) => Object.fromEntries(l.map(x => [x.id, v])); n = { ...n, tools: all(TRADES, 20), halls: all(HALLS, T.cap.hall(60)), dishes: all(DISHES, T.cap.hall(60)) }
+  n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
   n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 100), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
   return wearBest(learnAll(n, 60), today)
 }
@@ -93,7 +102,7 @@ export function spend(g: Game, today: DateKey, now: number): Game {
     const offers = [...TRACKS.map(t => ({ cost: trainCost(g.train[t.id] ?? 0), buy: () => train(g, t.id) })), ...Object.values(g.worn).filter(id => !!id).map(id => ({ cost: forgeCost(ITEM[id!], forgeOf(g, id!)), buy: () => upgrade(g, id!) }))].filter(o => o.cost <= g.gold && o.buy() !== g).sort((a, b) => a.cost - b.cost)
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
   }
-  return tradeAll(g, gather(g, today))
+  g = workAll(g, today, now); return tradeAll(g, gather(g, today))
 }
 /** Ticks off what is planned for today. keep: the share of habits this player gets done. */
 export function doToday(s: State, now: number, keep = 1): State {

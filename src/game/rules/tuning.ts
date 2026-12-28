@@ -58,11 +58,19 @@ export const TUNING = {
   // Upgrades belong to the slot, so a better find never costs him one. From the third on they take ore as well.
   forge: { gold: 40, goldGrows: 1.7, ore: 40, oreGrows: 1.75, oreFrom: 2 },
 
-  // Professions. Work is counted in hours of plain work. A full day of habits is worth `habit` hours at once, for each of them.
+  // Professions. Work is counted in hours of plain work. A full day of habits is worth `habit` hours at once for each of them,
+  // and `play` more in what it gives to do there: strikes, rings and bait. None of that runs out, so a day without the app costs nothing.
   // next: hours from a level to the one after. ahead: how far a profession may get past his level. spots: the levels that open one, each `richer` than the last.
-  trades: { next: (level: number) => 12 + 30 * level, habit: 48, ahead: 3, yield: 4, richer: 1.55, spots: [1, 5, 10, 15, 20, 26, 32], findAfter: 3, focus: 2, tool: 0.1, toolGold: 150, toolGrows: 2.2, skill: 0.01, find: 0.005 },
+  trades: { next: (level: number) => 12 + 30 * level, habit: 16, play: 32, ahead: 3, yield: 4, richer: 1.55, spots: [1, 5, 10, 15, 20, 26, 32], findAfter: 3, focus: 2, tool: 0.1, toolGold: 150, toolGrows: 2.2, skill: 0.01, find: 0.005 },
   halls: { cost: 60, grows: 1.5, all: 0.01, boss: 0.05, work: 0.05, gold: 0.06 },
   dishes: { cost: [70, 1.5], all: [0.04, 0.005], boss: [0.15, 0.03], work: [0.2, 0.04], gold: [0.25, 0.05] } as Record<'cost' | 'all' | 'boss' | 'work' | 'gold', [number, number]>, // at first, and more with each improvement
+
+  // Mining. effort: what a strike takes. veins: in a floor of 25 blocks. vein, rubble: hours of ore. deeper: more ore with each floor, up to `deepest`. vault: every so many floors one holds more geodes. stone: one attribute, per level of its stone.
+  dig: { effort: 10, start: 10, veins: 5, vein: 11, rubble: 1.2, deeper: 0.02, deepest: 50, vault: 10, vaultGeodes: 3, stone: 0.01 },
+  // Woodcutting. plots: the levels that bring one. ring: hours of timber in each. ancient: twice as old as ripe. carve: heartwood for a totem, and more for each level it has.
+  grove: { plots: [1, 1, 1, 8, 16], ring: 10, ancient: 1.25, ancientHeart: 2.5, mixed: 1.2, carve: [4, 3], totem: 0.015 },
+  // Fishing. effort: what a bait takes. odds and rich: by kind, everyday to rare. unseen: how much likelier a kind he has not caught yet is. skill: how much of the size is his moment. plain: the moment when the rod is left alone.
+  water: { effort: 25, start: 4, odds: [60, 30, 10], rich: [0.8, 1.2, 2.2], unseen: 1.6, skill: 0.5, plain: 0.4, stars: [0.6, 0.85], star: 0.0015, dawn: 6, dusk: 18 },
 
   tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.
   // The store. Gems come from the daily chest and from bosses, and buy shields and pauses. Nothing here may ever touch Power, chests or the leaderboard.

@@ -19,7 +19,7 @@ export class Trove {
   private phase: 'none' | 'drop' | 'wait' | 'charge' | 'open' = 'none'; private since = 0; private colors = ['#ffffff']; private step = -1; private rank = 0
   private sq = 0; private vs = 0; private lid = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, on: true }; private flash = 0; private hold = 0; private due = 0
 
-  constructor(private cv: HTMLCanvasElement, private root: HTMLElement, private still: boolean) { this.g = cv.getContext('2d')!; if (!still) this.id = requestAnimationFrame(this.tick) }
+  constructor(private cv: HTMLCanvasElement, private still: boolean) { this.g = cv.getContext('2d')!; if (!still) this.id = requestAnimationFrame(this.tick) }
   stop() { this.gone = true; cancelAnimationFrame(this.id); for (const c of [this.cv, ...this.pics.values()]) c.width = c.height = 0; this.pics.clear() }
   /** The size of the screen, and where the chest stands: the middle of its foot and its width. It glides there. */
   place(w: number, h: number, x: number, y: number, size: number) {
@@ -47,8 +47,8 @@ export class Trove {
   }
 
   private go(p: Trove['phase']) { this.phase = p; this.since = 0 }
-  /** Shakes the screen. It comes a little closer meanwhile, so no edge shows. */
-  private quake(px: number, ms: number) { const n = 9; this.root.animate(Array.from({ length: n + 1 }, (_, i) => { const k = i === n ? 0 : px * (1 - i / n), a = noise(i + px) * TAU; return { transform: `translate(${Math.cos(a) * k}px, ${Math.sin(a) * k}px) scale(${1 + k * 2.2 / this.w})` } }), { duration: ms }) }
+  /** Shakes the chest and its light, never the words and buttons on top. It comes a little closer meanwhile, so no edge shows. */
+  private quake(px: number, ms: number) { const n = 9; this.cv.animate(Array.from({ length: n + 1 }, (_, i) => { const k = i === n ? 0 : px * (1 - i / n), a = noise(i + px) * TAU; return { transform: `translate(${Math.cos(a) * k}px, ${Math.sin(a) * k}px) scale(${1 + k * 2.2 / this.w})` } }), { duration: ms }) }
   private spray(k: Kind, n: number, x: number, y: number, o: { up?: 1; flat?: 1; speed: number; size: number; colors: string[]; life: number }) {
     for (let i = 0; i < n && this.bits.length < MOST; i++) { const a = o.up ? r(-Math.PI * .78, -Math.PI * .22) : o.flat ? (i % 2 ? 0 : Math.PI) + r(-.22, .1) * (i % 2 ? 1 : -1) : (i + r(-.4, .4)) / n * TAU, v = o.speed * r(.45, 1.05); this.bits.push({ k, x: x + (o.up ? r(-.2, .2) * this.at.w : 0), y, vx: Math.cos(a) * v * (o.up ? .8 : 1), vy: Math.sin(a) * v, s: o.size * r(.65, 1.2), a: r(0, TAU), va: r(-9, 9), t: 0, life: o.life * r(.7, 1.1), c: o.colors[i % o.colors.length], floor: this.at.y + r(-.03, .16) * this.at.w }) }
   }

@@ -37,14 +37,14 @@ const findsIn = (s: State, list: Reward[]): Find[] => { const got = list.flatMap
  *  wait: the chest stands there. charge: it strains and light gets out. out: each find on its own. done: everything together, and what to do with it. */
 export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: Reward[]; realm: number; onClose: () => void; picture?: string }) {
   const [turn, setTurn] = useState({ i: 0, n: 1 }), [phase, setPhase] = useState<'wait' | 'charge' | 'out' | 'done'>('wait'), [at, setAt] = useState(0), art = useArt(), { v } = useToday(s), level = v.level, still = isStill()
-  const box = useRef<HTMLDialogElement>(null), inner = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), nook = useRef<HTMLDivElement>(null), show = useRef<HTMLDivElement>(null), trove = useRef<Trove | null>(null), timer = useRef(0), landed = useRef(0), close = useRef(onClose), rush = useRef(() => {}); close.current = onClose
+  const box = useRef<HTMLDialogElement>(null), cv = useRef<HTMLCanvasElement>(null), nook = useRef<HTMLDivElement>(null), show = useRef<HTMLDivElement>(null), trove = useRef<Trove | null>(null), timer = useRef(0), landed = useRef(0), close = useRef(onClose), rush = useRef(() => {}); close.current = onClose
   const now = list.slice(turn.i, turn.i + turn.n), r = now[0], many = turn.n > 1, more = list.length - turn.i - turn.n, opened = phase !== 'wait', finds = opened ? findsIn(s, now) : [], items = finds.flatMap(f => 'item' in f ? f.item : [])
   // From a whole pile only the best is worth a moment of its own.
   const stars = many ? finds.slice(-1).filter(f => rankOfFind(f) > 1) : finds, one = phase === 'out' ? stars[at] : undefined
   const later = (f: () => void, ms: number) => { clearTimeout(timer.current); rush.current = f; timer.current = window.setTimeout(f, ms) }
 
   useLayoutEffect(() => {
-    const d = box.current!, el = nook.current!; if (!d.open) d.showModal(); const t = trove.current = new Trove(cv.current!, inner.current!, still), off = onBack(() => close.current())
+    const d = box.current!, el = nook.current!; if (!d.open) d.showModal(); const t = trove.current = new Trove(cv.current!, still), off = onBack(() => close.current())
     const fit = () => { const w = d.clientWidth, h = d.clientHeight, b = el.getBoundingClientRect(), o = d.getBoundingClientRect(); t.place(w, h, b.left - o.left + b.width / 2, b.bottom - o.top - 8, Math.min(b.width * .74, b.height / 1.04, 330)); const m = t.mouth(), q = show.current!.getBoundingClientRect(); d.style.setProperty('--mouth', `${m.y - (q.top - o.top + q.height / 2)}px`) }
     const watch = new ResizeObserver(fit); watch.observe(d); watch.observe(el); fit(); t.drop(list[0].grade); landed.current = performance.now() + DROP
     return () => { clearTimeout(timer.current); watch.disconnect(); t.stop(); off() }
@@ -66,7 +66,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   const title = many ? `${turn.n} chests opened` : r.grade === 'boss' ? `${r.title} falls` : r.title, size = finds.length > 4 ? 60 : finds.length > 1 ? 76 : 120
   return <dialog ref={box} className={`game trove at-${phase}`} aria-label={title} style={tint(art, realm)} onCancel={e => { e.preventDefault(); onClose() }}>
     {picture && <img className="far" src={picture} alt="" />}
-    <div className="in" ref={inner}>
+    <div className="in">
       <canvas ref={cv} aria-hidden />
       {phase !== 'done' && <button className="tap" onClick={tap} aria-label={opened ? 'Go on' : 'Open the chest'} />}
       <header><div><h2>{title}</h2>{phase === 'done' && first ? <p className="first" style={{ color: RARITY[first].color }}>Your first {RARITY[first].name.toLowerCase()} find</p> : <p>{many ? 'All at once' : r.why}</p>}</div><button className="icon-btn" onClick={onClose} aria-label="Close"><X size={22} /></button></header>

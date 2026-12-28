@@ -55,7 +55,7 @@ const SHOWS = {
   chests: async () => {
     document.body.style.background = '#0d1330'; const C = ['#e8ebf2', '#52e05c', '#5fa8ff', '#c98aff', '#ff9a3c']
     for (const [grade, rank] of [['chest', 0], ['streak', 2], ['boss', 4]]) {
-      await layers(grade); const { requestAnimationFrame: raf } = window; window.requestAnimationFrame = () => 0; const cv = document.createElement('canvas'), t = new Trove(cv, document.createElement('div'), false); window.requestAnimationFrame = raf
+      await layers(grade); const { requestAnimationFrame: raf } = window; window.requestAnimationFrame = () => 0; const cv = document.createElement('canvas'), t = new Trove(cv, false); window.requestAnimationFrame = raf
       t.place(245, 520, 122, 440, 180); t.drop(grade); await layers(grade); let at = 0; const to = s => { for (; at < s; at += 1 / 60) t.move(1 / 60); t.draw(); const c = mk(245, 520); c.getContext('2d').drawImage(cv, 0, 0, 245, 520) }
       to(.3); to(.7); t.charge(C.slice(0, rank + 1)); const full = (rank + 1) * .34; to(.7 + full * .5); to(.7 + full); t.burst(C[rank], rank); for (const s of [.1, .25, .5, 2.5]) to(.7 + full + s); t.stop()
     }

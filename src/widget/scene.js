@@ -1,7 +1,7 @@
 import { TAU, H, GY, HZ, mix, band, blend } from '../game/art/util.js'
 import { oval, poly } from '../game/art/brush.js'
 import { REALMS } from '../game/art/realms.js'
-import { paintScene, sight, TW } from '../game/art/scenes.js'
+import { drop, paintScene, sight, TW } from '../game/art/scenes.js'
 import { MOVES } from '../game/art/moves.js'
 import { FOE, LAIR, REST, RIVALS } from '../game/art/figure.js'
 import { foePieces, heroPieces, need, Painted, THRIFT } from '../game/art/painted.js'
@@ -85,12 +85,12 @@ async function drawScene(w, h, o) {
     const px = tg.getImageData(0, 0, tiny.width, tiny.height).data, box = rows.map(() => [1e9, 1e9, -1e9, -1e9])
     for (let y = 0; y < tiny.height; y++) for (let x = 0; x < tiny.width; x++) if (px[(y * tiny.width + x) * 4 + 3] > 2) { const c = Math.min(COLS - 1, x * Q / cw | 0), r = y * Q / h2 | 0, b = box[r * COLS + c]; if (!b) continue; const X = x * Q - c * cw, Y = y * Q - r * h2; b[0] = Math.min(b[0], X - 5); b[1] = Math.min(b[1], Y - 5); b[2] = Math.max(b[2], X + Q + 5); b[3] = Math.max(b[3], Y + Q + 5) }
     // ---- the backdrop: scenery and the soft shade that keeps numbers readable
-    const back = canvas(W, h2), b = back.getContext('2d', { alpha: false, ...SOFT }), S = paintScene(s.R, 1.6), R = s.R; made.push(back); b.setTransform(k, 0, 0, k, 0, -TOP * k)
+    const back = canvas(W, h2), b = back.getContext('2d', { alpha: false, ...SOFT }), S = paintScene(s.R, 1.6, SOFT), R = s.R; made.push(back); b.setTransform(k, 0, 0, k, 0, -TOP * k)
     b.drawImage(S.sky, -30, -10, TW + .6, HZ + 18); if (R.sun) { const x = wide * R.sun[0], y = R.sun[1], r = R.sun[2]; b.drawImage(S.glow, x - r * 5, y - r * 5, r * 10, r * 10); b.drawImage(S.sun, x - S.D / 2, y - S.D / 2, S.D, S.D) }
     for (const c of [...S.layers, ...S.floor]) for (let x = 0; x < wide; x += TW) b.drawImage(c, x, c.y, TW + .6, c.h)
     { const q = b.createLinearGradient(0, GY, 0, H); q.addColorStop(0, 'rgba(6,3,12,0)'); q.addColorStop(1, 'rgba(6,3,12,.6)'); b.fillStyle = q; b.fillRect(0, GY, wide, H - GY) } await pause()
     // ---- each picture of the flip book: which part of the scene changes, and what stands there
-    const cuts = [], plan = (set, boss) => used.map(i => {
+    drop(S); const cuts = [], plan = (set, boss) => used.map(i => {
       const q = poses[i], foes = sets[set], ox = at(boss), f = o.still || !q.n ? i % 2 : [1, 0, 1][q.i], struck = q.i === 1 || q.i === 2, melee = !s.far, first = foes[0], reach = melee ? 0 : s.way === 'bow' ? 1 : 2, u = [1e9, 1e9, -1e9, -1e9]
       const add = (x0, y0, x1, y1) => { u[0] = Math.min(u[0], x0); u[1] = Math.min(u[1], y0); u[2] = Math.max(u[2], x1); u[3] = Math.max(u[3], y1) }
       const own = (n, x) => { const d = Math.round((x - FEET) * k), v = box[n]; add(v[0] + d, v[1], v[2] + d, v[3]); return d }, list = [], put = (n, x, lit) => list.push([n, own(n, x), lit])

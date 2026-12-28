@@ -18,8 +18,10 @@ export const localName = (hit: { label: string; row: [string, ...number[]] }) =>
 
 // Accents may be left out, except where they make another word: in Vietnamese bò is beef and bơ is butter.
 const fold = (t: string) => { const s = t.normalize('NFKC').toLocaleLowerCase(locale); return /^(vi|hi|ja|ko|zh)/.test(lang) ? s : s.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l').replace(/ı/g, 'i').replace(/ß/g, 'ss') }
+// Folded letters: Polish and Russian bend a word at the end, "tosty" and "na toście", "тост" and "с тостом".
+const ENDINGS = lang === 'pl' ? /(ami|ach|owi|ow|om|em|iem|cie|ie|a|e|i|y|o|u)$/ : lang === 'ru' ? /(ами|ями|ах|ях|ам|ям|ом|ем|ои|еи|ов|ев|ых|их|ую|юю|ая|яя|ое|ее|ые|ие|ыи|ии|а|я|о|е|и|ы|у|ю|ь)$/ : null
 /** The part of a word that stays when it is counted or bent: "manzanas" and "manzana", "яйца" and "яйцо". */
-const root = (w: string) => { const r = lang === 'ko' ? w.replace(/(이랑|랑|하고|을|를|과|와|은|는|도|에)$/, '') : w.length > 4 ? w.replace(/[snm]$/, '').replace(/[aeiouyаеиоуыюяьй]+$/, '') : w; return r.length >= (lang === 'ko' ? 1 : 3) ? r : w }
+const root = (w: string) => { const r = ENDINGS ? w.replace(ENDINGS, '') : lang === 'ko' ? w.replace(/(이랑|랑|하고|을|를|과|와|은|는|도|에)$/, '') : w.length > 4 ? w.replace(/[snm]$/, '').replace(/[aeiouyаеиоуыюяьй]+$/, '') : w; return r.length >= (lang === 'ko' ? 1 : 3) ? r : w }
 const EXACT = new Map<string, string>(), ROOTS = new Map<string, string>()
 let longest = 1, joined: RegExp | null = null
 const learn = (phrase: string, en: string) => {

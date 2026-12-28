@@ -1,5 +1,7 @@
 // Small maths and colour helpers shared by the art files.
-const TAU = Math.PI * 2, H = 320, GY = 262, $r = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a)
+// The world: H is how high the view is, GY where feet stand, HZ where the ground meets the scenery. ZOOM is how large the fighters are drawn in it: the smaller, the bigger the world.
+// Everything that fights is measured in fighter units, with GY as the ground in both. TOP is the upper edge of the view in those units.
+const TAU = Math.PI * 2, H = 320, GY = 262, HZ = 228, ZOOM = .55, TOP = GY - GY / ZOOM, $r = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a)
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), damp = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-k * dt)), hash = n => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s) }
 const EASE = { w: t => t * t * (3 - 2 * t), s: t => 1 - (1 - t) ** 4, o: t => 1 - (1 - t) ** 2, i: t => t * t * t, l: t => t, d: t => t * t * (3 - 2 * t) }
 const pol = (x, y, a, r) => [x + Math.cos(a) * r, y + Math.sin(a) * r], near = (a, b) => b + Math.round((a - b) / TAU) * TAU
@@ -7,4 +9,4 @@ const pol = (x, y, a, r) => [x + Math.cos(a) * r, y + Math.sin(a) * r], near = (
 const band = (a, b) => { const q = new Path2D(), run = (p, first) => { first ? q.moveTo(p[0][0], p[0][1]) : q.lineTo(p[0][0], p[0][1]); for (let i = 1; i < p.length - 1; i++) q.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); q.lineTo(p[p.length - 1][0], p[p.length - 1][1]) }; run(a, 1); run(b); q.closePath(); return q }
 const bend = (a, c, l, s) => { const dx = c[0] - a[0], dy = c[1] - a[1], d = Math.max(1, Math.hypot(dx, dy)), k = Math.sqrt(Math.max(0, l * l - d * d / 4)); return [(a[0] + c[0]) / 2 + dy / d * k * s, (a[1] + c[1]) / 2 - dx / d * k * s] }
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), blend = (a, b, t) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(mix(v, y[i], t)).toString(16).padStart(2, '0')).join('') }, TONE = {}, BEAST = { wood: ['#5e7a34', '#7f9c42', '#6b3a2a', '#8c7a5c'], tide: ['#23698a', '#3591a8', '#46318c', '#8fa9b8'], dust: ['#a04f30', '#c86f3c', '#4a2a5e', '#b89a72'], gloam: ['#6a3aa0', '#8d54c0', '#a02a78', '#7d86b0'], frost: ['#36418c', '#4f60b4', '#7c3a90', '#b8c8e4'], cinder: ['#5a2430', '#84303a', '#c23a1c', '#7c6470'], eclipse: ['#5c2742', '#803a54', '#b8842a', '#a08e86'] }
-export { TAU, H, GY, $r, mix, clamp, damp, hash, EASE, pol, near, band, bend, hex, blend, TONE, BEAST }
+export { TAU, H, GY, HZ, ZOOM, TOP, $r, mix, clamp, damp, hash, EASE, pol, near, band, bend, hex, blend, TONE, BEAST }

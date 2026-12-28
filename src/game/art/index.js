@@ -17,7 +17,7 @@ const THUMBS = {}
 const drawRealm = (cv, i) => {
   const key = [i, cv.width, cv.height].join(); if (THUMBS[key]) { cv.getContext('2d').drawImage(THUMBS[key], 0, 0); return }
   const g = cv.getContext('2d'), R = REALMS[i], S = paintScene(R, 1, true), k = cv.height / 190, W = cv.width / k, D = (c, x, y, w = TW, h = 320) => g.drawImage(c, x, y, w, h); g.setTransform(k, 0, 0, k, 0, -88 * k)
-  D(S.sky, 0, 0); if (S.sun) D(S.sun, W * .66 - S.D / 2, Math.max(104, R.sun[1]) - S.D / 2, S.D, S.D); for (const c of [...S.layers.slice(0, 3), S.ground]) for (let x = -130; x < W; x += TW) D(c, x, c.y, TW, c.h); g.setTransform(1, 0, 0, 1, 0, 0); drop(S); const t = THUMBS[key] = document.createElement('canvas'); t.width = cv.width; t.height = cv.height; t.getContext('2d').drawImage(cv, 0, 0)
+  D(S.sky, 0, 0); if (S.sun) D(S.sun, W * .66 - S.D / 2, Math.max(104, R.sun[1]) - S.D / 2, S.D, S.D); for (const c of [...S.layers.slice(0, 3), ...S.floor]) for (let x = -130; x < W; x += TW) D(c, x, c.y, TW, c.h); g.setTransform(1, 0, 0, 1, 0, 0); drop(S); const t = THUMBS[key] = document.createElement('canvas'); t.width = cv.width; t.height = cv.height; t.getContext('2d').drawImage(cv, 0, 0)
 }
 const palette = REALMS.map(r => ({ dark: r.body, panel: r.body2, rim: r.rim, hot: r.blade[2] }))
 export { ART, Fight, Show, drawItem, drawRealm, palette, stand }

@@ -11,6 +11,7 @@
     "smoke": "node tools/smoke.mjs",
     "smoke:all": "node tools/all.mjs",
     "demo": "node tools/demo.mjs",
+    "store": "node tools/store.mjs",
     "art": "node tools/art.mjs",
     "db": "bash tools/db.sh",
     "bots": "node tools/bots.mjs",

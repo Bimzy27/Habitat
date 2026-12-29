@@ -29,7 +29,7 @@ const GRANDEUR = new WeakMap(), DRESS = new WeakMap() // what he wears, as a wor
 class Fight extends Fx {
   constructor(cv, o = {}) {
     super(); if (o.race) o.hero = FIGURE[o.race] || 'wanderer'; Object.assign(this, { cv, realm: 0, hero: 'wanderer', gear: {}, tier: 1, journey: true, app: false, might: 100, moves: null, next: null }, o); this.g = cv.getContext('2d', { alpha: !!o.shot }); this.t = this.cam = this.stop = this.shake = this.flash = this.slow = this.run = this.pace = this.zoom = this.hits = this.hitT = 0; this.wave = -1
-    this.heard = []; this.E = []; this.P = []; this.F = []; this.echoes = []; this.trail = []; this.arcs = []; this.shots = []; this.ghosts = []; this.dead = []; this.c = { ...REST }; this.atk = null; this.queue = []; this.past = []; this.buff = { swift: 0, fuel: 0 }; this.card = 0; this.blink = 2; this.carry = 0; this.low = 1; this.since = 9; this.last = ''
+    this.heard = []; this.E = []; this.P = []; this.F = []; this.echoes = []; this.trail = []; this.arcs = []; this.shots = []; this.ghosts = []; this.dead = []; this.c = { ...REST }; this.atk = null; this.queue = []; this.past = []; this.buff = { swift: 0, fuel: 0 }; this.card = 0; this.blink = 2; this.low = 1; this.since = 9; this.last = ''
     this.cloak = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })); this.em = document.createElement('canvas'); this.em2 = document.createElement('canvas'); REEL.open(); this.resize(); this.spawn(this.hx + 150)
   }
   // u: pixels for one unit of the view, V: how many of those it is wide. k and W: the same in fighter units.
@@ -89,13 +89,13 @@ class Fight extends Fx {
   }
   /** The moves of a chain, for the weapon in his hands. */
   chain(k) { const swap = INSTEAD[this.way] || {}; return ((WAYS[this.way] || COMBOS)[k] || COMBOS[k] || []).map(n => swap[n] || n) }
-  /** How to draw a moment after a move. from: the pose it ended in. end: r when he runs off, c with the blade behind him. */
-  leave(from, i, end) { return { pose: 'after', from, secs: (i + .5) / POSES, moving: !!end, drag: end === 'rc' && !this.far } }
+  /** How to draw a moment after a move. from: the pose it ended in. end: r when he runs off. */
+  leave(from, i, end) { return { pose: 'after', from, secs: (i + .5) / POSES, moving: !!end } }
   /** Every picture a chain needs: its word and how to draw it. The start of a move depends on the one before it. ends: with what comes after it. */
   frames(k, ends) {
     const out = [], play = (after, c, list) => { for (const n of list) { const m = MOVES[n], a = { n, m, after, from: { ...c, rot: 0 } }; for (let i = 0; i < m.dur * POSES; i++) { const [w, t] = this.frame(a, i); out.push([w, { pose: 'move', n, t, from: t < m.k[0][0] ? a.from : undefined }]) } c = this.keys(a, 1); after = n } }, moves = this.chain(k)
     play('run', stand(this.way), moves); play('idle', stand(this.way), moves.slice(0, 1)); if (!ends || !moves.length) return out; const end = this.finish(moves), last = moves[moves.length - 1]
-    for (const e of ['r', 'rc', '']) for (let i = 0; i < .3 * POSES; i++) out.push([last + '>' + i + e, this.leave(end, i, e)]); for (const next of this.deck.list) { const l = this.chain(next).slice(0, 1); play(last, end, l) } return out
+    for (const e of ['r', '']) for (let i = 0; i < .3 * POSES; i++) out.push([last + '>' + i + e, this.leave(end, i, e)]); for (const next of this.deck.list) { const l = this.chain(next).slice(0, 1); play(last, end, l) } return out
   }
   /** The pose a chain ends in. */
   finish(moves) { let from = stand(this.way); for (const n of moves) from = { ...this.keys({ n, m: MOVES[n], from }, 1), rot: 0 }; return from }
@@ -163,7 +163,7 @@ class Fight extends Fx {
     this.shake *= Math.exp(-raw * 9); this.flash *= Math.exp(-raw * 9); this.zoom *= Math.exp(-raw * 3); this.card = Math.max(0, this.card - raw); this.hitT -= raw; if (this.hitT <= 0) this.hits = 0; for (const b in this.buff) this.buff[b] = Math.max(0, this.buff[b] - dt); this.blink -= dt; if (this.blink < -.12) this.blink = $r(1.6, 4)
     if (this.fallen) this.falling(raw); if (this.wipe) { const w = this.wipe, b = w.t; w.t += raw / .75; if (b < .5 && w.t >= .5) this.enter(w.to); if (w.t >= 1) this.wipe = null } if (this.won > 0) { this.won -= raw; if (this.won <= 0) { this.fighting = false; this.onwin?.(); if (this.app) this.spawn(); else if (this.journey) this.go((this.realm + 1) % REALMS.length); else this.spawn() } }
     const live = this.E.filter(e => e.hp > 0), gap = Math.min(...live.map(e => e.x - FOE[e.k].r * e.s * (e.boss ? 1.1 : .6)), 9e9) - this.hx, inReach = gap < (this.far ? Math.min(230, this.W - this.hx - 60) : 74 + this.Q.L * .22), moving = !this.atk && !inReach && !this.lies && !(this.won > 0), top = 215 * (this.rush > 0 ? 2.6 : 1)
-    this.pace = damp(this.pace, moving ? 1 : 0, 14, dt); if (!moving && this.pace < .012) this.pace = 0; if (moving && !this.was && this.pace < .3) this.run = 0; const sc = this.sc = top * this.pace; this.cam += sc * dt; this.run += sc * dt * STANCE / (2 * RUN); if (moving && !this.was) this.carry ^= 1; this.was = moving
+    this.pace = damp(this.pace, moving ? 1 : 0, 14, dt); if (!moving && this.pace < .012) this.pace = 0; if (moving && !this.was && this.pace < .3) this.run = 0; const sc = this.sc = top * this.pace; this.cam += sc * dt; this.run += sc * dt * STANCE / (2 * RUN); this.was = moving
     for (const l of [this.P, this.trail, this.dead, this.ghosts, this.F]) for (const p of l) { p.x -= sc * dt; if (p.bx !== undefined) p.bx -= sc * dt } for (const a of this.arcs) a.x -= sc * dt; for (const s of this.shots) s.x -= sc * dt
     if (!this.atk && inReach && !this.wipe && !this.lies) { if (!this.queue.length) this.choose(); else this.nextMove() }
     if (this.atk) {
@@ -172,8 +172,7 @@ class Fight extends Fx {
       if (a.m.ghost || this.buff.swift > 0 || (this.tier > 2 && a.t < .6)) { this.gt = (this.gt || 0) + dt; if (this.gt > .045) { this.gt = 0; this.echo() } }
       if (a.t >= 1) { this.atk = null; this.last = a.n; this.since = 0; this.c.rot = 0; this.ended = { ...this.c }; const close = this.E.some(e => e.hp > 0 && e.x - this.hx < 175); if (this.queue.length && (close || a.m.air || this.forced)) this.nextMove(); else this.queue = [] }
     } else {
-      this.since += dt; const drag = this.carry && this.pace > .5 && !this.far, way = this.way; settle(this.c, way, drag, this.pace, dt)
-      if (drag && Math.random() < dt * 34) { const p = this.look(this.pose()); this.p({ k: 'spark', x: p.tip[0], y: GY - 1, vx: $r(-190, -40), vy: $r(-130, -20), g: 460, s: $r(.8, 1.8), life: $r(.15, .4) }) }
+      this.since += dt; settle(this.c, this.way, this.pace, dt)
       const st = Math.floor(this.run * 2); if (moving && st !== this.st) { this.st = st; for (let i = 0; i < 3; i++) this.p({ k: 'dust', x: this.hx - 4, y: GY, vx: $r(-70, -10), vy: $r(-46, -8), s: $r(2, 4), life: $r(.2, .4) }) }
     }
     this.struck(dt); skilled(this, dt); this.low = damp(this.low, this.atk ? 0 : 1, 18, dt); for (const p of this.trail) p.t += dt; this.trail = this.trail.filter(p => p.t < .17)
@@ -213,21 +212,21 @@ class Fight extends Fx {
     if (!REEL.painter || !this.begun) return true; const was = {}; for (const n in o) was[n] = this[n]; Object.assign(this, o); const me = this.self(), who = this.who(), all = this.steps(); Object.assign(this, was)
     let ok = true; for (const [w, job] of all) if (!REEL.has(me + w)) { ok = false; REEL.ask({ key: me + w, ...who, ...job }, 1) } return ok
   }
-  /** All his steps, plain and with the blade behind him. */
-  steps() { return ['', 'c'].flatMap(end => Array.from({ length: STEPS }, (_, i) => ['run' + i + end, { pose: 'steps', u: (i + .5) / STEPS, drag: !!end && !this.far }])) }
+  /** All his steps. */
+  steps() { return Array.from({ length: STEPS }, (_, i) => ['run' + i, { pose: 'steps', u: (i + .5) / STEPS }]) }
   self() { return [this.k, this.tier, this.hero, this.size, this.dress()].join('|') + '|' } who() { return { k: this.k, realm: this.realm, tier: this.tier, hero: this.hero, gear: this.gear, fuel: this.size > 1 } }
   /** Which pose this is, in a word, how to strike it, and the words of those that follow. */
   stance() {
     const a = this.atk, n = STEPS
     if (a) { const all = a.m.dur * POSES, i = Math.floor(Math.min(.999, a.t) * all), word = i => this.frame(a, i)[0], [w, t] = this.frame(a, i); return [w, () => ({ pose: 'move', n: a.n, t, from: a.from }), Array.from({ length: SOON }, (_, j) => i + 1 + j).filter(i => i < all).map(word).concat(i + 4 > all ? this.following(a.n) : [])] }
-    if (this.since < .3) { const i = Math.floor(this.since * POSES), end = (this.was ? 'r' : '') + (this.carry && this.was ? 'c' : ''); return [this.last + '>' + i + end, () => this.leave(this.ended || this.c, i, end), [1, 2, 3].map(j => this.last + '>' + (i + j) + end).concat(this.following('idle'))] }
-    if (this.pace > .5) { const i = Math.floor(this.run % 1 * n), end = this.carry ? 'c' : ''; return ['run' + i + end, () => ({ pose: 'steps', u: (i + .5) / n, drag: !!end && !this.far }), [1, 2, 3].map(j => 'run' + (i + j) % n + end).concat(this.following('run'))] }
+    if (this.since < .3) { const i = Math.floor(this.since * POSES), end = this.was ? 'r' : ''; return [this.last + '>' + i + end, () => this.leave(this.ended || this.c, i, end), [1, 2, 3].map(j => this.last + '>' + (i + j) + end).concat(this.following('idle'))] }
+    if (this.pace > .5) { const i = Math.floor(this.run % 1 * n); return ['run' + i, () => ({ pose: 'steps', u: (i + .5) / n }), [1, 2, 3].map(j => 'run' + (i + j) % n).concat(this.following('run'))] }
     const i = Math.floor(this.t / TAU * 2.1 % 1 * 24), shut = this.shut; return ['idle' + i + (shut ? '-' : ''), () => ({ pose: 'breath', u: (i + .5) / 24, shut }), [1, 2, 3].map(j => 'idle' + (i + j) % 24)]
   }
   /** Poses that can stand in for this one, the best first. */
   instead() {
     const a = this.atk, near = [1, -1, 2, -2, 3, -3, 4, -4], n = STEPS; if (a) { const all = a.m.dur * POSES, i = Math.floor(Math.min(.999, a.t) * all); return near.map(j => i + j).filter(i => i >= 0 && i < all).map(i => this.frame(a, i)[0]) }
-    const i = Math.floor(this.run % 1 * n), end = this.carry ? 'c' : '', idle = Math.floor(this.t / TAU * 2.1 % 1 * 24); return this.was || this.pace > .5 ? [0, ...near].flatMap(j => { const w = 'run' + (i + j + n) % n; return [w + end, w] }) : [0, ...near].map(j => 'idle' + (idle + j + 24) % 24)
+    const i = Math.floor(this.run % 1 * n), idle = Math.floor(this.t / TAU * 2.1 % 1 * 24); return this.was || this.pace > .5 ? [0, ...near].map(j => 'run' + (i + j + n) % n) : [0, ...near].map(j => 'idle' + (idle + j + 24) % 24)
   }
   /** The first poses of the move that follows this one. */
   following(after) { const n = this.queue[0] || this.coming && this.chain(this.coming)[0]; return n ? [0, 1, 2].map(i => this.frame({ n, m: MOVES[n], after }, i)[0]) : [] }

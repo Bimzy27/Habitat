@@ -37,7 +37,7 @@ The app keeps working offline and sends everything later, so nothing is lost by 
 
 ## The protection of `main`
 
-`main` takes changes only through a pull request whose tests, browser walks and builds are green, and its history cannot be rewritten or deleted (Settings, Rules). That asks nobody for a review. If GitHub's checks themselves are broken and something has to go out, switch the rule off there, and on again afterwards.
+`.github/protect-main.json` holds a rule for GitHub: `main` takes changes only through a pull request whose tests, browser walks and builds are green, and its history cannot be rewritten or deleted. It asks nobody for a review. To switch it on: Settings, Rules, [Rulesets](https://github.com/Bimzy27/Streakbound/settings/rules), New ruleset, Import a ruleset, pick that file, Create. If GitHub's checks themselves are broken and something has to go out, set the rule to Disabled there, and back to Active afterwards.
 
 ## Practice
 

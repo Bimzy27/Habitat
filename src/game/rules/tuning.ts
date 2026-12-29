@@ -27,7 +27,6 @@ export const TUNING = {
   // One find a chest, and it is better than what he has for that slot. Short streaks bring goods, long ones a find as well.
   streakFind: 10, // the shortest streak with a find in its chest: 21 days or 10 weeks
   chestHours: { streak: 48, empty: 48 }, // goods in a streak chest, and in one with nothing left to find, in hours of work
-  sameArms: 0.67, // how often a new weapon suits the way he already fights
   streakDays: [3, 7, 21, 50, 100, 200, 365],
   streakWeeks: [2, 5, 10, 20, 40],
   streakMost: 10, // how many chests each of these lengths gives in all, however many habits someone makes
@@ -52,12 +51,15 @@ export const TUNING = {
   spirit: { today: 0.15, perFlame: 0.01 },
   heart: 0.025, stone: 0.03, horn: 0.015, // all attributes, per level of these relics
   // The wave that brings each system in, one at a time. Whoever opened something under earlier numbers keeps it (keptOf in chapters.ts).
-  opens: { feathers: 31, relics: 51, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551 },
+  opens: { spells: 11, feathers: 31, relics: 51, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551 },
   later: { hand: 28, table: 45, old: 60, twin: 84 }, // and what comes after that, in full days of habits (LATER in chapters.ts)
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
-  cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2) },
+  cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2), spell: (level: number) => 3 + Math.floor(level * .6) },
   train: { each: 0.015, cost: 20, grows: 1.4 }, // of its attribute, per lesson
   study: { each: 0.02, enchant: 0.025, gold: 60, grows: 1.6, hours: [0.5, 1, 2, 4, 6, 8, 12, 16, 20, 24], habitHours: 3 },
+  // Spells (spells.ts). effort: what a scroll takes, weapon: scrolls that come with each weapon found. star: levels to a star, max: five stars.
+  // What a level and a star add, times what that kind of bonus counts for: a hundredth of crit is worth more than a hundredth of damage.
+  spells: { effort: 25, weapon: 3, star: 5, max: 25, each: 0.004, perStar: 0.02, kinds: { off: 1, boss: 1.2, crit: 0.45, tough: 1, rec: 1.3, all: 0.3 } },
   mastery: { perDay: 3, step: 1.5, each: 0.04 }, // points a full day gives, shared between the kinds of habit you did
   // Setting out again. A full day of habits brings each + (wave / per) ^ steep feathers: enough for a skill within the first week, while a chapter that went deep still pays far better.
   // first: what the first chapter brings on top, whenever it ends. The owner wants the tree on day one, and this buys a first skill there and then.

@@ -21,6 +21,7 @@ describe('what others see', () => {
   it('never trusts an entry from another device', () => {
     expect(readPlayer({ name: '<b>x</b>' })).toBeNull(); expect(readPlayer(null)).toBeNull(); expect(readPlayer({ name: 5 })).toBeNull()
     const p = readPlayer({ name: 'Odd', race: 'dragon', side: 'maw', style: 'x', level: -4, book: 37, power: 'lots', streak: Infinity, worn: { weapon: 'constructor', head: 'dawn', off: 'of-kite', nope: 'dawn' }, me: 'yes' })!
-    expect(p).toMatchObject({ race: 'human', side: 'dawn', style: 'heavy', level: 1, power: 0, streak: 0, book: 25, me: false, worn: { off: 'of-kite' } }); expect(Object.values(p.worn).every(i => ITEM[i!])).toBe(true)
+    expect(p).toMatchObject({ race: 'human', side: 'dawn', level: 1, power: 0, streak: 0, book: 25, me: false, worn: { off: 'of-kite' } }); expect(Object.values(p.worn).every(i => ITEM[i!])).toBe(true)
   })
+  it('puts the bow of an older app where bows go now', () => { expect(readPlayer({ name: 'Odd', race: 'elf', worn: { weapon: 'bo-long' } })!.worn).toEqual({ ranged: 'bo-long' }) })
 })

@@ -3,7 +3,7 @@ import { oval, poly } from '../game/art/brush.js'
 import { REALMS } from '../game/art/realms.js'
 import { drop, paintScene, sight, TW } from '../game/art/scenes.js'
 import { MOVES } from '../game/art/moves.js'
-import { FOE, LAIR, REST, RIVALS } from '../game/art/figure.js'
+import { FOE, LAIR, REST, RIVALS, WEAK } from '../game/art/figure.js'
 import { foePieces, heroPieces, need, Painted, THRIFT } from '../game/art/painted.js'
 /* The fight on the home screen. A widget gets a sliver of the phone's memory and has to be kind to the battery, so this is not a small
    copy of the live fight but a flip book made for the purpose: one still backdrop, and a handful of key poses cut out tightly around the
@@ -45,7 +45,8 @@ class Scene extends Painted {
   /** Who he meets here: two of the realm's monsters, or its boss. */
   foes(boss) {
     const l = LAIR[this.realm]; if (boss) return [{ k: l.boss, boss: true, s: 1.08, x: 88 }]
-    let x = this.far ? 112 : 96; return l.waves[0].filter(k => !FOE[k].fly).slice(0, 2).map(k => { const e = { k, s: k === 'wolf' ? 1.1 : 1, x }; x += FOE[k].r * 2.3; return e })
+    let x = this.far ? 112 : 96; const weak = { bow: 'ranged', staff: 'magic' }[this.way] || 'melee' /* they are weak to what he holds */
+    return l.waves.find(w => WEAK[w[0]] === weak && w.some(k => !FOE[k].fly)).filter(k => !FOE[k].fly).slice(0, 2).map(k => { const e = { k, s: k === 'wolf' ? 1.1 : 1, x }; x += FOE[k].r * 2.3; return e })
   }
   /** A swing leaves a wide crescent in the weapon's glow colour. */
   crescent(m, fade) {

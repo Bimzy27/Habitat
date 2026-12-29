@@ -4,8 +4,10 @@ import { today } from '../../lib/dates'
 import { Beside, useHover } from '../../components/Hint'
 import { Sheet } from '../../components/ui'
 import { capOf, forgeCost, forgeOf, levelFor, oreCost, takeOff, trying, upgrade, wear } from '../rules/game'
-import { itemLevel, itemStats, styleWorn, weaponLine } from '../rules/gear'
+import { itemLevel, bothBusy, itemStats, weaponLine } from '../rules/gear'
 import { DOLL, ITEM, ITEMS, itemSlot, NOUN, REALMS, slotsFor, STARTER, SLOTS, TYPE, RARITIES } from '../rules/items'
+import { isArm, STANCES, type StanceId } from '../rules/stances'
+import { SPELL, TEACHES } from '../rules/spells'
 import { add, ATTRS, SCHOOLS, STAT, type StatKey, type Stats } from '../rules/stats'
 import { TUNING } from '../rules/tuning'
 import type { Game, Item, ItemSlot, Slot, View } from '../rules/types'
@@ -13,20 +15,20 @@ import { ItemIcon, PixelButton, Portrait, PowerPop, RARITY, tint } from './bits'
 import { Price } from './Trades'
 import { stock, TRADE } from '../rules/trades'
 import { equip, play, useArt } from './useGame'
-import { a, locale, num, pct, tr, tx } from '../../lib/words'
+import { locale, num, pct, tr, tx } from '../../lib/words'
 
-const GHOST: Record<ItemSlot, string> = { head: 'visor', neck: 'ne-moon', shoulder: 'sh-iron', back: 'traveller', body: 'squire', wrist: 'wr-iron', hands: 'ha-iron', waist: 'wa-iron', legs: 'le-iron', feet: 'fe-iron', ring: 'ri-rune', trinket: 'tr-orb', weapon: 'knight', off: 'of-kite' }
+const GHOST: Record<ItemSlot, string> = { head: 'visor', neck: 'ne-moon', shoulder: 'sh-iron', back: 'traveller', body: 'squire', wrist: 'wr-iron', hands: 'ha-iron', waist: 'wa-iron', legs: 'le-iron', feet: 'fe-iron', ring: 'ri-rune', trinket: 'tr-orb', weapon: 'knight', ranged: 'bo-short', magic: 'st-oak', off: 'of-kite' }
 const gain = (n: number, k: StatKey) => tr('+{n} {stat}', { n: num(n, n >= 10 ? 0 : 1), stat: STAT[k] }), WHITE: string[] = [...ATTRS, 'armor']
 const lines = (x: Stats) => (Object.entries(x) as [StatKey, number][]).filter(([k, v]) => k !== 'dps' && k !== 'armor' && v >= .05)
 
 /** Everything about one item, laid out the way players of the big games read it. */
 export function Tooltip({ item: i, g, level }: { item: Item; g: Game; level: number }) {
-  const n = forgeOf(g, i.id), st = itemStats(i, n, level), w = i.slot === 'weapon' || i.type === 'Dagger' ? weaponLine(i, n, level) : null, set = i.realm !== undefined ? ITEMS.filter(x => x.realm === i.realm) : [], on = set.filter(x => Object.values(g.worn).includes(x.id)).length, l = lines(st)
+  const n = forgeOf(g, i.id), st = itemStats(i, n, level), w = isArm(i.slot) || i.type === 'Dagger' ? weaponLine(i, n, level) : null, set = i.realm !== undefined ? ITEMS.filter(x => x.realm === i.realm) : [], on = set.filter(x => Object.values(g.worn).includes(x.id)).length, l = lines(st)
   return <div className="itip" style={{ ['--r' as string]: RARITY[i.rarity].color }}>
     <h3>{i.name}{n > 0 ? ` +${n}` : ''}</h3><p className="il">{tr('Item level {n}', { n: itemLevel(i, n, level) })}</p>
-    <p className="pair"><span>{i.slot === 'weapon' ? i.two ? tr('Two-hand') : tr('One-hand') : NOUN[i.slot]}</span><span>{TYPE[i.type] === NOUN[i.slot] ? '' : TYPE[i.type]}</span></p>
+    <p className="pair"><span>{isArm(i.slot) ? i.two ? tr('Two-hand') : tr('One-hand') : NOUN[i.slot]}</span><span>{TYPE[i.type] === NOUN[i.slot] ? '' : TYPE[i.type]}</span></p>
     {w && <><p className="pair"><span>{tr('{low} to {high} damage', { low: w.low, high: w.high })}</span><span>{tr('Speed {n}', { n: num(w.speed, 2, 2) })}</span></p><p>{tr('({n} damage per second)', { n: num(w.dps, 1, 1) })}</p></>}
-    {(w && i.slot === 'weapon' || i.type === 'Shield') && <p className="fights">{tr('Makes you {hero}', { hero: a(styleWorn(wear(g, i.id).worn).name) })}</p>}
+    {isArm(i.slot) && <p className="fights"><ItemIcon id={`spell-${TEACHES[i.id]}`} size={30} />{tr('Teaches {spell}', { spell: SPELL[TEACHES[i.id]].name })}</p>}{i.slot === 'off' && <p className="dim">{tr('Counts beside a one-handed weapon')}</p>}
     {st.armor ? <p>{tr('{n} armor', { n: st.armor })}</p> : null}
     {l.filter(([k]) => WHITE.includes(k)).map(([k, v]) => <p key={k}>{gain(v, k)}</p>)}{l.filter(([k]) => (SCHOOLS as string[]).includes(k)).map(([k, v]) => <p key={k}>{gain(v, k)}</p>)}
     {l.filter(([k]) => !WHITE.includes(k) && !(SCHOOLS as string[]).includes(k)).map(([k, v]) => <p key={k} className="green">{tr('Equip: {what}', { what: gain(v, k) })}</p>)}
@@ -38,15 +40,17 @@ export function Tooltip({ item: i, g, level }: { item: Item; g: Game; level: num
 /** What changes if this goes on, against what is there now. */
 function Compare({ g, item, pos, level }: { g: Game; item: Item; pos: Slot; level: number }) {
   const day = today(), score = trying(g, day), next = wear(g, item.id, pos), now = score(g.worn), then = score(next.worn), sum = (w: Game['worn']) => Object.values(w).reduce((a, id) => id && ITEM[id] ? add(a, itemStats(ITEM[id], forgeOf(g, id), level)) : a, {} as Stats), d = add(sum(next.worn), sum(g.worn), -1)
-  const l = (Object.entries(d) as [StatKey, number][]).filter(([k, v]) => k !== 'dps' && Math.abs(v) >= .1).sort((a, b) => b[1] - a[1]), out = (Object.keys(g.worn) as Slot[]).filter(k => k !== pos && g.worn[k] && !Object.values(next.worn).includes(g.worn[k]))
-  return <div className="compare"><p className={then >= now ? 'green' : 'red'}>{tx('{power} if you equip it', { power: <b key="p">{then >= now ? '+' : '−'}{tr('{n} Power', { n: Math.abs(then - now) })}</b> })}</p><p className="diff">{l.map(([k, v]) => <span key={k} className={v > 0 ? 'green' : 'red'}>{v > 0 ? gain(v, k) : gain(-v, k).replace('+', '−')}</span>)}</p>{out.map(k => <p key={k} className="dim">{ITEM[item.id].two ? tr('{what} goes back in the bag: this needs both hands.', { what: ITEM[g.worn[k]!].name }) : tr('{what} goes back in the bag: it needs both hands.', { what: ITEM[g.worn[k]!].name })}</p>)}</div>
+  const l = (Object.entries(d) as [StatKey, number][]).filter(([k, v]) => k !== 'dps' && Math.abs(v) >= .1).sort((a, b) => b[1] - a[1])
+  return <div className="compare"><p className={then >= now ? 'green' : 'red'}>{tx('{power} if you equip it', { power: <b key="p">{then >= now ? '+' : '−'}{tr('{n} Power', { n: Math.abs(then - now) })}</b> })}</p><p className="diff">{l.map(([k, v]) => <span key={k} className={v > 0 ? 'green' : 'red'}>{v > 0 ? gain(v, k) : gain(-v, k).replace('+', '−')}</span>)}</p></div>
 }
 /** A button that stands for an item. With a mouse, resting on it reads the item out, and what would change if it went on. */
 export function ItemButton({ g, item, pos, v, ...rest }: { g: Game; item?: Item; pos?: Slot; v: View } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const { at, off, hover } = useHover(!!item), worn = !!item && Object.values(g.worn).includes(item.id)
   return <><button {...rest} {...hover} onClick={e => { off(); rest.onClick?.(e) }} />{at && item && <Beside at={at} className="game reads"><Tooltip item={item} g={g} level={v.level} />{!worn && v.owned.has(item.id) && <Compare g={g} item={item} pos={pos ?? slotsFor(item)[0]} level={v.level} />}</Beside>}</>
 }
-const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { weapon: [1.75, -24, -46], head: [3, -4, -62], body: [3, -2, -38], back: [2.2, -14, -44], shoulder: [3, -2, -44], legs: [3.2, 0, -20], feet: [3.4, 0, -14], waist: [3.4, 0, -30], hands: [3, 0, -32], wrist: [3, 0, -36], off: [2.4, 8, -40] }
+/** The stance that shows an item: its own for a weapon, one with a free hand for a shield. */
+const stanceFor = (i: Item, worn: Game['worn']) => STANCES.find(x => x.arm === i.slot)?.id ?? (i.slot === 'off' ? STANCES.find(x => !ITEM[worn[x.arm] ?? '']?.two)?.id : undefined)
+const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { weapon: [1.75, -24, -46], ranged: [1.6, 0, -46], magic: [1.6, 0, -50], head: [3, -4, -62], body: [3, -2, -38], back: [2.2, -14, -44], shoulder: [3, -2, -44], legs: [3.2, 0, -20], feet: [3.4, 0, -14], waist: [3.4, 0, -30], hands: [3, 0, -32], wrist: [3, 0, -36], off: [2.4, 8, -40] }
 
 export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; item: Item; pos: Slot; v: View; onClose: () => void }) {
   const has = v.owned.has(item.id), at = slotsFor(item).find(k => g.worn[k] === item.id), n = forgeOf(g, item.id), cost = forgeCost(item, n, g), ore = oreCost(item, n, g), dug = stock(g, 'mine'), art = useArt(), need = levelFor('forge', n), wait = need !== null && v.level < need, show = wear(g, item.id, pos)
@@ -56,7 +60,7 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
   </div>
   return <Sheet title={item.name} onClose={onClose} foot={foot}>
     <div className="game itemview" style={{ ...tint(art, v.realm), ['--r' as string]: RARITY[item.rarity].color }}>
-      {FOCUS[item.slot] ? <Portrait className="big-hero" worn={show.worn} race={g.race} realm={v.realm} tier={v.tier} shot={FOCUS[item.slot]} motion={s.settings.motion} label={tr('Your hero with {what}', { what: item.name })} cheer={n} /> : <div className="lone"><ItemIcon id={item.id} size={132} /></div>}
+      {FOCUS[item.slot] ? <Portrait className="big-hero" worn={show.worn} stance={stanceFor(item, show.worn)} race={g.race} realm={v.realm} tier={v.tier} shot={FOCUS[item.slot]} motion={s.settings.motion} label={tr('Your hero with {what}', { what: item.name })} cheer={n} /> : <div className="lone"><ItemIcon id={item.id} size={132} /></div>}
       <PowerPop power={v.power} inside /><Tooltip item={item} g={g} level={v.level} />
       {has ? <>
         {!at && <Compare g={g} item={item} pos={pos} level={v.level} />}
@@ -88,9 +92,9 @@ export function BagList({ s, g, v }: { s: State; g: Game; v: View }) {
 }
 
 /** The figure with every slot around it. On a desktop what fits a slot is listed beside him (onPick), elsewhere it opens over the page. */
-export function PaperDoll({ s, g, v, cheer, picked, onPick }: { s: State; g: Game; v: View; cheer: number; picked?: Slot | null; onPick?: (k: Slot) => void }) {
+export function PaperDoll({ s, g, v, stance, cheer, picked, onPick }: { s: State; g: Game; v: View; stance: StanceId; cheer: number; picked?: Slot | null; onPick?: (k: Slot) => void }) {
   const [pos, setPos] = useState<Slot | null>(null)
-  const cell = (k: Slot) => { const i = ITEM[g.worn[k] ?? ''], busy = k === 'off' && ITEM[g.worn.weapon ?? '']?.two; return <ItemButton g={g} item={i} pos={k} v={v} key={k} aria-pressed={onPick && picked === k} className={i ? 'has' : ''} style={{ ['--r' as string]: i ? RARITY[i.rarity].color : undefined }} onClick={() => (onPick ?? setPos)(k)} aria-label={`${SLOTS[k]}: ${i ? `${i.name}, ${RARITY[i.rarity].name}` : busy ? tr('both hands are on the weapon') : tr('empty')}`}><ItemIcon id={i?.id ?? (busy ? g.worn.weapon! : GHOST[itemSlot(k)])} size={40} hidden={!i} /></ItemButton> }
-  return <><div className="doll"><div className="col">{DOLL.left.map(cell)}</div><Portrait className="big-hero" worn={g.worn} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={cheer} shot={[1.4, -12, -58]} /><div className="col">{DOLL.right.map(cell)}</div><div className="low">{DOLL.low.map(cell)}</div></div>
+  const cell = (k: Slot) => { const i = ITEM[g.worn[k] ?? ''], busy = k === 'off' && bothBusy(g.worn), st = STANCES.find(x => x.arm === k); return <ItemButton g={g} item={i} pos={k} v={v} key={k} aria-pressed={onPick && picked === k} className={i ? 'has' : ''} style={{ ['--r' as string]: i ? RARITY[i.rarity].color : undefined }} onClick={() => (onPick ?? setPos)(k)} aria-label={`${SLOTS[k]}: ${i ? `${i.name}, ${RARITY[i.rarity].name}` : tr('empty')}${busy ? `, ${tr('both hands are on the weapon')}` : ''}`}><ItemIcon id={i?.id ?? GHOST[itemSlot(k)]} size={40} hidden={!i || busy} />{st && <span className="badge"><ItemIcon id={`stance-${st.id}`} size={20} /></span>}</ItemButton> }
+  return <><div className="doll"><div className="col">{DOLL.left.map(cell)}</div><Portrait className="big-hero" worn={g.worn} stance={stance} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={cheer} shot={[1.4, -12, -58]} /><div className="col">{DOLL.right.map(cell)}</div><div className="low">{DOLL.low.map(cell)}</div></div>
     {pos && <SlotSheet s={s} g={g} pos={pos} v={v} onClose={() => setPos(null)} />}</>
 }

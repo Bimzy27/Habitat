@@ -8,10 +8,10 @@ export const arg = n => { const i = process.argv.indexOf('--' + n); return i < 0
 const free = () => new Promise(r => { const s = createServer().listen(0, () => { const { port } = s.address(); s.close(() => r(port)) }) })
 let server
 const PLAYS = 'node_modules/.cache/play'
-/** Starts vite ('dev' for the source, 'preview' for the last build, 'play' for the version for Google Play, which it builds first) and waits until it answers. */
-export async function serve(kind) {
+/** Starts vite ('dev' for the source, 'preview' for the last build, 'play' for the version for Google Play, which it builds first) and waits until it answers. dir: a build somewhere else, for 'preview'. */
+export async function serve(kind, dir) {
   if (kind === 'play') { const r = spawnSync('node', ['node_modules/vite/bin/vite.js', 'build', '--outDir', PLAYS, '--emptyOutDir'], { env: { ...process.env, STORE: 'play' }, encoding: 'utf8' }); if (r.status) { console.error(r.stdout + r.stderr); stop(1) } }
-  const port = await free(), url = `http://localhost:${port}/`; server = spawn('node', ['node_modules/vite/bin/vite.js', ...(kind === 'dev' ? [] : ['preview', '--bypass-lock', ...(kind === 'play' ? ['--outDir', PLAYS] : [])]) /* a preview only hands out finished files, so several are fine */, '--port', port, '--strictPort'], { stdio: ['ignore', 'ignore', 'pipe'], detached: true }); let said = ''; server.stderr.on('data', d => said += d)
+  const port = await free(), url = `http://localhost:${port}/`; server = spawn('node', ['node_modules/vite/bin/vite.js', ...(kind === 'dev' ? [] : ['preview', '--bypass-lock', ...(kind === 'play' || dir ? ['--outDir', dir ?? PLAYS] : [])]) /* a preview only hands out finished files, so several are fine */, '--port', port, '--strictPort'], { stdio: ['ignore', 'ignore', 'pipe'], detached: true }); let said = ''; server.stderr.on('data', d => said += d)
   for (let i = 0; i < 100; i++) {
     // Someone already has this copy open in a dev server: use that one, it shows the same source.
     const running = kind === 'dev' && said.match(/dev(?:elopment)? (?:server|process).*?(http:\/\/\S+?\/)(?=\s|$)/s)?.[1]; if (running) { server = null; return running }

@@ -1,0 +1,48 @@
+<en-US>
+The first release of Streakbound. Build real habits, and every one makes your hero stronger.
+</en-US>
+<de-DE>
+Die erste Version von Streakbound. Baue echte Gewohnheiten auf, und jede macht deinen Helden stärker.
+</de-DE>
+<es-ES>
+La primera versión de Streakbound. Crea hábitos reales: cada uno hace más fuerte a tu héroe.
+</es-ES>
+<fr-FR>
+La première version de Streakbound. Prends de vraies habitudes : chacune renforce ton héros.
+</fr-FR>
+<it-IT>
+La prima versione di Streakbound. Crea abitudini vere: ognuna rende più forte il tuo eroe.
+</it-IT>
+<pt-BR>
+A primeira versão do Streakbound. Crie hábitos de verdade, e cada um fortalece seu herói.
+</pt-BR>
+<pl-PL>
+Pierwsza wersja Streakbound. Buduj prawdziwe nawyki, a każdy wzmocni twojego bohatera.
+</pl-PL>
+<ru-RU>
+Первая версия Streakbound. Заводи полезные привычки: каждая делает твоего героя сильнее.
+</ru-RU>
+<tr-TR>
+Streakbound'un ilk sürümü. Gerçek alışkanlıklar edin, her biri kahramanını güçlendirsin.
+</tr-TR>
+<id>
+Versi pertama Streakbound. Bangun kebiasaan nyata, dan setiap kebiasaan memperkuat pahlawanmu.
+</id>
+<vi>
+Phiên bản đầu tiên của Streakbound. Hãy xây thói quen thật, mỗi thói quen giúp anh hùng của bạn mạnh hơn.
+</vi>
+<hi-IN>
+Streakbound का पहला संस्करण। असली आदतें बनाएँ, हर आदत आपके नायक को मज़बूत करती है।
+</hi-IN>
+<ja-JP>
+Streakboundの最初のバージョンです。習慣を続けるほど、ヒーローが強くなります。
+</ja-JP>
+<ko-KR>
+Streakbound의 첫 버전입니다. 진짜 습관을 만들면 습관마다 영웅이 강해집니다.
+</ko-KR>
+<zh-CN>
+Streakbound 首个版本。养成真实的好习惯，每个习惯都让你的英雄更强。
+</zh-CN>
+<zh-TW>
+Streakbound 首個版本。養成真實的好習慣，每個習慣都讓你的英雄更強。
+</zh-TW>

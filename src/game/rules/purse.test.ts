@@ -44,10 +44,11 @@ describe('shields and pauses', () => {
 describe('earning tokens', () => {
   const at = (n: number, more: Habit[] = []) => life([habit('a'), ...more], Object.fromEntries(['a', ...more.map(h => h.id)].map(id => [id, days(n - 1)])))
   const have = (g: Game) => [tokensOf(g, 'shield'), tokensOf(g, 'pause')]
-  it('gives a shield for two weeks and a pause for a month', () => { expect(have(credit(at(13), D, 1))).toEqual([0, 0]); expect(have(credit(at(14), D, 1))).toEqual([1, 0]); expect(have(credit(at(30), D, 1))).toEqual([1, 1]) })
-  it('gives no more for more habits, nor for asking again', () => { const s = at(14, [habit('b'), habit('c')]), g = credit(s, D, 1); expect(have(g)).toEqual([1, 0]); expect(credit(put(s, g), D, 2)).toBe(g) })
+  it('gives a shield for a week and a pause for a month', () => { expect(have(credit(at(6), D, 1))).toEqual([0, 0]); expect(have(credit(at(7), D, 1))).toEqual([1, 0]); expect(have(credit(at(30), D, 1))).toEqual([1, 1]) })
+  it('gives no more for more habits, nor for asking again', () => { const s = at(7, [habit('b'), habit('c')]), g = credit(s, D, 1); expect(have(g)).toEqual([1, 0]); expect(credit(put(s, g), D, 2)).toBe(g) })
   it('gives no second one when a late tick moves the mark', () => { const s = at(16), g = credit(s, D, 1), t = put({ ...s, logs: { ...s.logs, [back(16)]: { a: 1 }, [back(17)]: { a: 1 } } }, g); expect(credit(t, D, 2)).toBe(g) })
-  it('goes on giving', () => { let g = blankGame(); g.start = back(200); const all = at(100); for (const d of days(99)) g = credit({ ...all, game: g, logs: Object.fromEntries(Object.entries(all.logs).filter(([k]) => k <= d)) }, d, 1); expect(have(g)).toEqual([7, 3]) })
+  it('gives both when two weeks are caught up at once', () => { expect(have(credit(at(14), D, 1))).toEqual([2, 0]) })
+  it('goes on giving', () => { let g = blankGame(); g.start = back(200); const all = at(100); for (const d of days(99)) g = credit({ ...all, game: g, logs: Object.fromEntries(Object.entries(all.logs).filter(([k]) => k <= d)) }, d, 1); expect(have(g)).toEqual([14, 3]) })
   it('counts a week as seven days', () => { const s = life([habit('w', { type: 'weekly', times: 1 })], { w: [0, 7, 14].map(back) }); expect(lead(s, D)).toBe(21) })
 })
 

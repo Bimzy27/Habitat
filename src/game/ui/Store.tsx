@@ -32,7 +32,7 @@ function PauseSheet({ s, onClose }: { s: State; onClose: () => void }) {
   </Sheet>
 }
 
-const GOODS: { t: Token; name: string; says: string }[] = [{ t: 'shield', name: tr('Streak shield'), says: tr('Saves 1 missed day') }, { t: 'pause', name: tr('Streak pause'), says: tr('Holds every streak for {n} days, or changes your people or side', { n: T.pause.days }) }]
+const GOODS: { t: Token; name: string; says: string }[] = [{ t: 'shield', name: tr('Streak shield'), says: tr('Saves 1 missed day, or starts your skill tree over') }, { t: 'pause', name: tr('Streak pause'), says: tr('Holds every streak for {n} days, or changes your people or side', { n: T.pause.days }) }]
 /** The tab says what is coming, and nothing can be tapped. Supporter packs take that place once someone has been told of them (Patron.tsx). When gems can be spent (TUNING.shop), what they buy goes here too. */
 export const Store = ({ g }: { g: Game }) => packsHere(g) ? <Packs g={g} /> : <div className="panel soon"><ItemIcon id="gem" size={132} /><h2>{tr('Coming soon')}</h2></div>
 

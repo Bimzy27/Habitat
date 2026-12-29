@@ -6,7 +6,7 @@ import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
 /**
- * The purse: gems, streak shields and streak pauses. Tokens keep a streak alive, and a pause can also pay for another people or side (become in game.ts). They never reach Power, chests or the
+ * The purse: gems, streak shields and streak pauses. Tokens keep a streak alive, and a shield also starts the skill tree over (tree.ts), as a pause changes people or side (become in game.ts). They never reach Power, chests or the
  * leaderboard (purse.test.ts holds them to that), and chests are only ever earned. Gems are only earned too, because jewels.ts makes them help in the game.
  * What is owned is never saved as a number. It is added up from what came in and what was spent, so two devices always agree.
  */
@@ -40,16 +40,17 @@ const run = (l: Line, day: DateKey, kept: (d: DateKey) => boolean) => { const k 
 /** The longest running streak, in days. A week that was kept counts as seven. Only the longest earns tokens, so more habits never mean more of them. */
 const leadOf = (lines: Line[], s: State, day: DateKey) => Math.max(0, ...lines.map(l => run(l, day, d => isGuarded(s, d))))
 export const lead = (s: State, day: DateKey) => leadOf(linesOf(s), s, day)
-/** Writes down the tokens a streak has earned: one each time the longest one passes another two weeks, or another month. Returns the same object when there is nothing new. */
+/** Writes down the tokens a streak has earned: one each time the longest one passes another week, or another month. Returns the same object when there is nothing new. */
 export function credit(s: State, today: DateKey, now: number): Game {
   const g = s.game; if (!g.start) return g
   const lines = linesOf(s), days = range(addDays(today, -T.backfillDays - 1), today), l = days.map(d => leadOf(lines, s, d)); let ledger = g.ledger
   for (const t of ['shield', 'pause'] as const) {
-    const n = T[t].every, name = `streak-${t}-`, had = Object.keys(ledger).filter(k => k.startsWith(name)).map(k => k.slice(name.length)); let day = days.find((_, i) => i > 0 && l[i] > l[i - 1] && Math.floor(l[i] / n) > Math.floor(l[i - 1] / n))
+    const n = T[t].every, name = `streak-${t}-`, had = Object.keys(ledger).filter(k => k.startsWith(name)).map(k => k.slice(name.length)); let marks = days.filter((_, i) => i > 0 && l[i] > l[i - 1] && Math.floor(l[i] / n) > Math.floor(l[i - 1] / n))
     // A streak from before there were tokens, or one that ticked itself for weeks, has earned its first one too, also when it broke a moment ago.
-    if (!day && !had.length && Math.max(...l) >= n) day = today
+    if (!marks.length && !had.length && Math.max(...l) >= n) marks = [today]
     // A late tick can move the day a streak passed the mark. That is still the same mark.
-    if (day && !had.some(d => range(...([d, day!].sort() as [DateKey, DateKey])).length - 1 <= n - T.backfillDays)) ledger = { ...ledger, [name + day]: { [KEY[t]]: 1, at: now } as Entry }
+    const near = Math.max(n - T.backfillDays, Math.floor(n / 2))
+    for (const day of marks) if (!had.some(d => range(...([d, day].sort() as [DateKey, DateKey])).length - 1 <= near)) { had.push(day); ledger = { ...ledger, [name + day]: { [KEY[t]]: 1, at: now } as Entry } }
   }
   return ledger === g.ledger ? g : { ...g, ledger }
 }

@@ -20,7 +20,7 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 
 ## Which check for which change
 
-Run the smallest one that covers the change while working, and `npm run check` once before pushing (about a minute: tests, types, build, all the walks). Do not write a new script for something listed here.
+Run the smallest one that covers the change while working, and `npm run check` once before pushing (about four minutes: tests, types, build, all the walks). Do not write a new script for something listed here.
 
 | Changed | Run | Then look at |
 |---|---|---|

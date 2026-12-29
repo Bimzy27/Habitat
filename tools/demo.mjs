@@ -30,7 +30,9 @@ await page.route(/api\.github\.com|supabase\.co/, r => r.abort())
 // The button of the test lab is not part of what players see, and neither is anything that waits behind a flag.
 await page.addInitScript(() => localStorage.setItem('streakbound-flags', 'none'))
 await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '.lab-dock { opacity: 0 !important; pointer-events: none !important }' }))))
-const reel = await film(page, `${CACHE}/reel`), wait = ms => page.waitForTimeout(ms), button = (name, o) => page.getByRole('button', { name, ...o }).first(), dialog = () => page.getByRole('dialog').last()
+/** How long the film rests on what it shows: less when it runs over 3 minutes. */
+const PACE = .7
+const reel = await film(page, `${CACHE}/reel`), wait = ms => page.waitForTimeout(ms > 350 ? ms * PACE : ms), button = (name, o) => page.getByRole('button', { name, ...o }).first(), dialog = () => page.getByRole('dialog').last()
 /** Goes to something as a person would: scroll there, look, tap. */
 const show = async (what, block = 'center') => { await what.waitFor(); if (await what.evaluate((e, block) => { const r = e.getBoundingClientRect(); if (block === 'center' && r.top > 60 && r.bottom < innerHeight - 90) return false; e.scrollIntoView({ block, behavior: 'smooth' }); return true }, block)) await wait(650) }
 const tap = async (what, then = 700) => { const l = typeof what === 'string' || what instanceof RegExp ? button(what) : what; await show(l); await wait(250); await l.click(); await wait(then) }

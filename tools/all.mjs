@@ -9,7 +9,7 @@ const small = ['--narrow', '--big'], SPEED = [['speed'], 40]
 const ALL = [
   // A made-up language shows what is still only said in English, a real one with long words shows what does not fit. The game has so many screens that two share them.
   [['words-game', '--lang', 'xx', '--half', '1'], 70], [['words-game', '--lang', 'xx', '--half', '2'], 70], [['words-game', '--lang', 'de', ...small, '--half', '1'], 70], [['words-game', '--lang', 'de', ...small, '--half', '2'], 70],
-  [['new'], 70], [['old'], 68], [['lab'], 50], [['words', '--lang', 'xx'], 50], [['words', '--lang', 'ru', ...small], 50], [['sound'], 45], [['pets'], 42], [['pets', ...small], 42], [['chapters'], 40], [['chapters', ...small], 40], [['boss'], 40], [['boss', ...small], 40], [['menus', ...small], 40], [['ranks'], 32],
+  [['new'], 70], [['desk', '--wide'], 60], [['old'], 68], [['lab'], 50], [['words', '--lang', 'xx'], 50], [['words', '--lang', 'ru', ...small], 50], [['sound'], 45], [['pets'], 42], [['pets', ...small], 42], [['chapters'], 40], [['chapters', ...small], 40], [['boss'], 40], [['boss', ...small], 40], [['menus', ...small], 40], [['ranks'], 32],
   [['dungeons'], 25], [['dungeons', ...small], 25], [['store'], 24], [['store', ...small], 24], [['habits'], 20], [['google'], 15], [['android'], 14], [['android', '--play'], 14], [['android', '--still'], 14], [['foes'], 10]
 ]
 const [part, parts] = (arg('part') || '1/1').split('/').map(Number); if (!(part >= 1 && part <= parts)) { console.error('Say which part: --part 1/4'); process.exit(1) }

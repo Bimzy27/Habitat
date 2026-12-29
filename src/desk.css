@@ -1,0 +1,88 @@
+/* The app on a desktop (lib/desk.ts, components/Side.tsx). Everything in here starts at 1000 px, so a phone never sees any of it.
+   What makes it a desktop app and not a big phone: every page is in the list at the side, a page fills its width in columns, what a phone opens over the page stands
+   beside it, things answer to the mouse before they are clicked, and controls are as small as a mouse allows. */
+.food-page, .food-day, .food-meals, .bench, .bench-spot, .bench-rest { display: contents; }
+.readout { pointer-events: none; }
+.readout.pop { display: none; } .readout.pop:popover-open { display: block; animation: popin .14s ease-out; } .readout::before { display: none; } .readout::backdrop { display: none; }
+.readout.reads { width: 300px; background: #0b0b14; color: #f2f4fb; --ink-2: #aeb6cf; } .readout.reads .pop-in { padding: 0; gap: 0; } .reads .compare { border-radius: 0; background: #16182a; border-top: 2px solid #07070c; }
+
+@media (min-width: 1000px) {
+  .app { grid-template-columns: 236px minmax(0, 1fr); }
+  .app > main { max-width: 1440px; padding: 26px 36px 48px; }
+  .app .top { min-height: 44px; margin-bottom: 18px; } .app .top .back { display: none; } .app h1 { font-size: 1.875rem; }
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink-2) 45%, transparent) transparent; }
+
+  /* ---- the list at the side */
+  .app > .deskbar { gap: 0; padding: 20px 14px 14px 10px; }
+  .deskbar .brand { width: 168px; margin: 0 14px 16px; }
+  .deskbar .both { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 6px 12px 2px; }
+  .deskbar .both .side { min-height: 74px; flex-direction: column; justify-content: center; gap: 5px; padding: 0; font-size: 1rem; background: rgb(5 6 14 / .22); } .deskbar .both .side[aria-current] { background: rgb(5 6 14 / .62); }
+  .deskbar .both kbd { position: absolute; left: 7px; top: 7px; } .deskbar .both .ping { top: 8px; right: 8px; }
+  .deskbar kbd { min-width: 19px; height: 19px; padding: 0 5px; display: grid; place-items: center; border-radius: 3px; background: rgb(5 6 14 / .45); color: #c3cdf0; font: 600 .6875rem/1 var(--head); }
+  .deskbar .lines { flex: 1; min-height: 0; overflow: hidden auto; margin-right: 4px; padding-right: 2px; scrollbar-color: rgb(255 255 255 / .28) transparent; }
+  .deskbar section > h3 { margin: 10px 0 4px 12px; font: 600 .8125rem/1 var(--head); color: #aab7ec; } .deskbar section:first-child > h3 { margin-top: 2px; }
+  .deskbar ul { display: grid; gap: 1px; } .deskbar .line { position: relative; width: 100%; min-height: 37px; padding: 0 9px 0 10px; display: flex; align-items: center; gap: 10px; text-align: left; color: #e3e8fd; font: 500 .9688rem/1.1 'Figtree Variable', sans-serif; border-radius: var(--cut-s); corner-shape: bevel; }
+  .deskbar .line > i:first-child { flex: none; width: 27px; height: 27px; display: grid; place-items: center; } .deskbar .line > i:first-child :is(canvas, img, .porthole) { width: 27px !important; height: 27px !important; opacity: 1; filter: none; padding: 0; background: none; object-fit: contain; }
+  .deskbar .line > span { flex: 1; min-width: 0; } .deskbar .line[aria-current] { color: var(--brass); font-weight: 700; background: rgb(5 6 14 / .55); box-shadow: inset 4px 0 0 var(--brass); }
+  .deskbar .line em { min-width: 22px; height: 21px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--cut-s); corner-shape: bevel; background: rgb(5 6 14 / .5); color: #dfe6ff; font: 600 .75rem/1 var(--head); } .deskbar .line em.gold { background: #ffc83c; color: #2a1608; }
+  .deskbar .line .ping { position: relative; inset: auto; flex: none; margin-right: 5px; width: 10px; height: 10px; }
+  .deskbar .shut { color: #aab4dd; } .deskbar .shut > i:first-child > * { filter: grayscale(.9) brightness(.75) !important; } .deskbar .shut > small { flex: none; color: #aab4dd; font-size: .75rem; }
+  .deskbar footer { display: grid; gap: 8px; padding: 12px 6px 0 2px; } .deskbar .note { --pix: 'Lilita One', 'Gabarito Variable', sans-serif; width: 100%; color: #fff; font-size: 1.0625rem; background: var(--facet), #0f8278; } .deskbar .note kbd { margin-left: 4px; color: #fff; }
+
+  /* ---- habits */
+  .habit { position: relative; min-height: 64px; padding: 7px 12px 7px 10px; flex-wrap: nowrap; background: var(--surface); border: 2px solid var(--rim); border-radius: 16px; } .habit:last-child { border: 2px solid var(--rim); } .habits { gap: 8px; } .sheet .habit { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; } .sheet .habit:last-child { border: 0; }
+  .app .habit .badge { border-color: var(--surface); } .habit .stepper button { width: 32px; height: 32px; }
+  .today-page .habits { counter-reset: nth; } .today-page .habit { counter-increment: nth; } .today-page .habit:nth-child(-n + 9)::before { content: counter(nth) / ''; flex: none; width: 19px; height: 19px; display: grid; place-items: center; border-radius: 3px; background: var(--sunk); color: var(--ink-2); font: 600 .6875rem/1 var(--head); }
+  .care .btn { flex: 0 1 auto; } .care { border-radius: 16px; } .tile { border-radius: 16px; }
+  .food-page { display: grid; grid-template-columns: minmax(340px, 5fr) 6fr; gap: 24px; align-items: start; } .food-day, .food-meals { display: block; min-width: 0; } .food-meals .empty { padding: 60px 0; }
+  .app .board.plain { display: block; columns: 2; column-gap: 18px; } .app .board.plain > .w { break-inside: avoid; margin-bottom: 18px; } .app .board.plain:has(.cal) { display: grid; grid-template-columns: 3fr 2fr; } .app .cell { min-height: 78px; } .app .cal .rib { height: 7px; } .app .cal { padding: 20px 18px; border-radius: 20px; }
+
+  /* ---- the game */
+  .app .page { max-width: none; gap: 18px; } .app .page > .top { margin-bottom: 0; } .app .camp { gap: 22px; }
+  .app .rows { gap: 8px; } .app .rows li { padding-left: 14px; }
+  .app .camp .stage > .live { height: clamp(280px, 40dvh, 520px); }
+  .app .camp .gtiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+  .app .p-gear { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } .p-gear > :is(.top, .plate) { grid-column: 1 / -1; }
+  .app .p-gear .sheet-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; align-content: start; } .p-gear .sheet-hero > * { grid-column: 1 / -1; } .p-gear .sheet-hero > .setrow { grid-column: auto; } .p-gear .sheet-hero > .setrow:nth-last-child(2):nth-child(odd of .setrow) { grid-column: 1 / -1; } .app .p-gear .doll { max-width: none; } .app .p-gear .doll .big-hero { height: clamp(230px, 100dvh - 620px, 420px); grid-row: auto; } .p-gear .doll .col { grid-auto-rows: 48px; }
+  .satchel { align-content: start; height: 100%; } .satchel > header { min-height: 46px; display: flex; align-items: center; justify-content: space-between; } .app .satchel h3 { font-size: 1.375rem; } .satchel .bag { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); } .satchel .bag button { min-height: 116px; font-size: .8125rem; }
+  .doll [aria-pressed='true'] { outline: 2.5px solid #ffd45c; outline-offset: 2px; }
+
+  .p-talents .talents { gap: 14px; } .p-talents .talents > div { padding: 20px 10px 26px; } .p-talents .talents h3 { font-size: 1.25rem; } .p-talents .talents small { min-height: 0; margin: 6px 0 16px; font-size: .9375rem; } .p-talents .talents > div > div { gap: 22px 20px; } .p-talents .talents button { width: 64px; height: 64px; } .p-talents .talents .item { width: 50px !important; height: 50px !important; } .p-talents .panel { min-height: 200px; align-content: start; }
+
+  .app .p-feathers:has(.webbox) { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } .p-feathers > :is(.top, .slots) { grid-column: 1 / -1; } .p-feathers .slots.two-tabs { max-width: 460px; width: 100%; } .p-feathers .webbox { grid-row: 3 / span 2; margin: 0; } .p-feathers .web { height: calc(100dvh - 200px); min-height: 380px; max-height: none; cursor: grab; } /* in the middle while it is smaller than its frame */ .p-feathers .web { display: grid; } .p-feathers .web.held { cursor: grabbing; } .p-feathers .webbox ~ :is(.panel, .prow) { grid-column: 2; }
+  .app .p-feathers:has(.chapter) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .bench { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: 18px 28px; align-items: start; } .bench > .craft { grid-column: 1; grid-row: 1 / 3; } .bench-spot, .bench-rest { grid-column: 2; min-width: 0; display: grid; gap: 14px; align-content: start; } .app .slots.trade-tabs button { min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 1.0625rem; } .bench .rows { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1240px) { .bench { grid-template-columns: minmax(380px, 460px) minmax(0, 1fr); } }
+  @media (min-width: 1300px) { .bench .rows:has(li + li) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .app .p-pets { grid-template-columns: minmax(360px, 1fr) minmax(0, 1.25fr); grid-template-rows: auto auto 1fr; align-items: start; } .p-pets > .top { grid-column: 1 / -1; } .p-pets > .pet { grid-column: 1; grid-row: 2 / 4; } .p-pets > .treats { grid-column: 2; grid-row: 2; } .p-pets > .pets { grid-column: 2; grid-row: 3; grid-template-columns: repeat(3, minmax(0, 1fr)); } .p-pets .pets button { min-height: 176px; } .p-pets .pets .item { width: 96px !important; height: 96px !important; }
+  .app .p-dungeons { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; } .p-dungeons > .top { grid-column: 1 / -1; } .p-dungeons .raid .fiend { height: min(38dvh, 340px); }
+  .app .p-journey .realms { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; } .p-journey .realms li { grid-template-columns: minmax(0, 1fr); gap: 0; align-content: start; } .p-journey .realms .realm-art { width: 100%; height: 150px; } .app .p-journey .realms li > div:not(.gbar) { padding: 13px 16px 16px; }
+  .app .p-relics .relics { gap: 12px; } .p-relics .relics li { padding: 22px 16px; gap: 8px; } .p-relics .relics .item { width: 80px !important; height: 80px !important; } .p-relics .relics b { font-size: 1.125rem; } .p-relics .relics small { font-size: .9375rem; }
+  .stats.sheets { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; } .stats.sheets .lines { height: 100%; padding: 18px 20px 12px; } .sheets h3 { margin-bottom: 8px !important; font-size: 1.25rem !important; } .sheets .lines button { min-height: 36px; font-size: .9375rem; } .app .p-stats .built .rows { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app .p-ranks .ranks:not(.profile, .form) { max-width: 860px; }
+
+  /* ---- what opens over a page is a window in its middle */
+  .sheet { max-width: 600px; max-height: min(86dvh, 860px); border-bottom: 0; } .sheet[open] { animation: popin .16s ease-out; } .sheet-in { max-height: min(86dvh, 860px); } .sheet::backdrop { background: rgb(5 8 24 / .62); }
+  .sheet:has(.itip) { max-width: 820px; } .sheet .itemview:has(> .itip) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px 18px; } .itemview:has(> .itip) > * { grid-column: 2; } .itemview:has(> .itip) > :is(.big-hero, .lone) { grid-column: 1; grid-row: 1 / span 4; height: 380px; }
+  .sheet:has(.pages) { max-width: 880px; } .sheet footer .prow.game .pbtn { flex: 0 1 auto; min-width: 150px; } .sheet footer .prow.game { justify-content: flex-end; }
+  .create { max-width: 1060px; align-content: center; grid-template-rows: auto auto auto; gap: 20px; } .create h1 { font-size: 2.25rem; } .create .maker { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto 1fr; gap: 16px 24px; } .create .sides { flex-direction: column; } .create .sides button { min-height: 92px; padding: 14px 18px; gap: 16px; } .create .sides b { font-size: 1.25rem; } .create .sides small { font-size: .9375rem; } .create .who { grid-column: 2; grid-row: 1 / 3; } .create .who .big-hero { height: clamp(300px, 52dvh, 460px); } .create .folk { grid-column: 1; grid-row: 2; align-content: start; } .create .folk button { padding: 16px 4px; } .create .go { position: static; background: none; justify-self: center; width: 360px; }
+}
+@media (min-width: 1240px) {
+  .app .camp { grid-template-columns: repeat(2, minmax(0, 1fr)); } .app .camp > * { grid-column: 1 / -1; } .app .camp > section:nth-last-of-type(-n + 2) { grid-column: span 1; } .app .camp .gtiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .app .p-talents { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } .p-talents > :is(.top, .cap) { grid-column: 1 / -1; }
+  /* Room for the habits and the fight side by side. */
+  .app .today-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-rows: auto 1fr; gap: 20px 26px; align-items: start; } .app .today-page > section { grid-column: 1; grid-row: 1 / 3; } .app .today-page > .arena { grid-column: 2; grid-row: 1; } .app .today-page > .tiles { grid-column: 2; grid-row: 2; } .app .arena > .stage > .live { height: clamp(280px, 42dvh, 440px); }
+}
+/* Things answer to the mouse. */
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  :is(.btn, .pbtn, .tile, .hcard, .icon-btn, .gtiles > button, .chips button, .addbar button, .slots button, .bag button, .fits button, .doll button, .talents button, .pets button, .doors li, .worth, .stepper button, .lost-bag button, .offer, .folk button, .sides button, .np, .oaths button, .shelves button, .woods button, .fed .hint, .ask, .pick button, .days button, .icons button) { transition: transform .14s ease-out, filter .14s ease-out, background-color .14s; }
+  :is(.btn, .pbtn, .chips button, .addbar button, .slots button, .pick button, .days button, .worth, .sides button):not(:disabled):hover { filter: brightness(1.1); }
+  :root:not([data-side='game']) :is(.tile, .btn:not(.solid), .chips button, .pick button:not([aria-checked='true'])):not(:disabled):hover { filter: brightness(.97); }
+  :is(.tile, .gtiles > button, .bag button, .doll button, .pets button, .offer, .folk button):not(:disabled):hover { transform: translateY(-3px); } :is(.gtiles > button, .bag button, .fits button, .doll button, .lost-bag button, .talents button, .pets button, .shelves button, .np, .oaths button, .woods button, .fed .hint, .lines button, .ask):not(:disabled):hover { filter: brightness(1.22); }
+  .tile:hover, .today-page .habit:hover { border-color: var(--base); } .icon-btn:not(:disabled):hover, .stepper button:not(:disabled):hover { background: var(--sunk); color: var(--ink); } .tick:hover { transform: scale(1.06); }
+  .deskbar .line:not([aria-current]):hover, .deskbar .both .side:not([aria-current]):hover { background: rgb(5 6 14 / .34); color: #fff; } .sheet-in > header .icon-btn:hover { background: rgb(5 6 14 / .4); color: #fff; }
+  .block:not(:disabled):hover { filter: brightness(1.35); } .link:hover { text-decoration-thickness: 2px; } .meal li button:hover strong { text-decoration: underline; }
+}

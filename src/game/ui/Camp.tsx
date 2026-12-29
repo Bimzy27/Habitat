@@ -5,6 +5,7 @@ import { Gives, Hint } from '../../components/Hint'
 import { HabitIcon } from '../../components/ui'
 import { isOpen } from '../rules/chapters'
 import { TUNING } from '../rules/tuning'
+import type { View } from '../rules/types'
 import { Bar, Chest, Coin, ItemIcon, RealmArt, tint } from './bits'
 import { chestAt, ChestTip, type Feature, FEATURES, HowItWorks, LevelTip, PowerTip, RestedTip } from './Features'
 import { Stage } from './Stage'
@@ -13,13 +14,19 @@ import { pct, tr } from '../../lib/words'
 
 /** Something can be opened or bought right now. */
 export function GameDot({ s }: { s: State }) { const { v, daily } = useToday(s); return v.rewards.length || daily.length || Object.values(v.ready).some(Boolean) ? <i className="ping" role="img" aria-label={tr('Something is ready')} /> : null }
+export const face = (f: Feature, v: View) => f.icon === 'realm' ? <span className="porthole"><RealmArt i={v.realm} /></span> : f.icon === 'daily' ? <Chest grade="daily" size={52} /> : f.icon.startsWith('tab-') ? <HabitIcon name={f.icon} size={46} /> : <ItemIcon id={f.icon} size={46} />
+type Later = { name: string; wave?: number; days?: number }
+const opensAt = (o: Later) => o.wave ? tr('Wave {n}', { n: o.wave }) : tr('{n} full day|{n} full days', { n: o.days! })
+/** Something still to come: what it is, the wave or the day that opens it, and how far that is. */
+export function Locked({ v, what: o, brings, className, children }: { v: View; what: Later; brings?: Feature['brings']; className: string; children: ReactNode }) {
+  const at = opensAt(o)
+  return <Hint className={className} say={o.wave ? tr('{what}, opens at wave {n}', { what: o.name, n: o.wave }) : `${o.name}, ${at}`} title={o.name} tip={<div className="opens"><b>{at}</b><Bar kind="wave" value={o.wave ? v.best : v.full} max={o.wave ?? o.days!} label={tr('Way there')} /><small>{o.wave ? tr('You are at wave {n}', { n: v.wave }) : tr('{n} full day so far|{n} full days so far', { n: Math.floor(v.full) })}</small>{brings && <Gives list={brings()} />}</div>}>{children}</Hint>
+}
 /** The game's own front page: the fight, what habits brought in, and a tile for every feature. */
 export function Camp({ s, go }: { s: State; go: Go }) {
   const { g, v, now, daily } = useToday(s, true), art = useArt(), [help, setHelp] = useState(false), next = v.next && !FEATURES.some(f => f.opens === v.next!.id) ? v.next : null
-  const face = (f: Feature) => f.icon === 'realm' ? <span className="porthole"><RealmArt i={v.realm} /></span> : f.icon === 'daily' ? <Chest grade="daily" size={52} /> : f.icon.startsWith('tab-') ? <HabitIcon name={f.icon} size={46} /> : <ItemIcon id={f.icon} size={46} />
-  /** Something still to come: what it is, the wave or the day that opens it, and how far that is. */
-  const locked = (o: { id: string; name: string; wave?: number; days?: number }, art?: ReactNode, brings?: Feature['brings']) => { const at = o.wave ? tr('Wave {n}', { n: o.wave }) : tr('{n} full day|{n} full days', { n: o.days! }); return <Hint key={o.id} className="shut" say={o.wave ? tr('{what}, opens at wave {n}', { what: o.name, n: o.wave }) : `${o.name}, ${at}`} title={o.name} tip={<div className="opens"><b>{at}</b><Bar kind="wave" value={o.wave ? v.best : v.full} max={o.wave ?? o.days!} label={tr('Way there')} /><small>{o.wave ? tr('You are at wave {n}', { n: v.wave }) : tr('{n} full day so far|{n} full days so far', { n: Math.floor(v.full) })}</small>{brings && <Gives list={brings()} />}</div>}>{art ? <span className="behind">{art}<ItemIcon id="lock" size={28} /></span> : <ItemIcon id="lock" size={46} />}<b>{o.name}</b><small>{at}</small></Hint> }
-  const tile = (f: Feature) => { if (f.opens && !isOpen(g, f.opens)) return locked({ id: f.id, name: f.name, wave: TUNING.opens[f.opens] }, face(f), f.brings); const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : v.ready[f.id]; return <button key={f.id} onClick={() => go(f.id as 'gear')} aria-label={ready ? tr('{what}, ready', { what: f.name }) : f.name}>{face(f)}<b>{f.name}</b>{badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" />}</button> }
+  const locked = (o: { id: string; name: string; wave?: number; days?: number }, art?: ReactNode, brings?: Feature['brings']) => <Locked key={o.id} v={v} what={o} brings={brings} className="shut">{art ? <span className="behind">{art}<ItemIcon id="lock" size={28} /></span> : <ItemIcon id="lock" size={46} />}<b>{o.name}</b><small>{opensAt(o)}</small></Locked>
+  const tile = (f: Feature) => { if (f.opens && !isOpen(g, f.opens)) return locked({ id: f.id, name: f.name, wave: TUNING.opens[f.opens] }, face(f, v), f.brings); const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : v.ready[f.id]; return <button key={f.id} onClick={() => go(f.id as 'gear')} aria-label={ready ? tr('{what}, ready', { what: f.name }) : f.name}>{face(f, v)}<b>{f.name}</b>{badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" />}</button> }
   const group = (id: Feature['group'], title: string, icon: ReactNode, end?: ReactNode) => <section><h2>{icon}{title}</h2><div className="gtiles">{FEATURES.filter(f => f.group === id).map(tile)}{end}</div></section>
   return <div className="game camp" style={tint(art, v.realm)}>
     <Stage s={s} tip={<PowerTip v={v} />} />

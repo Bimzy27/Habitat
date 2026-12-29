@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useDesk } from '../../lib/desk'
 import { SCHOOL, SCHOOLS, type Attr } from '../rules/stats'
 import { BUILDS_UP, FROM, REALMS } from '../rules/items'
 import type { Kind, View } from '../rules/types'
@@ -10,7 +11,7 @@ const KIDS = (k: Attr) => (Object.keys(BUILDS_UP) as Kind[]).filter(x => BUILDS_
 
 /** The character sheet. Tapping a line says what it does, with his own numbers. */
 export function Character({ v }: { v: View }) {
-  const s = v.sheet, [tab, setTab] = useState(0), [open, setOpen] = useState(''), st = v.style, an = one(st.name).replace(/^a/, 'A'), by = (k: Attr) => `${tr('Built by: {habits}.', { habits: KIDS(k) })}${lean(k)}`, lean = (k: Attr) => st.lean[k] > 1.1 ? ` ${tr('{hero} gets more out of it than most.', { hero: an })}` : st.lean[k] < .8 ? ` ${tr('{hero} gets less out of it than most.', { hero: an })}` : '', next = REALMS[v.realm].school
+  const desk = useDesk(), s = v.sheet, [tab, setTab] = useState(0), [open, setOpen] = useState(''), st = v.style, an = one(st.name).replace(/^a/, 'A'), by = (k: Attr) => `${tr('Built by: {habits}.', { habits: KIDS(k) })}${lean(k)}`, lean = (k: Attr) => st.lean[k] > 1.1 ? ` ${tr('{hero} gets more out of it than most.', { hero: an })}` : st.lean[k] < .8 ? ` ${tr('{hero} gets less out of it than most.', { hero: an })}` : '', next = REALMS[v.realm].school
   const groups: [string, Row[]][] = [
     [tr('Attributes'), [
       [tr('Strength'), a(s.attr.str), `${tr('Gives {n} attack power, and helps to parry and block.', { n: a(s.attr.str * 2) })} ${by('str')}`], [tr('Agility'), a(s.attr.agi), `${tr('Gives {n} attack power and {k} armor, and raises critical strikes and dodge.', { n: a(s.attr.agi), k: a(s.attr.agi * 2) })} ${by('agi')}`],
@@ -28,7 +29,9 @@ export function Character({ v }: { v: View }) {
     ]],
     [tr('Resistances'), SCHOOLS.map((k): Row => [SCHOOL[k], a(s.resist[k]), `${tr('Takes {p} off every blow of this magic.', { p: pct(s.resisted[k]) })}${k === next ? ` ${tr('It is the magic of {realm}, so it helps right now.', { realm: REALMS[v.realm].name })}` : ''}`])]
   ]
-  const [name, rows] = groups[tab]
+  const [name, rows] = groups[tab], line = ([k, val, says]: Row) => <div key={k}><button aria-expanded={open === k} onClick={() => setOpen(open === k ? '' : k)}><span>{k}</span><b>{val}</b></button>{open === k && <p>{says}</p>}</div>
+  // With room for all of it, nothing hides behind a tab.
+  if (desk) return <div className="stats sheets">{groups.map(([g, list]) => <section key={g} className="lines" aria-label={g}><h3>{g}</h3>{list.map(line)}</section>)}</div>
   return <div className="stats"><div className="slots five" role="tablist" aria-label={tr('Stats')}>{groups.map(([g], i) => <button key={g} role="tab" aria-selected={tab === i} onClick={() => { setTab(i); setOpen('') }}>{g}</button>)}</div>
-    <div className="lines" role="tabpanel" aria-label={name}>{rows.map(([k, val, says]) => <div key={k}><button aria-expanded={open === k} onClick={() => setOpen(open === k ? '' : k)}><span>{k}</span><b>{val}</b></button>{open === k && <p>{says}</p>}</div>)}</div></div>
+    <div className="lines" role="tabpanel" aria-label={name}>{rows.map(line)}</div></div>
 }

@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useState, type ButtonHTMLAttributes } from 'react'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
+import { Beside, useHover } from '../../components/Hint'
 import { Sheet } from '../../components/ui'
 import { capOf, forgeCost, forgeOf, levelFor, oreCost, takeOff, trying, upgrade, wear } from '../rules/game'
 import { itemLevel, itemStats, styleWorn, weaponLine } from '../rules/gear'
-import { DOLL, ITEM, ITEMS, itemSlot, NOUN, REALMS, slotsFor, STARTER, SLOTS, TYPE } from '../rules/items'
+import { DOLL, ITEM, ITEMS, itemSlot, NOUN, REALMS, slotsFor, STARTER, SLOTS, TYPE, RARITIES } from '../rules/items'
 import { add, ATTRS, SCHOOLS, STAT, type StatKey, type Stats } from '../rules/stats'
 import { TUNING } from '../rules/tuning'
 import type { Game, Item, ItemSlot, Slot, View } from '../rules/types'
@@ -40,6 +41,11 @@ function Compare({ g, item, pos, level }: { g: Game; item: Item; pos: Slot; leve
   const l = (Object.entries(d) as [StatKey, number][]).filter(([k, v]) => k !== 'dps' && Math.abs(v) >= .1).sort((a, b) => b[1] - a[1]), out = (Object.keys(g.worn) as Slot[]).filter(k => k !== pos && g.worn[k] && !Object.values(next.worn).includes(g.worn[k]))
   return <div className="compare"><p className={then >= now ? 'green' : 'red'}>{tx('{power} if you equip it', { power: <b key="p">{then >= now ? '+' : '−'}{tr('{n} Power', { n: Math.abs(then - now) })}</b> })}</p><p className="diff">{l.map(([k, v]) => <span key={k} className={v > 0 ? 'green' : 'red'}>{v > 0 ? gain(v, k) : gain(-v, k).replace('+', '−')}</span>)}</p>{out.map(k => <p key={k} className="dim">{ITEM[item.id].two ? tr('{what} goes back in the bag: this needs both hands.', { what: ITEM[g.worn[k]!].name }) : tr('{what} goes back in the bag: it needs both hands.', { what: ITEM[g.worn[k]!].name })}</p>)}</div>
 }
+/** A button that stands for an item. With a mouse, resting on it reads the item out, and what would change if it went on. */
+export function ItemButton({ g, item, pos, v, ...rest }: { g: Game; item?: Item; pos?: Slot; v: View } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { at, off, hover } = useHover(!!item), worn = !!item && Object.values(g.worn).includes(item.id)
+  return <><button {...rest} {...hover} onClick={e => { off(); rest.onClick?.(e) }} />{at && item && <Beside at={at} className="game reads"><Tooltip item={item} g={g} level={v.level} />{!worn && v.owned.has(item.id) && <Compare g={g} item={item} pos={pos ?? slotsFor(item)[0]} level={v.level} />}</Beside>}</>
+}
 const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { weapon: [1.75, -24, -46], head: [3, -4, -62], body: [3, -2, -38], back: [2.2, -14, -44], shoulder: [3, -2, -44], legs: [3.2, 0, -20], feet: [3.4, 0, -14], waist: [3.4, 0, -30], hands: [3, 0, -32], wrist: [3, 0, -36], off: [2.4, 8, -40] }
 
 export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; item: Item; pos: Slot; v: View; onClose: () => void }) {
@@ -62,19 +68,29 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
 }
 
 /** What fits one place on the sheet: the best first, then what is still out there. */
-function SlotSheet({ s, g, pos, v, onClose }: { s: State; g: Game; pos: Slot; v: View; onClose: () => void }) {
-  const [item, setItem] = useState<Item | null>(null), art = useArt(), kind = itemSlot(pos), score = trying(g, today()), now = v.power, all = ITEMS.filter(i => i.slot === kind), rows = all.filter(i => v.owned.has(i.id)).map(i => ({ i, on: g.worn[pos] === i.id, by: score(wear(g, i.id, pos).worn) - now })).sort((a, b) => +b.on - +a.on || b.by - a.by), lost = all.filter(i => !v.owned.has(i.id))
-  return <Sheet title={SLOTS[pos]} onClose={onClose}><div className="game itemview" style={tint(art, v.realm)}>
-    {rows.length ? <ul className="fits">{rows.map(({ i, on, by }) => <li key={i.id}><button className={on ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={50} /><span><b>{i.name}{forgeOf(g, i.id) ? ` +${forgeOf(g, i.id)}` : ''}</b><small>{tr('Item level {n}', { n: itemLevel(i, forgeOf(g, i.id), v.level) })}, {TYPE[i.type]}</small></span><em className={on ? '' : by >= 0 ? 'green' : 'red'}>{on ? tr('Worn') : `${by >= 0 ? '+' : '−'}${Math.abs(by).toLocaleString(locale)}`}</em></button></li>)}</ul> : <p>{tr('Nothing for this slot yet. Chests fill empty slots first.')}</p>}
-    {lost.length > 0 && <><h3>{tr('{n} still to find', { n: lost.length })}</h3><ul className="lost-bag">{lost.map(i => <li key={i.id}><button onClick={() => setItem(i)} aria-label={tr('{what}, not found yet', { what: i.name })}><ItemIcon id={i.id} size={40} hidden /></button></li>)}</ul></>}
+export function Fits({ s, g, pos, v }: { s: State; g: Game; pos: Slot; v: View }) {
+  const [item, setItem] = useState<Item | null>(null), kind = itemSlot(pos), score = trying(g, today()), now = v.power, all = ITEMS.filter(i => i.slot === kind), rows = all.filter(i => v.owned.has(i.id)).map(i => ({ i, on: g.worn[pos] === i.id, by: score(wear(g, i.id, pos).worn) - now })).sort((a, b) => +b.on - +a.on || b.by - a.by), lost = all.filter(i => !v.owned.has(i.id))
+  return <>
+    {rows.length ? <ul className="fits">{rows.map(({ i, on, by }) => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} className={on ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={50} /><span><b>{i.name}{forgeOf(g, i.id) ? ` +${forgeOf(g, i.id)}` : ''}</b><small>{tr('Item level {n}', { n: itemLevel(i, forgeOf(g, i.id), v.level) })}, {TYPE[i.type]}</small></span><em className={on ? '' : by >= 0 ? 'green' : 'red'}>{on ? tr('Worn') : `${by >= 0 ? '+' : '−'}${Math.abs(by).toLocaleString(locale)}`}</em></ItemButton></li>)}</ul> : <p>{tr('Nothing for this slot yet. Chests fill empty slots first.')}</p>}
+    {lost.length > 0 && <><h3>{tr('{n} still to find', { n: lost.length })}</h3><ul className="lost-bag">{lost.map(i => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} onClick={() => setItem(i)} aria-label={tr('{what}, not found yet', { what: i.name })}><ItemIcon id={i.id} size={40} hidden /></ItemButton></li>)}</ul></>}
     {item && <ItemSheet s={s} g={g} item={item} pos={pos} v={v} onClose={() => setItem(null)} />}
-  </div></Sheet>
+  </>
+}
+function SlotSheet({ s, g, pos, v, onClose }: { s: State; g: Game; pos: Slot; v: View; onClose: () => void }) {
+  const art = useArt()
+  return <Sheet title={SLOTS[pos]} onClose={onClose}><div className="game itemview" style={tint(art, v.realm)}><Fits s={s} g={g} pos={pos} v={v} /></div></Sheet>
+}
+/** Everything found so far. */
+export function BagList({ s, g, v }: { s: State; g: Game; v: View }) {
+  const [item, setItem] = useState<Item | null>(null), have = [...v.owned].map(id => ITEM[id]).filter(Boolean).sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity)), on = new Set(Object.values(g.worn))
+  return <><ul className="bag">{have.map(i => <li key={i.id}><ItemButton g={g} item={i} v={v} className={on.has(i.id) ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={52} />{i.name}<small>{on.has(i.id) ? tr('Worn') : RARITY[i.rarity].name}</small></ItemButton></li>)}</ul>
+    {item && <ItemSheet s={s} g={g} item={item} pos={slotsFor(item)[0]} v={v} onClose={() => setItem(null)} />}</>
 }
 
-/** The figure with every slot around it. */
-export function PaperDoll({ s, g, v, cheer }: { s: State; g: Game; v: View; cheer: number }) {
+/** The figure with every slot around it. On a desktop what fits a slot is listed beside him (onPick), elsewhere it opens over the page. */
+export function PaperDoll({ s, g, v, cheer, picked, onPick }: { s: State; g: Game; v: View; cheer: number; picked?: Slot | null; onPick?: (k: Slot) => void }) {
   const [pos, setPos] = useState<Slot | null>(null)
-  const cell = (k: Slot) => { const i = ITEM[g.worn[k] ?? ''], busy = k === 'off' && ITEM[g.worn.weapon ?? '']?.two; return <button key={k} className={i ? 'has' : ''} style={{ ['--r' as string]: i ? RARITY[i.rarity].color : undefined }} onClick={() => setPos(k)} aria-label={`${SLOTS[k]}: ${i ? `${i.name}, ${RARITY[i.rarity].name}` : busy ? tr('both hands are on the weapon') : tr('empty')}`}><ItemIcon id={i?.id ?? (busy ? g.worn.weapon! : GHOST[itemSlot(k)])} size={40} hidden={!i} /></button> }
+  const cell = (k: Slot) => { const i = ITEM[g.worn[k] ?? ''], busy = k === 'off' && ITEM[g.worn.weapon ?? '']?.two; return <ItemButton g={g} item={i} pos={k} v={v} key={k} aria-pressed={onPick && picked === k} className={i ? 'has' : ''} style={{ ['--r' as string]: i ? RARITY[i.rarity].color : undefined }} onClick={() => (onPick ?? setPos)(k)} aria-label={`${SLOTS[k]}: ${i ? `${i.name}, ${RARITY[i.rarity].name}` : busy ? tr('both hands are on the weapon') : tr('empty')}`}><ItemIcon id={i?.id ?? (busy ? g.worn.weapon! : GHOST[itemSlot(k)])} size={40} hidden={!i} /></ItemButton> }
   return <><div className="doll"><div className="col">{DOLL.left.map(cell)}</div><Portrait className="big-hero" worn={g.worn} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={cheer} shot={[1.4, -12, -58]} /><div className="col">{DOLL.right.map(cell)}</div><div className="low">{DOLL.low.map(cell)}</div></div>
     {pos && <SlotSheet s={s} g={g} pos={pos} v={v} onClose={() => setPos(null)} />}</>
 }

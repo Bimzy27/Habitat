@@ -148,6 +148,14 @@ wait_for 'text="On"' # access to app usage was seen. Health Connect has the same
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
 wait_for "Stretch"; echo "Data survived a restart"; shot 4-restarted
+# Turned on its side, the app has to stay upright.
+adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4; shot 4-turned
+adb shell dumpsys window displays | grep -oE "mUserRotation=[A-Z_0-9]+" | head -1 || true
+python3 -c "
+import sys
+from PIL import Image
+w, h = Image.open('shots/4-turned.png').size; print(f'Turned on its side, the screen is {w} x {h}'); sys.exit(w > h)" || { echo "::error::The app turns sideways with the phone"; why; exit 1; }
+adb shell settings put system user_rotation 0; sleep 2; wait_for "Stretch"
 mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TOTAL RSS" | tr -s ' ') | $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s ' \n' ' ')"; }
 opens; wait_for "Stretch"; mem start
 echo "== Home screen widget"

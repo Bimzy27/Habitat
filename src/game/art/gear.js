@@ -9,7 +9,7 @@ const GLOW = {
 }
 /** Every item by the slot it goes in, with its light. */
 const LIST = {
-  weapon: 'club:dull knight:steel breaker:stone cleaver:blood runeblade:rune petal:petal bell:brass storm:storm soul:soul lion:brass dragon:dragon meteor:star dawn:dawn ax-wood ax-doom:rune da-shiv da-viper:wood bo-short bo-long bo-wind:tide bo-star:star bo-cross:steel st-oak:wood st-moon:frost st-ember:cinder st-tree:dawn wd-spark:storm wd-void:star thorn:wood anchor:tide jaw:dust maul:gloam fang:frost kiln:cinder black:eclipse',
+  weapon: 'club:dull bo-bent st-twig knight:steel breaker:stone cleaver:blood runeblade:rune petal:petal bell:brass storm:storm soul:soul lion:brass dragon:dragon meteor:star dawn:dawn ax-wood ax-doom:rune da-shiv da-viper:wood bo-short bo-long bo-wind:tide bo-star:star bo-cross:steel st-oak:wood st-moon:frost st-ember:cinder st-tree:dawn wd-spark:storm wd-void:star thorn:wood anchor:tide jaw:dust maul:gloam fang:frost kiln:cinder black:eclipse',
   head: 'visor:steel hood:rune wizard:rune viking:steel crown:dawn dragonhelm:dragon antler:wood abyss:tide skull:dust rotcap:gloam icecrown:frost ember:cinder sun:eclipse',
   body: 'rags squire shadow paladin scales bark:wood tidemail:tide nomad spore wolf molten:cinder starrobe:eclipse',
   back: 'traveller royal twin seraph:dawn wings:dragon leaf:wood manta:tide banner:dust jar:gloam icicle:frost flame:cinder blades:eclipse',
@@ -27,7 +27,7 @@ const LIST = {
 const ART = {}; for (const slot in LIST) for (const s of LIST[slot].split(' ')) { const [id, x] = s.split(':'); ART[id] = { slot, ...(x && { x }) } }
 const mark = (key, l) => { for (const [v, ids] of l) for (const id of ids.split(' ')) ART[id][key] = v }
 /** How it is held, if not as a blade. How long it is, next to an ordinary weapon. What the other hand carries, and what is stiff on his back where the rest are capes. */
-mark('way', [['bow', 'bo-short bo-long bo-wind bo-star bo-cross'], ['staff', 'st-oak st-moon st-ember st-tree wd-spark wd-void']])
+mark('way', [['bow', 'bo-bent bo-short bo-long bo-wind bo-star bo-cross'], ['staff', 'st-twig st-oak st-moon st-ember st-tree wd-spark wd-void']])
 mark('long', [[0.86, 'knight soul thorn'], [0.82, 'cleaver'], [0.9, 'petal'], [0.84, 'storm jaw'], [0.56, 'da-shiv'], [0.62, 'da-viper wd-spark'], [0.7, 'wd-void'], [0.88, 'fang']])
 mark('held', [['shield', 'of-plank of-round of-kite of-lion of-aegis'], ['tome', 'of-tome'], ['lamp', 'of-lamp'], ['skull', 'of-skull'], ['blade', 'of-dirk of-claw of-kris']])
 mark('pack', [[1, 'twin seraph wings jar blades']])
@@ -35,7 +35,7 @@ mark('pack', [[1, 'twin seraph wings jar blades']])
 /** How grand an item is, 0 to 5. It has to follow the quality in ../rules/items.ts (a test checks). Below 3 nothing on it gives off light, and it decides
  *  how big a weapon, helmet or shoulder is, so a hero grows from a beggar into a legend even when he is small on the screen. */
 const GRADES = [
-  'club rags le-rags fe-rags',
+  'club bo-bent st-twig rags le-rags fe-rags',
   'knight breaker ax-wood da-shiv bo-short st-oak visor squire traveller sh-pads ha-wraps wr-cord wa-rope le-wool fe-shoes ne-tooth ri-copper ri-bone of-plank',
   'poor cleaver wd-spark thorn viking antler bark leaf sh-hide sh-iron sh-wood ha-hide ha-iron ha-wood wr-hide wr-wood wa-hide wa-iron wa-wood le-hide le-iron le-wood fe-hide fe-iron fe-wood ne-moon ri-jade ri-signet tr-dice tr-drum of-round of-tome of-dirk',
   'runeblade petal bell bo-long st-moon anchor jaw hood wizard abyss skull shadow tidemail nomad twin royal manta banner sh-rune sh-lion sh-tide sh-dust ha-rune ha-lion ha-tide ha-dust wr-iron wr-rune wr-tide wr-dust wa-tide wa-dust le-rune le-tide le-dust fe-rune fe-tide fe-dust ne-eye ri-rune ri-blood tr-eye tr-orb of-kite of-lamp of-claw',

@@ -36,13 +36,13 @@ Automatic tests of the Google Play build on a simulated phone, `.github/workflow
 
 ## 5. Store page
 
-The words are in `store/listing/`, one file for each language. The pictures are in the project's files, `google-play/`: `icon-512.png`, `banner.png` (1024 x 500) and `screenshot-1.png` to `-7.png` (1080 x 1920), with what made them in `source/`.
+The words are in `store/listing/`, one file for each language. The pictures are in `store/pictures/`: `icon-512.png`, `banner.png` (1024 x 500) and `screenshot-1.png` to `-7.png` (1080 x 1920). The same pictures are in the project's files, `google-play/`, for the owner, with what makes the icon and the banner in `source/`.
 
 - Read what changed since the last approved candidate (step 1) and look at every picture and every sentence with that in mind. Does this screen still look like that? Is this still true? Is something new worth a line or a picture? Without an approved candidate, compare all of it with the app.
 - **Words:** change the English file and the 15 others in the same change, in a pull request. `npm test` checks the lengths (80 and 4000 characters). No other app's name, no promise about health, and keep the paragraph about not being a medical device.
-- **Screenshots:** take new ones of every screen that changed, from the candidate, never drawn or touched up. Same size, same captions, same order.
+- **Screenshots:** `npm run store` takes all seven from the running app and captions them (`--only 2,6` for some). Where something moves there are several takes in `out/store/raw`: look at them and pick with `--take 1=7,2=4`. No sparkle or ray over a hero's face, no text over other text, no pop-up in the way. A screen that is new and worth showing gets a line in `SHOTS` in `tools/store.mjs`. Never draw on a picture or touch it up.
 - **Icon and banner:** only when the hero, the logo or the art they show has changed. Read the art direction board first, and show the owner a new one before it goes anywhere: it is the face of the app.
-- Look at each new picture yourself, then put it in `google-play/` under the same name. Keep the old one in `google-play/before-<version>/`.
+- Look at each new picture yourself, then put it in `store/pictures/` and in `google-play/` under the same name, with the old one kept in `google-play/before-<version>/`.
 - Google wants pictures made with AI declared one by one. All of ours are, because the art was made with Layer.
 - Say what changed, or that nothing had to. A picture or sentence that shows something the app no longer has is a finding.
 

@@ -90,6 +90,7 @@ const ACTS = [
   { id: 'end', name: 'The end of the game', says: 'Level 60, with everything open', ready: async () => { await load('Everything maxed', 'ogre'); await tab('Game', 2500) }, steps: [
     ['The fight, fully geared', async () => { await wait(2500) }],
     ['Legendary gear', async () => { await tile('Gear', 1800); await tap(/^Melee: /, 1300); await close(); await back() }],
+    ['Weapon spells', async () => { await tile('Spells', 1500); await back() }],
     ['The whole skill tree', async () => { await tile('Ascension', 700); await tap(page.getByRole('tab', { name: 'Skill tree' }), 1000); await tap('Further away', 500); await tap('Further away', 1300); await back() }],
     ['The Book of Deeds', async () => { await tile('Book of Deeds', 1400); await roam(450, 900); await back() }],
     ['The journey', async () => { await tile('Journey', 1500); await back() }],

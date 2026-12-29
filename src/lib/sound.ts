@@ -19,12 +19,12 @@ export const SOUND: Sound = { on: true, music: 5, fx: 7, ui: 5 }
 export const fillSound = (x?: Partial<Sound>): Sound => { const n = (k: 'music' | 'fx' | 'ui') => { const v = x?.[k]; return typeof v === 'number' && v >= 0 && v <= 10 ? v : SOUND[k] }; return { on: x?.on ?? SOUND.on, music: n('music'), fx: n('fx'), ui: n('ui') } }
 
 const UI = /^(tap|press|page|done|undone|logged|deny)$/
-/** What the fight tells even while the habits are on screen. */
-export const BIG = /^(spell-|surge$|levelup$|fell$|victory$)/
+/** What the fight tells even while the habits are on screen, and softer there. */
+export const BIG = /^(levelup|victory)$/
 /** These get the stage to themselves for a moment: the music steps back. */
 const PROUD: Record<string, number> = { levelup: 3.6, victory: 4, legend: 3, allday: 1.6 }
 /** Milliseconds before the same sound may be heard again. */
-const GAP: Record<string, number> = { hit: 100, thump: 110, swing: 170, arrow: 90, boom: 130, crit: 260, coin: 260, bow: 120, bolt: 150, land: 300, slam: 260 }
+const GAP: Record<string, number> = { hit: 100, thump: 110, swing: 170, arrow: 90, boom: 130, crit: 260, coin: 260, bow: 120, bolt: 150, land: 300, slam: 260, done: 250 }
 const LEAD = .1, MOST = 14
 
 let ctx: AudioContext | undefined, master: GainNode, bus: Record<'music' | 'fx' | 'ui', GainNode>, vol = SOUND, side: 'habits' | 'game' = 'habits', track: Track | null = null, live = 0, touched = false
@@ -42,9 +42,7 @@ function load(u: string, music = false): Promise<AudioBuffer | undefined> {
 }
 /** Fetches sounds ahead, a few at a time, so that the first blow is not a silent one. */
 async function stock(names: string[]) { for (const n of names) { if (!vol.on) return; await Promise.all(takes(n).map(u => load(u))) } }
-/** What each kind of habit sounds like when it is done. */
-const SPELLS = ['stretch', 'gym', 'move', 'food', 'water', 'rest', 'focus'].map(k => 'spell-' + k)
-const START = ['tap', 'press', 'page', 'done', 'undone', 'logged', 'allday', ...SPELLS], FIGHT = ['swing', 'hit', 'thump', 'crit', 'bow', 'arrow', 'bolt', 'boom', 'slam', 'land', 'block', 'parry', 'hurt', 'coin', 'gate', 'die-wolf', 'die-spider', 'die-bat', 'die-ghost', 'die-skeleton', 'die-elemental', 'die-ogre', 'die-soldier']
+const START = ['tap', 'press', 'page', 'done', 'undone', 'logged', 'allday'], FIGHT = ['swing', 'hit', 'thump', 'crit', 'bow', 'arrow', 'bolt', 'boom', 'slam', 'land', 'block', 'parry', 'hurt', 'coin', 'gate', 'die-wolf', 'die-spider', 'die-bat', 'die-ghost', 'die-skeleton', 'die-elemental', 'die-ogre', 'die-soldier']
 /** The sounds the app can make, for the test that each has a recording. */
 export const NAMES = [...START, ...FIGHT, 'deny', 'surge', 'levelup', 'fell', 'victory', 'chest-drop', 'chest-shake', 'chest-burst', 'found-0', 'found-1', 'found-2', 'found-3', 'legend', 'gem', 'equip', 'forge', 'pick', 'crumble', 'axe', 'timber', 'plant', 'cast', 'bite', 'catch',
   ...REALM_MUSIC.map((_, i) => 'roar-' + i)]
@@ -69,7 +67,7 @@ function ring(name: string, b: AudioBuffer, rate: number, v: number, when: numbe
 /** What happened in the fight, a few names in one text. It comes from its thread, once a picture at most. */
 export function fought(names: string) {
   if (!ready()) return
-  for (const n of names.split(' ')) if (BIG.test(n)) sfx(n); else if (side === 'game' && live < 9) sfx(n, { vol: n === 'coin' ? .5 : .6 })
+  for (const n of names.split(' ')) if (BIG.test(n)) sfx(n, { vol: side === 'game' ? 1 : .45 }); else if (side === 'game' && live < 9) sfx(n, { vol: n === 'coin' ? .5 : .6 })
 }
 
 // ---- music

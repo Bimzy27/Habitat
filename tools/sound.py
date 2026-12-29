@@ -66,13 +66,6 @@ EFFECTS = {
     **{f'roar-{i}': (f'r-{r}', -12, [(.05, 3.35)], dict(out=.5, body=.2)) for i, r in enumerate(['wood', 'tide', 'dust', 'gloam', 'frost', 'cinder', 'eclipse'])},
     'fell': ('bossfall', -11, [(.1, 3.4)], dict(out=.6, body=.3)),
     'gate': ('gate', -18, [(.1, 2.2)], dict(out=.4, body=.2)),
-    'spell-stretch': ('s-stretch', -16, [(.03, 1.75)], dict(out=.3)),
-    'spell-gym': ('s-gym', -14, [(0, 1.85)], dict(out=.3, body=.5)),
-    'spell-move': ('s-move', -15, [(.05, 2.1)], dict(out=.4, body=.2)),
-    'spell-food': ('s-food', -16, [(.18, 2.35)], dict(out=.4, body=.4)),
-    'spell-water': ('s-water', -16, [(.1, 2.3)], dict(out=.4)),
-    'spell-rest': ('s-rest2', -17, [(.02, 2.6)], dict(out=.5)),
-    'spell-focus': ('s-focus', -17, [(0, 2)], dict(out=.4, high=9000, body=.2)),
     'surge': ('surge', -15, [(.07, 2.8)], dict(out=.5, body=.2)),
     'chest-drop': ('c-drop', -12, [(.28, 1.2), (3.15, 4), (5.27, 6.05)], dict(body=.35)),
     'chest-shake': ('c-strain', -17, [(.3, .72), (1.2, 1.6), (1.75, 2.15), (2.3, 2.72), (2.5, 2.93)], dict(out=.1, body=.2)),
@@ -103,6 +96,9 @@ def tone(freqs, secs, falls, amps=None, at=0, total=None):
 def bar(f, at, total, v=1, fall=.28):
     """A struck wooden bar with a soft iron ring: calm, low and short."""
     return v * tone([f, f * 3.93, f * 9.2, f * 2.005], min(1.2, total - at), [fall, fall * .28, .02, fall * .7], [1, .22, .12, .1], at, total)
+def hum(f, at, total, v=1, fall=.2):
+    """One warm note that swells in and fades."""
+    y = tone([f, f * 2], total - at, [fall, fall * .5], [1, .18]); n = int(.014 * SR); y[:n] *= np.sin(np.linspace(0, np.pi / 2, n)) ** 2; return np.concatenate([np.zeros(int(at * SR)), v * y, np.zeros(9)])[:int(total * SR)]
 def clink(f, at, total, v=1): return v * tone([f, f * 1.41, f * 1.93, f * 2.74, f * 3.4], min(.5, total - at), [.09, .07, .06, .035, .02], [1, .7, .6, .5, .3], at, total)
 def made():
     """The sounds that are made here."""
@@ -110,10 +106,11 @@ def made():
     for i in range(4):
         n = 3 + i % 2; out[f'coin-{i + 1}'] = (sum(clink(rng.uniform(2300, 3300), k * rng.uniform(.035, .055), .7, rng.uniform(.5, 1)) for k in range(n)), -25)
     A, C, D, E, G = 220, 261.63, 293.66, 329.63, 392
-    out['done'] = (bar(D, 0, 1.1) + bar(2 * A, .11, 1.1, .85, .34), -20)                # a habit is done: a step up, a fifth
-    out['undone'] = (bar(D, 0, .7, .8) + bar(A, .1, .7, .7), -26)
-    out['logged'] = (bar(E, 0, .8) + bar(E * 2, .02, .8, .25), -24)                      # something was written down
-    out['allday'] = (sum(bar(f, i * .12, 2.4, 1, .5) for i, f in enumerate([D, 2 * A, 2 * D, 2 * D * 1.4983])) + sum(bar(f, .5, 2.4, .5, .8) for f in [D / 2, D, 2 * A]), -17)
+    # Heard many times a day, so round, low and quiet: no knock at the start and nothing shrill.
+    out['done'] = (hum(D, 0, .9, .7) + hum(A * 2, .07, .9), -27)                         # any habit is done, always the same
+    out['undone'] = (hum(D, 0, .6), -32)
+    out['logged'] = (hum(E, 0, .5, 1, .1), -31)                                          # something was written down
+    out['allday'] = (sum(hum(f, i * .14, 2, 1 - i * .15, .4) for i, f in enumerate([D, 2 * A, 2 * D])), -25)
     out['deny'] = (bar(110, 0, .4, 1, .07) + bar(116, .01, .4, .8, .07), -24)
     ring = lambda f, total, v=1, at=0: v * tone([f, f * 2.0, f * 2.76, f * 5.4], total - at, [.5, .35, .25, .08], [1, .3, .35, .15], at, total)
     out['found-0'] = (ring(E, .9) * .8 + bar(A, 0, .9), -23)

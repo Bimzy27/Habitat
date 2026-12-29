@@ -27,6 +27,7 @@ import { Book } from './Book'
 import { Seal } from './Seal'
 import { Character } from './Character'
 import { Feathers } from './Feathers'
+import { Ascended, Rose } from './Ascended'
 import { BagList, Fits, PaperDoll } from './Items'
 import { Dungeons } from './Dungeons'
 import { RanksScreen } from './Ranks'
@@ -51,7 +52,7 @@ function Might({ power, onSeen, children }: { power: number; onSeen: (seen: bool
 
 // ---- pictures that explain, see components/Hint.tsx
 
-export const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', mine: 'layer-mine', wood: 'layer-wood', fish: 'layer-fish', study: 'layer-study', feathers: 'layer-feathers', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
+export const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', mine: 'layer-mine', wood: 'layer-wood', fish: 'layer-fish', study: 'layer-study', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
 /** What multiplies his power: teal is what habits built, gold what was bought or found. */
 export function PowerTip({ v }: { v: View }) {
   const mine = v.layers.filter(l => l.open && l.id !== 'level').sort((a, b) => +HABIT.includes(b.id) - +HABIT.includes(a.id)), top = Math.log(Math.max(2, ...mine.map(l => l.mult)))
@@ -74,7 +75,7 @@ export function HowItWorks({ s, v, onClose }: { s: State; v: View; onClose: () =
   return <Sheet title={tr('You do the habits')} onClose={onClose}><div className="game flow">
     <div className="yours">{mine.map(h => <span key={h.id}><HabitIcon name={h.icon} size={44} /></span>)}</div><ArrowDown className="teal" />
     <div className="box teal">{[[<HabitIcon name="star" size={46} />, tr('Levels')], [<ChevronsRight size={46} strokeWidth={3} />, tr('Waves')], [<Chest grade="chest" size={50} />, tr('Chests')]].map(([a, n]) => <span key={String(n)}>{a}<b>{n}</b></span>)}</div><ArrowDown className="gold" />
-    <div className="box gold">{[['layer-gear', tr('Gear')], ['of-tome', tr('Talents')], ['layer-trades', tr('Professions')]].map(([a, n]) => <span key={a}><ItemIcon id={a} size={46} /><b>{n}</b></span>)}</div><ArrowDown />
+    <div className="box gold">{[['layer-gear', tr('Gear')], ['ascension', tr('Ascension')], ['layer-trades', tr('Professions')]].map(([a, n]) => <span key={a}><ItemIcon id={a} size={46} /><b>{n}</b></span>)}</div><ArrowDown />
     <div className="end"><Portrait worn={s.game.worn} race={s.game.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} /><div><h3>{tr('Your hero fights on, day and night')}</h3><small>{tr('Up to {n} h while you are away', { n: v.away })}</small></div></div>
   </div></Sheet>
 }
@@ -94,7 +95,7 @@ function Gear({ s, g, v, go }: PageProps) {
   // He celebrates what the person chose, or a new level, not the small steps the fight makes by itself.
   const joy = `${g.acted}/${v.level}`, cheer = useRef({ joy, n: 0, power: v.power }); if (cheer.current.joy !== joy) cheer.current = { joy, power: v.power, n: cheer.current.n + (v.power > cheer.current.power ? 1 : 0) }; else cheer.current.power = v.power
   return <>
-    <div className={'plate ' + race.side}><Crest side={race.side} size={44} /><b><Seal at={g.deeds ?? 0} size={24} />{name ? `${name}, ` : ''}{race.name} {v.style.name}{bynameOf(g) && <small>{bynameOf(g)}</small>}</b><Ask say={tr('What decides how you fight')} title={tr('Your gear decides how you fight')} tip={<Ways now={v.style.id} />} /><Reshape s={s} className="pbtn" /></div>
+    <div className={'plate ' + race.side}><Crest side={race.side} size={44} /><b><Seal at={g.deeds ?? 0} size={24} />{name ? `${name}, ` : ''}{race.name} {v.style.name}<Rose n={g.climb} />{bynameOf(g) && <small>{bynameOf(g)}</small>}</b><Ask say={tr('What decides how you fight')} title={tr('Your gear decides how you fight')} tip={<Ways now={v.style.id} />} /><Reshape s={s} className="pbtn" /></div>
     <section className="sheet-hero">
       <PaperDoll s={s} g={g} v={v} cheer={cheer.current.n} {...(desk && { picked: pos, onPick: (k: Slot) => setPos(pos === k ? null : k) })} />
       <Might power={v.power} onSeen={setShown}><Ask say={tr('What makes your power')} title={tr('Where power comes from')} tip={<PowerTip v={v} />} /></Might>
@@ -130,10 +131,10 @@ function Relics({ v }: PageProps) {
 }
 const TRADE: Record<string, string> = { blade: 'runeblade', smith: 'relic-stone', lore: 'relic-lantern', trade: 'relic-coin' }
 function Study({ g, v, now }: PageProps) {
-  const cap = capOf(g, 'study'), topic = TOPICS.find(t => t.id === g.lab?.id), hours = g.lab ? studyHours(g.study[g.lab.id] ?? 0) : 1, left = g.lab ? Math.max(0, g.lab.until - now) / 1000 : 0
+  const cap = capOf(g, 'study'), topic = TOPICS.find(t => t.id === g.lab?.id), hours = g.lab ? studyHours(g.study[g.lab.id] ?? 0, g) : 1, left = g.lab ? Math.max(0, g.lab.until - now) / 1000 : 0
   return <><Cap art="tab-habits" from={tr('Full day')} to={tr('{n} h faster', { n: TUNING.study.habitHours })} />
     {topic && <div className="panel lab"><b>{tr('{what}, ready in {time}', { what: topic.name, time: span(left) })}</b><Bar kind="wave" value={Math.max(0, 1 - left / 3600 / hours)} max={1} label={tr('Work progress')} /></div>}
-    <ul className="rows">{TOPICS.map(t => { const n = g.study[t.id] ?? 0; return <li key={t.id}>{t.id === 'breath' ? <HabitIcon name="food" size={42} /> : <ItemIcon id={TRADE[t.id] ?? 'layer-study'} size={42} />}<div className="wide"><b>{t.name} {n}/{cap}</b><small>{n ? t.effect(n) : tr('{what} at level 1', { what: t.effect(1) })}</small></div><Buy g={g} cost={studyCost(n)} wait={n >= cap ? tr('Lv {n}', { n: levelFor('study', n)! }) : g.lab ? (g.lab.id === t.id ? tr('Working') : span(studyHours(n) * 3600)) : null} onClick={() => play(x => study(x, t.id, Date.now()))}>{span(studyHours(n) * 3600)}</Buy></li> })}</ul></>
+    <ul className="rows">{TOPICS.map(t => { const n = g.study[t.id] ?? 0; return <li key={t.id}>{t.id === 'breath' ? <HabitIcon name="food" size={42} /> : <ItemIcon id={TRADE[t.id] ?? 'layer-study'} size={42} />}<div className="wide"><b>{t.name} {n}/{cap}</b><small>{n ? t.effect(n) : tr('{what} at level 1', { what: t.effect(1) })}</small></div><Buy g={g} cost={studyCost(n)} wait={n >= cap ? tr('Lv {n}', { n: levelFor('study', n)! }) : g.lab ? (g.lab.id === t.id ? tr('Working') : span(studyHours(n, g) * 3600)) : null} onClick={() => play(x => study(x, t.id, Date.now()))}>{span(studyHours(n, g) * 3600)}</Buy></li> })}</ul></>
 }
 function Journey({ v }: PageProps) {
   const per = TUNING.wave.perFall * TUNING.wave.fallsPerRealm, base = v.lap * per * REALMS.length, next = Math.ceil(v.wave / TUNING.wave.perFall) * TUNING.wave.perFall
@@ -158,7 +159,7 @@ export const FEATURES: Feature[] = [
   { id: 'gear', name: tr('Gear'), icon: 'layer-gear', group: 'upgrade', Page: Gear },
   { id: 'talents', name: tr('Talents'), icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
   { id: 'train', name: tr('Trainer'), icon: 'layer-train', group: 'upgrade', Page: Train },
-  { id: 'feathers', name: tr('Feathers'), icon: 'layer-feathers', group: 'upgrade', opens: 'feathers', brings: () => [{ art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Set out again'), small: tr('to earn feathers') }, { art: <ItemIcon id="skill-fury" size={46} />, big: tr('A skill tree'), small: tr('feathers buy new skills') }], badge: (g, v) => v.ascend && timeToGo(g, v.told) ? `+${num(v.ascend)}` : '', Page: Feathers },
+  { id: 'feathers', name: tr('Ascension'), icon: 'ascension', group: 'upgrade', opens: 'feathers', brings: () => [{ art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Ascend'), small: tr('to earn feathers') }, { art: <ItemIcon id="skill-fury" size={46} />, big: tr('A skill tree'), small: tr('feathers buy new skills') }], badge: (g, v) => v.ascend && timeToGo(g, v.told) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'trades', name: tr('Professions'), icon: 'layer-trades', group: 'upgrade', opens: 'mine', brings: () => TRADES.map(t => ({ art: <ItemIcon id={`tool-${t.id}`} size={46} />, big: t.name, small: tr('Wave {n}', { n: t.opens }) })), badge: (_, v) => newFinds(v) ? tr('New@found') : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },
   { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', brings: () => TOPICS.slice(0, 3).map(t => ({ art: <ItemIcon id={TRADE[t.id]} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g, v, go }) => <Daily s={s} g={g} v={v} go={go} /> },
@@ -177,6 +178,7 @@ export function FeaturePage({ s, id, onBack, go }: { s: State; id: string; onBac
   const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!
   return <div className={'game page p-' + id} style={tint(art, v.realm)}>
     <header className="top">{f.group && <Back onClick={onBack} />}<div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={Math.floor(g.gold)} bump /></span>}{['store', 'daily', 'pets'].includes(id) && <span className="purse" aria-label={tr('{n} gem|{n} gems', { n: gemsOf(g) })}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
+    <Ascended g={g} page={id} />
     <f.Page s={s} g={g} v={v} now={now} go={go} />
     {id !== 'gear' && <PowerPop power={v.power} />}
   </div>

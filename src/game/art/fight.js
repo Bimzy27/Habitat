@@ -106,11 +106,11 @@ class Fight extends Fx {
   /** Every picture a chain needs: its word and how to draw it. The start of a move depends on the one before it. ends: with what comes after it. */
   frames(k, ends) {
     const out = [], play = (after, c, list) => { for (const n of list) { const m = MOVES[n], a = { n, m, after, from: { ...c, rot: 0 } }; for (let i = 0; i < m.dur * POSES; i++) { const [w, t] = this.frame(a, i); out.push([w, { pose: 'move', n, t, from: t < m.k[0][0] ? a.from : undefined }]) } c = this.keys(a, 1); after = n } }, moves = this.chain(k)
-    play('run', stand(this.way), moves); play('idle', stand(this.way), moves.slice(0, 1)); if (!ends || !moves.length) return out; const end = this.finish(moves), last = moves[moves.length - 1]
+    play('run', stand(this), moves); play('idle', stand(this), moves.slice(0, 1)); if (!ends || !moves.length) return out; const end = this.finish(moves), last = moves[moves.length - 1]
     for (const e of ['r', '']) for (let i = 0; i < .3 * POSES; i++) out.push([last + '>' + i + e, this.leave(end, i, e)]); for (const next of this.deck.list) { const l = this.chain(next).slice(0, 1); play(last, end, l) } return out
   }
   /** The pose a chain ends in. */
-  finish(moves) { let from = stand(this.way); for (const n of moves) from = { ...this.keys({ n, m: MOVES[n], from }, 1), rot: 0 }; return from }
+  finish(moves) { let from = stand(this); for (const n of moves) from = { ...this.keys({ n, m: MOVES[n], from }, 1), rot: 0 }; return from }
   /** Whether a chain can be shown without waiting for a picture. */
   drawn(k) { if (!REEL.painter || this.calm) return true; const me = this.self(), id = me + k, was = this.done ||= new Set(); if (was.has(id)) return true; if (!this.frames(k).every(([w]) => REEL.has(me + w))) return false; was.add(id); return true }
   hurt(e, d, o = {}) {
@@ -184,7 +184,7 @@ class Fight extends Fx {
       if (a.m.ghost || this.buff.swift > 0 || (this.tier > 2 && a.t < .6)) { this.gt = (this.gt || 0) + dt; if (this.gt > .045) { this.gt = 0; this.echo() } }
       if (a.t >= 1) { this.atk = null; this.last = a.n; this.since = 0; this.c.rot = 0; this.ended = { ...this.c }; const close = this.E.some(e => e.hp > 0 && e.x - this.hx < 175); if (this.queue.length && (close || a.m.air || this.forced)) this.nextMove(); else this.queue = [] }
     } else {
-      this.since += dt; settle(this.c, this.way, this.pace, dt)
+      this.since += dt; settle(this.c, this, this.pace, dt)
       const st = Math.floor(this.run * 2); if (moving && st !== this.st) { this.st = st; for (let i = 0; i < 3; i++) this.p({ k: 'dust', x: this.hx - 4, y: GY, vx: $r(-70, -10), vy: $r(-46, -8), s: $r(2, 4), life: $r(.2, .4) }) }
     }
     this.rearm(dt); this.struck(dt); skilled(this, dt); this.low = damp(this.low, this.atk ? 0 : 1, 18, dt); for (const p of this.trail) p.t += dt; this.trail = this.trail.filter(p => p.t < .17)

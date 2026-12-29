@@ -114,7 +114,7 @@ export const TUNING = {
   // tiers: the points each takes, and what it adds. Only things that save time or bring a little more, never an attribute, a chest, a gem or a shield.
   patron: { days: 7, packs: { fire: 5, banner: 15, keep: 30 }, tiers: [[5, { gold: 0.1 }], [15, { haggle: 0.1, away: 4 }], [20, { work: 0.1, tools: 0.1 }], [30, { forge: 0.1, thrift: 0.1 }], [45, { scholar: 0.1, delve: 0.1 }], [50, { pals: 0.1, boots: 0.5 }]] as [number, Partial<Record<'gold' | 'haggle' | 'away' | 'work' | 'tools' | 'forge' | 'thrift' | 'scholar' | 'delve' | 'pals' | 'boots', number>>][] },
   gems: { daily: 10, big: 30, every: 7, boss: 5 },
-  shield: { every: 14, price: 100, hold: 3 }, // earned with each two weeks of a streak, saves one missed day
+  shield: { every: 7, price: 100, hold: 3 }, // earned with each week of a streak. Saves one missed day, or starts the skill tree over
   pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak
   rescue: 3, // the shortest streak worth asking about, in days
   swordDays: [7, 30, 100],

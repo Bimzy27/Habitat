@@ -5,6 +5,7 @@ import { ascend, bank, begin, blankGame, fillGame, forgeCost, open, oreCost, rec
 import { maxed } from './lab'
 import { canLearn, learnAll, pointsLeft } from './talents'
 import { TUNING as T } from './tuning'
+import { tokensOf } from './purse'
 import { BRANCHES, canGrow, canUproot, grow, growAll, linesOf, loose, NODE, NODES, paid, REACH, skillsOf, uproot, wayCost, wayTo, LINKS } from './tree'
 import type { Game } from './types'
 import { served, toolCost } from './trades'
@@ -30,8 +31,10 @@ describe('growing it', () => {
   })
   it('feathers alone give nothing', () => { expect(see({ ...g, feathers: 1e6 }).power).toBe(see({ ...g, feathers: 0 }).power) })
   it('can be left to the app, which spends all it can', () => { const n = growAll(g); expect(canGrow(n)).toBe(false); expect(skillsOf(n).length).toBeGreaterThan(2); expect(growAll({ ...g, feathers: 1e6 }).tree).toHaveLength(NODES.length); expect(growAll(n)).toBe(n) })
-  it('can be started over, once in each chapter', () => {
-    const n = uproot(growAll(g)); expect(loose(n)).toBe(400); expect(canUproot(growAll(n))).toBe(false); const again = growAll(n); expect(uproot(again)).toBe(again); expect(canUproot(ascend(again, D))).toBe(true); expect(canUproot(g)).toBe(false)
+  it('can be started over for a streak shield each time', () => {
+    const two = { ...g, ledger: { test: { s: 2, at: 1 } } }, n = uproot(growAll(two), 1); expect(loose(n)).toBe(400); expect(tokensOf(n, 'shield')).toBe(1); const again = uproot(growAll(n), 2); expect(again.tree).toEqual([]); expect(tokensOf(again, 'shield')).toBe(0); expect(again.uprooted).toBe(2)
+    const poor = growAll(again); expect(canUproot(poor)).toBe(false); expect(uproot(poor, 3)).toBe(poor); expect(canUproot(two)).toBe(false)
+    const old = { ...growAll(two), uprooted: 5 }; expect(uproot(old, 1).uprooted).toBe(6)
   })
   it('gives back what heirlooms once cost', () => { const old = fillGame({ ...g, heirs: { way: 3, purse: 2 } }); expect(loose(old)).toBe(400) })
 })
@@ -68,5 +71,5 @@ describe('two devices', () => {
   it('join what both bought, as far as the feathers go', () => {
     const a = { ...grow(g, 'fury-n'), acted: 5 }, b = { ...grow(g, 'ward-s'), acted: 9 }; expect(both(a, b).tree).toEqual([...a.tree!, ...b.tree!].sort()); const tight = both({ ...a, feathers: 20 }, { ...b, feathers: 20 }); expect(tight.tree).toEqual(b.tree); expect(loose(tight)).toBeGreaterThanOrEqual(0)
   })
-  it('never bring back nodes that were given up', () => { const a = { ...growAll(g), acted: 9 }, b = { ...uproot(growAll(g)), acted: 5 }; expect(both(a, b).tree).toEqual([]) })
+  it('never bring back nodes that were given up', () => { const a = { ...growAll(g), acted: 9 }, b = { ...uproot(growAll({ ...g, ledger: { test: { s: 1, at: 1 } } }), 1), acted: 5 }; expect(both(a, b).tree).toEqual([]) })
 })

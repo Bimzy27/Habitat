@@ -3,11 +3,13 @@ import { flushSync } from 'react-dom'
 import { Minus, Plus } from 'lucide-react'
 import { isDesk } from '../../lib/desk'
 import type { Game, View } from '../rules/types'
+import { tokensOf } from '../rules/purse'
+import { TUNING as T } from '../rules/tuning'
 import { BRANCHES, canGrow, canUproot, grow, growAll, hasNode, linesOf, LINKS, loose, NODE, type Node, type NodeKind, NODES, paid, REACH, tiesOf, uproot, wayTo } from '../rules/tree'
 import { Sheet } from '../../components/ui'
 import { burst, punch } from '../../components/juice'
 import { sfx } from '../../lib/sound'
-import { locale, tr } from '../../lib/words'
+import { locale, spell, tr } from '../../lib/words'
 import { Count, ItemIcon, PixelButton, PowerPop } from './bits'
 import { play } from './useGame'
 import { FEATURES } from './Features'
@@ -22,7 +24,7 @@ const LEAST = .2, MOST = 1.3
 const nameOf = (n: Node) => n.name ?? linesOf(n)[0]
 
 export function Tree({ g, v }: { g: Game; v: View }) {
-  const left = loose(g), box = useRef<HTMLDivElement>(null), [zoom, setZoom] = useState(.8), [sure, setSure] = useState(false), detail = useRef<HTMLDivElement>(null), purse = useRef<HTMLSpanElement>(null)
+  const left = loose(g), shields = tokensOf(g, 'shield'), box = useRef<HTMLDivElement>(null), [zoom, setZoom] = useState(.8), [sure, setSure] = useState(false), detail = useRef<HTMLDivElement>(null), purse = useRef<HTMLSpanElement>(null)
   const [id, setId] = useState(() => NODES.filter(n => n.kind === 'skill' && !hasNode(g, n.id)).sort((a, b) => paid(wayTo(g, a.id)) - paid(wayTo(g, b.id)))[0]?.id ?? 'fury-s')
   const keep = useRef<[number, number]>([0, 1].map(i => .5 + NODE[id].at[i] / 1.6 / (REACH * 2)) as [number, number]) // opens between the middle and the node it proposes
   const node = NODE[id], own = hasNode(g, id), way = useMemo(() => wayTo(g, id), [g.tree, id]), cost = paid(way), on = new Set(way), size = REACH * 2
@@ -70,7 +72,7 @@ export function Tree({ g, v }: { g: Game; v: View }) {
       {tiesOf(node).length > 0 && <p className="ties"><span>{tr('Strengthens')}</span>{tiesOf(node).map(t => { const f = FEATURES.find(x => x.id === t)!; return <b key={t}><ItemIcon id={f.icon === 'realm' ? 'way' : f.icon} size={24} />{f.name}</b> })}</p>}
       <div className="prow">{own ? <span className="learned">{tr('Learned')}</span> : <PixelButton main spark disabled={cost > left} label={`${tr('Learn')}, ${tr('{n} feather|{n} feathers', { n: cost })}`} onClick={learn}>{tr('Learn')} <ItemIcon id="layer-feathers" size={20} />{cost.toLocaleString(locale)}</PixelButton>}{way.length > 1 && <small className="onway">{tr('with {n} more node on the way|with {n} more nodes on the way', { n: way.length - 1 })}</small>}</div>
     </div>
-    {(canGrow(g) || canUproot(g)) && <div className="prow">{canGrow(g) && <PixelButton spark onClick={() => play(growAll)}>{tr('Spend all for me')}</PixelButton>}{canUproot(g) && <PixelButton onClick={() => setSure(true)}>{tr('Start the tree over')}</PixelButton>}</div>}
-    {sure && <Sheet title={tr('Start the tree over')} onClose={() => setSure(false)} foot={<div className="game prow"><PixelButton main onClick={() => { play(uproot); setSure(false) }}>{tr('Take them back')}</PixelButton><PixelButton onClick={() => setSure(false)}>{tr('Not yet')}</PixelButton></div>}><div className="game itemview"><div className="gives"><div><ItemIcon id="layer-feathers" size={52} /><b>+{paid(g.tree).toLocaleString(locale)}</b><small>{tr('feathers to spend again')}</small></div><div><ItemIcon id="lock" size={52} /><b>{tr('Once per ascension')}</b><small>{tr('then again after you ascend')}</small></div></div></div></Sheet>}
+    {(canGrow(g) || !!g.tree?.length) && <div className="prow">{canGrow(g) && <PixelButton spark onClick={() => play(growAll)}>{tr('Spend all for me')}</PixelButton>}{!!g.tree?.length && <PixelButton onClick={() => setSure(true)}>{tr('Start the tree over')}<ItemIcon id="shield" size={24} />1</PixelButton>}</div>}
+    {sure && <Sheet title={tr('Start the tree over')} onClose={() => setSure(false)} foot={<div className="game prow"><PixelButton main disabled={!canUproot(g)} onClick={() => { play(x => uproot(x, Date.now())); setSure(false) }}>{tr('Take them back')}<ItemIcon id="shield" size={24} />1</PixelButton><PixelButton onClick={() => setSure(false)}>{tr('Not yet')}</PixelButton></div>}><div className="game itemview"><div className="gives"><div><ItemIcon id="layer-feathers" size={52} /><b>+{paid(g.tree).toLocaleString(locale)}</b><small>{tr('feathers to spend again')}</small></div><div><ItemIcon id="shield" size={52} />{shields ? <><b>{tr('Streak shield')}</b><small>{tr('This uses {k} of your {n} shield.|This uses {k} of your {n} shields.', { k: 1, n: shields })}</small></> : <><b>{spell(T.shield.every, 'day')}</b><small>{tr('in a row earn a shield')}</small></>}</div></div></div></Sheet>}
   </>
 }

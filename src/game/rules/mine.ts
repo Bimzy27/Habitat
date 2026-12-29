@@ -2,6 +2,7 @@ import type { Dig, Game } from './types'
 import { ATTRS, type Attr } from './stats'
 import { seed } from './luck'
 import { type Crew, earn } from './trades'
+import { jewelsOf, line } from './jewels'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -24,17 +25,23 @@ export const around = (i: number) => { const x = i % SIDE, y = Math.floor(i / SI
 export const isBroken = (d: Dig, i: number) => !!(d.open & 1 << i)
 /** The stone a geode holds. */
 export const stoneIn = (g: Game, floor: number, i: number) => STONES[Math.floor(seed(`${g.start}/stone/${floor}/${i}`)() * STONES.length)].attr
-/** near: finds still hidden around a broken block. draft: the way down is one of its neighbours and not found yet. */
-export interface Spot { broken: boolean; block?: Block; stone?: Attr; near: number; draft: boolean }
+/** The finds the lamp shows on a floor, one for each gem. A gem set in the middle of a floor picks one that was still hidden, so it never goes to waste. */
+export function litOn(g: Game, floor: number): number[] {
+  const n = jewelsOf(g, 'mine'), rnd = seed(`${g.start}/lamp/${floor}`), finds = n ? faceOf(g, floor).flatMap((b, i) => b === 'vein' || b === 'geode' ? [{ i, at: rnd() }] : []).sort((a, b) => a.at - b.at).map(x => x.i) : [], out: number[] = []
+  for (let k = 1; k <= n; k++) { const { dug } = g.ledger[line('mine', k)], i = finds.find(i => !out.includes(i) && !(dug?.floor === floor && dug.open & 1 << i)); if (i !== undefined) out.push(i) }
+  return out
+}
+/** near: finds still hidden around a broken block. draft: the way down is one of its neighbours and not found yet. lit: the lamp shows that there is something behind it. */
+export interface Spot { broken: boolean; lit?: boolean; block?: Block; stone?: Attr; near: number; draft: boolean }
 export interface DigView { strikes: number; floor: number; vault: boolean; spots: Spot[]; way: boolean; left: number; more: number }
 export const strikesOf = ({ g, effort }: Crew) => g.dig ? Math.max(0, Math.floor((effort - g.dig.from) / T.dig.effort) - g.dig.spent) : 0
 /** What a vein is worth on a floor, against the first one. */
 export const depthOf = (floor: number) => 1 + Math.min(T.dig.deepest, floor - 1) * T.dig.deeper
 export function digView(f: Crew): DigView | null {
   const d = f.g.dig; if (!d) return null
-  const face = faceOf(f.g, d.floor), hidden = (i: number) => !isBroken(d, i) && (face[i] === 'vein' || face[i] === 'geode')
+  const face = faceOf(f.g, d.floor), lit = litOn(f.g, d.floor), hidden = (i: number) => !isBroken(d, i) && (face[i] === 'vein' || face[i] === 'geode')
   return { strikes: strikesOf(f), floor: d.floor, vault: isVault(d.floor), way: face.some((b, i) => b === 'down' && isBroken(d, i)), left: face.filter((_, i) => hidden(i)).length, more: depthOf(d.floor),
-    spots: face.map((b, i) => isBroken(d, i) ? { broken: true, block: b, stone: b === 'geode' ? stoneIn(f.g, d.floor, i) : undefined, near: around(i).filter(hidden).length, draft: around(i).some(n => face[n] === 'down' && !isBroken(d, n)) } : { broken: false, near: 0, draft: false }) }
+    spots: face.map((b, i) => isBroken(d, i) ? { broken: true, block: b, stone: b === 'geode' ? stoneIn(f.g, d.floor, i) : undefined, near: around(i).filter(hidden).length, draft: around(i).some(n => face[n] === 'down' && !isBroken(d, n)) } : { broken: false, lit: lit.includes(i), near: 0, draft: false }) }
 }
 export function strike(f: Crew, i: number): Game {
   const { g } = f, d = g.dig; if (!d || i < 0 || i >= BLOCKS || isBroken(d, i) || strikesOf(f) < 1) return g
@@ -45,7 +52,7 @@ export function descend(g: Game): Game { const d = g.dig; return d && faceOf(g, 
 /** Uses every strike without much thought: block after block, and down as soon as he can. Someone who reads the rock finds more. */
 export function digAll(f: Crew): Game {
   let g = f.g
-  for (let n = strikesOf(f); n > 0; n--) { g = descend(g); const d = g.dig!, rnd = seed(`${g.start}/blind/${d.floor}/${d.open}`), l = Array.from({ length: BLOCKS }, (_, i) => i).filter(i => !isBroken(d, i)); g = strike({ ...f, g }, l[Math.floor(rnd() * l.length)]) }
+  for (let n = strikesOf(f); n > 0; n--) { g = descend(g); const d = g.dig!, rnd = seed(`${g.start}/blind/${d.floor}/${d.open}`), l = Array.from({ length: BLOCKS }, (_, i) => i).filter(i => !isBroken(d, i)); g = strike({ ...f, g }, litOn(g, d.floor).find(i => !isBroken(d, i)) ?? l[Math.floor(rnd() * l.length)]) }
   return g
 }
 /** A stone grows with each one like it: the first level takes one, the second two more, the third three more. */

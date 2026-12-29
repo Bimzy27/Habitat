@@ -49,8 +49,7 @@ fi
 crashes "around the update"
 
 echo "== A new player"
-[ -z "$BROKEN" ] || for x in animator_duration transition_animation window_animation; do phone shell settings put global ${x}_scale 0; done
 if put apps/new.apk "The new version could not be installed"; then
-  phone shell dumpsys package $APP | grep versionName; sleep 45; play candidate "A new player gets stuck"; [ -z "$BROKEN" ] || { phone shell am start -W -n $APP/.MainActivity; phone shell am crash $APP; sleep 5; }; crashes "while a new player used it"
+  phone shell dumpsys package $APP | grep versionName; sleep 45; play candidate "A new player gets stuck"; crashes "while a new player used it"
 fi
 finish

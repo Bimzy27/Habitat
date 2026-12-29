@@ -96,9 +96,10 @@ steps:
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
-  - echo: Stats
-  - scroll-to: { target: { text: { matches: '^Stats' } } }
-  - tap: { text: { matches: '^Stats' } }
+  # It was called Stats until 1.41.
+  - echo: Character
+  - scroll-to: { target: { text: { matches: '^(Stats|Character)' } } }
+  - tap: { text: { matches: '^(Stats|Character)' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }

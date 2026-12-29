@@ -27,6 +27,7 @@ import { Crest } from './Nameplate'
 import { Book } from './Book'
 import { Seal } from './Seal'
 import { Character } from './Character'
+import { Card, Progress } from './Me'
 import { Feathers } from './Feathers'
 import { Ascended, Rose } from './Ascended'
 import { Thanked, Torch } from './Patron'
@@ -149,8 +150,12 @@ function Journey({ v }: PageProps) {
   return <ol className="realms">{REALMS.map((r, i) => <li key={r.name} className={i < v.realm ? 'past' : i === v.realm ? 'here' : 'next'} aria-current={i === v.realm ? 'step' : undefined}>
     <RealmArt i={i} /><div><h3>{r.name}</h3>{i === v.realm ? <><Bar kind="wave" value={(v.wave - 1) % per + v.part} max={per} label={tr('Way through {realm}', { realm: r.name })} /><p>{tr('{foe}, wave {n}', { foe: v.foe, n: next })}</p></> : <p>{i < v.realm ? tr('Cleared') : tr('Wave {n}, {set} set', { n: base + i * per + 1, set: r.set })}</p>}</div></li>)}</ol>
 }
-function Stats({ v }: PageProps) {
-  return <><Character v={v} />
+/** Everything about him on one page: what others see, how far he has come, where his Power comes from, and the character sheet. His level in the fight opens it. */
+function About({ s, g, v, go }: PageProps) {
+  return <><div className="selfpage"><Card s={s} g={g} v={v} go={go} />
+    <div className="grown"><Progress s={s} g={g} v={v} go={go} tip={<Ask say={tr('Level {n} brings', { n: v.level + 1 })} title={tr('Level {n} brings', { n: v.level + 1 })} tip={<LevelTip v={v} />} />} />
+      <section><h2><HabitIcon name="tab-hero" size={28} />{tr('Where power comes from')}</h2><div className="panel"><PowerTip v={v} /></div></section></div></div>
+    <section><h2><ItemIcon id="layer-mastery" size={28} />{tr('Stats')}</h2><Character v={v} /></section>
     <section className="built"><h2><HabitIcon name="tab-habits" size={28} />{tr('Built by your habits')}</h2>
       <ul className="builds">{(['str', 'agi', 'sta', 'int', 'spi'] as const).map(a => <li key={a}><b>+{pct(habitBoost(v, a) - 1)}</b><small>{STAT[a]}</small></li>)}</ul>
       <ul className="rows">{(Object.keys(KINDS) as Kind[]).map(k => ({ k, ...v.mastery[k] })).sort((a, b) => b.level - a.level || b.into - a.into).map(m => <li key={m.k}><div className="wide"><b>{KINDS[m.k]} {m.level}</b><small>{FROM[m.k]} ▸ {STAT[BUILDS_UP[m.k]]}</small><Bar kind="wave" value={m.into} max={m.need} label={tr('{what} progress', { what: KINDS[m.k] })} /></div></li>)}</ul></section></>
@@ -182,7 +187,7 @@ export const FEATURES: Feature[] = [
   { id: 'relics', name: tr('Relics'), icon: 'relic-heart', group: 'explore', opens: 'relics', brings: () => [{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id="relic-heart" size={46} />, big: RELICS[0].name, small: RELICS[0].effect(1) }], Page: Relics },
   { id: 'book', name: tr('Book of Deeds'), icon: 'of-tome', group: 'explore', badge: (g, v) => { const b = bookOf(g, v); return pct(Math.floor(b.n / b.of * 100) / 100) }, Page: Book },
   { id: 'ranks', name: tr('Ranks'), icon: 'tab-ranks', group: 'explore', Page: ({ s }) => <RanksScreen s={s} /> },
-  { id: 'stats', name: tr('Stats'), icon: 'layer-mastery', group: 'explore', Page: Stats },
+  { id: 'stats', name: tr('Character'), icon: 'layer-mastery', group: 'explore', Page: About },
   { id: 'store', name: tr('Store'), icon: 'gem', Page: ({ g }) => <Store g={g} /> }
 ]
 const short = (ms: number) => ms > 3600e3 ? tr('{n} h', { n: Math.round(ms / 3600e3) }) : tr('{n} m@minutes', { n: Math.max(1, Math.ceil(ms / 60e3)) })

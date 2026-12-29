@@ -6,14 +6,14 @@ import { LAB } from '../../lib/lab'
 import { useDayLine } from '../../lib/analytics'
 import { claimName, clearBoard, hide, loadBoard, nameOk, nameRule, nextSend, report, sendHero, sendNow, showMe, type Sort, unhideAll, useAccount, useBoard } from '../../lib/ranks'
 import { openUrl, RULES } from '../../lib/links'
-import { Ask, Gives } from '../../components/Hint'
+import { Ask, Gives, Hint } from '../../components/Hint'
 import { Field, HabitIcon, Sheet, toast } from '../../components/ui'
 import { SignIn } from '../../screens/Account'
 import { raceOf, SIDES, type Side } from '../rules/races'
 import { renownOf, standing, type Player } from '../rules/standing'
 import { Reshape } from './Allegiance'
 import { PixelButton, Portrait } from './bits'
-import { Bolt, Crest, calling, days, Flame, Nameplate, short } from './Nameplate'
+import { Banner, Bolt, Crest, calling, days, Flame, Nameplate, Oath, short } from './Nameplate'
 import { locale, pct, tr, tx } from '../../lib/words'
 
 /** Sends the hero to the leaderboard when something changed, and only for someone who chose a name. Also sends the day's numbers for the analytics. */
@@ -50,7 +50,7 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
   const act = async (f: () => Promise<unknown>) => { setBusy(true); try { await f() } catch (x) { toast((x as Error).message) } setBusy(false) }
   return <Sheet title={p.me ? tr('Your profile') : tr('Profile')} onClose={onClose}>
     <div className={'game ranks profile ' + p.side}>
-      <div className="banner"><Crest side={p.side} size={150} /><Portrait className="big-hero" worn={p.worn} race={p.race} realm={p.side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} label={tr("{name}'s hero", { name: p.name })} shot={[1.6, -8, -58]} />
+      <div className="banner"><Banner side={p.side} className="left" /><Banner side={p.side} className="right" /><Portrait className="big-hero" worn={p.worn} race={p.race} realm={p.side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} label={tr("{name}'s hero", { name: p.name })} shot={[1.6, -8, -58]} />
         <h3>{p.name}</h3><p>{calling(p)}</p><p className="of"><Crest side={p.side} size={20} />{SIDES[p.side].name}</p></div>
       <dl><div><dt>{tr('Renown')}</dt><dd>{p.renown.toLocaleString(locale)}</dd></div><div><dt>{tr('Place@rank')}</dt><dd>{p.place ? `#${p.place}` : p.listed === false ? tr('Hidden@player') : tr('Not on this list')}</dd></div><div><dt>{tr('Power')}</dt><dd><Bolt />{short(p.power)}</dd></div><div><dt>{tr('Wave')}</dt><dd>{p.wave.toLocaleString(locale)}</dd></div><div><dt>{tr('Streak')}</dt><dd><Flame />{days(p.streak)}</dd></div><div><dt>{tr('Best streak')}</dt><dd>{days(p.best)}</dd></div></dl>
       {p.bot && <p className="since"><i className="bot">{tr('Bot')}</i>{tr('A pretend player, here while the game is being tested')}</p>}
@@ -66,8 +66,8 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
 /** How the two sides compare, by everyone's renown together. */
 function Sides({ sides, quiet }: { sides: Record<Side, { players: number; renown: number }>; quiet?: boolean }) {
   const all = sides.dawn.renown + sides.maw.renown, share = all ? sides.dawn.renown / all : .5
-  return <div className="versus" role="img" aria-label={quiet ? tr('The Unbroken and the Relentless') : (['dawn', 'maw'] as Side[]).map(k => `${SIDES[k].name}: ${tr('{n} player|{n} players', { n: sides[k].players })}, ${tr('Renown {n}', { n: sides[k].renown })}`).join('. ')}>
-    {(['dawn', 'maw'] as Side[]).map(k => <div key={k} className={k}><Crest side={k} size={46} /><span><b>{SIDES[k].name}</b>{quiet ? <small>{SIDES[k].motto}</small> : <><strong>{short(sides[k].renown)}</strong><small>{tr('{n} player|{n} players', { n: sides[k].players })}</small></>}</span></div>)}
+  return <div className="versus" role="group" aria-label={quiet ? tr('The Unbroken and the Relentless') : (['dawn', 'maw'] as Side[]).map(k => `${SIDES[k].name}: ${tr('{n} player|{n} players', { n: sides[k].players })}, ${tr('Renown {n}', { n: sides[k].renown })}`).join('. ')}>
+    {(['dawn', 'maw'] as Side[]).map(k => <Hint key={k} className={k} say={SIDES[k].name} title={SIDES[k].name} tip={<Oath side={k} />}><Banner side={k} /><span><b>{SIDES[k].name}</b>{quiet ? <small>{SIDES[k].motto}</small> : <><strong>{short(sides[k].renown)}</strong><small>{tr('{n} player|{n} players', { n: sides[k].players })}</small></>}</span></Hint>)}
     {!quiet && <div className="rope"><i style={{ width: `${Math.min(94, Math.max(6, share * 100))}%` }} /></div>}</div>
 }
 const SORTS: [Sort, string][] = [['renown', tr('Renown')], ['power', tr('Power')], ['streak', tr('Streak')]]

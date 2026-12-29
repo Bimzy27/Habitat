@@ -7,7 +7,7 @@ import { STARTER } from '../rules/items'
 import { RACES, SIDES, raceOf, type RaceId, type Side } from '../rules/races'
 import { TUNING } from '../rules/tuning'
 import { Bar, ItemIcon, PixelButton, Portrait } from './bits'
-import { Crest, Face } from './Nameplate'
+import { Banner, Crest, Face } from './Nameplate'
 import { play } from './useGame'
 import { a, low, tr } from '../../lib/words'
 
@@ -17,8 +17,8 @@ const one = (name: string) => a(low(name))
 function Maker({ s, race, onRace }: { s: State; race: RaceId; onRace: (r: RaceId) => void }) {
   const r = raceOf(race), side = r.side, worn = Object.keys(s.game.worn).length ? s.game.worn : STARTER
   return <div className={'game maker ' + side}>
-    <div className="sides" role="radiogroup" aria-label={tr('Side')}>{(Object.keys(SIDES) as Side[]).map(k => <button key={k} role="radio" aria-checked={side === k} className={k} onClick={() => { if (k !== side) onRace(RACES.find(x => x.side === k)!.id) }}><Crest side={k} size={40} /><span><b>{SIDES[k].name}</b><small>{SIDES[k].motto}</small></span></button>)}</div>
-    <div className="who"><Portrait worn={worn} race={race} realm={side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} className="big-hero" shot={[1.75, -16, -54]} label={tr('{people} hero', { people: r.name })} /><div><h3>{r.name}</h3><p>{r.about}</p><p className="trait">{r.trait}</p></div></div>
+    <div className="sides" role="radiogroup" aria-label={tr('Side')}>{(Object.keys(SIDES) as Side[]).map(k => <button key={k} role="radio" aria-checked={side === k} className={k} onClick={() => { if (k !== side) onRace(RACES.find(x => x.side === k)!.id) }}><Crest side={k} size={48} /><span><b>{SIDES[k].name}</b><small>{SIDES[k].motto}</small></span></button>)}</div>
+    <div className="who"><Banner side={side} className="left" /><Banner side={side} className="right" /><Portrait worn={worn} race={race} realm={side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} className="big-hero" shot={[1.75, -16, -54]} label={tr('{people} hero', { people: r.name })} /><div><h3>{r.name}</h3><p>{r.about}</p><p className="trait">{r.trait}</p></div></div>
     <div className="folk" role="radiogroup" aria-label={tr('People')}>{RACES.filter(x => x.side === side).map(x => <button key={x.id} role="radio" aria-checked={race === x.id} onClick={() => onRace(x.id)}><Face race={x.id} size={58} /><b>{x.name}</b></button>)}</div>
   </div>
 }
@@ -32,6 +32,7 @@ export function CreateHero({ s }: { s: State }) {
     <Maker s={s} race={race} onRace={setRace} />
     <div className="game go"><PixelButton main onClick={() => setSure(true)}>{tr('Create {hero}', { hero: one(r.name) })}</PixelButton></div>
     {sure && <Sheet title={tr('Locked once you begin')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race)); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
+      <p className={'game cry ' + r.side}>{SIDES[r.side].cry}</p>
       <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short, small: tr('your side') }, { art: <Face race={race} size={46} />, big: r.name, small: tr('your people') }, { art: <ItemIcon id="token" size={46} />, big: tr('Level {n}', { n: TUNING.tokens[0] }), small: tr('first chance to change') }]} />
     </Sheet>}
   </main>

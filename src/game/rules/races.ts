@@ -6,9 +6,9 @@ import { pct, tr } from '../../lib/words'
  *  'dawn' is the Unbroken, 'maw' the Relentless, and 'ogre' the dark elves who took the ogres' place. */
 export type Side = 'dawn' | 'maw'
 export type RaceId = 'human' | 'dwarf' | 'elf' | 'orc' | 'goblin' | 'ogre'
-export const SIDES: Record<Side, { name: string; short: string; motto: string; about: string }> = {
-  dawn: { name: tr('The Unbroken'), short: tr('Unbroken@side'), motto: tr('We keep our word.'), about: tr('Humans, dwarves and elves who bend but never break, one day at a time.') },
-  maw: { name: tr('The Relentless'), short: tr('Relentless@side'), motto: tr('We take what is ours.'), about: tr('Orcs, goblins and dark elves of the burnt lands. Once they start, nothing stops them.') }
+export const SIDES: Record<Side, { name: string; short: string; motto: string; about: string; mark: string; cry: string }> = {
+  dawn: { name: tr('The Unbroken'), short: tr('Unbroken@side'), motto: tr('We keep our word.'), about: tr('Humans, dwarves and elves who bend but never break, one day at a time.'), mark: tr('A greatsword inside a chain without an end. Every link is a day somebody kept their word.'), cry: tr('Keep the chain. Hold the line.') },
+  maw: { name: tr('The Relentless'), short: tr('Relentless@side'), motto: tr('We take what is ours.'), about: tr('Orcs, goblins and dark elves of the burnt lands. Once they start, nothing stops them.'), mark: tr('An iron war skull over two crossed axes. It has bitten through everything that stood in its way.'), cry: tr('No mercy. No excuses. No retreat.') }
 }
 export interface Race { id: RaceId; side: Side; name: string; about: string; trait: string; does: (m: Mods & { surge: number; gold: number }) => void }
 /** Traits are small and worth about the same, so the choice is about taste. */

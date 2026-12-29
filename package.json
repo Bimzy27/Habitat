@@ -14,7 +14,8 @@
     "art": "node tools/art.mjs",
     "db": "bash tools/db.sh",
     "bots": "node tools/bots.mjs",
-    "words": "node tools/words.mjs"
+    "words": "node tools/words.mjs",
+    "trace": "node tools/trace.mjs"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^9.0.0",

@@ -8,8 +8,8 @@ import { heroPieces, need, Painted, ready, rivalGear, sideOf } from './painted.j
 const ROOM = [-290, GY - 340, 600, 360], LAIR_ROOM = [-215, -235, 430, 250] // the most room a hero and a monster can take, checked by `npm run art -- foes`
 const RUNS = 1 / 2.8, BREATH = TAU / 2.1 // seconds for one round of steps, and for one breath
 export const stand = way => ({ ...REST, sw: way === 'bow' ? .5 : way === 'staff' ? -1.32 : -2.45, re: way === 'bow' ? 14 : way === 'staff' ? 15 : 9 })
-/** One step of the way back to his stance after a move. drag: the blade trails over the ground. */
-export const settle = (c, way, drag, pace, dt) => { const to = { ...stand(way), ...(drag ? { sw: 2.74, re: 13 } : {}), lean: .2 * pace }; to.sw = near(c.sw, to.sw); for (const q in REST) c[q] = damp(c[q], to[q], q === 'sw' ? 13 : 16, dt) }
+/** One step of the way back to his stance after a move. */
+export const settle = (c, way, pace, dt) => { const to = { ...stand(way), lean: .2 * pace }; to.sw = near(c.sw, to.sw); for (const q in REST) c[q] = damp(c[q], to[q], q === 'sw' ? 13 : 16, dt) }
 
 /** Gets the pieces for a job ready. */
 const list = ({ hero, gear, e, realm }) => e ? heroPieces(...rivalGear(sideOf(hero), e.k, realm)) : heroPieces(hero, gear)
@@ -28,7 +28,7 @@ export class Poser extends Painted {
     this[job.pose](job); const q = this.pose()
     return reel.draw(this, k, [ROOM[0] + q.x, ...ROOM.slice(1)], () => { this.g.save(); this.above(); this.outlined(() => this.man(q)); this.g.restore() }, null, { px: q.x, J: this.c.jy * 1.2 })
   }
-  steps({ u, drag }) { this.c = { ...stand(this.way), lean: .2, ...(drag ? { sw: 2.74, re: 13 } : {}) }; this.pace = this.low = 1; this.round(RUNS, u, u => { this.run = u }) }
+  steps({ u }) { this.c = { ...stand(this.way), lean: .2 }; this.pace = this.low = 1; this.round(RUNS, u, u => { this.run = u }) }
   breath({ u, shut }) { this.c = stand(this.way); this.pace = 0; this.low = 1; this.blink = shut ? -1 : 1; this.round(BREATH, u, u => { this.t = u * BREATH }) }
   /** Part of a move. Without a pose to start from he comes out of his stance. */
   move({ n, t, from }) {
@@ -36,8 +36,8 @@ export class Poser extends Painted {
     this.pace = this.run = 0; at(0); this.hang(); for (let i = 0; i < 20; i++) this.swing(0); for (let i = 1; i <= count; i++) { at(i / count); this.swing(0) } at(1)
   }
   /** A moment after a move, on his way back to standing or off to the next one. */
-  after({ from, secs, moving, drag }) {
+  after({ from, secs, moving }) {
     this.c = { ...from }; this.pace = this.run = this.low = 0; this.t = 2; this.hang(); for (let i = 0; i < 20; i++) this.swing(0)
-    for (let i = 0, n = Math.round(secs * 60), dt = 1 / 60; i < n; i++) { this.t += dt; this.pace = damp(this.pace, moving ? 1 : 0, 14, dt); const sc = 215 * this.pace; this.run += sc * dt * STANCE / (2 * RUN); this.low = damp(this.low, 1, 18, dt); settle(this.c, this.way, drag && this.pace > .5, this.pace, dt); this.swing(sc) }
+    for (let i = 0, n = Math.round(secs * 60), dt = 1 / 60; i < n; i++) { this.t += dt; this.pace = damp(this.pace, moving ? 1 : 0, 14, dt); const sc = 215 * this.pace; this.run += sc * dt * STANCE / (2 * RUN); this.low = damp(this.low, 1, 18, dt); settle(this.c, this.way, this.pace, dt); this.swing(sc) }
   }
 }

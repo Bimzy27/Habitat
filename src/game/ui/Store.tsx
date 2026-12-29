@@ -32,7 +32,7 @@ function PauseSheet({ s, onClose }: { s: State; onClose: () => void }) {
   </Sheet>
 }
 
-const GOODS: { t: Token; name: string; says: string }[] = [{ t: 'shield', name: tr('Streak shield'), says: tr('Saves 1 missed day') }, { t: 'pause', name: tr('Streak pause'), says: tr('Holds every streak for {n} days', { n: T.pause.days }) }]
+const GOODS: { t: Token; name: string; says: string }[] = [{ t: 'shield', name: tr('Streak shield'), says: tr('Saves 1 missed day, or starts your skill tree over') }, { t: 'pause', name: tr('Streak pause'), says: tr('Holds every streak for {n} days', { n: T.pause.days }) }]
 /** The tab says what is coming, and nothing can be tapped. Supporter packs take that place once someone has been told of them (Patron.tsx). When gems can be spent (TUNING.shop), what they buy goes here too. */
 export const Store = ({ g }: { g: Game }) => packsHere(g) ? <Packs g={g} /> : <div className="panel soon"><ItemIcon id="gem" size={132} /><h2>{tr('Coming soon')}</h2></div>
 
@@ -48,7 +48,7 @@ export function Daily({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) {
           : got ? <p>{tr('Opened. The next one is for tomorrow’s habits.')}</p> : <><p>{asked.length ? tr('Finish every habit of today') : tr('No habits are planned today')}</p>{asked.length > 0 && <div className="barnum"><Bar kind="wave" value={did} max={asked.length} label={tr('{k} of {n} habits done', { k: did, n: asked.length })} /><small>{did}/{asked.length}</small></div>}</>}</div>
       <ol className="seven" aria-label={tr('Big chest in {n}', { n: toBig(g) })}>{Array.from({ length: T.gems.every }, (_, i) => <li key={i} className={(i < step ? 'on' : '') + (i === T.gems.every - 1 ? ' big' : '')}><Gem size={i === T.gems.every - 1 ? 26 : 18} /><small>{i === T.gems.every - 1 ? T.gems.big : T.gems.daily}</small></li>)}</ol>
     </div>
-    <h2>{tr('Keep your streak')}<Ask say={tr('What tokens do')} title={tr('They save streaks, nothing else')} tip={<><Gives list={[{ art: <ItemIcon id="shield" size={46} />, big: spell(T.shield.every, 'day'), small: tr('in a row earn a shield') }, { art: <ItemIcon id="pause" size={46} />, big: spell(T.pause.every, 'day'), small: tr('in a row earn a pause') }]} /><p className="tag"><ItemIcon id="lock" size={24} /><span>{tr('No Power, no chests, no rank')}</span></p></>} /></h2>
+    <h2>{tr('Keep your streak')}<Ask say={tr('What tokens do')} title={tr('For your streaks and more')} tip={<><Gives list={[{ art: <ItemIcon id="shield" size={46} />, big: spell(T.shield.every, 'day'), small: tr('in a row earn a shield') }, { art: <ItemIcon id="pause" size={46} />, big: spell(T.pause.every, 'day'), small: tr('in a row earn a pause') }]} /><p className="tag"><ItemIcon id="lock" size={24} /><span>{tr('No Power, no chests, no rank')}</span></p></>} /></h2>
     <ul className="goods">{GOODS.map(({ t, name, says }) => { const n = tokensOf(g, t), can = canBuy(g, t), every = T[t].every, into = long % every; return <li key={t} className="panel">
       <span className="own"><ItemIcon id={t} size={64} /><b aria-label={tr('You have {n}', { n })}>{n}</b></span>
       <div className="wide"><h3>{name}</h3><p>{says}</p><div className="barnum"><Bar kind="wave" value={into} max={every} label={tr('{k} of {n} days to the next one', { k: into, n: every })} /><small>{tr('{k}/{n} days', { k: into, n: every })}</small></div></div>

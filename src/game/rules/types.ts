@@ -94,7 +94,7 @@ export interface Game {
   vow?: string[] // what this chapter is climbed under
   chapters?: Chapter[] // the ones that are over, since vows came
   tree?: string[] // the nodes feathers were spent on (tree.ts)
-  uprooted?: number // the chapter in which he last took all feathers back, counted from 1
+  uprooted?: number // goes up each time he takes all feathers back. Before 1.36 it was the chapter in which he last did
   spells?: Record<string, number> // levels bought with scrolls, by spell (spells.ts). What is left of the scrolls follows from it
   heirs?: Record<string, number> // what feathers bought before there was a tree. No longer read, so those feathers are free again
   kept?: string[] // systems he had opened before the waves for them moved

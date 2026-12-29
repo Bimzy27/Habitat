@@ -1,6 +1,7 @@
 import type { Game } from './types'
 import type { Attr } from './stats'
 import { perk } from './patron'
+import { tokensOf } from './purse'
 import { TUNING as T } from './tuning'
 import { num, pct, tr } from '../../lib/words'
 
@@ -145,9 +146,9 @@ export function growAll(g: Game): Game {
   for (let i = 0; i < NODES.length; i++) { const next = NODES.filter(n => grow(g, n.id) !== g).map(n => ({ n, c: wayCost(g, n.id) })).sort((a, b) => rank[a.n.kind] - rank[b.n.kind] || a.c - b.c)[0]; if (!next) break; g = grow(g, next.n.id) }
   return g
 }
-/** All feathers can be taken back once in each ascension. Not whenever he likes: then the best play would be to swap nodes around all day. */
-export const canUproot = (g: Game) => !!g.tree?.length && g.uprooted !== g.climb + 1
-export const uproot = (g: Game): Game => canUproot(g) ? { ...g, tree: [], uprooted: g.climb + 1 } : g
+/** All feathers can be taken back for a streak shield, asked for by the owner. The price keeps swapping nodes around all day from being the best play. The line carries the number of the time, so two devices pay once. */
+export const canUproot = (g: Game) => !!g.tree?.length && tokensOf(g, 'shield') > 0
+export function uproot(g: Game, now: number): Game { if (!canUproot(g)) return g; const n = (g.uprooted ?? 0) + 1; return { ...g, tree: [], uprooted: n, ledger: { ...g.ledger, [`uproot-${n}`]: { s: -1, at: now } } } }
 /** Two devices. A tree that was started over wins, otherwise nodes from both count. Where that costs more than there is, the device used last is right. */
 export function joinTree(own: Pick<Game, 'tree' | 'uprooted'>, other: Pick<Game, 'tree' | 'uprooted'>, feathers: number): Pick<Game, 'tree' | 'uprooted'> {
   const a = own.uprooted ?? 0, b = other.uprooted ?? 0, both = [...new Set([...own.tree ?? [], ...other.tree ?? []])].sort(), from = a > b ? own : b > a ? other : paid(both) <= feathers ? { tree: both } : own

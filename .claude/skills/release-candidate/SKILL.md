@@ -30,9 +30,11 @@ Follow the `demo-video` skill with `--tag <tag>`.
 
 Automatic tests of the Google Play build on a simulated phone, `.github/workflows/argent.yml`.
 
-- If that file is not on `main` yet, the review is **not available**: report it as not run, never as passed.
+- If it cannot run, report it as not run, never as passed.
 - Start it: `gh api -X POST repos/bimzy27/habitat/actions/workflows/argent.yml/dispatches -f ref=main -f 'inputs[tag]=<tag>'`. Wait by scheduling a look later, not with a loop.
 - Each phone's log ends with `ARGENT PASSED`, or with `ARGENT FAILED` and a list of what failed. Anything that failed is a finding.
+- "Argent lost its connection to the phone ... and played it again" is the test tool dropping out, not the app: the result after it counts.
+- It takes about 20 minutes, and does not cover signing in, the home screen widget or real phones.
 
 ## 5. Store page
 

@@ -11,6 +11,7 @@ import { deedsOn, streaksOf } from '../rules/signals'
 import { credit, dailyChests, tokensOf } from '../rules/purse'
 import type { Game, Reward, View } from '../rules/types'
 import { a, tr } from '../../lib/words'
+import { sfx } from '../../lib/sound'
 
 
 export type Art = typeof import('../art/index.js')
@@ -26,7 +27,7 @@ export function useArt(): Art | null {
 export const play = (f: (g: Game) => Game) => { const now = Date.now(), g = bank(get().game, now).game, n = f(g); if (n !== g) set(s => ({ ...s, game: { ...n, acted: now } })) }
 /** The same for a change of gear. It says so when the new gear makes him fight another way. */
 export const equip = (f: (g: Game) => Game) => {
-  const was = styleWorn(get().game.worn); play(f); const { worn } = get().game, st = styleWorn(worn)
+  const was = styleWorn(get().game.worn), before = JSON.stringify(get().game.worn); play(f); const { worn } = get().game; if (JSON.stringify(worn) !== before) sfx('equip'); const st = styleWorn(worn)
   if (worn.weapon && st.id !== was.id) toast(tr('You fight as {hero} now', { hero: a(st.name) }))
 }
 

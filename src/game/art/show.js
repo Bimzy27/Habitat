@@ -12,7 +12,7 @@ export class Show {
   constructor(cv, { look, size, wave, still, started, told }) {
     this.still = still; this.told = told; this.size = size; this.queue = []; this.seen = true
     const f = this.f = new Fight(cv, { app: true, calm: still, ...look, room: size }); f.sheet = look.sheet; f.on(...wave); this.next = f.realm
-    this.stocked = stock(look).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); started?.(); if (!still) this.run() })
+    this.stocked = stock(look).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); f.heard = []; started?.(); if (!still) this.run() })
   }
   /** He changed: other gear, more power, another realm. Shown once the pictures for it are there. The last word counts. */
   look(l) { const mine = this.newest = l; stock({ hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l, now = { ...o, ...(race ? { race, hero: FIGURE[race] || 'wanderer' } : {}) }; this.next = realm; if (this.still) { Object.assign(this.f, now, { realm }); this.f.draw() } else this.fit = { now, till: performance.now() + 3000 } }, e => console.warn(e)) }
@@ -38,7 +38,7 @@ export class Show {
       // Half speed drawing while nothing special happens saves battery.
       const gap = t - last; if (busy <= 0 && gap < rest || gap < rest - 30) return
       REEL.gaps.push(gap); if (REEL.gaps.length > 5000) { REEL.gaps = []; REEL.held = [] } // for the speed walk
-      last = t; wait -= gap / 1000; busy -= gap / 1000; const from = performance.now(), set = f.set; f.step(Math.min(1 / 20, gap / 1000)); const mid = performance.now(); f.draw(); const end = performance.now()
+      last = t; wait -= gap / 1000; busy -= gap / 1000; const from = performance.now(), set = f.set; f.step(Math.min(1 / 20, gap / 1000)); if (f.heard.length) { this.told?.('heard', f.heard.join(' ')); f.heard = [] } const mid = performance.now(); f.draw(); const end = performance.now()
       // The wait before this picture belongs to the one before it: long to draw, or drawn quickly and then held up by the phone.
       if (gap > 90) { log.slow++; this.told?.('note', `fight stood still ${Math.round(gap)} ms, the picture before took ${log.step.toFixed(0)}+${log.draw.toFixed(0)} ms${log.did}, page to thread ${Math.round(from - t)} ms (${state()})`, performance.timeOrigin + t) }
       log.step = mid - from; log.draw = end - mid; log.did = f.set !== set ? ', new scenery' : ''; log.n++; log.sum += gap; log.cost += end - from; log.worst = Math.max(log.worst, gap)

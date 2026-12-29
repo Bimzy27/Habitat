@@ -35,6 +35,8 @@ import { AccountPrompts } from './screens/Account'
 import { HomeWidget, type Wish } from './widget/HomeWidget'
 import { tr } from './lib/words'
 import { shown } from './lib/flags'
+import { scene, setSound } from './lib/sound'
+import { Music } from './game/ui/Music'
 
 /** Habits is real life, Game is what it feeds, and the Store is the game's shop, hidden for now (lib/flags.ts). Whatever comes next is a tile on one of the two sides. */
 const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'train', 'trades', 'study', 'feathers', 'dungeons', 'daily', 'store', 'journey', 'relics', 'book', 'ranks', 'stats'] as const
@@ -74,6 +76,10 @@ export function App() {
       SystemBars.setStyle({ style, bar: SystemBarType.StatusBar }).catch(() => {}); SystemBars.setStyle({ style: s.onboarded ? SystemBarsStyle.Dark : style, bar: SystemBarType.NavigationBar }).catch(() => {})
     } }, [s.settings.theme, s.onboarded, s.game.race, game])
 
+  useEffect(() => { setSound(s.settings.sound) }, [s.settings.sound])
+  // The game brings its own music. On the side of the habits it is quiet.
+  useEffect(() => { if (!game) scene('habits', null); else if (create) scene('game', 'wood') }, [game, create])
+
   if (LEAVING) return <><Leave /><Toasts /></>
   if (!s.onboarded) return <><Welcome s={s} /><AccountPrompts /><Toasts /></>
   // Everyone creates their hero once. A fault in there must never keep anyone from their habits.
@@ -99,6 +105,7 @@ export function App() {
       {at.tab === 'settings' && <Settings s={s} onBack={() => go('home')} />}
     </main>
     <Safe><Keeper s={s} /></Safe>
+    {game && <Safe quiet><Music s={s} craft={at.tab === 'trades'} /></Safe>}
     <Safe quiet><Return s={s} quiet={!!at.given || !!at.start || log} /></Safe>
     {cloudReady && <Safe><Herald s={s} /><RaidRunner s={s} /></Safe>}
     {isAndroid && !LAB && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}

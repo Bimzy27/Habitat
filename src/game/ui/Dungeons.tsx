@@ -25,6 +25,7 @@ import { Crest } from './Nameplate'
 import { NamePicker } from './Ranks'
 import { play } from './useGame'
 import { locale, num, pct, spell, tr } from '../../lib/words'
+import { borrow, sfx, soon } from '../../lib/sound'
 import './dungeons.css'
 
 const FOES = import.meta.glob<string>('../../assets/pieces/boss*-[45].webp', { eager: true, import: 'default', query: '?url' })
@@ -92,10 +93,10 @@ const Loot = ({ haul }: { haul: Haul }) => <span className="haul">{haul.gold > 0
 function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: Door; streak: number; week: string; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null), boss = useRef<HTMLDivElement>(null), me = useRef<HTMLDivElement>(null), close = useRef(onClose), [picks, setPicks] = useState<BoonId[]>([]), [end, setEnd] = useState<{ score: number; damage: number; blows: number[]; haul: Haul; bar: Life | null } | null>(null), [at, setAt] = useState(0); close.current = onClose
   const r = useRaid(), own = raceOf(s.game.race).side, rooms = useRef(roomsOf(s.game, door)), realm = raidRealm(week), blows = blowsOf(blowsAt(door, v.power), picks), full = blowsOf(D.blows[1], ['flurry', 'finish']), room = picks.length, done = !!end && at >= end.blows.length
-  useLayoutEffect(() => { const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current()) }, [])
+  useLayoutEffect(() => { soon('found-1', 'crit', 'thump', 'slam', 'victory', 'roar-' + realm); const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current()) }, [])
   const take = (all: BoonId[], el?: Element) => {
     if (end || room >= ROOMS) return
-    if (el) { punch(el); burst(el, { n: 16, reach: 80, ring: true }) } setPicks(all); if (all.length < ROOMS) return
+    if (el) { sfx('found-1'); punch(el); burst(el, { n: 16, reach: 80, ring: true }) } setPicks(all); if (all.length < ROOMS) return
     // Read before the runner hands this run in, so his own blows are still to come.
     const bar = r.raid?.week === week && r.raid.named ? r.raid.sides[own] : null; let out: ReturnType<typeof enter> = null
     play(g => { out = enter(gather(g, today()), fighter(v, streak), door, all, Date.now()); return out?.g ?? g }); const won = out as ReturnType<typeof enter>
@@ -103,12 +104,13 @@ function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: D
   }
   const sum = end ? end.blows.reduce((a, b) => a + b, 0) : 1, hit = (i: number) => end ? Math.max(1, Math.round(end.damage * end.blows[i] / sum)) : 0
   useEffect(() => {
-    if (!end || done) { if (done && !isStill()) { party(box.current) } return }
+    if (!end || done) { if (done) { sfx('victory'); if (!isStill()) party(box.current) } return }
     const h = setTimeout(() => {
       const top = end.blows[at] >= Math.max(...end.blows) * .99; if (!isStill()) { me.current?.animate([{ transform: 'none' }, { transform: 'translateX(46px) rotate(5deg)', offset: .35 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); boss.current?.animate([{ transform: 'none' }, { transform: `translateX(${top ? 26 : 13}px) rotate(${top ? 7 : 3}deg)`, offset: .4 }, { transform: 'none' }], { duration: 320, delay: 90, easing: 'ease-out' }) }
-      flash(boss.current, top ? 520 : 300); burst(boss.current, { n: top ? 22 : 9, reach: top ? 130 : 70, size: top ? 20 : 14, ring: top }); setAt(at + 1)
+      sfx(top ? 'crit' : 'thump', { wait: .12 }); if (top) sfx('slam', { wait: .16 }); flash(boss.current, top ? 520 : 300); burst(boss.current, { n: top ? 22 : 9, reach: top ? 130 : 70, size: top ? 20 : 14, ring: top }); setAt(at + 1)
     }, at ? 430 : 850); return () => clearTimeout(h)
   }, [end, at, done])
+  const fighting = !!end && !done; useEffect(() => { if (fighting) { sfx('roar-' + realm); return borrow('boss') } }, [fighting])
   const dealt = end ? done ? end.damage : end.blows.slice(0, at).reduce((a, _, i) => a + hit(i), 0) : 0, max = end?.bar?.health ?? (end ? Math.round(end.damage / Math.max(1, end.score) * 100) : 1), start = end?.bar ? life(end.bar).left : max, left = start - dealt > 0 ? start - dealt : end?.bar ? ((start - dealt) % max + max) % max || max : 0
   const again = () => { rooms.current = roomsOf(get().game, door); setPicks([]); setEnd(null); setAt(0) }
   const card = (b: BoonId): ReactNode => <button key={b} className="offer" onClick={e => take([...picks, b], e.currentTarget)}><ItemIcon id={BOON[b].icon} size={74} /><b>{BOON[b].name}</b><small>{BOON[b].says}</small></button>

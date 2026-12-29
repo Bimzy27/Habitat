@@ -72,6 +72,8 @@ export interface Profile {
   pace: number // kg per week
   manualTarget: number | null
 }
+/** On, and how loud each part is from 0 to 10. fx: the fight, chests and rewards. ui: menus and buttons. */
+export interface Sound { on: boolean; music: number; fx: number; ui: number }
 export interface Settings {
   provider: 'none' | 'claude' | 'gemini'
   claudeKey: string
@@ -82,6 +84,7 @@ export interface Settings {
   health: boolean
   theme: 'auto' | 'light' | 'dark'
   motion: boolean // whether the hero moves
+  sound: Sound
   lastBackup: string | null
   lastSync: string | null
 }

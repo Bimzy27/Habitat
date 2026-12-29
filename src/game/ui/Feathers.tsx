@@ -14,6 +14,7 @@ import { Bar, Chest, Count, ItemIcon, PixelButton, realmStill, tint } from './bi
 import { Rewards } from './Rewards'
 import { play, useArt } from './useGame'
 import { locale, num, pct, tr } from '../../lib/words'
+import { sfx } from '../../lib/sound'
 
 const Feather = ({ size = 18 }: { size?: number }) => <ItemIcon id="layer-feathers" size={size} />
 const Says = ({ v }: { v: Vow }) => <span className="says"><b>{v.name}</b><small className="up">{v.gain}</small><small className="down">{v.price}</small></span>
@@ -26,7 +27,7 @@ function Oaths({ list, many, on, set }: { list: Vow[]; many: number; on: string[
 export function Feathers({ s, g, v }: { s: State; g: Game; v: View }) {
   const [ask, setAsk] = useState<'go' | 'vow' | null>(null), [on, setOn] = useState<string[]>([]), [won, setWon] = useState<Reward[] | null>(null), art = useArt(), effort = v.full * TUNING.fullDay, full = isFull({ d: v.told }), left = loose(g)
   const purse = useRef<HTMLElement>(null), was = useRef(left); useEffect(() => { if (left > was.current && !won) { punch(purse.current, 1.3, 520); burst(purse.current, { n: 18, reach: 90, size: 16 }); was.current = left } else if (left < was.current) was.current = left }, [left, won])
-  const go = () => { play(x => ascend(x, today(), on)); setAsk(null); setOn([]); const x = get().game, chest = view(x, [], today()).rewards.filter(r => r.id === `chapter-${x.climb - 1}`); if (chest.length) setWon(chest) }
+  const go = () => { sfx('surge'); sfx('gate', { wait: .3 }); play(x => ascend(x, today(), on)); setAsk(null); setOn([]); const x = get().game, chest = view(x, [], today()).rewards.filter(r => r.id === `chapter-${x.climb - 1}`); if (chest.length) setWon(chest) }
   const tiers = TUNING.heirTiers.map((t, i) => ({ ...t, i, list: HEIRS.filter(h => h.tier === i) })), next = tiers.find(t => t.list.some(h => !heirOpen(g, h.id)))
   return <>
     <div className="panel chapter"><h3>{chapterName(g.climb)}</h3>
@@ -39,7 +40,7 @@ export function Feathers({ s, g, v }: { s: State; g: Game; v: View }) {
       <p className="cap"><Feather size={22} /><span>{tr('{n} feather ever found|{n} feathers ever found', { n: g.feathers })}</span><b>{tr('+{p} attributes', { p: pct(feathered(g.feathers) - 1) })}</b></p>
       <ul className="rows heirs">{tiers.flatMap(t => t.list).filter(h => heirOpen(g, h.id)).map(h => { const n = g.heirs?.[h.id] ?? 0, cost = heirCost(h.id, n); return <li key={h.id}><ItemIcon id={h.icon} size={44} /><div className="wide"><b>{h.name} {n}/{h.max}</b>{n > 0 && <small>{h.effect(n)}</small>}{n < h.max && <small className="green">{h.effect(n + 1)}</small>}</div>{n < h.max ? <PixelButton spark label={`${h.name}, ${tr('{n} feather|{n} feathers', { n: cost })}`} disabled={left < cost} onClick={() => play(x => pass(x, h.id))}><Feather />{cost.toLocaleString(locale)}</PixelButton> : <span className="wait">{tr('Done')}</span>}</li> })}
         {next && <li className="shut"><ItemIcon id="lock" size={40} /><div className="wide"><b>{tr('{n} more heirloom|{n} more heirlooms', { n: next.list.length })}</b><Bar kind="xp" value={told(g)} max={next.after} label={tr('Way there')} /><small>{tr('after {n} full chapter|after {n} full chapters', { n: next.after })}</small></div></li>}</ul></section>
-    {ask && <Sheet title={chapterName(g.climb + (ask === 'go' ? 1 : 0))} onClose={() => setAsk(null)} foot={<div className="game prow">{ask === 'go' ? <PixelButton main onClick={go}>{tr('Set out from wave {n}', { n: startWave(g) })}</PixelButton> : <PixelButton main disabled={!on.length} onClick={() => { play(x => swear(x, on, effort)); setAsk(null); setOn([]) }}>{tr('Swear it')}</PixelButton>}<PixelButton onClick={() => setAsk(null)}>{tr('Not yet')}</PixelButton></div>}>
+    {ask && <Sheet title={chapterName(g.climb + (ask === 'go' ? 1 : 0))} onClose={() => setAsk(null)} foot={<div className="game prow">{ask === 'go' ? <PixelButton main onClick={go}>{tr('Set out from wave {n}', { n: startWave(g) })}</PixelButton> : <PixelButton main disabled={!on.length} onClick={() => { sfx('spell-gym'); play(x => swear(x, on, effort)); setAsk(null); setOn([]) }}>{tr('Swear it')}</PixelButton>}<PixelButton onClick={() => setAsk(null)}>{tr('Not yet')}</PixelButton></div>}>
       <div className="game itemview" style={tint(art, v.realm)}>
         {ask === 'go' && <><div className="gives"><div><Feather size={52} /><b>+{num(v.ascend)}</b><small>{tr('Feathers')}</small></div><div className={full ? '' : 'dimmed'}><Chest grade="streak" size={56} /><b>{full ? tr('Chest@reward') : tr('No chest')}</b><small>{full ? tr('a find and a relic') : tr('from {n} full days', { n: TUNING.feathers.full })}</small></div></div></>}
         <Oaths list={offers(g, effort, g.climb + (ask === 'go' ? 1 : 0))} many={vowsAtOnce(effort)} on={on} set={setOn} />

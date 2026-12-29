@@ -16,6 +16,7 @@ import { TUNING } from '../rules/tuning'
 import { equip, play, useArt, useToday } from './useGame'
 import './trades.css'
 import { locale, tr, tx } from '../../lib/words'
+import { sfx, soon } from '../../lib/sound'
 
 /** Ore, timber and fish that came with the gold, the most first. */
 const matsIn = (from: Loot[]) => TRADES.map(t => ({ t, n: Math.round(from.reduce((a, l) => a + (l.mats?.[t.id] ?? 0), 0)) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
@@ -33,6 +34,8 @@ function Relic({ s, id, size, i = 0 }: { s: State; id: string; size: number; i?:
 }
 const Thing = ({ id, size, level, i = 0, by, on }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong><span>{RARITY[ITEM[id].rarity].name}, {NOUN[ITEM[id].slot]}<br />{tr('Item level {n}', { n: itemLevel(ITEM[id], 0, level) })}</span>{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
 
+/** What each quality of find sounds like, from a plain one to a legend. */
+const CHIME = ['found-0', 'found-1', 'found-2', 'found-3', 'legend']
 type Find = { item: string } | { relic: string } | { gems: number } | { gold: number; mats: Mats }
 const rankOfFind = (f: Find) => 'item' in f ? shine(f.item) : 'relic' in f ? 2 : 'gems' in f ? f.gems >= TUNING.gems.big ? 3 : 1 : 0, colorOfFind = (f: Find) => 'item' in f ? RARITY[ITEM[f.item].rarity].color : 'relic' in f ? TEAL : 'gems' in f ? RUBY : '#ffd45c'
 /** The colours the light climbs through before the lid gives way, so a long build-up is good news. */
@@ -61,20 +64,20 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   const later = (f: () => void, ms: number) => { clearTimeout(timer.current); rush.current = f; timer.current = window.setTimeout(f, ms) }
 
   useLayoutEffect(() => {
-    const d = box.current!, el = nook.current!; if (!d.open) d.showModal(); const t = trove.current = new Trove(cv.current!, still), off = onBack(() => close.current())
+    soon('chest-drop', 'chest-shake', 'chest-burst', 'coin', 'gem', ...CHIME); const d = box.current!, el = nook.current!; if (!d.open) d.showModal(); const t = trove.current = new Trove(cv.current!, still), off = onBack(() => close.current())
     const fit = () => { const w = d.clientWidth, h = d.clientHeight, b = el.getBoundingClientRect(), o = d.getBoundingClientRect(); t.place(w, h, b.left - o.left + b.width / 2, b.bottom - o.top - 8, Math.min(b.width * .74, b.height / 1.04, 330)); const m = t.mouth(), q = show.current!.getBoundingClientRect(); d.style.setProperty('--mouth', `${m.y - (q.top - o.top + q.height / 2)}px`) }
-    const watch = new ResizeObserver(fit); watch.observe(d); watch.observe(el); fit(); t.drop(list[0].grade); landed.current = performance.now() + DROP
+    const watch = new ResizeObserver(fit); watch.observe(d); watch.observe(el); fit(); t.drop(list[0].grade); if (!still) sfx('chest-drop', { wait: DROP / 1000 }); landed.current = performance.now() + DROP
     return () => { clearTimeout(timer.current); watch.disconnect(); t.stop(); off() }
   }, [])
   const unseal = (i = turn.i, n = turn.n) => {
     const set = list.slice(i, i + n); play(g => set.reduce((x, q) => open(x, q, Date.now()), g)); const top = findsIn(get(), set).slice(-1)[0], steps = climb(top), rank = rankOfFind(top)
-    const boom = () => { trove.current?.burst(colorOfFind(top), rank); if (rank > 3) party(box.current); later(() => { setAt(0); setPhase(n > 1 && rank < 2 ? 'done' : 'out') }, 420) }
-    if (still) { trove.current?.burst(colorOfFind(top), rank); setPhase('done'); return } setPhase('charge'); trove.current?.charge(steps); later(boom, steps.length * STEP + 60)
+    const boom = () => { sfx('chest-burst'); sfx('coin', { wait: .25 }); trove.current?.burst(colorOfFind(top), rank); if (rank > 3) party(box.current); later(() => { setAt(0); setPhase(n > 1 && rank < 2 ? 'done' : 'out') }, 420) }
+    if (still) { sfx('chest-burst'); sfx(CHIME[rank], { wait: .3 }); trove.current?.burst(colorOfFind(top), rank); setPhase('done'); return } setPhase('charge'); trove.current?.charge(steps); steps.forEach((_, i) => sfx('chest-shake', { wait: i * STEP / 1000, rate: 1 + i * .07, vol: .7 + i * .12 })); later(boom, steps.length * STEP + 60)
   }
   const tap = () => { if (phase === 'wait') { const ms = landed.current - performance.now(); rush.current = () => {}; if (ms > 0 && !still) later(() => unseal(), ms); else unseal() } else if (phase !== 'done') { clearTimeout(timer.current); rush.current() } }
-  const next = (n = 1) => { const i = turn.i + turn.n; setTurn({ i, n }); setPhase('wait'); trove.current?.drop(list[i].grade); landed.current = performance.now() + DROP; if (still) unseal(i, n); else later(() => unseal(i, n), DROP + 260) }
+  const next = (n = 1) => { const i = turn.i + turn.n; setTurn({ i, n }); setPhase('wait'); trove.current?.drop(list[i].grade); if (!still) sfx('chest-drop', { wait: DROP / 1000 }); landed.current = performance.now() + DROP; if (still) unseal(i, n); else later(() => unseal(i, n), DROP + 260) }
   // Each find has its moment, longer for the rare ones. A tap goes on to the next.
-  useEffect(() => { if (phase !== 'out') return; if (!one) { setPhase('done'); return } const q = show.current!.getBoundingClientRect(), o = box.current!.getBoundingClientRect(), k = rankOfFind(one), h = setTimeout(() => trove.current?.pop(q.left - o.left + q.width / 2, q.top - o.top + q.height * .42, colorOfFind(one), k), 230); later(() => setAt(at + 1), [1250, 1350, 1600, 2000, 2600][k]); return () => clearTimeout(h) }, [phase, at])
+  useEffect(() => { if (phase !== 'out') return; if (!one) { setPhase('done'); return } const q = show.current!.getBoundingClientRect(), o = box.current!.getBoundingClientRect(), k = rankOfFind(one), h = setTimeout(() => { sfx('gems' in one && k < 4 ? 'gem' : CHIME[k]); trove.current?.pop(q.left - o.left + q.width / 2, q.top - o.top + q.height * .42, colorOfFind(one), k) }, 230); later(() => setAt(at + 1), [1250, 1350, 1600, 2000, 2600][k]); return () => clearTimeout(h) }, [phase, at])
 
   const before = Object.entries(s.game.loot).flatMap(([k, l]) => now.some(x => x.id === k) ? [] : l.items).filter(id => id in ITEM), top = Math.max(0, ...items.map(shine)), first = top > 0 && !before.some(id => shine(id) >= top) ? RARITIES[top + 1] : null
   const put = (g: State['game']) => many ? wearBest(g, today()) : items.reduce((x, id) => wear(x, id), g), key = (g: State['game']) => JSON.stringify(Object.entries(g.worn).sort()), on = key(put(s.game)) === key(s.game), wears = (id: string) => Object.values(s.game.worn).includes(id)

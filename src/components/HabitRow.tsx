@@ -11,6 +11,7 @@ import { Chest } from '../game/ui/bits'
 import type { Worth } from '../game/ui/useGame'
 import { burst, punch } from './juice'
 import { locale, spell, tr } from '../lib/words'
+import { sfx } from '../lib/sound'
 
 export const toggle = (s: State, h: Habit, d: DateKey) => {
   const done = isDone(s, h, d), hand = s.logs[d]?.[h.id]
@@ -30,7 +31,7 @@ export function HabitRow({ s, h: habit, d, plain, gives }: { s: State; h: Habit;
   const h = on(habit, d), v = valueOn(s, h, d), done = isDone(s, h, d), k = streak(s, habit), count = h.target > 1
   // However it was finished, by hand, by a counter or by another app, the ring bursts. Only after the fact, so ticking is never slowed.
   const tick = useRef<HTMLButtonElement>(null), was = useRef({ done, d })
-  useEffect(() => { if (done && !was.current.done && was.current.d === d) { const c = `var(--s-${h.color})`; burst(tick.current, { colors: [c, '#ffd45c', c, '#fff3c0'], n: 18, reach: 44, ring: true, ms: 780, size: 23 }); punch(tick.current?.querySelector('.token') ?? null, 1.42, 520) } was.current = { done, d } }, [done, d])
+  useEffect(() => { if (done && !was.current.done && was.current.d === d) { sfx('done'); const c = `var(--s-${h.color})`; burst(tick.current, { colors: [c, '#ffd45c', c, '#fff3c0'], n: 18, reach: 44, ring: true, ms: 780, size: 23 }); punch(tick.current?.querySelector('.token') ?? null, 1.42, 520) } else if (!done && was.current.done && was.current.d === d) sfx('undone'); was.current = { done, d } }, [done, d])
   const step = stepOf(h)
   const wk = h.schedule.type === 'weekly' ? tr('{k} of {n} this week', { k: weekCount(s, h, weekStart(d)), n: h.schedule.times }) : ''
   // Time in a linked app shows whether it ticks the habit or not.
@@ -48,7 +49,7 @@ export function HabitRow({ s, h: habit, d, plain, gives }: { s: State; h: Habit;
         <div className="stepper">
           <button aria-label={tr('Less, {name}', { name: h.name })} disabled={v <= 0} onClick={() => setLog(d, h.id, Math.max(0, v - step))}><Minus size={16} /></button>
           <span><b>{v.toLocaleString(locale)}</b>/{h.target.toLocaleString(locale)}{plain && h.unit ? ` ${h.unit}` : ''}</span>
-          <button aria-label={tr('More, {name}', { name: h.name })} onClick={() => setLog(d, h.id, v + step)}><Plus size={16} /></button>
+          <button aria-label={tr('More, {name}', { name: h.name })} onClick={() => { sfx('logged'); setLog(d, h.id, v + step) }}><Plus size={16} /></button>
         </div>
       ) : h.source.kind === 'app' && isAndroid && !done && d === today() ? <button className="btn small" onClick={() => openApp(h)}>{tr('Open {app}', { app: h.source.appName })}<ExternalLink size={14} /></button> : null}
       {gives && <Hint className={'worth' + (done ? ' got' : '')} say={tr(done ? '{name}, gave {xp} XP' : '{name}, gives {xp} XP', { name: h.name, xp: gives.xp })} title={tr(done ? '{name} gave' : '{name} gives', { name: h.name })} tip={<Gives list={[

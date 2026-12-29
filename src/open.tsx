@@ -15,8 +15,10 @@ import { App } from './App'
 import { LAB } from './lib/lab'
 import { tr } from './lib/words'
 import { watch } from './lib/freezes'
+import { listen } from './lib/sound'
 
 watch()
+listen()
 
 const Lab = LAB ? lazy(() => import('./game/ui/Lab')) : null
 const root = createRoot(document.getElementById('root')!)

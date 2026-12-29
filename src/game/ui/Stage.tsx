@@ -16,6 +16,7 @@ import { useArt, useToday } from './useGame'
 import { start, type Live, type Look, type Moment, type Size } from './live'
 import { note } from '../../lib/freezes'
 import { labelled } from '../../lib/lab'
+import { sfx } from '../../lib/sound'
 import { tr, tx } from '../../lib/words'
 
 // Which of today's habits have already had their moment on stage. Kept per device, so a gym session that synced while the app was shut still plays.
@@ -28,7 +29,7 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Live | null>(null), seen = useRef(true), level = useRef(v.level)
   const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(0), covered = useRef(false), peek = useRef(() => {}), shown = useRef(v.realm)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
-  const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) toast(text); else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
+  const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) { toast(text); if (m[0] === 'levelup') sfx('levelup'); else if (m[0] === 'fell') sfx('victory') } else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
   const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn, race: s.game.race, sheet: v.sheet }
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
   const done = deeds.filter(d => d.done).map(d => d.id).join()
   useEffect(() => {
     const had = readSeen(), fresh = deeds.filter(d => d.done && !had.includes(d.id)); saveSeen(done ? done.split(',') : []); if (fresh.length) surge.current = true
-    for (const d of fresh) { const label = tr('{what} +{n} XP', { what: d.name, n: d.xp }); if (still || !seen.current) toast(label); else fight.current?.moment('cast', d.kind, label) }
+    for (const d of fresh) { const label = tr('{what} +{n} XP', { what: d.name, n: d.xp }); if (still || !seen.current) { toast(label); sfx('spell-' + d.kind) } else fight.current?.moment('cast', d.kind, label) }
   }, [done])
   useEffect(() => { if (v.level > level.current) { const text = tr('Level {n}', { n: v.level }); say(text, 'levelup', text); if (TUNING.tokens.some(l => l > level.current && l <= v.level)) toast(tr('You earned a change token')); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
 

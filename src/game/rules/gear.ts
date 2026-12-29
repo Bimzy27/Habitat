@@ -68,10 +68,11 @@ export function rankOf(worn: Game['worn'], had = 0): { n: number; name: string; 
 /** How he fights with these in his hands. */
 export const styleWorn = (w: Game['worn']): Style => styleOf(ITEM[w.weapon ?? ''], ITEM[w.off ?? ''])
 export interface Worn { stats: Stats; all: number; proc: number; shield: boolean; style: Style; sets: { name: string; worn: number; bonus: number }[]; points: number }
+const JEWELRY = new Set<string>(['neck', 'ring', 'trinket'])
 /** Reads outfits quickly: what each item gives, and the whole bag, are worked out once. The bag counts a little too, so nothing found is ever useless. */
 export function reader(g: Game, owned: Set<string>, level: number, boost: number): (worn: Game['worn']) => Worn {
   const extra = gift(g, 'sets'), each = new Map<string, { i: Item; s: [string, number][]; p: number }>(); let all = 0; const up = forges(g)
-  for (const id of owned) { const i = ITEM[id], n = up[i.slot] ?? 0, by = boost * (i.slot === 'weapon' ? 1 + gift(g, 'weapon') : 1), p = itemPoints(i, n, level) * by; all += p; each.set(id, { i, p, s: Object.entries(itemStats(i, n, level)).map(([k, v]) => [k, v * by]) }) }
+  for (const id of owned) { const i = ITEM[id], n = up[i.slot] ?? 0, by = boost * (1 + (i.slot === 'weapon' ? gift(g, 'weapon') : JEWELRY.has(i.slot) ? gift(g, 'jewelry') : i.slot !== 'off' ? gift(g, 'plate') : 0)), p = itemPoints(i, n, level) * by; all += p; each.set(id, { i, p, s: Object.entries(itemStats(i, n, level)).map(([k, v]) => [k, v * by]) }) }
   return worn => {
     const stats: Record<string, number> = {}, count: Record<number, number> = {}; let points = 0, proc = 0, shield = false
     for (const pos of POSITIONS) { const x = each.get(worn[pos] ?? ''); if (!x) continue; points += x.p; proc += x.i.proc?.[1] ?? 0; if (x.i.type === 'Shield') shield = true; if (x.i.realm !== undefined) count[x.i.realm] = (count[x.i.realm] ?? 0) + 1; for (const [k, v] of x.s) stats[k] = (stats[k] ?? 0) + v }

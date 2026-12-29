@@ -64,9 +64,9 @@ export const TUNING = {
   // full: the days of habits that make a full chapter, which leaves a chest and counts for Old Scars.
   feathers: { first: 12, each: 1.5, per: 500, steep: 1.5, full: 7 },
   chapter: { gold: 400, hours: 96 }, // what a chapter's chest holds beside its find and its relic
-  // The feather tree (tree.ts). cost: by the place in a branch, from the middle out. gives: what small nodes are worth. scars: how many chapters count.
+  // The skill tree (tree.ts). cost: by the place in a branch, from the middle out. gives: what small nodes are worth, far in the outer half. scars: how many ascensions count. bosses: how many boss chests.
   // A first chapter buys the start of two branches and a skill, the whole tree is a matter of many months.
-  tree: { cost: { a: 2, b: 3, c: 3, n: 6, s: 7, p: 5, d: 9, e: 9, m: 35, t: 35, q: 20, x: 75 }, gives: { attr: 0.08, off: 0.04, tough: 0.05, rec: 0.08, all: 0.02, chance: 0.02, surge: 0.06, gold: 0.15, work: 0.08, plume: 0.04, boots: 0.2 }, scars: 10 },
+  tree: { cost: { a: 2, b: 3, c: 3, n: 6, s: 7, p: 5, d: 9, e: 9, m: 35, t: 35, q: 20, x: 75, f: 25, g: 25, j: 25, h: 45, i: 45, r: 30, k: 35, l: 35, u: 60, v: 60, y: 70, z: 110 }, gives: { attr: 0.08, off: 0.04, tough: 0.05, rec: 0.08, all: 0.02, chance: 0.02, surge: 0.06, gold: 0.15, work: 0.08, plume: 0.04, boots: 0.2, far: { attr: 0.12, off: 0.06, tough: 0.08, rec: 0.12, all: 0.03, chance: 0.03, surge: 0.09, gold: 0.25, work: 0.12, plume: 0.05, boots: 0.3, boss: 0.08 } }, scars: 10, bosses: 20 },
   vows: { giants: { boss: 0.6, relics: 2 }, dawn: { surge: 1.5, alone: 0.7 }, craft: { work: 1.6, gold: 0.5 }, hand: { feathers: 1.4 }, table: { train: 0.5 }, old: { each: 0.02, boss: 0.6 } },
 
   gold: { base: 8, power: 0.55, away: 24, startWith: 80, perWave: 0.016, perBoss: 0.12 }, // an hour, growing with power. Clearing waves pays extra hours.

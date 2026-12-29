@@ -3,6 +3,7 @@ import { ATTRS, type Attr } from './stats'
 import { seed } from './luck'
 import { type Crew, earn } from './trades'
 import { jewelsOf, line } from './jewels'
+import { gift } from './tree'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -58,7 +59,7 @@ export function digAll(f: Crew): Game {
 /** A stone grows with each one like it: the first level takes one, the second two more, the third three more. */
 export const stoneLevel = (n: number) => Math.floor((Math.sqrt(8 * n + 1) - 1) / 2)
 export const stonesFor = (level: number) => level * (level + 1) / 2
-export const stoneBoost = (g: Game, a: Attr) => 1 + stoneLevel(g.dig?.stones[a] ?? 0) * T.dig.stone
+export const stoneBoost = (g: Game, a: Attr) => 1 + stoneLevel(g.dig?.stones[a] ?? 0) * T.dig.stone * (1 + gift(g, 'stones'))
 /** Two devices: the deeper dig counts, and no stone is lost. */
 export function joinDig(a: Dig | null, b: Dig | null): Dig | null {
   if (!a || !b) return a ?? b

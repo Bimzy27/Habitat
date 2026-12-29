@@ -111,7 +111,7 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - A new habit feature is a tile in `Tiles` (`screens/Home.tsx`), a new game feature is one entry in `FEATURES` (`game/ui/Features.tsx`). Either gets a page of its own with a back arrow. Never another tab. What a wave opens is always on the page (`opens` in `FEATURES`): its tile stands in its own place with a lock and the wave, and a tap shows the way there and what it brings (`brings`), so there is something to look forward to. What has no tile of its own (woodcutting, fishing, vows) shows as one lock at the end when it is next.
   - Teal means it comes from habits, gold means it is spent in the game.
   - Buttons that act on a whole sheet go in its `foot`, which never scrolls away.
-  - No paragraphs. Explain with a picture that opens on a tap: `Hint`, `Ask` and `Gives` in `components/Hint.tsx`.
+  - No paragraphs. Explain with a picture that opens on a tap: `Hint`, `Ask`, `Gives` and `Steps` (three steps at most) in `components/Hint.tsx`. With `first` a hint opens by itself once on each device: only for a page with rules of its own, as in the professions.
   - The live fight stays at the top of Today as well as Game, with the habits of the day filling the bar under it (`game/ui/PowerUp.tsx`).
 - `src/screens/Trends.tsx` the charts and the calendar page. To add a chart: name it in `WIDGETS` in `store.ts`, then add it to `CHARTS`. `hero`, `today`, `calendar`, `calories` and `streaks` in `WIDGETS` are left from older versions and only kept so saved lists stay valid.
 - `src/game` the idle RPG, in layers that can change on their own. `rules/types.ts` explains how they meet. The owner expects the mechanics to change often, so keep them apart:

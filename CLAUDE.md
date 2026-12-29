@@ -12,6 +12,7 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 - The walk on a simulated Android phone takes about 8 minutes more, on two phones at once (`PART` in `.github/smoke.sh`). It holds up a release only if `android/`, `src/widget`, `src/lib/sync.ts`, `src/lib/native.ts`, `.github` or a Capacitor package changed. Otherwise it runs alongside as `phone-alongside`: look at it after the release, and fix forward if it is red.
 - The version is `major.minor` from `package.json` plus the workflow run number. Bump `minor` for notable features.
 - Commit subjects become the release notes, so write them for the person using the app.
+- Before a version goes to Google Play it is a release candidate: the skill `release-candidate` (`.claude/skills`) runs every check and asks the owner. Its playthrough video comes from the skill `demo-video`, which is `npm run demo`: a script (`ACTS` in `tools/demo.mjs`) plays the app and films it. When a flow in that script changes, change its step in the same pull request.
 - Google Play gets the same app as a bundle, `Streakbound-google-play.aab`, on every release (`STORE=play` at build time, `PLAY` in `src/lib/update.ts`). It has no update button and no test lab: Play does not allow an app to update itself. It is uploaded by hand, and only when the owner says so.
 - `public/privacypolicy.html`, `delete-account.html` and `rules.html` are the addresses Google Play and Google sign-in know. Never move them. When the app reads, stores or sends something new, change the privacy policy in the same change, and the Data safety form in Play Console before that version goes to Play.
 - Anything read from the phone needs a `Consent` sheet (`components/Consent.tsx`) first, and only ask for Health Connect types that show up in the app.
@@ -45,6 +46,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | `src/bots`, or how a changed number feels | `npm run bots` (25 s, add `-- --days 20` to look further ahead) | the report it prints: every check that says LOOK |
 | Any text a person can read | `npm run words`, `npm test`, then `npm run smoke -- --walk words --lang de --narrow --big` (habits) or `--walk words-game` (game) | what `npm run words` calls missing, and `shots/de-*.png`. `--lang xx` finds texts that never went through `tr` |
 | `supabase/` | `npm run db` (2 s, an empty throwaway Postgres) | then apply it to the live project, and keep the file name equal to the version it got |
+| A flow in the playthrough video, or `tools/film.mjs` | `npm run demo -- --only first` (or `chapter`, `middle`, `end`), about a minute | the video in `out/demo` |
 | `android/`, Capacitor | open a pull request | the `phone` job |
 
 - A walk fails on script errors, missing screens, anything off the edge of the phone, cut-off button text and a fight that stands still. It cannot tell ugly from good, so look at the pictures too, a few at a time.

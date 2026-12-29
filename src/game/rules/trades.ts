@@ -1,6 +1,7 @@
 import type { Game, Mats, TradeId } from './types'
 import { REALMS } from './items'
 import { isOpen, sworn, workBy } from './chapters'
+import { gift } from './tree'
 import { TUNING as T } from './tuning'
 import { pct, tr } from '../../lib/words'
 
@@ -51,7 +52,7 @@ export const speedOf = ({ g, feast }: Knows, id: TradeId) => (1 + (g.tools[id] ?
 export const focusOf = (g: Game): TradeId => TRADE[g.focus as TradeId]?.id ?? 'mine'
 export const dishOf = (g: Game) => DISHES.some(d => d.id === g.feast) ? g.feast : 'stew'
 /** Whether a dish is on the table. One is, unless a vow brings them all. */
-export const served = (g: Game, id: string) => sworn(g, 'table') || dishOf(g) === id
+export const served = (g: Game, id: string) => sworn(g, 'table') || dishOf(g) === id || id === 'stew' && gift(g, 'stew') > 0
 export const tradeView = (f: Knows): TradeView[] => TRADES.map(t => {
   const x = f.g.trades[t.id] ?? { w: 0, s: 0 }, level = levelOf(x.w, f.level), from = start(level), need = start(level + 1) - from, capped = level >= skillCap(f.level)
   return { id: t.id, open: isOpen(f.g, t.id), level, into: Math.min(need, x.w - from), need, capped: capped && x.w - from >= need, spot: spotAt(level), found: findsAt(level), stock: Math.floor(x.s), rate: speedOf(f, t.id) * yieldAt(level), tool: f.g.tools[t.id] ?? 0 }

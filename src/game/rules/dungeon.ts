@@ -3,6 +3,7 @@ import { REALMS } from './items'
 import type { Side } from './races'
 import { seed } from './luck'
 import { type Crew, goods, store } from './trades'
+import { gift } from './tree'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -66,7 +67,7 @@ export interface Hero { streak: number; power: number; rate: number }
 /** One run, from the door to the boss. Null when he cannot go in. */
 export function enter(f: Crew, { streak, power, rate }: Hero, door: Door, picks: BoonId[], now: number): { g: Game; score: number; damage: number; blows: number[]; haul: Haul } | null {
   const { g } = f, rooms = roomsOf(g, door); if (!g.delve || streak < door.days || keysOf(f) < 1 || picks.length !== ROOMS || !picks.every((p, i) => rooms[i].includes(p))) return null
-  const n = blowsAt(door, power), score = scoreOf(rooms, n, picks), won = haul(f, rate, hoursOf({ door: door.days, score })), at = Math.max(now, ...g.delve.runs.map(r => r.at + 1)), old = now - D.weeks * WEEK
+  const n = blowsAt(door, power), score = scoreOf(rooms, n, picks), won = haul(f, rate, hoursOf({ door: door.days, score }) * (1 + gift(g, 'delve'))), at = Math.max(now, ...g.delve.runs.map(r => r.at + 1)), old = now - D.weeks * WEEK
   return { score, damage: damageOf(door, power, score), blows: blowsOf(n, picks), haul: won, g: { ...g, gold: g.gold + won.gold, trades: store(g, won.mats), delve: { ...g.delve, spent: g.delve.spent + 1, runs: [...g.delve.runs.filter(r => r.at > old), { at, door: door.days, score }] } } }
 }
 /** Takes a passage without much thought, for whoever would rather not choose. */

@@ -2,7 +2,8 @@ import type { DateKey, State } from '../../lib/types'
 import { addDays, keyOf } from '../../lib/dates'
 import { blank, fromTemplate, TEMPLATES } from '../../lib/store'
 import { ascend, bank, begin, blankGame, delve, forgeCost, forgeOf, open, settle, study, tradeAll, train, trainCost, upgrade, view, wearBest, workAll } from './game'
-import { HEIRS, isFull, offers, passAll } from './chapters'
+import { isFull, offers } from './chapters'
+import { growAll, NODES } from './tree'
 import { ownedItems } from './gear'
 import { ITEM, ITEMS, KINDS, REALMS, RELICS, STARTER, TOPICS, TRACKS } from './items'
 import { gather } from './layers'
@@ -94,7 +95,7 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   for (const t of TRADES) n = toStock(toTrade(n, t.id, 40), t.id, 1e6)
   const all = (l: { id: string }[], v: number) => Object.fromEntries(l.map(x => [x.id, v])); n = { ...n, tools: all(TRADES, 20), halls: all(HALLS, T.cap.hall(60)), dishes: all(DISHES, T.cap.hall(60)) }
   n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
-  n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), heirs: all(HEIRS, 5), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
+  n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
   return wearBest(learnAll(n, 60), today)
 }
 
@@ -108,7 +109,7 @@ export function spend(g: Game, today: DateKey, now: number): Game {
   const level = gather(g, today).level; g = wearBest(learnAll(g, level), today)
   if (view(g, [], today).layers.find(l => l.id === 'study')?.open) g = study(g, [...TOPICS].sort((a, b) => (g.study[a.id] ?? 0) - (g.study[b.id] ?? 0))[0].id, now)
   for (let i = 0; i < 2000; i++) {
-    const offers = [...TRACKS.map(t => ({ cost: trainCost(g.train[t.id] ?? 0), buy: () => train(g, t.id) })), ...Object.values(g.worn).filter(id => !!id).map(id => ({ cost: forgeCost(ITEM[id!], forgeOf(g, id!)), buy: () => upgrade(g, id!) }))].filter(o => o.cost <= g.gold && o.buy() !== g).sort((a, b) => a.cost - b.cost)
+    const offers = [...TRACKS.map(t => ({ cost: trainCost(g.train[t.id] ?? 0, g), buy: () => train(g, t.id) })), ...Object.values(g.worn).filter(id => !!id).map(id => ({ cost: forgeCost(ITEM[id!], forgeOf(g, id!)), buy: () => upgrade(g, id!) }))].filter(o => o.cost <= g.gold && o.buy() !== g).sort((a, b) => a.cost - b.cost)
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
   }
   g = workAll(g, today, now); return tradeAll(g, gather(g, today))
@@ -148,7 +149,7 @@ export const PROFILES: Profile[] = [
   { id: 'hoard', name: 'Nothing opened yet', says: '14 good days, no chest opened, no gold spent', about: 14, smart: false },
   { id: 'back', name: 'Back after a break', says: '30 good days, then 10 days away', about: 40, after: m => playDays(m, 10, false, 0) },
   { id: 'ascend', name: 'Ready to set out again', says: `A full chapter, ${T.feathers.full} days or more`, about: 15, until: v => v.ascend > 0 },
-  { id: 'second', name: 'Second chapter', says: 'Set out again under a vow, then 7 more days', about: 23, until: v => v.ascend > 0, after: m => playDays(on((g, d) => passAll(ascend(g, d, offers(g, gather(g, d).effort, g.climb + 1).slice(0, 1).map(x => x.id))))(m), 7) },
+  { id: 'second', name: 'Second chapter', says: 'Set out again under a vow, then 7 more days', about: 23, until: v => v.ascend > 0, after: m => playDays(on((g, d) => growAll(ascend(g, d, offers(g, gather(g, d).effort, g.climb + 1).slice(0, 1).map(x => x.id))))(m), 7) },
   { id: 'end', name: 'Endgame', says: `Wave ${LAST - 2}, last boss of the last realm`, about: 27, ...before(LAST) },
   { id: 'max', name: 'Everything maxed', says: 'Level 60, every item, relic and upgrade', about: 9, after: on(maxed) }
 ]

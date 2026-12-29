@@ -1,6 +1,7 @@
 import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, slotsFor, STARTER, WEIGHT } from './items'
 import { BUILDS, spread, type School, type Stats } from './stats'
 import { styleOf, type Style } from './races'
+import { gift } from './tree'
 import { TUNING as T } from './tuning'
 import type { Game, Item, ItemSlot, Loot, Slot } from './types'
 
@@ -69,12 +70,12 @@ export const styleWorn = (w: Game['worn']): Style => styleOf(ITEM[w.weapon ?? ''
 export interface Worn { stats: Stats; all: number; proc: number; shield: boolean; style: Style; sets: { name: string; worn: number; bonus: number }[]; points: number }
 /** Reads outfits quickly: what each item gives, and the whole bag, are worked out once. The bag counts a little too, so nothing found is ever useless. */
 export function reader(g: Game, owned: Set<string>, level: number, boost: number): (worn: Game['worn']) => Worn {
-  const each = new Map<string, { i: Item; s: [string, number][]; p: number }>(); let all = 0; const up = forges(g)
-  for (const id of owned) { const i = ITEM[id], n = up[i.slot] ?? 0, p = itemPoints(i, n, level) * boost; all += p; each.set(id, { i, p, s: Object.entries(itemStats(i, n, level)).map(([k, v]) => [k, v * boost]) }) }
+  const extra = gift(g, 'sets'), each = new Map<string, { i: Item; s: [string, number][]; p: number }>(); let all = 0; const up = forges(g)
+  for (const id of owned) { const i = ITEM[id], n = up[i.slot] ?? 0, by = boost * (i.slot === 'weapon' ? 1 + gift(g, 'weapon') : 1), p = itemPoints(i, n, level) * by; all += p; each.set(id, { i, p, s: Object.entries(itemStats(i, n, level)).map(([k, v]) => [k, v * by]) }) }
   return worn => {
     const stats: Record<string, number> = {}, count: Record<number, number> = {}; let points = 0, proc = 0, shield = false
     for (const pos of POSITIONS) { const x = each.get(worn[pos] ?? ''); if (!x) continue; points += x.p; proc += x.i.proc?.[1] ?? 0; if (x.i.type === 'Shield') shield = true; if (x.i.realm !== undefined) count[x.i.realm] = (count[x.i.realm] ?? 0) + 1; for (const [k, v] of x.s) stats[k] = (stats[k] ?? 0) + v }
-    const bag = (all - points) * T.power.unworn, sets = Object.entries(count).filter(([, n]) => n > 1).map(([r, n]) => ({ name: REALMS[+r].set, worn: n, bonus: T.sets.reduce((a, [k, v]) => n >= k ? v : a, 0) }))
+    const bag = (all - points) * T.power.unworn, sets = Object.entries(count).filter(([, n]) => n > 1).map(([r, n]) => ({ name: REALMS[+r].set, worn: n, bonus: T.sets.reduce((a, [k, v]) => n + extra >= k ? v : a, 0) }))
     for (const k in BUILDS.balanced) stats[k] = (stats[k] ?? 0) + bag * BUILDS.balanced[k as 'str']!
     return { stats, all: 1 + sets.reduce((a, s) => a + s.bonus, 0), proc, shield, style: styleOf(each.get(worn.weapon ?? '')?.i, each.get(worn.off ?? '')?.i), sets, points: points + bag }
   }

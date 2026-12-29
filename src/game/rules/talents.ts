@@ -1,5 +1,6 @@
 import type { Game } from './types'
 import type { Mods } from './stats'
+import { gift } from './tree'
 import { pct, tr } from '../../lib/words'
 
 /** Three paths. A level gives one point. Each row opens after more points in the same path, and points can be taken back for free. */
@@ -29,7 +30,7 @@ const rank = (g: Game, id: string) => Math.min(TALENT[id]?.max ?? 0, g.talents[i
 export const inPath = (g: Game, p: Path) => p.talents.reduce((a, t) => a + rank(g, t.id), 0)
 export const spent = (g: Game) => PATHS.reduce((a, p) => a + inPath(g, p), 0)
 /** One point from the second level on. */
-export const pointsLeft = (g: Game, level: number) => Math.max(0, level - 1 - spent(g))
+export const pointsLeft = (g: Game, level: number) => Math.max(0, level - 1 + gift(g, 'points') - spent(g))
 export const canLearn = (g: Game, id: string, level: number) => { const t = TALENT[id]; return !!t && rank(g, id) < t.max && inPath(g, t.path) >= t.row * ROW && pointsLeft(g, level) > 0 }
 export const learn = (g: Game, id: string, level: number): Game => canLearn(g, id, level) ? { ...g, talents: { ...g.talents, [id]: rank(g, id) + 1 } } : g
 /** For anyone who would rather not choose: fills the paths in turn, so nothing is wasted. */

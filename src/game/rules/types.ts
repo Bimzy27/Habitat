@@ -13,6 +13,7 @@ import type { TradeView } from './trades'
  *   mine.ts, grove.ts, water.ts  effort -> stones, totems, records   what is played in each profession, and what only it can give
  *   dungeon.ts  streak + effort     ->  runs, goods   doors that ask for a streak, and what a run does to the boss both sides race for
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
+ *   tree.ts     feathers               ->  nodes         what feathers buy, and what each node changes elsewhere
  *   waves.ts    Power + time               ->  waves, gold   knows nothing about where Power came from
  *   game.ts     ties them together         ->  View, rewards and what the person can do
  *   ../ui       View                       ->  screens       never works out a rule itself
@@ -79,10 +80,12 @@ export interface Game {
   climb: number // how many times he has set out again
   tops: number[] // the wave reached in each earlier climb
   from: number // total effort when this climb began
-  feathers: number // all there ever were. What is left to spend follows from heirs (loose in chapters.ts)
+  feathers: number // all there ever were. What is left to spend follows from tree (loose in tree.ts)
   vow?: string[] // what this chapter is climbed under
   chapters?: Chapter[] // the ones that are over, since vows came
-  heirs?: Record<string, number> // what feathers were spent on
+  tree?: string[] // the nodes feathers were spent on (tree.ts)
+  uprooted?: number // the chapter in which he last took all feathers back, counted from 1
+  heirs?: Record<string, number> // what feathers bought before there was a tree. No longer read, so those feathers are free again
   kept?: string[] // systems he had opened before the waves for them moved
   byname?: string // the title from the Book of Deeds he wears
   train: Record<string, number>

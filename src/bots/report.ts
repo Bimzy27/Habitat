@@ -8,7 +8,8 @@ import { gemsOf } from '../game/rules/purse'
 import { bestStreak } from '../game/rules/standing'
 import { toolCost, TRADES, tradeView } from '../game/rules/trades'
 import { bookStars, FISH } from '../game/rules/water'
-import { LATER, loose, passAll } from '../game/rules/chapters'
+import { LATER } from '../game/rules/chapters'
+import { growAll, loose, NODES, skillsOf } from '../game/rules/tree'
 import { TUNING as T } from '../game/rules/tuning'
 import type { Bot } from './people'
 
@@ -50,10 +51,11 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
 
   // Pace, for someone who keeps nearly everything
   const s = by.steady; if (s) {
-    const legend = reached(s, l => l.rank >= T.ranks.length - 1), day = s.lines.at(-1)?.n ?? 0; add('Legend takes about a month', legend ? legend >= 25 && legend <= 45 : day > 45 ? false : null, legend ? `${s.bot.name} became a Legend on day ${legend}. Wanted: day 25 to 45.` : `${s.bot.name} is ${rank(s.lines.at(-1)?.rank ?? 0)} on day ${day}.`)
+    const legend = reached(s, l => l.rank >= T.ranks.length - 1), day = s.lines.at(-1)?.n ?? 0; add('Legend takes about a month', legend ? legend >= 22 && legend <= 45 : day > 45 ? false : null, legend ? `${s.bot.name} became a Legend on day ${legend}. Wanted: day 22 to 45.` : `${s.bot.name} is ${rank(s.lines.at(-1)?.rank ?? 0)} on day ${day}.`)
     const opens = ([['relics', T.opens.relics], ['dungeons', T.opens.dungeons], ['mining', T.opens.mine], ['the workshop', T.opens.study], ['woodcutting', T.opens.wood], ['fishing', T.opens.fish], ['feathers', T.opens.feathers]] as [string, number][]).map(([n, w]) => [n, reached(s, l => l.wave >= w)] as const); const on = opens.flatMap(([, d]) => d ?? []); add('Something new opens, one thing at a time', opens.at(-1)![1] ? opens.at(-1)![1]! <= 24 && opens.at(-1)![1]! >= 14 && new Set(on).size === on.length && on.every((d, i) => !i || d - on[i - 1] <= 8) : null, `${s.bot.name} got ${opens.map(([n, d]) => `${n} ${d ? `on day ${d}` : 'not yet'}`).join(', ')}. After that a vow opens at ${LATER.map(l => l.at).join(', ')} full days. Wanted: never two on a day, a week apart at most, the last between day 14 and 24.`)
     // A chapter is over after a week of full days. The feathers in it should grow, and buy something every time.
-    const told = s.s.game.chapters ?? []; add('Chapters last about a week and pay more each time', told.length < 4 ? null : told.every(c => c.d >= T.feathers.full && c.d <= 20) && told[told.length - 1].f > told[1].f && passAll(s.s.game) === s.s.game && new Set(told.flatMap(c => c.v)).size >= 2, `${s.bot.name} finished ${told.length} chapters with ${told.map(c => c.f).join(', ')} feathers, under ${new Set(told.flatMap(c => c.v)).size} different vows, and has ${loose(s.s.game)} feathers left. Wanted: a week each, more feathers later on, all of them spent, and more than one kind of vow.`)
+    const told = s.s.game.chapters ?? []; add('Chapters last about a week and pay more each time', told.length < 4 ? null : told.every(c => c.d >= T.feathers.full && c.d <= 20) && told[told.length - 1].f > told[1].f && growAll(s.s.game) === s.s.game && new Set(told.flatMap(c => c.v)).size >= 2, `${s.bot.name} finished ${told.length} chapters with ${told.map(c => c.f).join(', ')} feathers, under ${new Set(told.flatMap(c => c.v)).size} different vows, and has ${loose(s.s.game)} feathers left. Wanted: a week each, more feathers later on, all of them spent, and more than one kind of vow.`)
+    const web = s.s.game.tree ?? []; add('The feather tree gives something new for months', told.length ? skillsOf(s.s.game).length > 0 && (web.length < NODES.length || s.lines.length > 110) : null, `${s.bot.name} has ${web.length} of ${NODES.length} nodes and ${skillsOf(s.s.game).length} new skills after ${told.length} chapters. Wanted: a skill from the first chapter, and nodes left after a hundred days.`)
   }
   const stuck = all.filter(p => { const now = p.lines.at(-1), was = now && [...p.lines].reverse().find(l => l.day <= addDays(now.day, -7)); return now && was && now.day >= addDays(today, -1) && mean(p.lines.filter(l => l.day > was.day).map(l => l.effort)) >= 40 && now.level === was.level && now.rank === was.rank })
   add('Nobody who tries is stuck', !stuck.length, stuck.length ? `No new level or rank for a week in spite of habits: ${stuck.map(p => p.bot.name).join(', ')}.` : 'Everyone who kept habits this week gained a level or a rank.')

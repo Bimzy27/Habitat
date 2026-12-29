@@ -2,10 +2,9 @@ import type { ReactNode } from 'react'
 import { Plus } from 'lucide-react'
 import type { State } from '../lib/types'
 import { FEATURES } from '../game/ui/Features'
-import { face, GameDot, Locked } from '../game/ui/Camp'
+import { face, GameDot, Locked, opening, opensAt } from '../game/ui/Camp'
 import { Safe } from '../game/ui/bits'
 import { isOpen } from '../game/rules/chapters'
-import { TUNING } from '../game/rules/tuning'
 import { useToday } from '../game/ui/useGame'
 import type { Go, Tab } from '../App'
 import { shown } from '../lib/flags'
@@ -21,7 +20,7 @@ const PAGES: [Tab, string, string][] = [['home', 'sun', tr('Today')], ['habits',
 function GameLines({ s, at, go }: { s: State; at: Tab; go: Go }) {
   const { g, v, now, daily } = useToday(s, true)
   const line = (f: (typeof FEATURES)[number]) => {
-    if (f.opens && !isOpen(g, f.opens)) return <li key={f.id}><Locked v={v} what={{ name: f.name, wave: TUNING.opens[f.opens] }} brings={f.brings} className="line shut"><i>{face(f, v)}</i><span>{f.name}</span><small>{tr('Wave {n}', { n: TUNING.opens[f.opens] })}</small></Locked></li>
+    if (!isOpen(g, f.opens ?? f.id)) return <li key={f.id}><Locked v={v} what={{ name: f.name, ...opening(f) }} brings={f.brings} className="line shut"><i>{face(f, v)}</i><span>{f.name}</span><small>{opensAt(opening(f))}</small></Locked></li>
     const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : v.ready[f.id]
     return <Line key={f.id} id={f.id as Tab} at={at} go={go} art={face(f, v)} end={badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" role="img" aria-label={tr('Something is ready')} />}>{f.name}</Line>
   }

@@ -2,6 +2,8 @@
 import '@fontsource/lilita-one'
 import { Fight } from '/src/game/art/fight.js'
 import { Duel } from '/src/game/art/duel.js'
+import { champion } from '/src/game/art/champion.js'
+import { rivalsOf } from '/src/game/rules/rivals.ts'
 import { Poser } from '/src/game/art/poses.js'
 import PIECES from '/src/game/art/pieces.json'
 import { duelPieces, grip, heroPieces, lairPieces, LOW, foePieces, need, petPieces, sideOf } from '/src/game/art/painted.js'
@@ -136,6 +138,14 @@ const SHOWS = {
     }
     const row = (from, to, n) => Array.from({ length: n }, (_, i) => from + (to - from) * i / (n - 1))
     if (act === 'bosses') for (let i = 0; i < 7; i++) await film(i, 'clash', [.2, .3, .38, .44, .6], 390, 330); else if (act) await film(+new URLSearchParams(location.search).get('n') || 4, act, row(.05, { finale: 3.4, comet: 1.3, spin: 1.2, arrows: 1.3, lock: 1.2 }[act] || .95, act === 'finale' ? 40 : 25), 390, 330); else await film(4, null, row(.1, 9, 60), 390, 330)
+  },
+  /** The rivals: all twelve in their eight poses, then a few moments of a duel with three of them. */
+  rivals: async () => {
+    for (const r of [...rivalsOf('human'), ...rivalsOf('orc')]) { await need(heroPieces(hero(r.race), r.worn)); const all = champion({ race: r.race, gear: r.worn }, 1.1); for (const n in all) { const c = mk(236, 230), g = c.getContext('2d'), o = all[n]; g.drawImage(o.c, 130 + o.x * 1.1, 210 + o.y * 1.1); g.fillStyle = '#fff'; g.font = '12px sans-serif'; g.fillText(`${r.name} ${n}`, 5, 13) } }
+    for (const [who, i, acts] of [['orc', 3, ['clash', 'leap']], ['human', 0, ['clash', 'dash']], ['elf', 5, ['clash', 'finale']]]) {
+      const r = rivalsOf(who)[i], kits = { melee: { gear: SET(i) }, ranged: { gear: { ...SET(i), weapon: 'bo-long', off: undefined } }, magic: { gear: { ...SET(i), weapon: 'st-moon', off: undefined } } }; await sight(i); await need([...heroPieces(hero(r.race), r.worn), ...Object.values(kits).flatMap(k => heroPieces(hero(who), k.gear))])
+      for (const act of acts) { const cv = document.createElement('canvas'), f = new Duel(cv, { calm: true, realm: i, race: who, tier: 2, might: 200, kits, champ: { race: r.race, gear: r.worn }, room: { w: 390, h: 330, d: 1 } }); f.draw(); f.going = true; f.list = []; f.follow = () => {}; f[act]({ i: 0, text: '12,480', top: false }); let n = 0; for (const s of act === 'finale' ? [.6, 1.1, 1.4, 1.8, 3.4] : [.1, .28, .4, .5, .75]) { for (; n < s * 60; n++) { f.step(1 / 60); if (f.atk || n % 4 === 0) f.draw() } f.draw(); mk(390, 330).getContext('2d').drawImage(cv, 0, 0, 390, 330) } f.dispose() }
+    }
   },
   /** Every realm in the middle of a fight, then its boss. */
   fights: async () => { for (let r = 0; r < 7; r++) { await battle(RACES[r % 6], { ...SET(r), ...arms[r % arms.length] }, r, false); await battle(RACES[(r + 3) % 6], arms[(r + 2) % arms.length], r, true) } }

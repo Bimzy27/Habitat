@@ -35,6 +35,7 @@ import { Dungeons } from './Dungeons'
 import { LongMarch } from './March'
 import { OathPage } from './Oath'
 import { lookOf } from '../rules/oath'
+import { Rivals } from './Rivals'
 import { RanksScreen } from './Ranks'
 import { Daily, Store } from './Store'
 import { Pets } from './Pets'
@@ -175,6 +176,7 @@ export const FEATURES: Feature[] = [
   { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', opens: 'dungeons', brings: () => [{ art: <HabitIcon name="tab-today" size={44} />, big: tr('A longer streak'), small: tr('opens harder doors that pay more') }, { art: <Chest grade="raid" size={48} />, big: tr('On Monday'), small: tr('a chest for everyone who fought') }], badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },
   { id: 'march', name: tr('The Long March'), icon: 'layer-march', group: 'explore', days: TUNING.march.opens, brings: () => [{ art: <ItemIcon id="layer-march" size={46} />, big: tr('Seven fortresses'), small: tr('A full day of habits is one step') }, { art: <ItemIcon id="trophy-thorn" size={46} />, big: tr('A trophy from each'), small: tr('yours for good') }], badge: (_, v) => v.steps ? num(v.steps) : '', Page: ({ s, g, v }) => <LongMarch s={s} g={g} v={v} /> },
   { id: 'oath', name: tr('Oath Weapon'), icon: 'oa-blade-3', group: 'explore', days: TUNING.oath.opens, brings: () => [{ art: <ItemIcon id="oa-blade-3" size={46} />, big: tr('Your own weapon'), small: tr('forged in six steps') }, { art: <ItemIcon id="oa-staff-3" size={46} />, big: tr('It grows'), small: tr('in your hand, for all to see') }], Page: ({ s, g, v, go }) => <OathPage s={s} g={g} v={v} go={id => go(id as Parameters<Go>[0])} /> },
+  { id: 'rivals', name: tr('Rivals'), icon: 'layer-rivals', group: 'explore', days: TUNING.rivals.opens, brings: () => [{ art: <ItemIcon id="rival-scroll" size={46} />, big: tr('A duel every Sunday'), small: tr('your habits of the week decide it') }, { art: <ItemIcon id="rival-5" size={46} />, big: tr('A trophy from each@rival'), small: tr('yours for good') }], Page: ({ s, g, v }) => <Rivals s={s} g={g} v={v} /> },
   { id: 'pets', name: tr('Pets'), icon: 'layer-pets', group: 'explore', badge: (_, v) => v.pets.some(p => p.fresh) ? tr('New@found') : `${v.pets.filter(p => p.found).length}/${v.pets.length}`, Page: ({ s, g, v }) => <Pets s={s} g={g} v={v} /> },
   { id: 'journey', name: tr('Journey'), icon: 'realm', group: 'explore', Page: Journey },
   { id: 'relics', name: tr('Relics'), icon: 'relic-heart', group: 'explore', opens: 'relics', brings: () => [{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id="relic-heart" size={46} />, big: RELICS[0].name, small: RELICS[0].effect(1) }], Page: Relics },

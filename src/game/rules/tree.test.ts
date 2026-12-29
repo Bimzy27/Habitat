@@ -61,7 +61,7 @@ describe('what nodes do', () => {
     expect(often.run.wave).toBe(once.run.wave); expect(often.run.part).toBeCloseTo(once.run.part, 5); expect(often.gold / once.gold).toBeCloseTo(1, 6)
   })
   it('head starts, kept training, cheaper lessons, talents and the second dish', () => {
-    expect(ascend(own('road-n', 'road-m'), D)).toMatchObject({ run: { wave: 360 }, train: { might: 5, speed: 1 } }); expect(trainCost(5, own('hoard-n'))).toBeLessThan(trainCost(5)); const m = own('storm-m'); expect(pointsLeft(m, 10)).toBe(pointsLeft(g, 10) + 3); const full = learnAll(m, 10), back: Game = { ...full, tree: [] }; expect(pointsLeft(back, 10)).toBe(0); expect(canLearn(back, 'heavy', 10)).toBe(false)
+    expect(ascend(own('road-n', 'road-m'), D)).toMatchObject({ run: { wave: 360 }, train: { might: 5, speed: 1 } }); expect(trainCost(5, own('hoard-n'))).toBeLessThan(trainCost(5)); const m = own('storm-m'); expect(pointsLeft(m, 10)).toBe(pointsLeft(g, 10) + 3); const full = learnAll(m, 10), back: Game = { ...full, tree: [] }; expect(pointsLeft(back, 10)).toBe(0); expect(canLearn(back, 'm-might', 10)).toBe(false)
     const x = { ...own('craft-n'), feast: 'roast' }; expect([served(x, 'stew'), served(x, 'roast'), served(x, 'pie')]).toEqual([true, true, false]); expect(trying(x, D)(x.worn)).toBe(see(x).power)
   })
   it('keeps habits first: with the whole tree, a day of them still beats a day without', () => { const all = { ...g, tree: NODES.map(n => n.id) }, idle = { ...all, days: { ...all.days, [D]: { e: 0, p: 0 } } }; expect(see(all).power).toBeGreaterThan(see(idle).power); expect(see(all).secs).toBeLessThan(see(idle).secs); expect(VOWS.every(v => see({ ...all, vow: [v.id] }).power > see(all).power * .7)).toBe(true) })

@@ -7,7 +7,7 @@ import { bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf } from '.
 import type { RaceId } from './races'
 import { ARMS, by, type By, isArm, weakAt } from './stances'
 import { joinSpells, learnAll as studySpells, scrollsLeft, spellsOf } from './spells'
-import { canLearn, pointsLeft, TALENT } from './talents'
+import { canLearn, isOld, pointsLeft, renew, TALENT } from './talents'
 import { DISHES, dishCost, goods, HALLS, hallCost, raise, season, sharpen, stock, store, toolCost, TRADES, tradeView, work } from './trades'
 import { TUNING as T } from './tuning'
 import { gemsIn, tokensOf } from './purse'
@@ -30,7 +30,8 @@ export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, w
 export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noPicks(g)) })
 /** Hair and skin (look) and a way of fighting (path) could once be picked. Old saves and older apps still send them: they are ignored everywhere. */
 export const noPicks = <T extends object>(g: T): Omit<T, 'look' | 'path'> => { const { look: _, path: _p, ...rest } = g as T & { look?: unknown; path?: unknown }; return rest }
-export const begin = (g: Game, today: DateKey, now: number): Game => !g.start ? { ...g, start: today, at: now, gold: T.gold.startWith, worn: { ...STARTER, ...g.worn }, rules: 4 } : (g.rules ?? 1) >= 4 ? inPlace(g) : { ...((g.rules ?? 1) >= 2 ? threeArms(g, now) : fillBare(threeArms(g, now), today)), kept: keptOf(g), rules: 4 }
+export const begin = (g: Game, today: DateKey, now: number): Game => { const n = settled(g, today, now); return isOld(n) ? renew(n, gather(n, today).level) : n }
+const settled = (g: Game, today: DateKey, now: number): Game => !g.start ? { ...g, start: today, at: now, gold: T.gold.startWith, worn: { ...STARTER, ...g.worn }, rules: 4 } : (g.rules ?? 1) >= 4 ? inPlace(g) : { ...((g.rules ?? 1) >= 2 ? threeArms(g, now) : fillBare(threeArms(g, now), today)), kept: keptOf(g), rules: 4 }
 /** A device with an older app still puts a bow where the sword goes. */
 const inPlace = (g: Game): Game => { const i = ITEM[g.worn.weapon ?? '']; return !i || i.slot === 'weapon' || !isArm(i.slot) ? g : { ...g, worn: { ...g.worn, weapon: best(g, 'weapon'), [i.slot]: i.id } } }
 const best = (g: Game, slot: ItemSlot) => [...ownedItems(g)].map(id => ITEM[id]).filter(i => i.slot === slot).sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity) || (b.realm ?? 0) - (a.realm ?? 0))[0]?.id

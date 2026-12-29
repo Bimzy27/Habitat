@@ -10,6 +10,8 @@ import { blankHabit, describe, HabitEditor, Ideas } from './HabitEditor'
 import { GoalForm } from './Body'
 import { SignIn } from './Account'
 import key from '../assets/brand/key.webp'
+import { Elsewhere } from '../components/Elsewhere'
+import { inside } from '../lib/inside'
 import { LanguagePick } from '../components/Language'
 import { locale, tr } from '../lib/words'
 
@@ -24,13 +26,14 @@ export function Welcome({ s }: { s: State }) {
 }
 
 function Hello({ onNext }: { onNext: () => void }) {
-  const account = useAccount(), [enter, setEnter] = useState(false)
+  const account = useAccount(), [enter, setEnter] = useState(false), [away, setAway] = useState(false)
   return <main className="welcome hello">
     <div className="key"><img src="./logo.png" alt="Streakbound" /><img src={key} alt="" /><LanguagePick quiet /></div>
     <div className="say"><h1>{tr('Your habits power your hero')}</h1><p>{tr('Keep your habits and your hero fights on. Every one you finish pushes your hero further.')}</p>
-      <button className="btn solid full" onClick={onNext}>{tr('Set up my habits')}</button>
+      <button className="btn solid full" onClick={() => inside() ? setAway(true) : onNext()}>{tr('Set up my habits')}</button>
       {cloudReady && !account.user && <button className="link" onClick={() => setEnter(true)}>{tr('I already have an account')}</button>}
       {account.user && <p className="note" role="status">{account.phase === 'syncing' ? tr('Getting your profile…') : account.phase === 'offline' ? tr('Signed in, but offline. Your profile will load once you reconnect.') : tr('Signed in as {email}', { email: account.user.email ?? '' })}</p>}</div>
+    {away && <Elsewhere onClose={() => setAway(false)} onStay={onNext} />}
     {enter && <SignIn first="in" onClose={() => setEnter(false)} />}
   </main>
 }

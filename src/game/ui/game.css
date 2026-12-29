@@ -1,4 +1,4 @@
-/* The game's own look: always dark, tinted by the realm, forged panels with hard edges. The rest of the app keeps its light and dark themes. */
+/* The game's own look: always dark, tinted by the realm, forged panels with hard edges. The habits are dark too, in pine instead of navy, see styles.css. */
 .game { --pix: 'Lilita One', 'Gabarito Variable', sans-serif; }
 /* What the metal, the straps and the chains look like is in src/bound.css. A panel is a plate in the realm's colour, darkened, with one slanted plane of light. */
 .panel, .sheet-hero, .itemview, .stats .lines, .maker .who, .join { --plate: linear-gradient(118deg, transparent 58%, rgb(255 255 255 / .05) 58%), linear-gradient(rgb(12 13 24 / .5), rgb(12 13 24 / .5)), var(--g-panel); box-shadow: var(--forged); }

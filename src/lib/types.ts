@@ -82,6 +82,7 @@ export interface Settings {
   aiCap: number | null // US dollars a month
   aiUse: AiUse
   health: boolean
+  /** 'auto' is what nobody has touched. It means dark, whatever the phone does. */
   theme: 'auto' | 'light' | 'dark'
   motion: boolean // whether the hero moves
   sound: Sound

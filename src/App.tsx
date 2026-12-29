@@ -83,13 +83,14 @@ export function App() {
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
   }, [desk, live, at.tab])
   useEffect(() => { if (LAB) return; const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
-  useEffect(() => { const r = document.documentElement; if (s.settings.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = s.settings.theme
-    // The game is dark in either theme, so the two sides can never be mixed up.
+  useEffect(() => { const r = document.documentElement, light = s.settings.theme === 'light' && !game; r.dataset.theme = s.settings.theme === 'light' ? 'light' : 'dark'
+    // Both sides are dark, habits in pine and the game in navy. Light is a choice, and only for the habits.
     r.dataset.side = game ? 'game' : 'habits'
     // Straps and buckles everywhere wear the colour of the hero's side.
     if (s.game.race) r.dataset.oath = raceOf(s.game.race).side; else delete r.dataset.oath
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(r).getPropertyValue('--page').trim())
     if (isAndroid) {
-      const style = game ? SystemBarsStyle.Dark : s.settings.theme === 'auto' ? SystemBarsStyle.Default : s.settings.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light
+      const style = light ? SystemBarsStyle.Light : SystemBarsStyle.Dark
       // The belt at the bottom is dark in either theme, so the phone's own buttons on it are always light.
       SystemBars.setStyle({ style, bar: SystemBarType.StatusBar }).catch(() => {}); SystemBars.setStyle({ style: s.onboarded ? SystemBarsStyle.Dark : style, bar: SystemBarType.NavigationBar }).catch(() => {})
     } }, [s.settings.theme, s.onboarded, s.game.race, game])

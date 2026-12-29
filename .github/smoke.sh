@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Runs on an emulator: checks that app-usage tracking works, then that the real release APK opens and shows its screens.
+# PART=app stops before the home screen widget, PART=widget goes straight there, and without it one phone does everything.
 set -euo pipefail
 APP=com.bimzy27.streakbound
 A=android/app/build/outputs/apk
+PART=${PART:-all}
 mkdir -p shots
 python3 -c "import PIL" 2>/dev/null || pip install --quiet --break-system-packages pillow
 # The emulator sometimes drops its connection, and a call can then wait forever. So every call has a time limit, and only a dropped or stuck
@@ -27,7 +29,17 @@ adb() {
 }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 # Throws the last reading away first. Reading fails while the screen keeps changing, and the old one would then pass for what is on it now.
-screen() { adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml > /sdcard/ui.log 2>&1; cat /sdcard/ui.xml 2>/dev/null" || true; }
+read_screen() { adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml > /sdcard/ui.log 2>&1; cat /sdcard/ui.xml 2>/dev/null" || true; }
+# Right after the start another app, mostly the home screen, can be too slow for Android, which then lays a question over everything until somebody
+# answers. That is the phone, so it is told to wait. The same question about this app stays, and fails the walk.
+screen() {
+  local s b x1 y1 x2 y2; s=$(read_screen)
+  if grep -qE "text=\"[^\"]* isn(.|&apos;|&#39;)t responding\"" <<< "$s" && ! grep -qE "text=\"Streakbound isn" <<< "$s"; then
+    b=$(grep -oE 'text="Wait"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' <<< "$s" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ' || true)
+    if [ -n "$b" ]; then read -r x1 y1 x2 y2 <<< "$b"; echo "Another app is not responding, telling Android to wait" >&2; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 2; s=$(read_screen); fi
+  fi
+  printf '%s\n' "$s"
+}
 wait_for() {
   for _ in $(seq 40); do if screen | grep -qF "$1"; then echo "Found: $1"; return 0; fi; sleep 2; done
   echo "::error::Never saw \"$1\" on screen"; why; exit 1
@@ -112,14 +124,20 @@ opens() {
   echo "Times the still stage had a hole in it: $n of 12"; if [ "$n" -gt 0 ]; then echo "::error::The page shows through the still stage"; why; exit 1; fi
 }
 
-echo "== App usage tracking"
+echo "== The phone is up, part: $PART"
 # "Started" comes before the home screen does, and until then the phone ignores what is opened on it.
 for _ in $(seq 30); do if adb shell dumpsys window | grep mCurrentFocus | grep -qi launcher; then echo "The home screen is up"; break; fi; sleep 2; done
+if [ "$PART" != widget ]; then
+echo "== App usage tracking"
 adb install -r "$A/debug/app-debug.apk"
 adb install -r "$A/androidTest/debug/app-debug-androidTest.apk"
 adb shell am instrument -w "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee test.log
 grep -q "OK (" test.log
 adb uninstall "$APP.test"; adb uninstall "$APP"
+else
+  # The home screen is still busy when it first shows up. The tests give it that time on the other phone.
+  sleep 20
+fi
 
 echo "== Release APK"
 # Google Play services restart while they update themselves, and Android then closes every app that uses them. The app does not need them.
@@ -143,6 +161,8 @@ done
 restarts
 # Not a habit name: the welcome screen lists those too, so it would pass without ever leaving it.
 wait_for "0 of 3 habits done"; shot 2-today
+mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TOTAL RSS" | tr -s ' ') | $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s ' \n' ' ')"; }
+if [ "$PART" != widget ]; then
 go "Settings" "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
 wait_for 'text="On"' # access to app usage was seen. Health Connect has the same word, but is not connected here
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch"
@@ -156,8 +176,9 @@ import sys
 from PIL import Image
 w, h = Image.open('shots/4-turned.png').size; print(f'Turned on its side, the screen is {w} x {h}'); sys.exit(w > h)" || { echo "::error::The app turns sideways with the phone"; why; exit 1; }
 adb shell settings put system user_rotation 0; sleep 2; wait_for "Stretch"
-mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TOTAL RSS" | tr -s ' ') | $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s ' \n' ' ')"; }
 opens; wait_for "Stretch"; mem start
+fi
+if [ "$PART" != app ]; then
 echo "== Home screen widget"
 onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" | head -1 | grep -oE '[0-9]+\]"$' | tr -d ']"' || true; }
 # The home screen asks where to put it, with a button of the same name. Only once its question is there can that one be tapped.
@@ -200,6 +221,7 @@ n=0; for i in 20 20 30 45 60; do
 done; rm shots/next.png
 adb logcat -d -s StreakWidget | grep "New pictures" || echo "No pictures reached the widget"
 [ "$n" -ge 1 ] || { echo "::error::The fight on the home screen widget does not move"; why; exit 1; }
+fi
 # Java crashes name the process, native ones wrap it in arrows. Other apps and the test tools may crash without failing this.
 adb logcat -d -b all > crash.log
 if grep -E "AndroidRuntime: Process: $APP|>>> $APP <<<|ANR in $APP" crash.log; then echo "::error::The app crashed"; grep -E "AndroidRuntime|DEBUG  " crash.log | tail -80; exit 1; fi

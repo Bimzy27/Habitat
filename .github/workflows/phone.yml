@@ -1,6 +1,6 @@
 name: Simulated phone
 
-# Installs the real APK on an Android emulator and walks through it. Used by the release workflow, and can be started by hand there.
+# Installs the real APK on Android emulators and walks through it, half on one and half on another, because all of it takes ten minutes. Used by the release workflow, and can be started by hand there.
 on:
   workflow_call:
 
@@ -11,6 +11,11 @@ jobs:
   walk:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix: { part: [app, widget] }
+    env:
+      PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -56,4 +61,4 @@ jobs:
           script: bash .github/smoke.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: phone-screenshots, path: shots, if-no-files-found: ignore }
+        with: { name: 'phone-screenshots-${{ matrix.part }}', path: shots, if-no-files-found: ignore }

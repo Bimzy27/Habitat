@@ -7,7 +7,9 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 ## Shipping
 
 - Pushing to `main` releases: tests, browser walks, signed APK on GitHub Releases, web version on Pages, in about 3 minutes. There is no separate release step. Changes to `.md` files alone do not release.
-- The walk on a simulated Android phone takes 7 minutes more. It holds up a release only if `android/`, `src/widget`, `src/lib/sync.ts`, `src/lib/native.ts`, `.github` or a Capacitor package changed. Otherwise it runs alongside as `phone-alongside`: look at it after the release, and fix forward if it is red.
+- A pull request that touches nothing the Android build can see is checked in about 2 minutes, without building for Android. The browser walks run in four parts (`npm run smoke:all -- --part 1/4`), and a new walk goes into the list in `tools/all.mjs` with the seconds it takes.
+- In CI a walk that failed runs once more on its own. If it then passes, the run is green with a warning on it: that is a check that is too tight or a fault that comes at random, so find out which.
+- The walk on a simulated Android phone takes about 8 minutes more, on two phones at once (`PART` in `.github/smoke.sh`). It holds up a release only if `android/`, `src/widget`, `src/lib/sync.ts`, `src/lib/native.ts`, `.github` or a Capacitor package changed. Otherwise it runs alongside as `phone-alongside`: look at it after the release, and fix forward if it is red.
 - The version is `major.minor` from `package.json` plus the workflow run number. Bump `minor` for notable features.
 - Commit subjects become the release notes, so write them for the person using the app.
 - Google Play gets the same app as a bundle, `Streakbound-google-play.aab`, on every release (`STORE=play` at build time, `PLAY` in `src/lib/update.ts`). It has no update button and no test lab: Play does not allow an app to update itself. It is uploaded by hand, and only when the owner says so.
@@ -18,7 +20,7 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 
 ## Which check for which change
 
-Run the smallest one that covers the change while working, and `npm run check` once before pushing (about a minute: tests, types, build, all the walks). Do not write a new script for something listed here.
+Run the smallest one that covers the change while working, and `npm run check` once before pushing (about four minutes: tests, types, build, all the walks). Do not write a new script for something listed here.
 
 | Changed | Run | Then look at |
 |---|---|---|
@@ -33,6 +35,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Dungeons and the raid | `npm run smoke -- --walk dungeons` | `shots/dungeon*.png`. It uses a pretend account service |
 | The store, shields and pauses | `npm run smoke -- --walk store` | `shots/store*.png` |
 | Feathers, the skill tree, vows, the Book of Deeds, the report on coming back | `npm run smoke -- --walk chapters --narrow --big` | `shots/chapter-*.png`, `book*.png`, `return.png` |
+| Bosses: the fight, falling, the chain above it | `npm run smoke -- --walk boss --narrow --big` | `shots/boss-*.png` |
 | Pets | `npm run smoke -- --walk pets --narrow --big` | `shots/pet*.png`, each of them in the fight |
 | Sound and music (`lib/sound.ts`) | `npm run smoke -- --walk sound` | it checks what plays where, not whether it is nice: only ears can |
 | `lib/faults.ts`, error reports | `npm run smoke -- --walk faults` | it catches the reports before they leave |
@@ -53,7 +56,9 @@ Run the smallest one that covers the change while working, and `npm run check` o
 
 - One session, one task, one copy: a cloud session has its own clone, on a computer use a git worktree. Never have two sessions in one folder.
 - Work on a branch and open a pull request. `gh pr` may be refused, `gh api repos/Bimzy27/Streakbound/pulls` works. Merge with squash and a subject the player can read, because it becomes a release note.
-- Before merging: `git fetch && git rebase origin/main`, `npm run check`, then merge once the pull request is green. If someone merged in between, do it again.
+- Run `npm run check` once, then merge as soon as the pull request is green. If someone else merged in the meantime, do not start over: every push to `main` is checked in full before anything is released, so a clash turns that run red and never reaches a phone.
+  - Bring `main` in and wait for green again only when GitHub reports a conflict, or when both changes touch the same file, other than this one. After a small conflict in this file or a word list, `npm test` is enough before merging.
+  - Look at the run on `main` after merging. If it is red, fixing it comes before anything else, because nothing is released until it is green. The one who merged last looks first.
 - Look at the open pull requests first and stay out of the files they change. Areas that rarely collide: rules (`game/rules`), drawings (`game/art`), game screens (`game/ui`), habits and food (`screens`, `lib`), Android and widget (`android`, `src/widget`). `tuning.ts`, `game.css`, `types.ts` and this file are shared, so keep changes to them small and merge those soon.
 - Only the session whose feature is worth it bumps `minor`. Releases may finish in any order: an older one steps aside by itself.
 - Database migrations: one session at a time.
@@ -164,6 +169,10 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
     - What is owned is added up from `ledger` (one line for each thing that came in or was paid) and `guards` (the days a token was spent on), which sync line by line. Never save a balance.
     - Only the longest running streak earns tokens, so more habits never bring more.
   - `rules/waves.ts` turns Power and time into waves. It knows nothing about where Power comes from. Every tenth wave is a boss, every fiftieth it falls for good and fills a chest.
+  - Bosses can win, idea of the owner, who found a boss that always falls nothing but a timer (`TUNING.duel`, `mustHave`, `duel` in `waves.ts`, `ui/Road.tsx`). The fight lasts about a minute. Who has less than `mustHave` is thrown back to the nine waves before it (`run.down`), goes on earning gold there, and returns alone once strong enough or by the button (`retry`). Rules to keep:
+    - Losing costs nothing: `run.wave`, the best wave and the wounds stay. `run.f` is only the seconds of this fight, or since the fall, and `place()` works out where he is seen. So show `v.at`, and use `v.wave` for how far he has come.
+    - Only habits wound a boss for good (`run.part`), and a habit can carry him past one. Time alone never wears a boss down. What it takes is shown next to his Power in the same measure (`must`).
+    - The fight on screen follows the rules, it never decides who wins.
   - `rules/game.ts` ties them together. `bank(game, now)` works out the fight up to any moment and gives the same answer however often it is asked, so screens call it every second and only choices are saved. `play()` in `ui/useGame.ts` banks first. `rules/tuning.ts` holds every number. The `balance` tests in `build.test.ts` guard the pace: habits must matter far more than idle time. `SOURCES` lists where rewards come from. Saved data holds facts (effort per day, rewards opened), not totals, so new rules can re-read old days. Nothing earned is ever taken away.
   - Upgrades are capped by level, and only habits raise the level. Keep it that way.
   - Two devices: `reconcile` joins both heroes instead of letting one replace the other. Choices come from the one used last (`acted`), progress from whichever got further.

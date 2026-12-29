@@ -9,7 +9,7 @@ import { fault } from '../../lib/faults'
 
 export interface Look { realm: number; tier: number; might: number; moves: string[]; gear: Partial<Record<Slot, string>>; race?: string; sheet?: Sheet; skills?: { id: string; name: string }[]; pet?: { id: string; level: number } | null }
 export interface Size { w: number; h: number; d: number }
-export type Wave = [wave: number, part: number, boss: boolean]
+export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean]
 export type Moment = ['cast', Kind, string] | ['shout', string] | ['levelup', string] | ['surge', number] | ['fell', string]
 export interface Opening { look: Look; size: Size; wave: Wave; still: boolean }
 /** What a screen can tell a running fight. It never answers, so it does not matter where it runs. */

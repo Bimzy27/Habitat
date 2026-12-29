@@ -22,6 +22,7 @@ let poser // draws a pose here when there is no painter
 // What is heard for each thing a move does, and for each kind of foe when it falls.
 const NOISE = { arc: 'swing', flat: 'swing', lance: 'swing', streak: 'swing', cuts: 'swing', beam: 'bolt', land: 'land', quake: 'slam', nova: 'slam', arrow: 'bow', bolt: 'bolt', comet: 'bolt' }
 const CRY = { wolf: 'die-wolf', spider: 'die-spider', bat: 'die-bat', ghost: 'die-ghost', skeleton: 'die-skeleton', elemental: 'die-elemental', treant: 'die-elemental', scout: 'die-soldier', warrior: 'die-soldier', caster: 'die-soldier' }
+const DOWN = 3.1, BLOODY = ['#ffffff', '#ffd0c8', '#ff5a50', '#8c1024'] // how long he lies there, and the colour of it
 const GRAND = 1.3 // bosses tower over him
 const GRANDEUR = new WeakMap(), DRESS = new WeakMap() // what he wears, as a word for his pictures
 
@@ -50,17 +51,30 @@ class Fight extends Fx {
   // The realm's boss steps out for a real fight.
   duel() { this.fighting = true; this.wipe = null; this.E = []; this.won = 0; this.spawn(this.hx + 190, 1); this.card = 0 }
   // The app says which wave this is and how far through it he is. A boss stays until its wave is over, however long that takes.
-  on(wave, part, boss) {
-    const was = this.stage; this.stage = { wave, part, boss }; const b = this.E.find(e => e.boss)
+  // lost: it has thrown him back, and he fights in the waves before it.
+  on(wave, part, boss, lost) {
+    const was = this.stage; this.stage = { wave, part, boss, lost }; const b = this.E.find(e => e.boss)
     if (!was) { if (boss) { this.E = []; this.spawn(this.hx + 190) } return }
+    if (b && lost && !was.lost && !this.calm) return this.fall()
+    if (b && wave < was.wave) { this.E = this.E.filter(e => !e.boss); return this.spawn() }
+    if (this.fallen) return
     if (b && (!boss || wave !== was.wave)) { b.hp = 0; this.kill(b, GY - b.z - FOE[b.k].h * b.s, FOE[b.k]) }
     else if (boss && !b && !this.wipe && !(this.won > 0)) for (const e of this.E) if (e.hp > 0) { e.hp = 0; this.kill(e, GY - e.z - FOE[e.k].h * e.s, FOE[e.k]) }
   }
+  /** The boss has beaten him. He goes down, it gets dark, and he is back among the waves before it. */
+  fall() { this.fallen = { t: 0 }; this.atk = null; this.queue = []; this.pace = 0; this.c.rot = 0; this.shake = 14; this.zoom = 1.4; this.ring('slam'); this.dust(this.hx, 16); this.shout(tr('You have fallen'), BLOODY) }
+  falling(dt) {
+    const o = this.fallen, was = o.t; o.t += dt; if (was < 1.7 && o.t >= 1.7) this.shout(tr('Back to wave {n}', { n: this.stage.wave }), BLOODY)
+    if (was < DOWN && o.t >= DOWN) { this.E = []; this.dead = []; this.shots = []; this.spawn() } if (o.t > DOWN + .7) this.fallen = null
+  }
+  /** Whether the screen has a second row up there: the health of both, or what it takes to beat the boss. */
+  get busy() { return !!(this.stage?.boss || this.stage?.lost) }
+  get lies() { return !!this.fallen && this.fallen.t < DOWN }
   cast(h, label) {
     this.comboName = ''; if (!label) this.talk(h, h === 'focus' ? 1.5 : 1.1); this.spell(h, label || { stretch: 'Swift', food: 'Fuelled', gym: 'Heavy blow', move: 'Fleet', rest: 'Rested', water: 'Renewed', focus: 'Focus' }[h])
     if (h === 'stretch') this.buff.swift = 5; else if (h === 'food') this.buff.fuel = 7; else if (h === 'gym') this.play(['slam'], 1); else if (h === 'move') { this.buff.swift = 2.5; this.play(['dash', 'spin']) } else if (h === 'focus') { this.slow = 1.1; this.ult = { t: 0 } } else this.play(['launch', 'flip', 'slam'], 1)
   }
-  play(list, big) { const swap = INSTEAD[this.way]; this.queue = swap ? list.map(m => swap[m] || m) : [...list]; this.big = big; if (this.atk) { this.last = 'cut'; this.since = 0 } this.atk = null; this.nextMove() }
+  play(list, big) { if (this.lies) return; const swap = INSTEAD[this.way]; this.queue = swap ? list.map(m => swap[m] || m) : [...list]; this.big = big; if (this.atk) { this.last = 'cut'; this.since = 0 } this.atk = null; this.nextMove() }
   combo(name) { this.comboName = name; this.play((WAYS[this.way] || COMBOS)[name] || COMBOS[name]) }
   nextMove() { const n = this.queue.shift(); if (!n) return; const m = MOVES[n]; this.atk = { n, m, t: 0, from: { ...this.c }, ei: new Set(), after: this.since < .08 ? this.last : this.pace > .3 ? 'run' : 'idle' }; if (this.atk.from.rot) this.atk.from.rot = 0 }
   /** What he does next is decided a little ahead, so its pictures can be ready. */
@@ -97,7 +111,7 @@ class Fight extends Fx {
   say2(x, y, n, c) { this.F.push({ x, y, vx: $r(-26, 26), vy: -84, a: $r(-.08, .08), t: 0, n, c }) }
   /** The other side hits back. His stats decide how that goes. It is for show: he never loses. */
   struck(dt) {
-    const near = this.E.find(e => e.hp > 0 && e.x - this.hx < (e.boss ? 200 : 88)); this.guard = (this.guard ?? 1.2) - dt; if (!near || this.guard > 0 || this.wipe) return; this.guard = $r(1.3, 2.4)
+    const near = this.E.find(e => e.hp > 0 && e.x - this.hx < (e.boss ? 200 : 88)); this.guard = (this.guard ?? 1.2) - dt; if (!near || this.guard > 0 || this.wipe || this.lies) return; this.guard = $r(1.3, 2.4)
     const s = this.sheet, r = Math.random(), x = this.hx - 6, y = GY - 104, B = this.fx; if (!s) return
     if (r < s.dodge) { this.say2(x, y, tr('Dodge@fight'), '#9ff0c8'); this.echo(); this.ring('swing') } else if (r < s.dodge + s.parry) { this.say2(x, y, tr('Parry@fight'), '#ffe08a'); this.ring('parry'); this.many?.(6, () => ({ k: 'spark', x: x + 34, y: GY - 56, vx: $r(-60, 240), vy: $r(-240, 20), g: 520, s: $r(1, 2), life: $r(.2, .4) })) } else if (r < s.dodge + s.parry + s.block) { this.say2(x, y, tr('Block@fight'), '#a8ccff'); this.ring('block'); this.p({ k: 'ring', x: x + 26, y: GY - 48, s: 6, c: '#a8ccff', life: .25 }) }
     else { const d = Math.max(1, Math.round(s.health * $r(.02, .05) * (1 - s.absorb))); this.say2(x, y, '-' + d.toLocaleString(locale), '#ff8f8f'); this.ring('hurt'); this.shake = Math.max(this.shake, 2) } void B
@@ -147,11 +161,11 @@ class Fight extends Fx {
   step(dt) {
     this.t += dt; const raw = dt; if (this.stop > 0) { this.stop -= dt; dt *= this.app ? .4 : .05 /* a heavy moment. A full stop reads as a stutter when he strikes all day */ } if (this.slow > 0) { this.slow -= raw; dt *= .32 }
     this.shake *= Math.exp(-raw * 9); this.flash *= Math.exp(-raw * 9); this.zoom *= Math.exp(-raw * 3); this.card = Math.max(0, this.card - raw); this.hitT -= raw; if (this.hitT <= 0) this.hits = 0; for (const b in this.buff) this.buff[b] = Math.max(0, this.buff[b] - dt); this.blink -= dt; if (this.blink < -.12) this.blink = $r(1.6, 4)
-    if (this.wipe) { const w = this.wipe, b = w.t; w.t += raw / .75; if (b < .5 && w.t >= .5) this.enter(w.to); if (w.t >= 1) this.wipe = null } if (this.won > 0) { this.won -= raw; if (this.won <= 0) { this.fighting = false; this.onwin?.(); if (this.app) this.spawn(); else if (this.journey) this.go((this.realm + 1) % REALMS.length); else this.spawn() } }
-    const live = this.E.filter(e => e.hp > 0), gap = Math.min(...live.map(e => e.x - FOE[e.k].r * e.s * (e.boss ? 1.1 : .6)), 9e9) - this.hx, inReach = gap < (this.far ? Math.min(230, this.W - this.hx - 60) : 74 + this.Q.L * .22), moving = !this.atk && !inReach && !(this.won > 0), top = 215 * (this.rush > 0 ? 2.6 : 1)
+    if (this.fallen) this.falling(raw); if (this.wipe) { const w = this.wipe, b = w.t; w.t += raw / .75; if (b < .5 && w.t >= .5) this.enter(w.to); if (w.t >= 1) this.wipe = null } if (this.won > 0) { this.won -= raw; if (this.won <= 0) { this.fighting = false; this.onwin?.(); if (this.app) this.spawn(); else if (this.journey) this.go((this.realm + 1) % REALMS.length); else this.spawn() } }
+    const live = this.E.filter(e => e.hp > 0), gap = Math.min(...live.map(e => e.x - FOE[e.k].r * e.s * (e.boss ? 1.1 : .6)), 9e9) - this.hx, inReach = gap < (this.far ? Math.min(230, this.W - this.hx - 60) : 74 + this.Q.L * .22), moving = !this.atk && !inReach && !this.lies && !(this.won > 0), top = 215 * (this.rush > 0 ? 2.6 : 1)
     this.pace = damp(this.pace, moving ? 1 : 0, 14, dt); if (!moving && this.pace < .012) this.pace = 0; if (moving && !this.was && this.pace < .3) this.run = 0; const sc = this.sc = top * this.pace; this.cam += sc * dt; this.run += sc * dt * STANCE / (2 * RUN); if (moving && !this.was) this.carry ^= 1; this.was = moving
     for (const l of [this.P, this.trail, this.dead, this.ghosts, this.F]) for (const p of l) { p.x -= sc * dt; if (p.bx !== undefined) p.bx -= sc * dt } for (const a of this.arcs) a.x -= sc * dt; for (const s of this.shots) s.x -= sc * dt
-    if (!this.atk && inReach && !this.wipe) { if (!this.queue.length) this.choose(); else this.nextMove() }
+    if (!this.atk && inReach && !this.wipe && !this.lies) { if (!this.queue.length) this.choose(); else this.nextMove() }
     if (this.atk) {
       const a = this.atk, rate = (this.buff.swift > 0 ? 1.8 : 1) / a.m.dur, n = 9, d = dt * rate / n
       for (let i = 0; i < n; i++) { a.t += d; this.c = this.keys(a, Math.min(1, a.t)); this.ink(raw * (i + 1 - n) / n) } for (const e of a.m.ev) if (a.t >= e[0] && !a.ei.has(e)) { a.ei.add(e); this.event(a, e) }
@@ -231,7 +245,10 @@ class Fight extends Fx {
     // Not there yet: the nearest pose that is, so he keeps moving. Standing still for a moment is what looks like a freeze.
     if (!REEL.all.has(me + pose)) for (const w of this.instead()) { const o = REEL.all.get(me + w); if (o) { s = o; break } }
     // For the speed walk: how long he hangs in one picture while he should have moved on.
-    const now = performance.now(), word = me + pose; if (s !== this.shot0 || word === this.word0) this.moved = now; else REEL.held.push(now - this.moved); this.word0 = word; this.shot0 = s; if (s) g.drawImage(s.c, s.x + x - s.px, s.y + J - s.J, s.w, s.h)
+    const now = performance.now(), word = me + pose; if (s !== this.shot0 || word === this.word0) this.moved = now; else REEL.held.push(now - this.moved); this.word0 = word; this.shot0 = s; if (!s) return
+    // Thrown on his back: the whole picture tips over around his feet and bounces once.
+    if (this.lies) { const u = Math.min(1, this.fallen.t / .42), v = clamp((this.fallen.t - .42) / .3); g.save(); g.translate(x - 8 * u, GY - 22 * u); g.rotate(-Math.PI / 2 * (u * u - .1 * Math.sin(Math.PI * v))); g.drawImage(s.c, s.x - s.px, s.y - s.J - GY, s.w, s.h); return g.restore() }
+    g.drawImage(s.c, s.x + x - s.px, s.y + J - s.J, s.w, s.h)
   }
   /** How a soldier is drawn at this step of his round, and the word for it. */
   soldier(e, near, i) { return [[this.k, this.realm, e.k, near, i, this.side].join('|'), () => ({ ...this.who(), gear: {}, fuel: false, e: { k: e.k }, near, t: 2.772 + (i + .5) / BEAST_POSES })] }
@@ -343,12 +360,13 @@ class Fight extends Fx {
     this.hud(m); m.setTransform(1, 0, 0, 1, 0, 0); this.begun = true
   }
   hud(g) {
+    if (this.fallen) { const t = this.fallen.t; g.globalAlpha = t < DOWN ? .55 * clamp(t / .6) + .45 * clamp((t - DOWN + .4) / .4) : 1 - clamp((t - DOWN) / .7); g.fillStyle = '#0a0510'; g.fillRect(-2, -2, this.V + 4, H + 4); g.globalAlpha = 1 }
     const R = this.R, W = this.V, B = R.blade, T = (s, x, y, z, c, al = 'center') => { g.font = `400 ${z}px "Lilita One",Figtree,sans-serif`; g.textAlign = al; g.lineJoin = 'round'; g.strokeStyle = '#150d1a'; g.lineWidth = z * .26; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y) }
     if (this.flash > .02) { g.globalAlpha = Math.min(.75, this.flash); g.fillStyle = B[1]; g.fillRect(0, 0, W, H); g.globalAlpha = 1 } this.lines(g); g.save(); this.g = g; this.near(); this.numbers(g, T); g.restore()
     const b = !this.stage && this.E.find(e => e.boss); if (b) { const w = Math.min(230, W - 60), x = (W - w) / 2; this.bh = damp(this.bh ?? 1, b.hp / b.max, 8, 1 / 60); T(tr(R.boss), W / 2, 30, 16, '#fff'); g.fillStyle = R.body; g.fill(poly([[x - 4, 36], [x + w + 4, 36], [x + w, 48], [x, 48]])); g.fillStyle = B[1]; g.fill(poly([[x, 38], [x + w * this.bh, 38], [x + w * this.bh - 2, 46], [x + 1, 46]])); g.fillStyle = B[2]; const v = clamp(b.hp / b.max); g.fill(poly([[x, 38], [x + w * v, 38], [x + w * v - 2, 46], [x + 1, 46]])) } else this.bh = 1
     if (this.hits > 2 && !this.card && !this.app) { const s = 1 + clamp(this.hitT - 1.45, 0, .15) * 2; T(this.hits + ' hits', 14, 34, 21 * s, '#fff', 'left'); if (this.comboName) T(this.comboName, 14, 51, 13, B[1], 'left') }
     this.banner(g); if (this.card > 0) { const u = 2.6 - this.card, al = clamp(u * 3) * clamp(this.card * 2); g.globalAlpha = al; T(tr(R.name), W / 2, 104, Math.min(44, W * .13), '#fff'); g.fillStyle = B[2]; const w = 62 * EASE.s(clamp(u)); g.fill(poly([[W / 2 - w, 119], [W / 2, 116.500], [W / 2 + w, 119], [W / 2, 121.500]])); g.globalAlpha = 1 }
-    if (this.word && this.word.t > 0 && !this.say && !(this.card > 1)) { const w = this.word, L = []; g.font = '400 13px "Lilita One",Figtree,sans-serif'; g.textAlign = 'left'; const mw = Math.min(150, W * .56); for (const q of words(w.s)) { const l = L[L.length - 1]; if (l !== undefined && g.measureText(l + q).width < mw) L[L.length - 1] = l + q; else L.push(q) } const bw = Math.max(...L.map(l => g.measureText(l).width)) + 22, bh = L.length * 16 + 12, ty = this.py = damp(this.py ?? 150, Math.min(GY - 78, GY + (this.pose().hd[1] - 46 - GY) * ZOOM), 14, 1 / 60), hx = this.hx * ZOOM, bx = clamp(hx - 26, 8, W - bw - 8), by = Math.max(4, ty - bh) + (w.t < .08 ? 4 : 0); if (w.t < 2.9) { g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(bx, by, bw, bh, 9); g.moveTo(hx - 5, by + bh - 1); g.lineTo(hx + 8, by + bh - 1); g.lineTo(hx + 1, by + bh + 8); g.fill(); g.fillStyle = '#1c2450'; L.forEach((l, i) => g.fillText(l, bx + 11, by + 18.5 + i * 16)) } }
+    if (this.word && this.word.t > 0 && !this.say && !(this.card > 1)) { const w = this.word, L = []; g.font = '400 13px "Lilita One",Figtree,sans-serif'; g.textAlign = 'left'; const mw = Math.min(150, W * .56); for (const q of words(w.s)) { const l = L[L.length - 1]; if (l !== undefined && g.measureText(l + q).width < mw) L[L.length - 1] = l + q; else L.push(q) } const bw = Math.max(...L.map(l => g.measureText(l).width)) + 22, bh = L.length * 16 + 12, ty = this.py = damp(this.py ?? 150, Math.min(GY - 78, GY + (this.pose().hd[1] - 46 - GY) * ZOOM), 14, 1 / 60), hx = this.hx * ZOOM, bx = clamp(hx - 26, 8, W - bw - 8), by = Math.max(this.busy ? 158 : 4, ty - bh) + (w.t < .08 ? 4 : 0); if (w.t < 2.9) { g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(bx, by, bw, bh, 9); g.moveTo(hx - 5, by + bh - 1); g.lineTo(hx + 8, by + bh - 1); g.lineTo(hx + 1, by + bh + 8); g.fill(); g.fillStyle = '#1c2450'; L.forEach((l, i) => g.fillText(l, bx + 11, by + 18.5 + i * 16)) } }
     if (this.wipe) { const u = this.wipe.t, S = H * .5, L = W + S * 2, a = u < .5 ? -S : -S + L * EASE.w((u - .5) * 2), z = u < .5 ? -S + L * EASE.w(u * 2) : W + S; g.fillStyle = R.body; g.fill(poly([[a + S, -2], [z + S, -2], [z - S * 0, H + 2], [a, H + 2]])); g.fillStyle = B[1]; const e = u < .5 ? z : a; g.fill(poly([[e + S - 3, -2], [e + S + 5, -2], [e + 5, H + 2], [e - 3, H + 2]])) }
   }
 }

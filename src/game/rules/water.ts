@@ -1,6 +1,7 @@
 import type { Game, Water } from './types'
 import { seed } from './luck'
 import { type Crew, earn, levelOf, spotAt } from './trades'
+import { rareBy } from './jewels'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -29,7 +30,7 @@ export interface Catch { fish: Fish; size: number; cm: number; stars: number; fr
 /** What bites next. Which fish it is follows from the bait and the water alone. grade: 0 to 1, how good the moment was. */
 export function bite(f: Crew, water: number, grade: number, hour: number): Catch | null {
   const o = f.g.water; if (!o || baitOf(f) < 1 || water < 0 || water >= watersOf(f)) return null
-  const rnd = seed(`${f.g.start}/cast/${o.spent}/${water}`), here = FISH.filter(x => x.water === water && (!x.when || x.when === timeOf(hour))), odds = here.map(x => T.water.odds[x.kind] * (o.log[x.id] ? 1 : T.water.unseen)); let x = rnd() * odds.reduce((a, b) => a + b, 0)
+  const rnd = seed(`${f.g.start}/cast/${o.spent}/${water}`), here = FISH.filter(x => x.water === water && (!x.when || x.when === timeOf(hour))), odds = here.map(x => T.water.odds[x.kind] * (x.kind === 2 ? rareBy(f.g) : 1) * (o.log[x.id] ? 1 : T.water.unseen)); let x = rnd() * odds.reduce((a, b) => a + b, 0)
   const fish = here[Math.max(0, odds.findIndex(n => (x -= n) < 0))], size = Math.round((rnd() * (1 - T.water.skill) + Math.min(1, Math.max(0, grade)) * T.water.skill) * 1000) / 1000, was = o.log[fish.id]
   return { fish, size, cm: cmOf(fish, size), stars: starsOf(size), fresh: !was, record: !!was && size > was.best }
 }

@@ -5,13 +5,15 @@ import { Ask, Gives } from '../../components/Hint'
 import { burst, Glory, isStill, party } from '../../components/juice'
 import { HabitIcon, Sheet } from '../../components/ui'
 import { gather } from '../rules/layers'
-import { feed, feedUp, goalOf, meet, type PetId, petOf, type PetView, walkWith } from '../rules/pets'
+import { collarBy } from '../rules/jewels'
+import { feed, feedUp, goalOf, meet, type PetId, petOf, type PetView, walkWith, worthOf } from '../rules/pets'
 import { streaksOf } from '../rules/signals'
 import { TUNING } from '../rules/tuning'
 import type { Game, View } from '../rules/types'
 import { Bar, ItemIcon, PixelButton, tint } from './bits'
+import { SetGem, Sockets } from './Jewels'
 import { play, useArt } from './useGame'
-import { num, tr } from '../../lib/words'
+import { num, pct, tr } from '../../lib/words'
 import { sfx } from '../../lib/sound'
 import './pets.css'
 
@@ -32,7 +34,7 @@ export function Pets({ s, g, v }: { s: State; g: Game; v: View }) {
   const [pick, setPick] = useState<PetId | null>(null), art = useArt(), near = v.pets.find(p => !p.found && !p.pet.secret), id = pick ?? v.pal?.id ?? near?.pet.id ?? 'boar', p = v.pets.find(x => x.pet.id === id)!, { pet } = p, fresh = v.pets.find(x => x.fresh)
   const streaks = () => streaksOf(s), goal = (x: PetView) => goalOf(facts(g), x.pet.id, streaks), at = p.found || pet.secret ? null : goal(p), found = v.pets.filter(x => x.found).length, can = p.found && !p.full && !p.wait && v.treats > 0
   /** Counts what a level is worth to him now, or would be at another one. */
-  const worth = (level: number) => pet.effect(level * (p.beside ? P.beside : 1))
+  const worth = (level: number) => pet.effect(worthOf(level, p.beside, p.jewels))
   const give = (all: boolean) => { const was = petOf(facts(g), id).level; play(x => (all ? feedUp : feed)(facts(x), id)); const e = document.querySelector('.pet .den'); if (petOf(facts(s.game), id).level > was) sfx('levelup'); burst(e, { n: 12, reach: 70 }) }
   return <>
     <section className="panel pet">
@@ -43,6 +45,7 @@ export function Pets({ s, g, v }: { s: State; g: Game; v: View }) {
         <div className="helps"><b>{worth(p.level)}</b>{!p.full && <small>{tr('Next: {what}', { what: worth(p.level + 1) })}</small>}</div>
         <div className="grow"><Bar kind="xp" value={p.into} max={p.need} label={tr('Growth')} /><small>{p.full ? tr('Fully grown') : p.wait ? tr('Goes on when you are level {n}', { n: p.wait }) : pet.loves}</small></div>
         <div className="prow">{can && <PixelButton main={p.beside} spark onClick={() => give(false)} label={tr('Give a treat')}><ItemIcon id="treat" size={26} />{tr('Feed')}</PixelButton>}{can && v.treats > 1 && <PixelButton spark onClick={() => give(true)}>{tr('Feed to level {n}', { n: p.level + 1 })}</PixelButton>}{p.beside ? <span className="along"><HabitIcon name="tab-today" size={22} />{tr('Walks with you, counts double')}</span> : <PixelButton main onClick={() => { play(x => walkWith(x, id)); sfx('equip') }}>{tr('Walk with me')}</PixelButton>}</div>
+        <div className="collar"><Sockets what={`pet-${id}`} n={p.jewels} /><small>{p.jewels ? tr('Gem collar: helps {p} more', { p: pct(collarBy(p.jewels) - 1) }) : tr('Each gem on its collar helps {p} more', { p: pct(collarBy(1) - 1) })}</small><SetGem g={g} what={`pet-${id}`} name={pet.name} /></div>
       </> : pet.secret ? <p className="riddle">{pet.riddle}</p> : <>
         <p className="deed">{pet.goal}</p><div className="grow"><Bar kind="wave" value={at!.n} max={at!.of} label={pet.goal} /><small>{tr('{n} of {max}', { n: num(at!.n), max: num(at!.of) })}</small></div>
         <div className="helps"><small>{tr('{what} at level 1', { what: pet.effect(1) })}</small></div></>}

@@ -14,6 +14,7 @@ import { digAll, joinDig, strikesOf } from './mine'
 import { carve, firstGrove, joinGrove, tend, TOTEMS, waiting } from './grove'
 import { baitOf, castAll, joinWater } from './water'
 import { delveAll, firstDelve, type Hero as Fighter, joinDelve, keysOf, raidChests, raidHaul } from './dungeon'
+import { canSet, type Setting } from './jewels'
 import { awayBy, feedAll, joinPets, palOf, petsOf, treatsOf } from './pets'
 import { bossesBefore, fallsBefore, fight, health, isBoss, lasts, mustHave, place } from './waves'
 import { allowed, alone, feathersBy, isFull, isOpen, keptOf, LATER, lesson, paceOf, startWave } from './chapters'
@@ -199,7 +200,7 @@ const craftsOf = (f: Facts): Record<TradeId, number> => ({ mine: strikesOf(f), w
 function readyOf(g: Game, f: Facts, ascend: number): Record<string, boolean> {
   return {
     gear: !sameOutfit(bestOutfit(f), g.worn) || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
-    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean), dungeons: keysOf(f) > 0, pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), feathers: isFull({ d: (f.effort - g.from) / T.fullDay }) && ascend > 0 || canGrow(g)
+    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), dungeons: keysOf(f) > 0, pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), feathers: isFull({ d: (f.effort - g.from) / T.fullDay }) && ascend > 0 || canGrow(g)
   }
 }
 /** Where he stands with the next boss. What it takes is told in his everyday Power, so the two numbers can be held side by side: power against bosses makes the boss's smaller. */

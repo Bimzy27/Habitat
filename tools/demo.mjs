@@ -27,7 +27,8 @@ const url = await serve('preview', `${CACHE}/dist`), b = await browser()
 const page = await b.newPage({ viewport: { width: SIZE.width, height: SIZE.height }, deviceScaleFactor: SIZE.scale, hasTouch: true, isMobile: true, serviceWorkers: 'block', colorScheme: 'light' }), errors = []
 page.setDefaultTimeout(12000); page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errors.push(m.text().slice(0, 300)) })
 await page.route(/api\.github\.com|supabase\.co/, r => r.abort())
-// The button of the test lab is not part of what players see.
+// The button of the test lab is not part of what players see, and neither is anything that waits behind a flag.
+await page.addInitScript(() => localStorage.setItem('streakbound-flags', 'none'))
 await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '.lab-dock { opacity: 0 !important; pointer-events: none !important }' }))))
 const reel = await film(page, `${CACHE}/reel`), wait = ms => page.waitForTimeout(ms), button = (name, o) => page.getByRole('button', { name, ...o }).first(), dialog = () => page.getByRole('dialog').last()
 /** Goes to something as a person would: scroll there, look, tap. */

@@ -16,6 +16,7 @@ import type { PetId, PetView } from './pets'
  *   dungeon.ts  streak + effort     ->  runs, goods   doors that ask for a streak, and what a run does to the boss both sides race for
  *   pets.ts     deeds + effort ->  pets, treats  each found by one deed, each pushing along something that is there already. Never Power
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
+ *   patron.ts   packs bought           ->  tiers         an optional thank you for supporting the app: small bonuses for what is there already. Never Power
  *   deeds.ts    how full the book is   ->  Mods          a bonus for good at each mark, and a seal beside the name
  *   stances.ts  wave -> stance    melee, ranged or magic: what a wave is weak to, and which of the three weapons is in his hands
  *   spells.ts   weapons found + effort ->  Mods          what each weapon teaches, raised with scrolls. Works in its own stance only
@@ -51,8 +52,8 @@ export type TradeId = 'mine' | 'wood' | 'fish'
 export type Mats = Partial<Record<TradeId, number>>
 /** v: which rules filled it. Chests from before there were this many slots are read as holding a little more. */
 export interface Loot { items: string[]; gold: number; at: number; relic?: string; mats?: Mats; gems?: number; v?: number }
-/** One line in the purse: gems, streak shields and streak pauses that came in (above 0) or were paid (below 0). */
-export interface Entry { g?: number; s?: number; p?: number; at: number; dug?: { floor: number; open: number } }
+/** One line in the purse: gems, streak shields and streak pauses that came in (above 0) or were paid (below 0). pack: a supporter pack that was bought (patron.ts). */
+export interface Entry { g?: number; s?: number; p?: number; pack?: string; at: number; dug?: { floor: number; open: number } }
 /** A day on which no streak breaks. A pause covers a few days and remembers the first, so that it counts as one. */
 export type Guard = { k: 'shield' } | { k: 'pause'; from: DateKey }
 /** The mine. from: the effort from which strikes are counted, spent: strikes used, open: blocks broken on this floor, one bit each, stones: found so far, by attribute. */

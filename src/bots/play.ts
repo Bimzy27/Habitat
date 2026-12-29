@@ -25,7 +25,7 @@ export function luck(...words: (string | number)[]) { let h = 2166136261; for (c
 const firstDay = (b: Bot) => addDays(LAUNCH, -b.before), nth = (b: Bot, d: DateKey) => d < firstDay(b) ? 0 : range(firstDay(b), d).length
 export const habitsOf = (b: Bot): Habit[] => b.habits.map((t, i) => ({ ...t, id: `${b.id}-${i}`, color: i % 8 + 1, created: firstDay(b) }))
 /** A new account, set up but without a day played. */
-export const newBot = (b: Bot): State => ({ ...blank(), onboarded: true, habits: habitsOf(b), game: become(blankGame(), b.race) })
+export const newBot = (b: Bot): State => ({ ...blank(), onboarded: true, habits: habitsOf(b), game: become(blankGame(), b.race, 0) })
 
 const life = (b: Bot, d: DateKey) => b.life ? Math.max(0, b.life(nth(b, d))) : 1
 /** The chance that this habit gets done on a day. Now and then a whole day goes wrong, as it does for people. */

@@ -64,8 +64,7 @@ export function PowerTip({ v }: { v: View }) {
     <p className="key"><em className="teal" />{tr('From habits')}<em className="gold" />{tr('From the game')}</p></div>
 }
 export const LevelTip = ({ v }: { v: View }) => <><Gives list={[
-  { art: <ItemIcon id="of-tome" size={44} />, big: '+1', small: tr('talent point') }, { art: <ItemIcon id="layer-train" size={44} />, big: tr('to {n}', { n: TUNING.cap.train(v.level + 1) }), small: tr('lessons') }, { art: <ItemIcon id="layer-gear" size={44} />, big: tr('to +{n}', { n: TUNING.cap.forge(v.level + 1) }), small: tr('gear upgrades') },
-  ...(TUNING.tokens.includes(v.level + 1) ? [{ art: <ItemIcon id="token" size={44} />, big: '+1', small: tr('change token') }] : [])]} />
+  { art: <ItemIcon id="of-tome" size={44} />, big: '+1', small: tr('talent point') }, { art: <ItemIcon id="layer-train" size={44} />, big: tr('to {n}', { n: TUNING.cap.train(v.level + 1) }), small: tr('lessons') }, { art: <ItemIcon id="layer-gear" size={44} />, big: tr('to +{n}', { n: TUNING.cap.forge(v.level + 1) }), small: tr('gear upgrades') }]} />
   <Tag art="tab-habits">{tr('{n} XP to go, from habits only', { n: v.need - v.into })}</Tag></>
 export const RestedTip = ({ v }: { v: View }) => <><Pips kind="teal" n={v.flame} of={TUNING.flame.max} label={tr('Rested, {n} of {max}', { n: v.flame, max: TUNING.flame.max })} />
   <div className="plusminus"><b className="up">{tr('Active day +1')}</b><b className="down">{tr('Missed day −{n}', { n: TUNING.flame.lose })}</b></div><div className="plusminus"><b>{tr('+{p} XP', { p: pct(v.flame * TUNING.flame.perDay) })}</b><b>{tr('+{p} attributes', { p: pct(v.flame * TUNING.spirit.perFlame) })}</b></div></>

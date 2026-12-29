@@ -17,6 +17,8 @@ import { equip, play, useArt, useToday } from './useGame'
 import './trades.css'
 import { locale, tr, tx } from '../../lib/words'
 import { sfx, soon } from '../../lib/sound'
+import { SPELL, TEACHES } from '../rules/spells'
+import { STANCES } from '../rules/stances'
 import { hasMouse } from '../../lib/desk'
 
 /** Ore, timber and fish that came with the gold, the most first. */
@@ -33,7 +35,7 @@ function Relic({ s, id, size, i = 0 }: { s: State; id: string; size: number; i?:
   const r = RELICS.find(x => x.id === id); if (!r) return null
   const n = relicLevel(s, id); return <li style={place('#7ff0c8', i)}><Prize id={`relic-${id}`} size={size} color={TEAL} level={2} /><strong>{r.name}</strong><span>{tr('Relic, level {n}', { n })}. {r.effect(n)}</span></li>
 }
-const Thing = ({ id, size, level, i = 0, by, on }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong><span>{RARITY[ITEM[id].rarity].name}, {NOUN[ITEM[id].slot]}<br />{tr('Item level {n}', { n: itemLevel(ITEM[id], 0, level) })}</span>{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
+const Thing = ({ id, size, level, i = 0, by, on }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong><span>{RARITY[ITEM[id].rarity].name}, {NOUN[ITEM[id].slot]}<br />{tr('Item level {n}', { n: itemLevel(ITEM[id], 0, level) })}</span>{TEACHES[id] && <em className="teaches"><ItemIcon id={`spell-${TEACHES[id]}`} size={30} />{SPELL[TEACHES[id]].name}</em>}{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
 
 /** What each quality of find sounds like, from a plain one to a legend. */
 const CHIME = ['found-0', 'found-1', 'found-2', 'found-3', 'legend']
@@ -97,7 +99,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
       </div>
       <div className="nook" ref={nook}>{phase === 'wait' && turn.i === 0 && <b>{hasMouse() ? tr('Click to open') : tr('Tap to open')}</b>}{one && stars.length > 1 && <span className="togo" aria-hidden>{stars.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</span>}</div>
       {phase === 'done' && <footer>
-        {items.length > 0 && <div className="wearer"><Portrait worn={s.game.worn} race={s.game.race} realm={realm} tier={v.tier} shot={[1.9, -12, -52]} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={on ? turn.i + 1 : 0} /><div><p>{tx('Power {n}', { n: <Count key="n" to={power} bump /> })}</p><Rank worn={s.game.worn} title={s.game.title} /></div></div>}
+        {items.length > 0 && <div className="wearer"><Portrait worn={s.game.worn} stance={STANCES.find(x => items.some(i => ITEM[i].slot === x.arm))?.id} race={s.game.race} realm={realm} tier={v.tier} shot={[1.9, -12, -52]} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={on ? turn.i + 1 : 0} /><div><p>{tx('Power {n}', { n: <Count key="n" to={power} bump /> })}</p><Rank worn={s.game.worn} title={s.game.title} /></div></div>}
         {gold > 0 && <p className="gold"><Coin size={20} /><span>{tx('+{n} gold', { n: <Count key={turn.i} from={0} to={gold} /> })}</span></p>}
         {!('gems' in finds[0]) && gems > 0 && <p className="gold ruby"><Gem size={20} /><span>{tr('+{n} gem|+{n} gems', { n: gems })}</span></p>}
         {!('gold' in finds[0]) && goods.length > 0 && <p className="haul">{goods.map(({ t, n }) => <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString(locale)} {t.stuff}</span>)}</p>}

@@ -1,4 +1,5 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
+import { held, poses, type StanceId } from '../rules/stances'
 import type { Game, Slot } from '../rules/types'
 import { rankOf } from '../rules/gear'
 import { QUALITY } from '../rules/stats'
@@ -29,9 +30,9 @@ export function ItemIcon({ id, size = 64, hidden }: { id: string; size?: number;
   }, [id, size, art])
   return <canvas ref={ref} className={'item' + (hidden ? ' shade' : '')} style={{ width: size, height: size }} aria-hidden />
 }
-/** The hero standing, breathing, cape moving. */
-export function Portrait({ worn, race, realm, tier, shot, motion, label, className, cheer = 0 }: { worn: Partial<Record<Slot, string>>; race?: string; realm: number; tier: number; shot?: [number, number, number]; motion: boolean; label: string; className?: string; cheer?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null), art = useArt(), joy = useRef(false), had = useRef(cheer)
+/** The hero standing, breathing, cape moving. stance: which of his weapons he holds, or else the finest. */
+export function Portrait({ worn: all, stance, race, realm, tier, shot, motion, label, className, cheer = 0 }: { worn: Partial<Record<Slot, string>>; stance?: StanceId; race?: string; realm: number; tier: number; shot?: [number, number, number]; motion: boolean; label: string; className?: string; cheer?: number }) {
+  const worn = held(all, stance ?? poses(all)), ref = useRef<HTMLCanvasElement>(null), art = useArt(), joy = useRef(false), had = useRef(cheer)
   // A change of cheer is a reason to celebrate. The figure may be rebuilt by the same change, so the wish waits for it.
   if (had.current !== cheer) { had.current = cheer; joy.current = true }
   useEffect(() => {

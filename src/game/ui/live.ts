@@ -1,15 +1,18 @@
 import { loadArt, type Art } from './useGame'
 import { note, tally } from '../../lib/freezes'
 import type { Sheet } from '../rules/stats'
+import type { StanceId } from '../rules/stances'
 import type { Kind, Slot } from '../rules/types'
 import { spoken } from '../../lib/words'
 import { labelled } from '../../lib/lab'
 import { fought } from '../../lib/sound'
 import { fault } from '../../lib/faults'
 
-export interface Look { realm: number; tier: number; might: number; moves: string[]; gear: Partial<Record<Slot, string>>; race?: string; sheet?: Sheet; skills?: { id: string; name: string }[]; pet?: { id: string; level: number } | null }
+/** One of the three stances: what he wears and holds in it, how strong that is, and the spells its weapons taught him. */
+export interface Arms { gear: Partial<Record<Slot, string>>; sheet: Sheet; spells: { id: string; name: string; stars: number }[] }
+export interface Look { realm: number; tier: number; might: number; moves: string[]; kits: Record<StanceId, Arms>; race?: string; skills?: { id: string; name: string }[]; pet?: { id: string; level: number } | null }
 export interface Size { w: number; h: number; d: number }
-export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean]
+export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean, weak?: StanceId]
 export type Moment = ['cast', Kind, string] | ['shout', string] | ['levelup', string] | ['surge', number] | ['fell', string]
 export interface Opening { look: Look; size: Size; wave: Wave; still: boolean }
 /** What a screen can tell a running fight. It never answers, so it does not matter where it runs. */

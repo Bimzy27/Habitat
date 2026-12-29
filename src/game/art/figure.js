@@ -14,11 +14,17 @@ const FOE = {
   treant: { r: 40, h: 66, hp: 8, v: 18 }, demon: { r: 38, h: 66, hp: 8, v: 20 }, dragon: { r: 46, h: 54, hp: 9, v: 18 },
   scout: { r: 20, h: 30, hp: 2.4, v: 46 }, warrior: { r: 25, h: 40, hp: 4, v: 32 }, caster: { r: 20, h: 38, hp: 2.6, v: 30 }
 }
-// Who lives where. scout, warrior and caster are soldiers of the other side. The last wave is the realm's boss.
+/** What each kind is weak to, the same in every realm, so it can be learned: beasts and bones fall to a blade, what flies, climbs or keeps away to an arrow, armor and spirits to magic. */
+const WEAK = { wolf: 'melee', scout: 'melee', skeleton: 'melee', bat: 'ranged', spider: 'ranged', caster: 'ranged', warrior: 'magic', ghost: 'magic', elemental: 'magic' }
+// Who lives where. scout, warrior and caster are soldiers of the other side. A pack shares one weakness, two packs for each of the three (tested). The last wave is the realm's boss.
 const LAIR = [
-  { boss: 'treant', waves: [['scout', 'wolf', 'bat'], ['wolf', 'wolf', 'warrior'], ['spider', 'scout', 'bat', 'wolf'], ['boss']] }, { boss: 'elemental', waves: [['elemental', 'scout', 'bat'], ['ghost', 'warrior', 'bat'], ['scout', 'caster', 'elemental'], ['boss']] },
-  { boss: 'golem', waves: [['warrior', 'wolf'], ['spider', 'scout', 'bat'], ['wolf', 'warrior', 'caster'], ['boss']] }, { boss: 'treant', waves: [['spider', 'spider', 'bat'], ['skeleton', 'ghost', 'bat'], ['spider', 'skeleton', 'caster'], ['boss']] },
-  { boss: 'golem', waves: [['wolf', 'wolf', 'scout'], ['warrior', 'elemental'], ['wolf', 'ghost', 'caster'], ['boss']] }, { boss: 'demon', waves: [['elemental', 'scout', 'bat'], ['warrior', 'scout', 'bat'], ['skeleton', 'warrior', 'caster'], ['boss']] }, { boss: 'dragon', waves: [['skeleton', 'ghost', 'bat'], ['warrior', 'caster', 'skeleton'], ['elemental', 'ghost', 'skeleton'], ['boss']] }
+  { boss: 'treant', waves: [['scout', 'wolf'], ['wolf', 'wolf', 'scout'], ['bat', 'spider'], ['spider', 'bat', 'spider', 'bat'], ['warrior', 'elemental'], ['warrior', 'warrior'], ['boss']] },
+  { boss: 'elemental', waves: [['scout', 'wolf'], ['scout', 'scout'], ['bat', 'caster'], ['caster', 'bat', 'bat'], ['elemental', 'ghost'], ['ghost', 'warrior', 'elemental'], ['boss']] },
+  { boss: 'golem', waves: [['wolf', 'wolf'], ['scout', 'wolf', 'scout'], ['spider', 'bat'], ['spider', 'caster', 'bat'], ['warrior', 'elemental'], ['warrior', 'warrior'], ['boss']] },
+  { boss: 'treant', waves: [['skeleton', 'wolf'], ['skeleton', 'skeleton', 'wolf'], ['spider', 'spider', 'bat'], ['spider', 'caster'], ['ghost', 'ghost'], ['warrior', 'ghost'], ['boss']] },
+  { boss: 'golem', waves: [['wolf', 'wolf', 'scout'], ['scout', 'wolf'], ['bat', 'caster'], ['bat', 'spider', 'bat'], ['ghost', 'warrior'], ['elemental', 'ghost'], ['boss']] },
+  { boss: 'demon', waves: [['skeleton', 'scout'], ['scout', 'skeleton', 'skeleton'], ['bat', 'caster'], ['bat', 'caster', 'bat'], ['elemental', 'elemental'], ['warrior', 'elemental'], ['boss']] },
+  { boss: 'dragon', waves: [['skeleton', 'skeleton'], ['skeleton', 'scout', 'skeleton'], ['caster', 'bat'], ['bat', 'bat', 'caster'], ['ghost', 'elemental'], ['warrior', 'ghost', 'ghost'], ['boss']] }
 ]
 const SETS = ['wood', 'tide', 'dust', 'gloam', 'frost', 'cinder', 'eclipse']
 /** The other side: who they are and what they carry. They wear the colours of the realm they hold. */
@@ -98,4 +104,4 @@ class Figure {
   turner(p) { const g = this.g, z = this.Z.rig.z || 1; return () => { if (p.rot) { g.translate(...p.mid); g.rotate(p.rot); g.translate(-p.mid[0], -p.mid[1]) } g.translate(p.x, p.base); g.scale((2 - p.sy) * z, p.sy * z); g.translate(-p.x, -p.base) } }
   shadow(x, r) { this.g.drawImage(SHADE.c ||= shade(), x - r * 1.15, GY + 3 - r * .2, r * 2.3, r * .4) }
 }
-export { TIERS, FOE, LAIR, SETS, RIVALS, REST, RUN, STANCE, Figure }
+export { TIERS, FOE, LAIR, WEAK, SETS, RIVALS, REST, RUN, STANCE, Figure }

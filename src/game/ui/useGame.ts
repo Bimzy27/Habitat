@@ -4,7 +4,6 @@ import { get, set } from '../../lib/store'
 import { today } from '../../lib/dates'
 import { isStill } from '../../components/juice'
 import { toast } from '../../components/ui'
-import { styleWorn } from '../rules/gear'
 import { bank, begin, settle, view, worth } from '../rules/game'
 import { TUNING } from '../rules/tuning'
 import { deedsOn, streaksOf } from '../rules/signals'
@@ -14,7 +13,7 @@ import { discover, PETS } from '../rules/pets'
 import { gather } from '../rules/layers'
 import { credit, dailyChests, tokensOf } from '../rules/purse'
 import type { Game, Reward, View } from '../rules/types'
-import { a, pct, tr } from '../../lib/words'
+import { pct, tr } from '../../lib/words'
 import { sfx } from '../../lib/sound'
 
 
@@ -29,11 +28,8 @@ export function useArt(): Art | null {
 }
 /** Something the person chose. The fight is worked out up to now first, so it is never re-fought with the new strength. */
 export const play = (f: (g: Game) => Game) => { const now = Date.now(), g = bank(get().game, now).game, n = f(g); if (n !== g) set(s => ({ ...s, game: { ...n, acted: now } })) }
-/** The same for a change of gear. It says so when the new gear makes him fight another way. */
-export const equip = (f: (g: Game) => Game) => {
-  const was = styleWorn(get().game.worn), before = JSON.stringify(get().game.worn); play(f); const { worn } = get().game; if (JSON.stringify(worn) !== before) sfx('equip'); const st = styleWorn(worn)
-  if (worn.weapon && st.id !== was.id) toast(tr('You fight as {hero} now', { hero: a(st.name) }))
-}
+/** The same for a change of gear, which can be heard. */
+export const equip = (f: (g: Game) => Game) => { const before = JSON.stringify(get().game.worn); play(f); if (JSON.stringify(get().game.worn) !== before) sfx('equip') }
 
 /** What one finished habit brings: experience, hours of fighting at once, and how much of a chest. */
 export interface Worth { xp: number; hours: number; chest: number }

@@ -6,7 +6,7 @@ import { blank, migrate } from '../../lib/store'
 import { apply, flatten, print } from '../../lib/records'
 import { ART } from '../art/gear.js'
 import { ascend, bank, begin, blankGame, bossAt, capOf, effortOf, fillGame, forgeCost, open, ownedItems, realmAt, reconcile, retry, roll, settle, study, studyHours, train, trainAll, upgrade, view, wear, wearBest, worth } from './game'
-import { ITEM, ITEMS, RARITIES, REALMS } from './items'
+import { ITEM, ITEMS, RARITIES, REALMS, RELICS, TOPICS } from './items'
 import { LAYERS } from './layers'
 import { fight, isBoss, mustHave, place, seconds } from './waves'
 import { deedsOn, kindOf } from './signals'
@@ -144,6 +144,7 @@ describe('gold', () => {
   })
 })
 describe('fits the rest of the app', () => {
+  it('says the same with signs as in words', () => { for (const x of [...RELICS, ...TOPICS]) for (const n of [1, 3, 7]) expect(x.effect(n), x.id).toContain(x.short(n).by.match(/[\d.]+%?/)![0]) })
   it('has a drawing for every item and an item for every drawing', () => expect(Object.keys(ART).filter(k => k !== 'own').sort()).toEqual(ITEMS.map(i => i.id).sort()))
   it('has a painting of every item, and one of it worn if it shows', () => {
     const at = (p: string) => readdirSync(new URL('../../assets/' + p, import.meta.url)).map(f => f.replace('.webp', '')), items = new Set(at('items')), pieces = new Set(at('pieces'))

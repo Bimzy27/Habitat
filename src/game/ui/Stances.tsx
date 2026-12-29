@@ -12,6 +12,7 @@ import type { Game, View } from '../rules/types'
 import { today } from '../../lib/dates'
 import { HabitIcon } from '../../components/ui'
 import { Bar, ItemIcon, PixelButton } from './bits'
+import { Level } from './Signs'
 import { short } from './Nameplate'
 import { play } from './useGame'
 import { num, tr } from '../../lib/words'
@@ -33,7 +34,7 @@ function Row({ x, g, v }: { x: SpellView; g: Game; v: View }) {
   if (!x.known) return <li className="unmet"><ItemIcon id={`spell-${s.id}`} size={56} hidden /><div className="wide"><b>{s.name}</b><small>{tr('Learned from')}</small><span className="arms">{arms.map(a => <ItemIcon key={a} id={a} size={30} hidden />)}<span className="sr">{arms.map(a => ITEM[a].name).join(', ')}</span></span></div></li>
   return <li className={stars >= MAX ? 'full' : ''}>
     <Hint className="art1" say={s.name} title={s.name} tip={<><p className="lore">{s.about}</p><Gives list={[{ art: <ItemIcon id={`spell-${s.id}`} size={48} />, big: tr('Level {n}', { n: level }), small: effectOf(s, level) }, ...(level < TUNING.spells.max ? [{ art: <Stars n={starsAt(next)} />, big: tr('Level {n}', { n: next }), small: effectOf(s, next) }] : [])]} /></>}><ItemIcon id={`spell-${s.id}`} size={56} /></Hint>
-    <div className="wide"><b>{s.name} <em>{level}</em></b><Stars n={stars} /><small>{effectOf(s, level)}</small>{level < TUNING.spells.max && <Bar kind="xp" value={level % TUNING.spells.star} max={TUNING.spells.star} label={tr('{n} level to the next star|{n} levels to the next star', { n: next - level })} />}</div>
+    <div className="wide"><b className="signs">{s.name}<Level n={level} /></b><Stars n={stars} /><small>{effectOf(s, level)}</small>{level < TUNING.spells.max && <Bar kind="xp" value={level % TUNING.spells.star} max={TUNING.spells.star} label={tr('{n} level to the next star|{n} levels to the next star', { n: next - level })} />}</div>
     {cost !== null && (x.cap ? <span className="wait">{tr('Lv {n}', { n: levelNeeded(level, v.level) })}</span> : <PixelButton spark disabled={!x.can} label={tr('Raise {what}', { what: s.name })} onClick={() => { if (starsAt(level + 1) > stars) burst(document.activeElement, { n: 22, reach: 110, ring: true }); play(y => learn(gather(y, today()), s.id)) }}><Scroll n={cost} /></PixelButton>)}
   </li>
 }

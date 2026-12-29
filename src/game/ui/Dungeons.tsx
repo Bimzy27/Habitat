@@ -127,7 +127,7 @@ function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: D
         <div className="pit"><div className="champ" ref={me}><Portrait worn={s.game.worn} race={s.game.race} realm={realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={done ? 1 : 0} /></div><div className="fiend" ref={boss}><img src={foe(realm, !done && at % 2 === 1)} alt={raidBoss(week)} /></div>{!done && at > 0 && <b className={'dealt' + (end.blows[at - 1] >= Math.max(...end.blows) * .99 ? ' big' : '')} key={at}>{num(hit(at - 1))}</b>}</div>
         {!done ? <><div className="tally"><Blade list={end.blows} now={at} /></div><button className="tap" aria-label={tr('Skip the fight')} onClick={() => setAt(end.blows.length)} /></> : <div className="outcome" aria-live="polite">
           <strong><Count from={0} to={end.damage} /></strong><p>{tr('damage to the boss')}</p>
-          <div className="gauged"><Bar kind="xp" value={end.score} max={100} label={tr('Against a perfect run')} /><small>{tr('{p} of a perfect run', { p: pct(end.score / 100) })}</small></div>
+          <div className="gauged"><Bar kind="xp" value={end.score} max={100} label={tr('Against a perfect run')} /><small>{pct(end.score / 100)}</small></div>
           <Loot haul={end.haul} />
           <div className="prow">{v.keys > 0 && <PixelButton main onClick={again}><ItemIcon id="key" size={24} />{tr('Again ({n})', { n: v.keys })}</PixelButton>}<PixelButton main={!v.keys} onClick={onClose}>{tr('Done')}</PixelButton></div></div>}
       </>}

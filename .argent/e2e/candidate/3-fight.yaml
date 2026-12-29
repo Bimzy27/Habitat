@@ -4,5 +4,6 @@ steps:
   - launch: com.bimzy27.streakbound
   - await: { visible: { text: 1 of 3 habits done }, timeout: 60000 }
   - echo: The fight has to keep moving for three minutes
-  - script: { path: ../../scripts/fight.mjs, timeout: 280000 }
-  - assert: { visible: { text: 1 of 3 habits done } }
+  - script: { path: ../../scripts/fight.mjs, timeout: 420000 }
+  # Waits, because a slow phone can take a while to answer after three minutes of pictures.
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 60000 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { lookOf } from '../rules/oath'
 import type { State } from '../../lib/types'
 import { isStill } from '../../components/juice'
 import type { View } from '../rules/types'
@@ -15,7 +16,7 @@ export function Arena({ s, v, realm, label, hits, over, at, top, onHit, onOver }
   const box = useRef<HTMLDivElement>(null), live = useRef<Live | null>(null), say = useRef({ onHit, onOver, over }), up = useRef(false), wants = useRef<() => void>(() => {}); say.current = { onHit, onOver, over }
   useEffect(() => {
     const el = box.current; if (!el) return; const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: devicePixelRatio || 1 })
-    const look = { realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(s.game.worn, x.id), sheet: v.stances[x.id].sheet, spells: [] })), race: s.game.race }
+    const look = { realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(lookOf(s.game), x.id), sheet: v.stances[x.id].sheet, spells: [] })), race: s.game.race }
     const f = live.current = start(el, { look, size: size(), wave: [1, 0, true], still: isStill(), duel: true }, () => {
       // Said twice, the fight had to move to the page and lost its place. Then the result comes at once.
       if (up.current) { f.act('skip'); if (begun.current) say.current.onOver(); return } up.current = true; wants.current()

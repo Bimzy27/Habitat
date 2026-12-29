@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { noteDeed } from '../rules/oath'
 import type { State } from '../../lib/types'
 import { get, set } from '../../lib/store'
 import { today } from '../../lib/dates'
@@ -67,6 +68,8 @@ export function Keeper({ s }: { s: State }) {
     const h = setTimeout(() => { const x = get(), now = Date.now(), g = bank(x.game, now).game, n = discover(gather(g, day), () => streaksOf(x), now); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); if (get().game === n) { toast(tr('Something has followed you home')); sfx('found-3') } }, 600)
     return () => clearTimeout(h)
   }, [s, day, beat])
+  // A deed for the Oath Weapon is written down, because dungeon runs are forgotten after some weeks.
+  useEffect(() => { if (noteDeed(s.game) === s.game) return; const h = setTimeout(() => { set(y => ({ ...y, game: noteDeed(y.game) })); toast(tr('Your deed for the Oath Weapon is done')) }, 700); return () => clearTimeout(h) }, [s.game])
   // The same for a mark in the Book of Deeds. Its bonus counts from here on, so the fight up to now is banked first.
   useEffect(() => {
     if (!s.onboarded || !s.game.start || (s.game.deeds ?? 0) >= MARKS[MARKS.length - 1].at) return

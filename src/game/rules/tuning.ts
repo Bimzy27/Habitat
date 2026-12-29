@@ -98,6 +98,8 @@ export const TUNING = {
 
   // The Long March (march.ts). opens: full days of habits, or so many weeks of play with at least so many full days. start: steps to begin with. rows: stops on a map, captain: what one takes in steps.
   // blows, walls, stronger, strongest: the fight for the fortress. gold, goods: hours that a stop is worth, captainLoot times that for a captain, fortress: hours for taking one.
+  // The Oath Weapon: six steps of so many full days, with gold for that many hours and one deed each. score: what a dungeon run has to reach for the fourth.
+  oath: { opens: 35, weeks: [8, 12], days: 5, gold: 24, score: 80 },
   march: { opens: 21, weeks: [5, 7], start: 1, rows: 12, captain: 2, captains: 5, blows: 3, walls: 10, stronger: 0.04, strongest: 6, gold: 6, goods: 18, captainLoot: 2.5, fortress: 36 },
 
   // Pets. effort: what a treat takes, start: treats that come with the first pet. next: growth from a level to the one after, treat: growth in one treat.

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { namesOf } from '../rules/oath'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { get } from '../../lib/store'
@@ -12,7 +13,7 @@ import { SignIn } from '../../screens/Account'
 import { raceOf, SIDES, type Side } from '../rules/races'
 import { renownOf, standing, type Player } from '../rules/standing'
 import { Reshape } from './Allegiance'
-import { PixelButton, Portrait } from './bits'
+import { ItemIcon, PixelButton, Portrait } from './bits'
 import { Seal } from './Seal'
 import { Banner, Bolt, Crest, calling, days, Flame, Nameplate, Oath, short } from './Nameplate'
 import { locale, pct, tr, tx } from '../../lib/words'
@@ -52,7 +53,7 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
   return <Sheet title={p.me ? tr('Your profile') : tr('Profile')} onClose={onClose}>
     <div className={'game ranks profile ' + p.side}>
       <div className="banner"><Banner side={p.side} className="left" /><Banner side={p.side} className="right" /><Portrait className="big-hero" worn={p.worn} race={p.race} realm={p.side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} label={tr("{name}'s hero", { name: p.name })} shot={[1.6, -8, -58]} />
-        <h3>{p.name}<Seal at={p.book} size={30} /></h3><p>{calling(p)}</p><p className="of"><Crest side={p.side} size={20} />{SIDES[p.side].name}</p></div>
+        <h3>{p.name}<Seal at={p.book} size={30} /></h3><p>{calling(p)}</p><p className="of"><Crest side={p.side} size={20} />{SIDES[p.side].name}</p>{namesOf(p.worn).length > 0 && <p className="wields">{namesOf(p.worn).map(x => <span key={x.kind}><ItemIcon id={`oa-${x.kind}-3`} size={28} />{x.name}</span>)}</p>}</div>
       <dl><div><dt>{tr('Renown')}</dt><dd>{p.renown.toLocaleString(locale)}</dd></div><div><dt>{tr('Place@rank')}</dt><dd>{p.place ? `#${p.place}` : p.listed === false ? tr('Hidden@player') : tr('Not on this list')}</dd></div><div><dt>{tr('Power')}</dt><dd><Bolt />{short(p.power)}</dd></div><div><dt>{tr('Wave')}</dt><dd>{p.wave.toLocaleString(locale)}</dd></div><div><dt>{tr('Streak')}</dt><dd><Flame />{days(p.streak)}</dd></div><div><dt>{tr('Best streak')}</dt><dd>{days(p.best)}</dd></div>{p.book > 0 && <div className="whole"><dt>{tr('Book of Deeds')}</dt><dd><Seal at={p.book} size={24} />{tr('{p} full', { p: pct(p.book / 100) })}</dd></div>}</dl>
       {p.bot && <p className="since"><i className="bot">{tr('Bot')}</i>{tr('A pretend player, here while the game is being tested')}</p>}
       {!isNaN(+joined) && <p className="since">{tr('Joined {month}', { month: joined.toLocaleDateString(locale, { month: 'long', year: 'numeric' }) })}</p>}

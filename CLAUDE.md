@@ -54,7 +54,9 @@ Run the smallest one that covers the change while working, and `npm run check` o
 
 - One session, one task, one copy: a cloud session has its own clone, on a computer use a git worktree. Never have two sessions in one folder.
 - Work on a branch and open a pull request. `gh pr` may be refused, `gh api repos/Bimzy27/Streakbound/pulls` works. Merge with squash and a subject the player can read, because it becomes a release note.
-- Before merging: `git fetch && git rebase origin/main`, `npm run check`, then merge once the pull request is green. If someone merged in between, do it again.
+- Run `npm run check` once, then merge as soon as the pull request is green. If someone else merged in the meantime, do not start over: every push to `main` is checked in full before anything is released, so a clash turns that run red and never reaches a phone.
+  - Bring `main` in and wait for green again only when GitHub reports a conflict, or when both changes touch the same file, other than this one. After a small conflict in this file or a word list, `npm test` is enough before merging.
+  - Look at the run on `main` after merging. If it is red, fixing it comes before anything else, because nothing is released until it is green. The one who merged last looks first.
 - Look at the open pull requests first and stay out of the files they change. Areas that rarely collide: rules (`game/rules`), drawings (`game/art`), game screens (`game/ui`), habits and food (`screens`, `lib`), Android and widget (`android`, `src/widget`). `tuning.ts`, `game.css`, `types.ts` and this file are shared, so keep changes to them small and merge those soon.
 - Only the session whose feature is worth it bumps `minor`. Releases may finish in any order: an older one steps aside by itself.
 - Database migrations: one session at a time.

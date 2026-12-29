@@ -174,7 +174,6 @@ export function Food({ s, go, start, given }: { s: State; go: Go; start?: string
         <img className="preview" src={like.pre.preview} alt="Your meal" />
         <h3>{tr('Had this before?')}</h3>
         <ul className="alike">{like.found.map(x => <li key={x.id}><button onClick={() => reuse(x)}>{x.thumb && <img src={x.thumb} alt="" />}<span><strong>{describe(x)}</strong><small>{new Date(x.at).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}</small></span><b>{kcalOf(x).toLocaleString(locale)}</b></button></li>)}</ul>
-        <p className="note">{tr('Picking one is free. You can adjust the portion next.')}</p>
         <button className="btn full" onClick={() => send(like.pre)}>{tr('No, scan this photo')}</button>
       </> : busy ? <div className="scanning"><img className="preview" src={busy} alt="Your meal" /><p role="status">{tr('Working out what is on the plate…')}</p></div> : <>
         <Field label={tr("Anything the photo can't show?")} hint={tr('Optional. Such as cooked in butter, or I ate half.')}><input value={hint} maxLength={200} onChange={e => setHint(e.target.value)} /></Field>

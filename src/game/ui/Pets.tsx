@@ -12,6 +12,7 @@ import { TUNING } from '../rules/tuning'
 import type { Game, View } from '../rules/types'
 import type { Pal } from '../art/index.js'
 import { Bar, ItemIcon, PixelButton, tint } from './bits'
+import { Level } from './Signs'
 import { SetGem, Sockets } from './Jewels'
 import { play, useArt } from './useGame'
 import { num, pct, tr } from '../../lib/words'
@@ -59,19 +60,19 @@ export function Pets({ s, g, v }: { s: State; g: Game; v: View }) {
   return <>
     <section className="panel pet">
       <div className="den" key={id}><Face p={p} size={168} joy={joy} /></div>
-      <div className="who"><h3>{p.found || !pet.secret ? pet.name : tr('Secret pet')}</h3>{(p.found || !pet.secret) && <small>{p.found ? `${pet.kind}, ${tr('Level {n}', { n: p.level })}` : pet.kind}</small>}</div>
+      <div className="who"><h3>{p.found || !pet.secret ? pet.name : tr('Secret pet')}</h3>{(p.found || !pet.secret) && <small className="signs">{pet.kind}{p.found && <Level n={p.level} />}</small>}</div>
       {p.found ? <>
         <p className="line">{pet.line}</p>
         <div className="helps"><b>{worth(p.level)}</b>{!p.full && <small>{tr('Next: {what}', { what: worth(p.level + 1) })}</small>}</div>
         <div className="grow"><Bar kind="xp" value={p.into} max={p.need} label={tr('Growth')} /><small>{p.full ? tr('Fully grown') : p.wait ? tr('Goes on when you are level {n}', { n: p.wait }) : pet.loves}</small></div>
         <div className="prow">{can && <PixelButton main={p.beside} spark onClick={() => give(false)} label={tr('Give a treat')}><ItemIcon id="treat" size={26} />{tr('Feed')}</PixelButton>}{can && v.treats > 1 && <PixelButton spark onClick={() => give(true)}>{tr('Feed to level {n}', { n: p.level + 1 })}</PixelButton>}{p.beside ? <span className="along"><HabitIcon name="tab-today" size={22} />{tr('Walks with you, counts double')}</span> : <PixelButton main onClick={() => { play(x => walkWith(x, id)); sfx('equip') }}>{tr('Walk with me')}</PixelButton>}</div>
-        <div className="collar"><Sockets what={`pet-${id}`} n={p.jewels} /><small>{p.jewels ? tr('Gem collar: helps {p} more', { p: pct(collarBy(p.jewels) - 1) }) : tr('Each gem on its collar helps {p} more', { p: pct(collarBy(1) - 1) })}</small><SetGem g={g} what={`pet-${id}`} name={pet.name} /></div>
+        <div className="collar"><Sockets what={`pet-${id}`} n={p.jewels} /><small className="bonus" role="img" aria-label={p.jewels ? tr('Gem collar: helps {p} more', { p: pct(collarBy(p.jewels) - 1) }) : tr('Each gem on its collar helps {p} more', { p: pct(collarBy(1) - 1) })}>+{pct(collarBy(p.jewels || 1) - 1)}<ItemIcon id="layer-pets" size={26} /></small><SetGem g={g} what={`pet-${id}`} name={pet.name} /></div>
       </> : pet.secret ? <p className="riddle">{pet.riddle}</p> : <>
         <p className="deed">{pet.goal}</p><div className="grow"><Bar kind="wave" value={at!.n} max={at!.of} label={pet.goal} /><small>{tr('{n} of {max}', { n: num(at!.n), max: num(at!.of) })}</small></div>
         <div className="helps"><small>{tr('{what} at level 1', { what: pet.effect(1) })}</small></div></>}
     </section>
     {found > 0 && <p className="cap treats"><ItemIcon id="treat" size={28} /><b>{tr('{n} treat|{n} treats', { n: v.treats })}</b><Ask say={tr('Where treats come from')} title={tr('Treats')} tip={<Gives list={[{ art: <HabitIcon name="tab-habits" size={44} />, big: tr('Full day'), small: tr('brings {n} treat|brings {n} treats', { n: Math.round(TUNING.fullDay / P.effort) }) }, { art: <ItemIcon id="treat" size={46} />, big: tr('Any pet'), small: tr('grows faster with treats') }, { art: <ItemIcon id="layer-pets" size={46} />, big: tr('Every pet'), small: tr('helps, the one beside you twice') }]} />} /></p>}
-    <ul className="pets">{v.pets.map(x => { const a = x.found || x.pet.secret ? null : goal(x), name = x.found || !x.pet.secret ? x.pet.name : tr('Secret pet'); return <li key={x.pet.id}><button className={(x.found ? 'has' : '') + (x.beside ? ' beside' : '')} aria-pressed={x.pet.id === id} onClick={() => { setPick(x.pet.id); scrollTo({ top: 0, behavior: isStill() ? 'auto' : 'smooth' }) }}><Face p={x} size={72} calm /><b>{name}</b>{x.found ? <small>{tr('Level {n}', { n: x.level })}</small> : a ? <small>{num(a.n)}/{num(a.of)}</small> : <small>{tr('Riddle')}</small>}</button></li> })}</ul>
+    <ul className="pets">{v.pets.map(x => { const a = x.found || x.pet.secret ? null : goal(x), name = x.found || !x.pet.secret ? x.pet.name : tr('Secret pet'); return <li key={x.pet.id}><button className={(x.found ? 'has' : '') + (x.beside ? ' beside' : '')} aria-pressed={x.pet.id === id} onClick={() => { setPick(x.pet.id); scrollTo({ top: 0, behavior: isStill() ? 'auto' : 'smooth' }) }}><Face p={x} size={72} calm /><b>{name}</b>{x.found ? <Level n={x.level} /> : a ? <small>{num(a.n)}/{num(a.of)}</small> : <small>{tr('Riddle')}</small>}</button></li> })}</ul>
     {fresh && <div style={tint(art, v.realm)}><Meeting key={fresh.pet.id} p={fresh} onDone={() => { setPick(fresh.pet.id); play(x => meet(x, fresh.pet.id)) }} /></div>}
   </>
 }

@@ -68,6 +68,7 @@ export function listenForGoogle(db: SupabaseClient, trouble: (e: unknown) => voi
   Browser.addListener('browserFinished', () => { const w = waiting; setTimeout(() => { if (w && waiting === w) { waiting = null; w.ok(false) } }, 1500) }).catch(() => {})
 }
 
+let left = false
 /** True once signed in, false when the person changed their mind or the page is on its way to Google. */
 export async function withGoogle(db: SupabaseClient): Promise<boolean> {
   if (!isAndroid) {
@@ -75,14 +76,16 @@ export async function withGoogle(db: SupabaseClient): Promise<boolean> {
     if (error) throw error
     return false
   }
-  if (!GOOGLE_CLIENT) return throughBrowser()
+  // Google can report a copy of the app it does not know as cancelled, and then every tap would end in nothing. So a second try uses the browser.
+  if (!GOOGLE_CLIENT || left) return throughBrowser()
   const n = await nonce()
   let token: string
   try { token = (await GoogleAccount.choose({ client: GOOGLE_CLIENT, nonce: n.hashed })).token } catch (e) {
-    if ((e as { code?: string }).code === 'cancelled') return false
+    if ((e as { code?: string }).code === 'cancelled') { left = true; return false }
     return throughBrowser()
   }
   const { error } = await db.auth.signInWithIdToken({ provider: 'google', token, nonce: n.raw })
   if (error) throw error
+  left = false
   return true
 }

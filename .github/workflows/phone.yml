@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix: { part: [app, widget], try: [1, 2, 3, 4, 5], exclude: [{ part: app, try: 2 }, { part: app, try: 3 }, { part: app, try: 4 }, { part: app, try: 5 }] } # TEMPORARY: is it steady?
+      matrix: { part: [app, widget] }
     env:
       PART: ${{ matrix.part }}
     steps:
@@ -61,4 +61,4 @@ jobs:
           script: bash .github/smoke.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'phone-screenshots-${{ matrix.part }}-${{ matrix.try }}', path: shots, if-no-files-found: ignore }
+        with: { name: 'phone-screenshots-${{ matrix.part }}', path: shots, if-no-files-found: ignore }

@@ -12,7 +12,7 @@ import { GOODS } from './trades.js'
 import { REEL } from './reel.js'
 import { skilled } from './skills.js'
 import { gather, gathered, Poser, settle, stand } from './poses.js'
-import { TIERS, FOE, LAIR, RIVALS, REST, RUN, STANCE } from './figure.js'
+import { TIERS, FOE, LAIR, WEAK, RIVALS, REST, RUN, STANCE } from './figure.js'
 import { locale, tr } from '../../lib/words'
 /* The live fight in the app: what happens, when, and with how much sparkle. */
 // How often a figure takes a new pose, a second. In between his picture moves along smoothly.
@@ -23,6 +23,7 @@ let poser // draws a pose here when there is no painter
 const NOISE = { arc: 'swing', flat: 'swing', lance: 'swing', streak: 'swing', cuts: 'swing', beam: 'bolt', land: 'land', quake: 'slam', nova: 'slam', arrow: 'bow', bolt: 'bolt', comet: 'bolt' }
 const CRY = { wolf: 'die-wolf', spider: 'die-spider', bat: 'die-bat', ghost: 'die-ghost', skeleton: 'die-skeleton', elemental: 'die-elemental', treant: 'die-elemental', scout: 'die-soldier', warrior: 'die-soldier', caster: 'die-soldier' }
 const DOWN = 3.1, BLOODY = ['#ffffff', '#ffd0c8', '#ff5a50', '#8c1024'] // how long he lies there, and the colour of it
+const ORDER = ['melee', 'ranged', 'magic'] // the order in which weaknesses take turns, see rules/stances.ts
 const GRAND = 1.3 // bosses tower over him
 const GRANDEUR = new WeakMap(), DRESS = new WeakMap() // what he wears, as a word for his pictures
 
@@ -41,8 +42,8 @@ class Fight extends Fx {
   dispose() { if (this.gone) return; this.gone = true; REEL.close(); for (const o of [this.bg, this.sky]) if (o?.c) o.c.width = o.c.height = 0; for (const c of [this.em, this.em2, ...this.echoes, ...this.ghosts.map(o => o.c)]) c.width = c.height = 0; this.E = []; this.dead = []; this.ghosts = []; this.bg = this.sky = null }
   enter(i) { this.realm = i; this.E = []; this.dead = []; this.P = []; this.F = []; this.arcs = []; this.shots = []; this.wave = -1; this.card = 2.6; this.spawn(); this.onrealm?.(i) }
   spawn(at, boss = this.app && !!this.stage?.boss) {
-    const W = this.lair.waves; do this.wave = (this.wave + 1) % W.length; while (this.app && (W[this.wave][0] === 'boss') !== !!boss); if (W[this.wave][0] === 'boss') { this.talk('boss'); this.ring('roar-' + this.realm) } let x = at || this.W + 24
-    for (const w of W[this.wave]) { const b = w === 'boss', k = b ? this.lair.boss : w, f = FOE[k], s = b ? ({ treant: 1.12, dragon: 1.05, demon: 1.1, elemental: 1.75 }[k] || 1.5) * GRAND : $r(.96, 1.08) * (k === 'bat' ? 1.15 : k === 'wolf' ? 1.12 : 1); this.E.push({ k, boss: b, s, x: x + (b ? 40 : 0), y: 0, z: 0, vz: 0, vx: 0, hp: b ? 24 : f.hp, max: b ? 24 : f.hp, id: $r(99), age: $r(.6), from: 0, hit: 0, sq: 0 }); x += f.r * $r(1.8, 2.5) }
+    const W = this.lair.waves; do this.wave = (this.wave + 1) % W.length; while (this.app && ((W[this.wave][0] === 'boss') !== !!boss || !boss && this.weak && WEAK[W[this.wave][0]] !== this.weak)); if (W[this.wave][0] === 'boss') { this.talk('boss'); this.ring('roar-' + this.realm) } let x = at || this.W + 24
+    for (const w of W[this.wave]) { const b = w === 'boss', k = b ? this.lair.boss : w, f = FOE[k], s = b ? ({ treant: 1.12, dragon: 1.05, demon: 1.1, elemental: 1.75 }[k] || 1.5) * GRAND : $r(.96, 1.08) * (k === 'bat' ? 1.15 : k === 'wolf' ? 1.12 : 1); this.E.push({ k, boss: b, weak: b ? this.weak : WEAK[k], s, x: x + (b ? 40 : 0), y: 0, z: 0, vz: 0, vx: 0, hp: b ? 24 : f.hp, max: b ? 24 : f.hp, id: $r(99), age: $r(.6), from: 0, hit: 0, sq: 0 }); x += f.r * $r(1.8, 2.5) }
   }
   /** Something that can be heard. Show passes it on (lib/sound.ts), and nothing here waits for it. */
   ring(n) { if (this.heard.length < 10 && !this.heard.includes(n)) this.heard.push(n) }
@@ -52,8 +53,9 @@ class Fight extends Fx {
   duel() { this.fighting = true; this.wipe = null; this.E = []; this.won = 0; this.spawn(this.hx + 190, 1); this.card = 0 }
   // The app says which wave this is and how far through it he is. A boss stays until its wave is over, however long that takes.
   // lost: it has thrown him back, and he fights in the waves before it.
-  on(wave, part, boss, lost) {
-    const was = this.stage; this.stage = { wave, part, boss, lost }; const b = this.E.find(e => e.boss)
+  // weak: what this wave is weak to, as the rules say (rules/stances.ts). Whoever comes next is, and he changes his weapon for them (arm).
+  on(wave, part, boss, lost, weak) {
+    this.weak = weak; if (weak && !this.arm) this.arm = weak; const was = this.stage; this.stage = { wave, part, boss, lost }; const b = this.E.find(e => e.boss)
     if (!was) { if (boss) { this.E = []; this.spawn(this.hx + 190) } return }
     if (b && lost && !was.lost && !this.calm) return this.fall()
     if (b && wave < was.wave) { this.E = this.E.filter(e => !e.boss); return this.spawn() }
@@ -61,6 +63,16 @@ class Fight extends Fx {
     if (b && (!boss || wave !== was.wave)) { b.hp = 0; this.kill(b, GY - b.z - FOE[b.k].h * b.s, FOE[b.k]) }
     else if (boss && !b && !this.wipe && !(this.won > 0)) for (const e of this.E) if (e.hp > 0) { e.hp = 0; this.kill(e, GY - e.z - FOE[e.k].h * e.s, FOE[e.k]) }
   }
+  // ---- three weapons. arms: for each stance what he wears in it, his sheet and his spells. The one he fights in is laid over gear, sheet and spells.
+  suit(arms) { const { gear, sheet, spells } = arms[this.arm] || Object.values(arms)[0]; return { gear, sheet, spells } }
+  /** He takes up the weapon that whoever stands closest is weak to, between two blows and once he can run with it. If its pictures take too long he does it anyway. */
+  rearm(dt) {
+    const foe = this.E.reduce((a, e) => e.hp > 0 && (!a || e.x < a.x) ? e : a, null), want = foe?.weak; if (!this.arms?.[want] || want === this.arm) { this.waits = 0; return } if (this.atk || this.lies || this.wipe) return
+    this.waits = (this.waits || 0) + dt; if (!this.fits({ gear: this.arms[want].gear }) && this.waits < 2.2) return
+    (this.decks ||= {})[this.arm] = this.deck; this.deck = this.decks[want]; this.arm = want; this.waits = 0; Object.assign(this, this.suit(this.arms)); this.queue = []; this.coming = null; this.turn2 = -1; this.rest = Math.min(this.rest ?? 9, 1.4); const x = this.hx, y = GY - 54, c = this.fx[2]
+    this.ring('swing'); this.p({ k: 'glow', x, y, c, s: 110, life: .35 }); this.p({ k: 'ring', x, y, c, s: 16, life: .35 }); this.many(9, () => ({ k: 'twinkle', x: x + $r(-22, 26), y: y + $r(-34, 26), c: Math.random() < .7 ? c : '#ffffff', vy: -$r(20, 90), s: $r(5, 12), life: $r(.3, .6), rot: $r(-.4, .4) }))
+  }
+
   /** The boss has beaten him. He goes down, it gets dark, and he is back among the waves before it. */
   fall() { this.fallen = { t: 0 }; this.atk = null; this.queue = []; this.pace = 0; this.c.rot = 0; this.shake = 14; this.zoom = 1.4; this.ring('slam'); this.dust(this.hx, 16); this.shout(tr('You have fallen'), BLOODY) }
   falling(dt) {
@@ -175,7 +187,7 @@ class Fight extends Fx {
       this.since += dt; settle(this.c, this.way, this.pace, dt)
       const st = Math.floor(this.run * 2); if (moving && st !== this.st) { this.st = st; for (let i = 0; i < 3; i++) this.p({ k: 'dust', x: this.hx - 4, y: GY, vx: $r(-70, -10), vy: $r(-46, -8), s: $r(2, 4), life: $r(.2, .4) }) }
     }
-    this.struck(dt); skilled(this, dt); this.low = damp(this.low, this.atk ? 0 : 1, 18, dt); for (const p of this.trail) p.t += dt; this.trail = this.trail.filter(p => p.t < .17)
+    this.rearm(dt); this.struck(dt); skilled(this, dt); this.low = damp(this.low, this.atk ? 0 : 1, 18, dt); for (const p of this.trail) p.t += dt; this.trail = this.trail.filter(p => p.t < .17)
     if (this.ult) { const u = this.ult; u.t += raw / .5; if (!u.d && u.t > 1) { u.d = 1; this.ring('slam'); this.flash = .45; this.shake = 12; for (let i = 0; i < 15; i++) this.p({ k: 'cut', x: this.W * .56 + $r(-this.W * .28, this.W * .32), y: GY - $r(5, 210), rot: $r(TAU), s: $r(260, 480), life: .4, wait: i * .014 }); for (const e of live) if (e.x < this.W + 60) this.hurt(e, 7, { push: 140, up: 120 }) } if (u.t > 2) this.ult = null }
     for (const e of this.E) { const f = FOE[e.k]; e.age += dt; if (e.boss && this.stage && e.hp > 0) e.hp = Math.max(.01, e.max * (1 - this.stage.part)); e.hit = Math.max(0, e.hit - dt); e.sq *= Math.exp(-dt * 11); e.vx *= Math.exp(-dt * 6); const away = e.x - this.hx, hold = away > (e.boss ? 150 : 60); e.x += (e.vx - (hold ? f.v * (e.boss ? .9 : 1.3) + (away > 520 ? 170 : 0) : 0) - sc) * dt; if (f.fly) { e.off = damp(e.off ?? 0, 0, 3, dt) + e.vz * dt * .5; e.vz *= Math.exp(-dt * 5); e.z = f.fly + Math.sin(this.t * 3.4 + e.id) * 6 + e.off } else { e.vz -= 900 * dt; e.z = Math.max(0, e.z + e.vz * dt); if (!e.z) { if (e.vz < -120) e.sq = .7; e.vz = 0 } } if (e.x < 10) e.x = 10 }
     { const S = this.E.filter(e => !FOE[e.k].fly).sort((a, b) => a.x - b.x); for (let i = 1; i < S.length; i++) { const m = (FOE[S[i].k].r * S[i].s + FOE[S[i - 1].k].r * S[i - 1].s) * .82, d = S[i].x - S[i - 1].x; if (d < m) S[i].x += (m - d) * Math.min(1, dt * 10) } } this.E = this.E.filter(e => e.hp > 0); if (!this.E.length && !(this.won > 0) && !this.wipe) this.spawn()
@@ -262,7 +274,7 @@ class Fight extends Fx {
   }
   /** Orders what this fight will need, long before it does: his steps, the moves he favours now, and everyone who lives here. */
   plan() {
-    if (!REEL.painter || this.calm) return; const l = this.lair, me = this.self(), now = [me, this.realm, this.deck?.list, this.deck?.next, REEL.painter && 1].join(); if (now === this.planned) return; this.planned = now; REEL.forget()
+    if (!REEL.painter || this.calm) return; const l = this.lair, me = this.self(), now = [me, this.arms && Object.values(this.arms).map(a => JSON.stringify(a.gear)).join(), this.realm, this.deck?.list, this.deck?.next, REEL.painter && 1].join(); if (now === this.planned) return; this.planned = now; REEL.forget()
     let later = false // his steps and his first chain come quickly. The rest leaves room for everything else the phone has to do.
     const him = (word, job) => { const key = me + word; if (!REEL.has(key)) REEL.ask({ key, ...this.who(), ...job, later }, 0) }, them = k => { for (const near of [false, true]) for (let i = 0; i < ROUND; i++) { const [key, job] = this.soldier({ k }, near, i); if (!REEL.has(key)) REEL.ask({ key, ...job(), later }, 0) } }
     // First every third picture, so he moves early on, only a little coarsely. Then what lies between.
@@ -270,6 +282,8 @@ class Fight extends Fx {
     for (const [w, job] of early(this.steps())) him(w, job)
     for (const k of [...(this.deck?.list || []), this.deck?.next]) if (k) { for (const [w, job] of early(this.frames(k, true))) him(w, job); later = true } for (let i = 0; i < 24; i++) him('idle' + i, { pose: 'breath', u: (i + .5) / 24, shut: false })
     for (const k of new Set([...this.E.filter(e => !e.boss).map(e => e.k), ...l.waves.flat()])) if (RIVALS[this.side][k]) them(k)
+    // The other two weapons: his steps and one chain with each, so he can change without a pause when the next ones are weak to something else.
+    if (this.arms) { const was = [this.gear, this.deck]; for (const a of ORDER.slice(ORDER.indexOf(this.arm) + 1).concat(ORDER).slice(0, 2)) if (this.arms[a]) { this.gear = this.arms[a].gear; this.deck = this.decks?.[a]; const me = this.self(), list = this.hand(this.known()); (this.decks ||= {})[a] = this.deck; const him = (word, job) => { const key = me + word; if (!REEL.has(key)) REEL.ask({ key, ...this.who(), ...job, later }, 0) }; for (const [w, job] of early(this.steps())) him(w, job); for (const [w, job] of early(this.frames(list[0], true))) him(w, job) } [this.gear, this.deck] = was }
   }
   corpse(o) { const g = this.g, u = o.t / o.life, f = FOE[o.e.k], cy = -f.h * o.e.s, a = o.a, sep = EASE.o(clamp(u * 2.4)) * 13; for (const s of [-1, 1]) { g.save(); g.globalAlpha = clamp((1 - u) * 3.5); g.translate(o.x, GY - o.z + cy); g.translate(-Math.sin(a) * s * sep * .7 + s * 3 * u + 16 * u, Math.cos(a) * s * sep * (s > 0 ? .5 : 1) + (s < 0 ? u * u * 30 : 0)); g.rotate(s * u * .5); const w = new Path2D(), c = Math.cos(a), n = Math.sin(a), pt = (x, y) => [x * c - y * n, x * n + y * c]; [[-200, 0], [200, 0], [200, s * 200], [-200, s * 200]].forEach((q, i) => i ? w.lineTo(...pt(...q)) : w.moveTo(...pt(...q))); g.clip(w); g.translate(-o.e.x, -(GY - o.e.z) - cy); this.foe(o.e); g.restore() } }
   cutGlow(o) { const u = o.t / o.life, g = this.g, r = FOE[o.e.k].h * o.e.s * 1.35; if (u > .4) return; g.save(); g.translate(o.x + 8 * u, GY - o.z - FOE[o.e.k].h * o.e.s); g.rotate(o.a); const w = 3.4 * (1 - u / .4); g.fillStyle = this.R.blade[0]; g.fill(poly([[-r, 0], [0, -w], [r, 0], [0, w]], 0)); g.restore() }
@@ -372,4 +386,4 @@ class Fight extends Fx {
 const R_GLOW = [.26, .3, .35, .4]
 /** Where a line may break: after a space, and in Chinese and Japanese after any sign that no comma or full stop follows. */
 const words = s => s.match(/[\u3040-\u9fff][、。，！？…：；」』～ー]*|[^\s\u3040-\u9fff]+\s*|\s+/g) ?? [s]
-export { TIERS, FOE, LAIR, REST, RUN, STANCE, Fight, R_GLOW }
+export { TIERS, FOE, LAIR, WEAK, REST, RUN, STANCE, Fight, R_GLOW }

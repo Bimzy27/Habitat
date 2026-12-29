@@ -1,7 +1,8 @@
+import { SPELLS } from './spells'
 import type { DateKey, State } from '../../lib/types'
 import { addDays, keyOf } from '../../lib/dates'
 import { blank, fromTemplate, TEMPLATES } from '../../lib/store'
-import { ascend, bank, begin, blankGame, delve, forgeCost, forgeOf, open, settle, study, tradeAll, train, trainCost, upgrade, view, wearBest, workAll } from './game'
+import { spellAll, ascend, bank, begin, blankGame, delve, forgeCost, forgeOf, open, settle, study, tradeAll, train, trainCost, upgrade, view, wearBest, workAll } from './game'
 import { isFull, offers } from './chapters'
 import { growAll, NODES } from './tree'
 import { ownedItems } from './gear'
@@ -90,6 +91,8 @@ export const toFull = (g: Game, today: DateKey): Game => ({ ...g, from: Math.min
 /** The chapter he is in. The ones before it count as full. */
 export const toChapter = (g: Game, n: number): Game => { const climb = Math.max(0, n - 1), old = (g.chapters ?? []).filter(c => c.c < climb && isFull(c)); return { ...g, climb, tops: Array.from({ length: climb }, (_, i) => g.tops[i] ?? Math.max(1, ...g.tops)), chapters: old, vow: climb ? g.vow : [] } }
 export const finishWork = (g: Game): Game => g.lab ? { ...g, lab: null, study: { ...g.study, [g.lab.id]: (g.study[g.lab.id] ?? 0) + 1 } } : g
+/** Every spell at this level, whatever it cost. */
+export const toSpells = (g: Game, level: number): Game => ({ ...g, spells: Object.fromEntries(SPELLS.map(s => [s.id, level - 1])) })
 /** Everything there is, for looking at the far end of the game. */
 export function maxed(g: Game, today: DateKey, now: number): Game {
   // Relics speed up experience and a level brings chests, so the order matters.
@@ -100,7 +103,7 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   for (const t of TRADES) n = toStock(toTrade(n, t.id, 40), t.id, 1e6)
   const all = (l: { id: string }[], v: number) => Object.fromEntries(l.map(x => [x.id, v])); n = { ...n, tools: all(TRADES, 20), halls: all(HALLS, T.cap.hall(60)), dishes: all(DISHES, T.cap.hall(60)) }
   n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
-  n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
+  n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), spells: Object.fromEntries(SPELLS.map(s => [s.id, T.spells.max - 1])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
   return mark(gather(allPets(wearBest(learnAll(n, 60), today), today, now), today))
 }
 /** Every pet, at its best. */
@@ -125,7 +128,7 @@ export function spend(g: Game, today: DateKey, now: number): Game {
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
   }
   for (let i = 0; i < 99; i++) { const l = [...TRADES.map(t => t.id), ...PETS.map(p => `pet-${p.id}` as Setting)].filter(x => canSet(g, x)).sort((a, b) => nextGem(g, a)! - nextGem(g, b)!); if (!l.length) break; g = setGem(g, l[0], now) }
-  g = workAll(g, today, now); g = tradeAll(g, gather(g, today)); return feedAll(gather(g, today))
+  g = spellAll(workAll(g, today, now), today); g = tradeAll(g, gather(g, today)); return feedAll(gather(g, today))
 }
 /** Ticks off what is planned for today. keep: the share of habits this player gets done. */
 export function doToday(s: State, now: number, keep = 1): State {

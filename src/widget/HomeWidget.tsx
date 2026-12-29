@@ -12,6 +12,7 @@ import { fault } from '../lib/faults'
 import type { Look } from './scene.js'
 import { applyTaps, outdated, snapshot, type Snapshot, type Tap } from './snapshot'
 import { tr } from '../lib/words'
+import { held, poses } from '../game/rules/stances'
 
 /** Something the person asked for on the home screen. with: the path of a photo, or what they said. */
 export interface Wish { what: string; with: string }
@@ -33,7 +34,7 @@ async function lookAtApps(s: State) {
   if (!names.length || !(await AppUsage.hasAccess()).granted) return
   for (const packageName of names) if ((await AppUsage.isInstalled({ packageName })).installed) apps.add(packageName)
 }
-const looks = (s: State) => { const g = bank(s.game, Date.now()).game, v = view(g, [], today()); return { v, worn: g.worn, race: g.race, still: !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches } }
+const looks = (s: State) => { const g = bank(s.game, Date.now()).game, v = view(g, [], today()); return { v, worn: held(g.worn, poses(g.worn)), race: g.race, still: !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches } }
 
 // The widget's own drawings, apart from the game's. They arrive on their own, after the rest of the app.
 const loadScene = () => import('./scene.js')

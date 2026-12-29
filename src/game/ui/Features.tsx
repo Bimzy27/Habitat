@@ -14,7 +14,7 @@ import { bookOf, bynameOf } from '../rules/book'
 import { lesson, type Opens, sworn, timeToGo } from '../rules/chapters'
 import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, REALMS, RELICS, SLOTS, TOPICS, TRACKS } from '../rules/items'
 import { gemsOf } from '../rules/purse'
-import { raceOf, STYLES } from '../rules/races'
+import { raceOf } from '../rules/races'
 import { STAT } from '../rules/stats'
 import { TRADES } from '../rules/trades'
 import { canLearn, forget, inPath, learn, learnAll, PATHS, ROW, spent, TALENT } from '../rules/talents'
@@ -33,6 +33,8 @@ import { RanksScreen } from './Ranks'
 import { Daily, Store } from './Store'
 import { Pets } from './Pets'
 import { newFinds, Trades } from './Trades'
+import { Spells, Stances, StanceTip } from './Stances'
+import type { StanceId } from '../rules/stances'
 import { equip, play, useArt, useToday } from './useGame'
 import { list, locale, num, pct, tr } from '../../lib/words'
 
@@ -51,7 +53,7 @@ function Might({ power, onSeen, children }: { power: number; onSeen: (seen: bool
 
 // ---- pictures that explain, see components/Hint.tsx
 
-export const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', mine: 'layer-mine', wood: 'layer-wood', fish: 'layer-fish', study: 'layer-study', feathers: 'layer-feathers', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
+export const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', mine: 'layer-mine', wood: 'layer-wood', fish: 'layer-fish', study: 'layer-study', spells: 'scroll', feathers: 'layer-feathers', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
 /** What multiplies his power: teal is what habits built, gold what was bought or found. */
 export function PowerTip({ v }: { v: View }) {
   const mine = v.layers.filter(l => l.open && l.id !== 'level').sort((a, b) => +HABIT.includes(b.id) - +HABIT.includes(a.id)), top = Math.log(Math.max(2, ...mine.map(l => l.mult)))
@@ -86,17 +88,15 @@ function Bag({ s, g, v, onClose }: PageProps & { onClose: () => void }) {
   const art = useArt()
   return <Sheet title={bagName(v)} onClose={onClose}><div className="game itemview" style={tint(art, v.realm)}><BagList s={s} g={g} v={v} /></div></Sheet>
 }
-const ARMS: Record<string, string> = { heavy: 'ax-wood', shield: 'of-kite', swift: 'da-shiv', bow: 'bo-short', staff: 'st-oak' }
-/** The five ways to fight, and what to hold for each. */
-const Ways = ({ now }: { now: string }) => <ul className="ways">{STYLES.map(x => <li key={x.id} className={x.id === now ? 'on' : ''} aria-current={x.id === now || undefined}><ItemIcon id={ARMS[x.id]} size={38} /><span><b>{x.name}</b><small>{x.arms}</small></span></li>)}</ul>
 function Gear({ s, g, v, go }: PageProps) {
-  const desk = useDesk(), [pos, setPos] = useState<Slot | null>(null), [shown, setShown] = useState(true), [bag, setBag] = useState(false), race = raceOf(g.race), name = useBoard().me?.name, best = wearBest(g, today()), by = best === g ? 0 : trying(g, today())(best.worn) - v.power
+  const desk = useDesk(), [at, setAt] = useState<StanceId>(v.stance), [pos, setPos] = useState<Slot | null>(null), [shown, setShown] = useState(true), [bag, setBag] = useState(false), race = raceOf(g.race), name = useBoard().me?.name, best = wearBest(g, today()), by = best === g ? 0 : trying(g, today())(best.worn) - v.power
   // He celebrates what the person chose, or a new level, not the small steps the fight makes by itself.
   const joy = `${g.acted}/${v.level}`, cheer = useRef({ joy, n: 0, power: v.power }); if (cheer.current.joy !== joy) cheer.current = { joy, power: v.power, n: cheer.current.n + (v.power > cheer.current.power ? 1 : 0) }; else cheer.current.power = v.power
   return <>
-    <div className={'plate ' + race.side}><Crest side={race.side} size={44} /><b><Seal at={g.deeds ?? 0} size={24} />{name ? `${name}, ` : ''}{race.name} {v.style.name}{bynameOf(g) && <small>{bynameOf(g)}</small>}</b><Ask say={tr('What decides how you fight')} title={tr('Your gear decides how you fight')} tip={<Ways now={v.style.id} />} /><Reshape s={s} className="pbtn" /></div>
+    <div className={'plate ' + race.side}><Crest side={race.side} size={44} /><b><Seal at={g.deeds ?? 0} size={24} />{name ? `${name}, ` : ''}{race.name}{bynameOf(g) && <small>{bynameOf(g)}</small>}</b><Ask say={tr('What decides how you fight')} title={tr('The enemy decides the weapon')} tip={<StanceTip now={v.stance} />} /><Reshape s={s} className="pbtn" /></div>
     <section className="sheet-hero">
-      <PaperDoll s={s} g={g} v={v} cheer={cheer.current.n} {...(desk && { picked: pos, onPick: (k: Slot) => setPos(pos === k ? null : k) })} />
+      <Stances v={v} at={at} onPick={setAt} />
+      <PaperDoll s={s} g={g} v={v} stance={at} cheer={cheer.current.n} {...(desk && { picked: pos, onPick: (k: Slot) => setPos(pos === k ? null : k) })} />
       <Might power={v.power} onSeen={setShown}><Ask say={tr('What makes your power')} title={tr('Where power comes from')} tip={<PowerTip v={v} />} /></Might>
       <Rank worn={g.worn} title={g.title} />
       {v.sets.map(x => <div className="setrow" key={x.name}><b>{tr('{name} set', { name: x.name })}</b><em>+{pct(x.bonus)}</em><Pips n={x.worn} of={10} label={tr('{n} of {max} worn', { n: x.worn, max: 10 })} /></div>)}
@@ -125,6 +125,7 @@ function Train({ g, v }: PageProps) {
     <ul className="rows">{TRACKS.map(t => { const n = g.train[t.id] ?? 0; return <li key={t.id}><ItemIcon id={BOOK[t.id] ?? 'layer-train'} size={42} /><div className="wide"><b>{t.name}</b><small>+{pct(n * lesson(g))} {list(t.attrs.map(a => STAT[a]))}</small><div className="barnum"><Bar kind="xp" value={n} max={cap} label={tr('{n} of {max} lessons', { n, max: cap })} /><small>{n}/{cap}</small></div></div><Buy g={g} cost={trainCost(n, g)} wait={sworn(g, 'hand') ? tr('No trainer') : n >= cap ? tr('Lv {n}', { n: levelFor('train', n)! }) : null} onClick={() => play(x => train(x, t.id))}>{null}</Buy></li> })}</ul>
     {v.ready.train && <div className="prow"><PixelButton main spark onClick={() => play(trainAll)}>{tr('Spend all on training')}</PixelButton></div>}</>
 }
+function SpellPage({ g, v }: PageProps) { const [at, setAt] = useState<StanceId>(v.stance); return <Spells g={g} v={v} at={at} onPick={setAt} /> }
 function Relics({ v }: PageProps) {
   return <ul className="relics">{RELICS.map(r => { const n = v.relics[r.id] ?? 0; return <li key={r.id} className={n ? '' : 'none'}><ItemIcon id={`relic-${r.id}`} size={56} hidden={!n} /><b>{r.name}</b>{n ? <small>{tr('Level {n}', { n })}. {r.effect(v.charms[r.id] ?? n)}</small> : <Hint className="where" say={tr('{what}, not found yet', { what: r.name })} title={r.name} tip={<Gives list={[{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id={`relic-${r.id}`} size={46} />, big: tr('Level {n}', { n: 1 }), small: r.effect(1) }]} />}>?</Hint>}</li> })}</ul>
 }
@@ -157,6 +158,7 @@ export interface Feature { id: string; name: string; icon: string; group?: 'upgr
 export const FEATURES: Feature[] = [
   { id: 'gear', name: tr('Gear'), icon: 'layer-gear', group: 'upgrade', Page: Gear },
   { id: 'talents', name: tr('Talents'), icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
+  { id: 'spells', name: tr('Spells'), icon: 'spell-star', group: 'upgrade', opens: 'spells', brings: () => [{ art: <ItemIcon id="spell-quake" size={46} />, big: tr('Weapons teach spells'), small: tr('one each, and you keep it') }, { art: <ItemIcon id="scroll" size={46} />, big: tr('Scrolls'), small: tr('raise them, star by star') }], badge: (_, v) => v.scrolls ? num(v.scrolls) : '', Page: SpellPage },
   { id: 'train', name: tr('Trainer'), icon: 'layer-train', group: 'upgrade', Page: Train },
   { id: 'feathers', name: tr('Feathers'), icon: 'layer-feathers', group: 'upgrade', opens: 'feathers', brings: () => [{ art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Set out again'), small: tr('to earn feathers') }, { art: <ItemIcon id="skill-fury" size={46} />, big: tr('A skill tree'), small: tr('feathers buy new skills') }], badge: (g, v) => v.ascend && timeToGo(g, v.told) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'trades', name: tr('Professions'), icon: 'layer-trades', group: 'upgrade', opens: 'mine', brings: () => TRADES.map(t => ({ art: <ItemIcon id={`tool-${t.id}`} size={46} />, big: t.name, small: tr('Wave {n}', { n: t.opens }) })), badge: (_, v) => newFinds(v) ? tr('New@found') : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },

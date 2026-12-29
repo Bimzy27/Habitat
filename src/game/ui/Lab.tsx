@@ -4,7 +4,7 @@ import { fmt, today } from '../../lib/dates'
 import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab'
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
-import { allPets, build, doToday, findPet, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toChapter, toCrafts, toFull, toStock, toTrade, toLevel, toLoss, toMastery, toPurse, toRelic, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
+import { allPets, build, doToday, findPet, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toChapter, toCrafts, toFull, toStock, toTrade, toLevel, toLoss, toMastery, toPurse, toRelic, toSpells, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
 import { MARKS } from '../rules/deeds'
 import { sworn, VOWS } from '../rules/chapters'
 import { TRADES } from '../rules/trades'
@@ -13,6 +13,7 @@ import { gemsOf, tokensOf } from '../rules/purse'
 import { ITEMS, KINDS, NOUN, RARITIES, REALMS, RELICS, TOPICS, TRACKS } from '../rules/items'
 import { type RaceId, RACES } from '../rules/races'
 import { streaksOf } from '../rules/signals'
+import { isArm } from '../rules/stances'
 import { TUNING } from '../rules/tuning'
 import type { Game, ItemSlot, Kind } from '../rules/types'
 import { ItemIcon, PixelButton, RARITY, tint } from './bits'
@@ -56,7 +57,7 @@ function Time({ run, busy }: { busy: string; run: (id: string, f: () => Promise<
     <Part title="Let time pass, doing nothing"><div className="prow">{[[1, '1 hour'], [8, '8 hours'], [24, '1 day'], [72, '3 days']].map(([n, name]) => <PixelButton key={n} onClick={() => { setClock(Date.now() + (n as number) * HOUR); lookAgain() }}>{name}</PixelButton>)}</div><p>A hero fights alone for {TUNING.gold.away} hours at most, longer with a Camp Lantern.</p></Part>
     <Part title="Today's habits"><div className="prow"><PixelButton onClick={() => set(s => doToday(s, Date.now()))}>Finish all</PixelButton><PixelButton onClick={() => set(s => undoToday(s, Date.now()))}>Untick all</PixelButton></div></Part></>
 }
-const JUMPS: [number, string][] = [[TUNING.opens.feathers, 'Feathers'], [TUNING.opens.relics, 'Relics'], [TUNING.opens.dungeons, 'Dungeons'], [TUNING.opens.mine, 'Mining'], [TUNING.opens.study, 'Workshop'], [TUNING.opens.wood, 'Woodcutting'], [TUNING.opens.fish, 'Fishing'], [LAST, 'Second lap']]
+const JUMPS: [number, string][] = [[TUNING.opens.spells, 'Spells'], [TUNING.opens.feathers, 'Feathers'], [TUNING.opens.relics, 'Relics'], [TUNING.opens.dungeons, 'Dungeons'], [TUNING.opens.mine, 'Mining'], [TUNING.opens.study, 'Workshop'], [TUNING.opens.wood, 'Woodcutting'], [TUNING.opens.fish, 'Fishing'], [LAST, 'Second lap']]
 function Hero({ s }: { s: State }) {
   const { g, v } = useToday(s, true), d = today(), rec = (key: 'train' | 'study', id: string, n: number) => play(x => ({ ...x, [key]: { ...x[key], [id]: n } })), per = TUNING.wave.perFall, realm = per * TUNING.wave.fallsPerRealm
   return <>
@@ -74,6 +75,7 @@ function Hero({ s }: { s: State }) {
       <div className="prow">{VOWS.map(o => <PixelButton key={o.id} main={sworn(g, o.id)} onClick={() => play(x => ({ ...x, vow: sworn(x, o.id) ? x.vow!.filter(y => y !== o.id) : [...x.vow ?? [], o.id] }))}>{o.name}</PixelButton>)}</div></Part>
     <Part title="Store"><ul className="rows"><Dial name="Gems" value={gemsOf(g)} step={100} max={1e6} set={n => play(x => toPurse(x, 'g', n - gemsOf(x)))} /><Dial name="Streak shields" value={tokensOf(g, 'shield')} max={99} set={n => play(x => toPurse(x, 's', n - tokensOf(x, 'shield')))} /><Dial name="Streak pauses" value={tokensOf(g, 'pause')} max={99} set={n => play(x => toPurse(x, 'p', n - tokensOf(x, 'pause')))} /></ul></Part>
     <Part title="Trainer"><ul className="rows">{TRACKS.map(t => <Dial key={t.id} name={t.name} value={g.train[t.id] ?? 0} set={n => rec('train', t.id, n)} />)}</ul></Part>
+    <Part title="Spells"><div className="prow">{[1, 5, 10, 15, 20, 25].map(n => <PixelButton key={n} onClick={() => play(x => toSpells(x, n))}>All at {n}</PixelButton>)}<PixelButton onClick={() => play(x => give(x, ITEMS.filter(i => isArm(i.slot)).map(i => i.id)))}>Give every weapon</PixelButton></div></Part>
     <Part title="Dungeons"><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 keys</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), true))}>Chest, side won</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), false))}>Chest, side lost</PixelButton></div></Part>
     <Part title="Pets"><div className="prow"><PixelButton onClick={() => play(x => findPet(x, d, Date.now()))}>Find the next one</PixelButton><PixelButton onClick={() => play(x => allPets(x, d, Date.now()))}>All, fully grown</PixelButton><PixelButton onClick={() => play(x => toTreats(x, d, 20))}>20 treats</PixelButton><PixelButton onClick={() => play(x => ({ ...x, pets: null }))}>Take all</PixelButton></div></Part>
     <Part title="Book of Deeds, highest mark"><div className="prow">{[0, ...MARKS.map(m => m.at)].map(n => <PixelButton key={n} main={(g.deeds ?? 0) === n} onClick={() => play(x => ({ ...x, deeds: n }))}>{n}%</PixelButton>)}</div><p>What the pages have really earned comes back by itself.</p></Part>

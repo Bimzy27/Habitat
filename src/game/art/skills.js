@@ -1,5 +1,6 @@
 import { TAU, GY, TOP, $r, clamp, mix, EASE } from './util.js'
 import { oval, poly } from './brush.js'
+import { castSpell, drawSpell, SPELLS } from './spells.js'
 /* The attacks a hero learns in the feather tree (rules/tree.ts). They come on their own every few seconds, between his moves, and never ask for a new pose:
    everything here is light and shapes on top of the fight. Flat tones and hard edges, one colour each: [core, light, main, deep]. INK is the outline. */
 const INK = '#0d0716'
@@ -11,17 +12,19 @@ export const SKILLS = {
   hoard: { c: ['#ffffff', '#fff6c8', '#ffd24a', '#c06a12'], ring: 'coin', land: 'thump', at: .34 },
   craft: { c: ['#ffffff', '#ffe9c2', '#ff9a3c', '#b8401a'], ring: 'swing', land: 'slam', at: .26 }
 }
-const EVERY = 7 // seconds between two of them
+const EVERY = 7 // seconds between two of them, less when the spells of his weapon take turns with them
 /** Called with every step of the fight. f: the fight, see fight.js. */
 export function skilled(f, dt) {
   const now = f.dues ||= []; for (const d of now) if ((d.t -= dt) <= 0) d.go(); f.dues = now.filter(d => d.t > 0)
-  const list = (f.skills || []).filter(s => SKILLS[s.id]); if (!list.length || !f.app || f.calm) return
+  const own = (f.skills || []).filter(s => SKILLS[s.id]), taught = (f.spells || []).filter(s => SPELLS[s.id]); if (!own.length && !taught.length || !f.app || f.calm || f.lies) return
   f.rest = (f.rest ?? 2.5) - dt; if (f.rest > 0 || f.wipe || f.won > 0 || f.say || f.card > 0) return
   const foe = f.E.filter(e => e.hp > 0 && e.x < f.W - 12 && e.x - f.hx < 260).sort((a, b) => a.x - b.x)[0]; if (!foe) return
-  f.rest = EVERY; f.turn = ((f.turn ?? -1) + 1) % list.length; use(f, list[f.turn], foe)
+  // Two spells, then an attack from the tree, each list in its own order.
+  const n = f.casts = (f.casts ?? -1) + 1, tree = own.length && (!taught.length || n % 3 === 2), list = tree ? own : taught, at = tree ? 'turn' : 'turn2'; f[at] = ((f[at] ?? -1) + 1) % list.length; f.rest = taught.length ? 4.6 : EVERY; use(f, list[f[at]], foe)
 }
 /** name: what is written over his head, already in the language of the player. */
-export function use(f, { id, name }, foe) {
+export function use(f, { id, name, stars }, foe) {
+  if (SPELLS[id]) return castSpell(f, { id, name, stars }, foe)
   const s = SKILLS[id], c = s.c, x = id === 'ward' ? f.hx + 46 : id === 'road' ? f.hx + 20 : foe.x; f.ring(s.ring); if (name) f.say2(f.hx + 6, GY - 112, name, c[2])
   f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 120, life: .4 }); f.p({ k: 'circle', x: f.hx, y: GY + 2, c: c[2], s: 42, life: .8, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: id === 'ward' ? .95 : id === 'hoard' ? .8 : .7, s: 1, seed: $r(9) })
   f.dues.push({ t: s.at, go: () => land(f, id, x, c, s) })
@@ -39,6 +42,7 @@ function land(f, id, x, c, s) {
 }
 /** Draws one of them, p.t seconds after it began. */
 export function drawSkill(g, p) {
+  if (SPELLS[p.id]) return drawSpell(g, p)
   const s = SKILLS[p.id], c = s.c, u = p.t / p.life, hit = clamp(p.t / s.at), out = clamp((1 - u) * 3.2), a = g.globalAlpha; g.save(); g.translate(p.x, p.y); g.globalAlpha = a * out; g.lineJoin = 'miter'
   const part = (col, pts, line = 0) => { const q = poly(pts); if (line) { g.strokeStyle = INK; g.lineWidth = line; g.stroke(q) } g.fillStyle = col; g.fill(q) }
   if (p.id === 'fury') { // a blade as tall as a house, point first

@@ -48,9 +48,10 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { include: [{ api: 34, android: 14 }, { api: 36, android: 16 }] }
+      matrix: { include: [{ api: 34, android: 14 }, { api: 36, android: 16 }, { api: 36, android: '16, broken on purpose', broken: yes }] }
     env:
       ARGENT_TELEMETRY: '0'
+      BROKEN: ${{ matrix.broken }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -76,4 +77,4 @@ jobs:
           script: bash .github/argent.sh
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: 'argent-android-${{ matrix.android }}', path: shots, if-no-files-found: ignore }
+        with: { name: 'argent-android-${{ matrix.android }}${{ matrix.broken }}', path: shots, if-no-files-found: ignore }

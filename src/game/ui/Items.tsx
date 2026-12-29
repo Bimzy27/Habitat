@@ -3,7 +3,7 @@ import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { Beside, useHover } from '../../components/Hint'
 import { Sheet } from '../../components/ui'
-import { capOf, forgeCost, forgeOf, levelFor, oreCost, takeOff, trying, upgrade, wear } from '../rules/game'
+import { forgeCost, forgeOf, levelFor, oreCost, takeOff, trying, upgrade, wear } from '../rules/game'
 import { itemLevel, bothBusy, itemStats, weaponLine } from '../rules/gear'
 import { DOLL, ITEM, ITEMS, itemSlot, NOUN, REALMS, slotsFor, STARTER, SLOTS, TYPE, RARITIES } from '../rules/items'
 import { isArm, STANCES, type StanceId } from '../rules/stances'
@@ -11,13 +11,13 @@ import { SPELL, TEACHES } from '../rules/spells'
 import { add, ATTRS, SCHOOLS, STAT, type StatKey, type Stats } from '../rules/stats'
 import { TUNING } from '../rules/tuning'
 import type { Game, Item, ItemSlot, Slot, View } from '../rules/types'
-import { ItemIcon, PixelButton, Portrait, PowerPop, RARITY, tint } from './bits'
+import { Coin, ItemIcon, PixelButton, Portrait, PowerPop, RARITY, tint } from './bits'
+import { GHOST, ItemLevel, Level, SlotSign } from './Signs'
 import { Price } from './Trades'
 import { stock, TRADE } from '../rules/trades'
 import { equip, play, useArt } from './useGame'
 import { locale, num, pct, tr, tx } from '../../lib/words'
 
-const GHOST: Record<ItemSlot, string> = { head: 'visor', neck: 'ne-moon', shoulder: 'sh-iron', back: 'traveller', body: 'squire', wrist: 'wr-iron', hands: 'ha-iron', waist: 'wa-iron', legs: 'le-iron', feet: 'fe-iron', ring: 'ri-rune', trinket: 'tr-orb', weapon: 'knight', ranged: 'bo-short', magic: 'st-oak', off: 'of-kite' }
 const gain = (n: number, k: StatKey) => tr('+{n} {stat}', { n: num(n, n >= 10 ? 0 : 1), stat: STAT[k] }), WHITE: string[] = [...ATTRS, 'armor']
 const lines = (x: Stats) => (Object.entries(x) as [StatKey, number][]).filter(([k, v]) => k !== 'dps' && k !== 'armor' && v >= .05)
 
@@ -25,7 +25,7 @@ const lines = (x: Stats) => (Object.entries(x) as [StatKey, number][]).filter(([
 export function Tooltip({ item: i, g, level }: { item: Item; g: Game; level: number }) {
   const n = forgeOf(g, i.id), st = itemStats(i, n, level), w = isArm(i.slot) || i.type === 'Dagger' ? weaponLine(i, n, level) : null, set = i.realm !== undefined ? ITEMS.filter(x => x.realm === i.realm) : [], on = set.filter(x => Object.values(g.worn).includes(x.id)).length, l = lines(st)
   return <div className="itip" style={{ ['--r' as string]: RARITY[i.rarity].color }}>
-    <h3>{i.name}{n > 0 ? ` +${n}` : ''}</h3><p className="il">{tr('Item level {n}', { n: itemLevel(i, n, level) })}</p>
+    <h3>{i.name}{n > 0 ? ` +${n}` : ''}</h3><p className="il"><SlotSign slot={i.slot} /><ItemLevel n={itemLevel(i, n, level)} />{tr('Item level {n}', { n: itemLevel(i, n, level) })}</p>
     <p className="pair"><span>{isArm(i.slot) ? i.two ? tr('Two-hand') : tr('One-hand') : NOUN[i.slot]}</span><span>{TYPE[i.type] === NOUN[i.slot] ? '' : TYPE[i.type]}</span></p>
     {w && <><p className="pair"><span>{tr('{low} to {high} damage', { low: w.low, high: w.high })}</span><span>{tr('Speed {n}', { n: num(w.speed, 2, 2) })}</span></p><p>{tr('({n} damage per second)', { n: num(w.dps, 1, 1) })}</p></>}
     {isArm(i.slot) && <p className="fights"><ItemIcon id={`spell-${TEACHES[i.id]}`} size={30} />{tr('Teaches {spell}', { spell: SPELL[TEACHES[i.id]].name })}</p>}{i.slot === 'off' && <p className="dim">{tr('Counts beside a one-handed weapon')}</p>}
@@ -64,8 +64,7 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
       <PowerPop power={v.power} inside /><Tooltip item={item} g={g} level={v.level} />
       {has ? <>
         {!at && <Compare g={g} item={item} pos={pos} level={v.level} />}
-        {wait ? <p className="dim">{tr('The next upgrade opens at level {n}. Habits raise your level. Right now everything goes up to +{max}.', { n: need!, max: capOf(g, 'forge') })}</p> : need !== null && g.gold < cost && <p className="dim">{tr('You have {n} gold. Your hero earns about {rate} an hour, plus more for every wave.', { n: Math.floor(g.gold), rate: v.rate })}</p>}
-        {!wait && need !== null && dug < ore && <p className="dim">{!v.trades[0].open ? tr('Ore comes from mining, which opens at wave {n}.', { n: TRADE.mine.opens }) : tr('You have {n} ore. Mining brings more, and a full day of habits brings the most.', { n: dug })}</p>}
+        {wait ? <p className="dim signs"><ItemIcon id="lock" size={28} /><Level n={need!} /></p> : need !== null && (g.gold < cost || dug < ore) && <p className="dim signs short">{g.gold < cost && <span className="bonus"><Coin size={22} />{num(Math.floor(g.gold))}/{num(cost)}</span>}{dug < ore && (v.trades[0].open ? <span className="bonus"><ItemIcon id="mat-ore" size={26} />{num(dug)}/{num(ore)}</span> : tr('Ore comes from mining, which opens at wave {n}.', { n: TRADE.mine.opens }))}</p>}
       </> : <p className="dim">{item.realm !== undefined ? tr('Not found yet. A boss of {realm} guards it.', { realm: REALMS[item.realm].name }) : tr('Not found yet. It is in one of your chests.')}</p>}
     </div>
   </Sheet>
@@ -75,7 +74,7 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
 export function Fits({ s, g, pos, v }: { s: State; g: Game; pos: Slot; v: View }) {
   const [item, setItem] = useState<Item | null>(null), kind = itemSlot(pos), score = trying(g, today()), now = v.power, all = ITEMS.filter(i => i.slot === kind), rows = all.filter(i => v.owned.has(i.id)).map(i => ({ i, on: g.worn[pos] === i.id, by: score(wear(g, i.id, pos).worn) - now })).sort((a, b) => +b.on - +a.on || b.by - a.by), lost = all.filter(i => !v.owned.has(i.id))
   return <>
-    {rows.length ? <ul className="fits">{rows.map(({ i, on, by }) => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} className={on ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={50} /><span><b>{i.name}{forgeOf(g, i.id) ? ` +${forgeOf(g, i.id)}` : ''}</b><small>{tr('Item level {n}', { n: itemLevel(i, forgeOf(g, i.id), v.level) })}, {TYPE[i.type]}</small></span><em className={on ? '' : by >= 0 ? 'green' : 'red'}>{on ? tr('Worn') : `${by >= 0 ? '+' : '−'}${Math.abs(by).toLocaleString(locale)}`}</em></ItemButton></li>)}</ul> : <p>{tr('Nothing for this slot yet. Chests fill empty slots first.')}</p>}
+    {rows.length ? <ul className="fits">{rows.map(({ i, on, by }) => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} className={on ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={50} /><span><b>{i.name}{forgeOf(g, i.id) ? ` +${forgeOf(g, i.id)}` : ''}</b><small className="signs"><ItemLevel n={itemLevel(i, forgeOf(g, i.id), v.level)} />{TYPE[i.type]}</small></span><em className={on ? '' : by >= 0 ? 'green' : 'red'}>{on ? tr('Worn') : `${by >= 0 ? '+' : '−'}${Math.abs(by).toLocaleString(locale)}`}</em></ItemButton></li>)}</ul> : <p>{tr('Nothing for this slot yet. Chests fill empty slots first.')}</p>}
     {lost.length > 0 && <><h3>{tr('{n} still to find', { n: lost.length })}</h3><ul className="lost-bag">{lost.map(i => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} onClick={() => setItem(i)} aria-label={tr('{what}, not found yet', { what: i.name })}><ItemIcon id={i.id} size={40} hidden /></ItemButton></li>)}</ul></>}
     {item && <ItemSheet s={s} g={g} item={item} pos={pos} v={v} onClose={() => setItem(null)} />}
   </>

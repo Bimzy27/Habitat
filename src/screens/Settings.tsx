@@ -37,7 +37,7 @@ function Connections({ s }: { s: State }) {
       {s.settings.health ? <span className="ok"><Check size={16} />{tr('On')}</span> : <button className="btn small solid" disabled={busy} onClick={() => setAsk('health')}>{tr('Connect')}</button>}</div>}
     {msg && <p className="callout" role="alert">{msg}</p>}
     <button className="btn small" onClick={async () => { const e = await syncAll(); toast(e.length ? e.join('. ') : tr('Up to date')) }}>{tr('Sync now')}</button>
-    {s.settings.lastSync && <p className="note">{tr('Last synced {time}. Streakbound also syncs each time you open it.', { time: new Date(s.settings.lastSync).toLocaleString(locale) })}</p>}
+    {s.settings.lastSync && <p className="note">{tr('Last synced {time}', { time: new Date(s.settings.lastSync).toLocaleString(locale) })}</p>}
     {ask && <Consent what={ask} onNo={() => setAsk(null)} onYes={() => { setAsk(null); if (ask === 'apps') AppUsage.openAccessSettings(); else connect() }} />}
   </Card>
 }
@@ -97,7 +97,7 @@ const LabCard = () => <Card title={tr('Test lab')}><p className="note">{LAB ? tr
 function Reset({ onBackup, onDone }: { onBackup: () => Promise<void>; onDone: () => void }) {
   const [ask, setAsk] = useState(false), [busy, setBusy] = useState(false)
   const go = async () => { setBusy(true); try { await resetProgress(); onDone(); toast(tr('Your progress was reset')) } catch (e) { toast((e as Error).message); setBusy(false); setAsk(false) } }
-  return <Card title={tr('Start over')}><p className="note">{tr('Begin again with new habits and a new hero.')}</p>
+  return <Card title={tr('Start over')}>
     <button className="link danger" onClick={() => setAsk(true)}>{tr('Reset my progress')}</button>
     {ask && <Sheet title={tr('Reset my progress?')} onClose={() => setAsk(false)}>
       <p>{linked() ? tr('This erases your habits, streaks, food, weight, workouts and hero for good, on every device that uses your account.') : tr('This erases your habits, streaks, food, weight, workouts and hero for good.')}</p>
@@ -131,7 +131,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
       {isAndroid && !LAB && <div className="w"><Card title={tr('Home screen widget')}><WidgetCard /></Card></div>}
       <div className="w" id="ai"><Ai s={s} /></div>
       {!LAB && <div className="w"><Card title={tr('Backup')}>
-        <p className="note">{account ? tr('Your account keeps your data. A backup file is an extra copy that you hold yourself.') : tr('Your data lives only on this device. Save a backup now and then.')}</p>
+        {!account && <p className="note">{tr('Your data lives only on this device. Save a backup now and then.')}</p>}
         <div className="row"><button className="btn small solid" onClick={backup}>{tr('Save backup')}</button><button className="btn small" onClick={() => file.current?.click()}>{tr('Restore backup')}</button></div>
         {pending && <div className="callout"><p>{account ? tr('Restoring replaces everything on this device and in your account.') : tr('Restoring replaces everything on this device.')}</p><div className="row"><button className="btn small danger" onClick={() => { try { importJson(pending); toast(tr('Backup restored')) } catch (e) { toast((e as Error).message) } setPending('') }}>{tr('Replace my data')}</button><button className="btn small" onClick={() => setPending('')}>{tr('Keep what I have')}</button></div></div>}
         {s.settings.lastBackup && <p className="note">{tr('Last backup {date}', { date: new Date(s.settings.lastBackup).toLocaleDateString(locale) })}</p>}
@@ -141,7 +141,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
       <div className="w"><SoundCard s={s} /></div>
       <div className="w"><Card title={tr('Appearance')}><Pick label={tr('Theme')} value={s.settings.theme === 'light' ? 'light' : 'dark'} options={[{ v: 'dark', label: tr('Dark') }, { v: 'light', label: tr('Light') }]} onChange={theme => patchSettings({ theme })} />
         <LanguagePick />
-        <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />{tr('Animate the hero')}</label><p className="note">{tr('Turn this off to save battery. Habits still count.')}</p>
+        <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />{tr('Animate the hero')}</label>
         <button className="link" onClick={() => set(x => ({ ...x, onboarded: false }))}>{tr('Run the setup again')}</button></Card></div>
       {!LAB && !PLAY && <div className="w"><LabCard /></div>}
       <div className="w"><Updates /></div>

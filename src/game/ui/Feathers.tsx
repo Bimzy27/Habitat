@@ -4,7 +4,7 @@ import { today } from '../../lib/dates'
 import { Ask, Gives } from '../../components/Hint'
 import { Sheet } from '../../components/ui'
 import { get } from '../../lib/store'
-import { chapterName, isFull, offers, startWave, swear, type Vow, VOW, vowsAtOnce } from '../rules/chapters'
+import { chapterName, isFull, offers, startWave, swear, timeToGo, type Vow, VOW, vowsAtOnce } from '../rules/chapters'
 import { ascend, view } from '../rules/game'
 import { canGrow } from '../rules/tree'
 import { TUNING } from '../rules/tuning'
@@ -26,21 +26,22 @@ function Oaths({ list, many, on, set }: { list: Vow[]; many: number; on: string[
 }
 export function Feathers({ s, g, v }: { s: State; g: Game; v: View }) {
   const [ask, setAsk] = useState<'go' | 'vow' | null>(null), [on, setOn] = useState<string[]>([]), [won, setWon] = useState<Reward[] | null>(null), art = useArt(), effort = v.full * TUNING.fullDay, full = isFull({ d: v.told }), [tab, setTab] = useState<'tree' | 'chapter'>(() => g.tree?.length || canGrow(g) ? 'tree' : 'chapter')
+  const list = offers(g, effort, g.climb + (ask === 'go' ? 1 : 0))
   const go = () => { sfx('surge'); sfx('gate', { wait: .3 }); play(x => ascend(x, today(), on)); setAsk(null); setOn([]); const x = get().game, chest = view(x, [], today()).rewards.filter(r => r.id === `chapter-${x.climb - 1}`); if (chest.length) setWon(chest); else setTab('tree') }
   return <>
     <div className="slots two-tabs" role="tablist" aria-label={tr('Feathers')}>{([['tree', tr('Skill tree')], ['chapter', chapterName(g.climb)]] as const).map(([k, name]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{name}</button>)}</div>
     {tab === 'tree' ? <Tree g={g} v={v} /> : <>
     <div className="panel chapter"><h3>{chapterName(g.climb)}</h3>
-      {g.vow?.length ? g.vow.map(id => VOW[id] && <div className="oath" key={id}><ItemIcon id={VOW[id].icon} size={46} /><Says v={VOW[id]} /></div>) : g.climb > 0 && <div className="prow"><PixelButton main onClick={() => setAsk('vow')}>{tr('Choose a vow')}</PixelButton></div>}
+      {g.vow?.length ? g.vow.map(id => VOW[id] && <div className="oath" key={id}><ItemIcon id={VOW[id].icon} size={46} /><Says v={VOW[id]} /></div>) : g.climb > 0 && offers(g, effort, g.climb).length > 0 && <div className="prow"><PixelButton main onClick={() => setAsk('vow')}>{tr('Choose a vow')}</PixelButton></div>}
     </div>
     <div className="panel center"><b className="huge green">+{num(v.ascend)}</b><small>{tr('feathers if you set out again now')}</small>
       <div className="barnum"><Bar kind="wave" value={Math.min(TUNING.feathers.full, Math.floor(v.told))} max={TUNING.feathers.full} label={tr('Full chapter')} /><small>{tr('{n} of {max}', { n: Math.min(TUNING.feathers.full, Math.floor(v.told)), max: TUNING.feathers.full })}</small><Ask say={tr('Full chapter')} title={tr('Full chapter')} tip={<Gives list={[{ art: <Chest grade="streak" size={48} />, big: tr('{n} full day|{n} full days', { n: TUNING.feathers.full }), small: tr('of habits leave a chest') }, { art: <ItemIcon id="relic-heart" size={46} />, big: tr('A find, a relic'), small: tr('in every one') }, { art: <Feather size={46} />, big: tr('Higher waves'), small: tr('bring more feathers') }]} />} /></div>
-      <div className="prow"><PixelButton main={full} disabled={v.ascend < 1} onClick={() => setAsk('go')}>{tr('Set out again')}</PixelButton></div></div>
+      <div className="prow"><PixelButton main={timeToGo(g, v.told)} disabled={v.ascend < 1} onClick={() => setAsk('go')}>{tr('Set out again')}</PixelButton></div></div>
     </>}
     {ask && <Sheet title={chapterName(g.climb + (ask === 'go' ? 1 : 0))} onClose={() => setAsk(null)} foot={<div className="game prow">{ask === 'go' ? <PixelButton main onClick={go}>{tr('Set out from wave {n}', { n: startWave(g) })}</PixelButton> : <PixelButton main disabled={!on.length} onClick={() => { sfx('forge'); play(x => swear(x, on, effort)); setAsk(null); setOn([]) }}>{tr('Swear it')}</PixelButton>}<PixelButton onClick={() => setAsk(null)}>{tr('Not yet')}</PixelButton></div>}>
       <div className="game itemview" style={tint(art, v.realm)}>
         {ask === 'go' && <><div className="gives"><div><Feather size={52} /><b>+{num(v.ascend)}</b><small>{tr('Feathers')}</small></div><div className={full ? '' : 'dimmed'}><Chest grade="streak" size={56} /><b>{full ? tr('Chest@reward') : tr('No chest')}</b><small>{full ? tr('a find and a relic') : tr('from {n} full days', { n: TUNING.feathers.full })}</small></div></div></>}
-        <Oaths list={offers(g, effort, g.climb + (ask === 'go' ? 1 : 0))} many={vowsAtOnce(effort)} on={on} set={setOn} />
+        {list.length > 0 && <Oaths list={list} many={vowsAtOnce(effort)} on={on} set={setOn} />}
         {ask === 'go' && <dl className="trade"><div><dt>{tr('Starts over')}</dt><dd>{tr('Wave')}</dd><dd>{tr('Training')}</dd></div><div className="keep"><dt>{tr('Stays')}</dt><dd>{tr('Level, talents, skill tree')}</dd><dd>{tr('Gear, gold, relics')}</dd><dd>{tr('Professions, workshop')}</dd></div></dl>}
       </div></Sheet>}
     {won && <Rewards s={s} list={won} realm={v.realm} picture={realmStill(v.realm)} onClose={() => { setWon(null); setTab('tree') }} />}

@@ -42,7 +42,7 @@ export function Home({ s, go }: { s: State; go: Go }) {
       <button className="icon-btn only-phone" aria-label={tr('Settings')} onClick={() => go('settings')}><Glyph name="settings" /></button>
     </header>
     <div className="today-page">
-      <div className="arena"><Safe><Stage s={s} onPower={() => go('hero')} />{due.length > 0 && <PowerUp done={done} of={due.length} hours={deeds.reduce((a, d) => a + (d.done ? d.hours : 0), 0)} onClick={() => go('hero')} />}</Safe></div>
+      <div className="arena"><Safe><Stage s={s} onHero={() => go('stats', 'home')} />{due.length > 0 && <PowerUp done={done} of={due.length} hours={deeds.reduce((a, d) => a + (d.done ? d.hours : 0), 0)} onClick={() => go('hero')} />}</Safe></div>
       <section aria-label={tr("Today's habits")}>
         <Safe quiet><StreakCare s={s} /></Safe>
         {due.length ? <ul className="habits">{due.map(h => <HabitRow key={h.id} s={s} h={h} d={t} gives={deeds.find(d => d.id === h.id)} />)}</ul>

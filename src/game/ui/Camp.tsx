@@ -7,7 +7,7 @@ import { isOpen } from '../rules/chapters'
 import { TUNING } from '../rules/tuning'
 import type { View } from '../rules/types'
 import { Bar, Chest, Coin, ItemIcon, RealmArt, tint } from './bits'
-import { chestAt, ChestTip, type Feature, FEATURES, HowItWorks, LevelTip, PowerTip, RestedTip } from './Features'
+import { chestAt, ChestTip, type Feature, FEATURES, HowItWorks, LevelTip, RestedTip } from './Features'
 import { Stage } from './Stage'
 import { useArt, useToday } from './useGame'
 import { pct, tr } from '../../lib/words'
@@ -31,7 +31,7 @@ export function Camp({ s, go }: { s: State; go: Go }) {
   const tile = (f: Feature) => { if (!isOpen(g, f.opens ?? f.id)) return locked({ id: f.id, name: f.name, ...opening(f) }, face(f, v), f.brings); const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : v.ready[f.id]; return <button key={f.id} onClick={() => go(f.id as 'gear')} aria-label={ready ? tr('{what}, ready', { what: f.name }) : f.name}>{face(f, v)}<b>{f.name}</b>{badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" />}</button> }
   const group = (id: Feature['group'], title: string, icon: ReactNode, end?: ReactNode) => <section><h2>{icon}{title}</h2><div className="gtiles">{FEATURES.filter(f => f.group === id).map(tile)}{end}</div></section>
   return <div className="game camp" style={tint(art, v.realm)}>
-    <Stage s={s} tip={<PowerTip v={v} />} />
+    <Stage s={s} camp onHero={() => go('stats')} />
     {v.pets.some(p => p.fresh) && <button className="follows" onClick={() => go('pets')}><ItemIcon id="layer-pets" size={46} />{tr('Something has followed you home')}</button>}
     <section><h2><HabitIcon name="tab-habits" size={28} />{tr('Fed by your habits')}<button className="ask" aria-label={tr('How it works')} onClick={() => setHelp(true)}>?</button></h2>
       <div className="fed">

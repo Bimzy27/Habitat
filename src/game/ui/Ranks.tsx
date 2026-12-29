@@ -47,13 +47,15 @@ export function NamePicker({ s, onClose }: { s: State; onClose: () => void }) {
   </Sheet>
 }
 
+/** The hero between the banners of his side, with his name and what he is. On a profile and on the page about oneself. */
+export const Poster = ({ s, p }: { s: State; p: Player }) => <div className="banner"><Banner side={p.side} className="left" /><Banner side={p.side} className="right" /><Portrait className="big-hero" worn={p.worn} race={p.race} realm={p.side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} label={tr("{name}'s hero", { name: p.name })} shot={[1.6, -8, -58]} />
+  <h3>{p.name}<Seal at={p.book} size={30} /></h3><p>{calling(p)}</p><p className="of"><Crest side={p.side} size={20} />{SIDES[p.side].name}</p>{namesOf(p.worn).length > 0 && <p className="wields">{namesOf(p.worn).map(x => <span key={x.kind}><ItemIcon id={`oa-${x.kind}-3`} size={28} />{x.name}</span>)}</p>}</div>
 export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () => void }) {
   const user = useAccount().user?.id, [edit, setEdit] = useState(false), [busy, setBusy] = useState(false), [told, setTold] = useState(false), joined = new Date(p.joined)
   const act = async (f: () => Promise<unknown>) => { setBusy(true); try { await f() } catch (x) { toast((x as Error).message) } setBusy(false) }
   return <Sheet title={p.me ? tr('Your profile') : tr('Profile')} onClose={onClose}>
     <div className={'game ranks profile ' + p.side}>
-      <div className="banner"><Banner side={p.side} className="left" /><Banner side={p.side} className="right" /><Portrait className="big-hero" worn={p.worn} race={p.race} realm={p.side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} label={tr("{name}'s hero", { name: p.name })} shot={[1.6, -8, -58]} />
-        <h3>{p.name}<Seal at={p.book} size={30} /></h3><p>{calling(p)}</p><p className="of"><Crest side={p.side} size={20} />{SIDES[p.side].name}</p>{namesOf(p.worn).length > 0 && <p className="wields">{namesOf(p.worn).map(x => <span key={x.kind}><ItemIcon id={`oa-${x.kind}-3`} size={28} />{x.name}</span>)}</p>}</div>
+      <Poster s={s} p={p} />
       <dl><div><dt>{tr('Renown')}</dt><dd>{p.renown.toLocaleString(locale)}</dd></div><div><dt>{tr('Place@rank')}</dt><dd>{p.place ? `#${p.place}` : p.listed === false ? tr('Hidden@player') : tr('Not on this list')}</dd></div><div><dt>{tr('Power')}</dt><dd><Bolt />{short(p.power)}</dd></div><div><dt>{tr('Wave')}</dt><dd>{p.wave.toLocaleString(locale)}</dd></div><div><dt>{tr('Streak')}</dt><dd><Flame />{days(p.streak)}</dd></div><div><dt>{tr('Best streak')}</dt><dd>{days(p.best)}</dd></div>{p.book > 0 && <div className="whole"><dt>{tr('Book of Deeds')}</dt><dd><Seal at={p.book} size={24} />{tr('{p} full', { p: pct(p.book / 100) })}</dd></div>}</dl>
       {p.bot && <p className="since"><i className="bot">{tr('Bot')}</i>{tr('A pretend player, here while the game is being tested')}</p>}
       {!isNaN(+joined) && <p className="since">{tr('Joined {month}', { month: joined.toLocaleDateString(locale, { month: 'long', year: 'numeric' }) })}</p>}

@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { lookOf } from '../rules/oath'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { toast } from '../../components/ui'
-import { Hint } from '../../components/Hint'
 import { burst, punch } from '../../components/juice'
 import { bossAt, retry } from '../rules/game'
 import { REALMS } from '../rules/items'
@@ -29,8 +28,8 @@ const SEEN = labelled('streakbound-cast')
 const readSeen = (): string[] => { try { const x = JSON.parse(localStorage.getItem(SEEN) ?? ''); return x.d === today() ? x.ids : [] } catch { return [] } }
 const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stringify({ d: today(), ids })) } catch { /* only costs a repeat */ } }
 
-/** The hero, fighting on his own. Finished habits fire their power here. Tapping the power opens the game, or explains it when the game is already open. */
-export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip?: ReactNode }) {
+/** The hero, fighting on his own. Finished habits fire their power here. Tapping his level opens the page about him. camp: on the front page of the game, where a lost fight can be taken up again. */
+export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?: boolean }) {
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Live | null>(null), seen = useRef(true), level = useRef(v.level)
   const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(0), covered = useRef(false), peek = useRef(() => {}), shown = useRef(v.realm)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
@@ -81,12 +80,12 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
     <img className="still" src={realmStill(v.realm)} alt="" />
     <div className="live" ref={cv} role="img" aria-label={tr('Your hero fighting through {realm}', { realm: realm.name })} />
     <div className="hud">
-      {tip ? <Hint className="lvl" say={tr('Level {n}, {power} power', { n: v.level, power: v.power })} title={tr('Where power comes from')} tip={tip}>{badge}</Hint> : <button className="lvl" onClick={onPower} aria-label={tr('Level {n}, {power} power', { n: v.level, power: v.power })}>{badge}</button>}
+      <button className="lvl" onClick={onHero} aria-label={tr('Level {n}, {power} power', { n: v.level, power: v.power })}>{badge}</button>
       <span className="purse"><Coin /><Count to={Math.floor(g.gold)} bump /></span>
       <Road v={v} />
     </div>
     <div className="prow acts">
-      {tip && v.down && <PixelButton onClick={() => play(retry)}>{tr('Fight again')}</PixelButton>}
+      {camp && v.down && <PixelButton onClick={() => play(retry)}>{tr('Fight again')}</PixelButton>}
       {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}</PixelButton>}
     </div>
     {list && <Rewards s={s} list={list} realm={v.realm} picture={realmStill(v.realm)} onClose={() => setList(null)} />}

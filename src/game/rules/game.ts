@@ -146,11 +146,11 @@ const PER = T.wave.fallsPerRealm
 export const realmAt = (n: number) => Math.floor((n - 1) / PER) % REALMS.length
 export const bossAt = (n: number) => REALMS[realmAt(n)].bosses[(n - 1) % PER]
 
-/** Which line of the odds a chest is filled by: how many full days it took to earn it. */
+/** Which line of the odds a chest is filled by: how many full days it took to earn it. Streaks are a line ahead. What a chapter leaves is not, because chapters start in the first week. */
 export function oddsFor(r: Reward, g: Game) {
   const days = r.grade === 'chest' ? +r.id.split('-')[1] * T.effortPerChest / T.fullDay : Object.values(g.days).reduce((a, d) => a + d.e, 0) / T.fullDay
   let n = 0; while (T.odds[n + 1] && days >= T.odds[n + 1][0]) n++
-  return T.odds[Math.min(T.odds.length - 1, n + (r.grade === 'streak' ? 1 : 0))][1]
+  return T.odds[Math.min(T.odds.length - 1, n + (r.grade === 'streak' && !r.id.startsWith('chapter-') ? 1 : 0))][1]
 }
 /** The quality he already has for a slot, as a place in RARITIES. With two fingers and two pockets the lesser one counts. */
 function having(owned: Iterable<string>) {
@@ -204,7 +204,7 @@ function readyOf(g: Game, f: Facts, ascend: number): Record<string, boolean> {
 }
 export function view(g: Game, streaks: Streak[], today: DateKey): View {
   const f = gather(g, today), p = powerOf(f), { power, boss, sheet } = p, gear = gearOf(g, f.owned, f.level, 1), { wave, part } = g.run, next = Math.ceil(wave / T.wave.perFall), tier = T.swordDays.filter(n => f.active >= n).length
-  const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor(told * (wave / T.feathers.per) ** T.feathers.steep * feathersBy(g)) : 0, full = f.effort / T.fullDay, layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...(isOpen(g, 'dungeons') ? [] : [{ id: 'dungeons', name: tr('Dungeons'), opens: T.opens.dungeons }])].sort((a, b) => a.opens - b.opens)[0], later = LATER.find(l => full < l.at), pets = petsOf(f), pal = palOf(g)
+  const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor(told * (T.feathers.each + (wave / T.feathers.per) ** T.feathers.steep) * feathersBy(g)) : 0, full = f.effort / T.fullDay, layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...(isOpen(g, 'dungeons') ? [] : [{ id: 'dungeons', name: tr('Dungeons'), opens: T.opens.dungeons }])].sort((a, b) => a.opens - b.opens)[0], later = LATER.find(l => full < l.at), pets = petsOf(f), pal = palOf(g)
   return {
     level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(boss), layers, sheet, gear: Math.round(gear.points), sets: gear.sets, style: styleWorn(g.worn), points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.held.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
     wave, part, best: f.best, boss: isBoss(wave), secs: lasts(wave, power, boss, paceOf(g)) / alone(g, today), realm: realmAt(next), lap: Math.floor((next - 1) / (PER * REALMS.length)), foe: bossAt(next),

@@ -62,9 +62,6 @@ export const LAYERS: Layer[] = [
   { id: 'train', name: tr('Trainer'), opens: 1, does: (t, f) => { for (const x of TRACKS) for (const a of x.attrs) t.mods.attr[a] *= 1 + (f.g.train[x.id] ?? 0) * lesson(f.g) } },
   { id: 'relics', name: tr('Relics'), opens: T.opens.relics, does: (t, f) => { t.mods.all *= 1 + (f.relics.heart ?? 0) * T.heart; t.mods.boss *= 1 + (f.relics.tooth ?? 0) * .1 } },
   { id: 'mine', name: tr('Mining'), opens: T.opens.mine, does: (t, f) => { t.mods.off *= skill(f, 'mine'); t.mods.all *= keepsakes(f, 'mine'); for (const a of ATTRS) t.mods.attr[a] *= stoneBoost(f.g, a) } },
-  { id: 'study', name: tr('Workshop'), opens: T.opens.study, does: (t, f) => { t.mods.all *= 1 + (f.g.study.blade ?? 0) * T.study.enchant; t.mods.boss *= 1 + (f.g.study.lore ?? 0) * .1 } },
-  { id: 'wood', name: tr('Woodcutting'), opens: T.opens.wood, does: (t, f) => { t.mods.tough *= skill(f, 'wood') * totemBoost(f.g, 'bear'); t.mods.off *= totemBoost(f.g, 'wolf'); t.mods.surge *= totemBoost(f.g, 'raven'); t.mods.all *= keepsakes(f, 'wood') * (1 + (f.g.halls.hall ?? 0) * T.halls.all); t.mods.boss *= 1 + (f.g.halls.war ?? 0) * T.halls.boss; t.mods.gold *= 1 + (f.g.halls.bank ?? 0) * T.halls.gold } },
-  { id: 'fish', name: tr('Fishing'), opens: T.opens.fish, does: (t, f) => { t.mods.rec *= skill(f, 'fish'); t.mods.all *= keepsakes(f, 'fish') * bookBoost(f.g); if (!f.feast) return; const on = (d: string) => served(f.g, d), n = (d: string) => f.g.dishes[d] ?? 0; if (on('stew')) t.mods.all *= 1 + dish('all', n('stew')); if (on('roast')) t.mods.boss *= 1 + dish('boss', n('roast')); if (on('plate')) t.mods.gold *= 1 + dish('gold', n('plate')) } },
   { id: 'feathers', name: tr('Feathers'), opens: T.opens.feathers, does: (t, f) => {
     // The nodes feathers bought, and the vow of this chapter. Feathers themselves give nothing. Some nodes work elsewhere: look for gift().
     const V = T.vows, { g } = f, has = (k: Parameters<typeof gift>[1]) => gift(g, k); for (const a of ATTRS) t.mods.attr[a] *= 1 + has(a); for (const k of ['crit', 'dodge', 'guard'] as const) t.mods[k] += has(k)
@@ -72,7 +69,10 @@ export const LAYERS: Layer[] = [
     t.mods.all *= (1 + has('all')) * (1 + (f.feast ? 1 : -1) * has('creature')) * (sworn(g, 'old') ? 1 + vowsKept(g).size * V.old.each : 1)
     t.mods.boss *= (1 + has('boss')) * (sworn(g, 'giants') ? V.giants.boss : 1) * (sworn(g, 'old') ? V.old.boss : 1); t.mods.gold *= (1 + has('gold')) * (sworn(g, 'craft') ? V.craft.gold : 1)
     t.mods.surge *= (1 + has('surge')) * (1 + ((g.days[addDays(f.day, -1)]?.e ?? 0) >= T.fullDay ? has('after') : 0)) * (sworn(g, 'dawn') ? V.dawn.surge : 1)
-  } }
+  } },
+  { id: 'study', name: tr('Workshop'), opens: T.opens.study, does: (t, f) => { t.mods.all *= 1 + (f.g.study.blade ?? 0) * T.study.enchant; t.mods.boss *= 1 + (f.g.study.lore ?? 0) * .1 } },
+  { id: 'wood', name: tr('Woodcutting'), opens: T.opens.wood, does: (t, f) => { t.mods.tough *= skill(f, 'wood') * totemBoost(f.g, 'bear'); t.mods.off *= totemBoost(f.g, 'wolf'); t.mods.surge *= totemBoost(f.g, 'raven'); t.mods.all *= keepsakes(f, 'wood') * (1 + (f.g.halls.hall ?? 0) * T.halls.all); t.mods.boss *= 1 + (f.g.halls.war ?? 0) * T.halls.boss; t.mods.gold *= 1 + (f.g.halls.bank ?? 0) * T.halls.gold } },
+  { id: 'fish', name: tr('Fishing'), opens: T.opens.fish, does: (t, f) => { t.mods.rec *= skill(f, 'fish'); t.mods.all *= keepsakes(f, 'fish') * bookBoost(f.g); if (!f.feast) return; const on = (d: string) => served(f.g, d), n = (d: string) => f.g.dishes[d] ?? 0; if (on('stew')) t.mods.all *= 1 + dish('all', n('stew')); if (on('roast')) t.mods.boss *= 1 + dish('boss', n('roast')); if (on('plate')) t.mods.gold *= 1 + dish('gold', n('plate')) } }
 ]
 const tradeLevel = (f: Facts, id: TradeId) => levelOf(f.g.trades[id]?.w ?? 0, f.level), skill = (f: Facts, id: TradeId) => 1 + tradeLevel(f, id) * T.trades.skill * (1 + gift(f.g, 'masters')), keepsakes = (f: Facts, id: TradeId) => 1 + findsAt(tradeLevel(f, id)) * T.trades.find
 const gearBoost = (f: Facts) => (1 + gift(f.g, 'gear')) * (1 + (f.relics.stone ?? 0) * T.stone + (f.g.study.smith ?? 0) * T.study.each)

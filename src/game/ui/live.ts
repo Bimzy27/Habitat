@@ -6,7 +6,7 @@ import { spoken } from '../../lib/words'
 import { labelled } from '../../lib/lab'
 import { fought } from '../../lib/sound'
 
-export interface Look { realm: number; tier: number; might: number; moves: string[]; gear: Partial<Record<Slot, string>>; race?: string; sheet?: Sheet; skills?: { id: string; name: string }[] }
+export interface Look { realm: number; tier: number; might: number; moves: string[]; gear: Partial<Record<Slot, string>>; race?: string; sheet?: Sheet; skills?: { id: string; name: string }[]; pet?: { id: string; level: number } | null }
 export interface Size { w: number; h: number; d: number }
 export type Wave = [wave: number, part: number, boss: boolean]
 export type Moment = ['cast', Kind, string] | ['shout', string] | ['levelup', string] | ['surge', number] | ['fell', string]

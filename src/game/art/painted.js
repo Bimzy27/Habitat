@@ -82,6 +82,11 @@ const beast = (k, boss, realm) => boss ? i => `boss${realm}-${i}` : i => `${k}-$
 export const foePieces = (side, k, boss, realm) => boss || !RIVALS[side][k] ? POSES.map(beast(k, boss, realm)) : heroPieces(...rivalGear(side, k, realm))
 export const lairPieces = (side, realm, boss) => [...new Set(LAIR[realm].waves.flat())].flatMap(k => k === 'boss' ? boss ? foePieces(side, k, true, realm) : [] : foePieces(side, k, false, realm))
 
+/** The six paintings of a pet: 0 to 3 are its steps, 4 is at rest, 5 strikes. */
+export const petPieces = id => id ? POSES.map(i => `pet-${id}-${i}`) : []
+/** These two are in the air. */
+export const WINGED = new Set(['raven', 'phoenix'])
+
 export const sideOf = hero => new Figure({ hero }).side
 
 export class Painted extends Figure {
@@ -173,6 +178,11 @@ export class Painted extends Figure {
     this.hero = who; this.tier = 0; this.gear = gear; this.atk = null; this.fierce = 1; this.hx = 0; this.t = t; this.blink = 1; this.low = 0; this.pace = near ? 0 : .8; this.run = t * 1.1
     this.c = { ...REST, sw: bow ? .05 : staff ? -1.3 + hit * .8 : -2.35 - wind * .3 + hit * 2.7, re: bow ? 17 : 11 + hit * 9, lean: hit * .3 - wind * .12, ox: hit * 9 - wind * 4, cr: hit * 5, pl: bow ? wind : 0 }
     g.save(); g.scale(-1, 1); g.translate(0, -GY); const p = this.pose(), n = this.spot(p, p.neck), chain = k => Array.from({ length: 10 }, (_, i) => ({ x: n[0] - i * k * .82, y: n[1] + i * k * .3 + Math.sin(t * 5 - i * .8) * i * .5 })); this.cloak = chain(6); this.man(p); g.restore(); Object.assign(this, keep)
+  }
+  /** The pet beside him. at: its steps so far, still: whether they stand, bite: 0 to 1 through a strike. */
+  companion(id, { x, z, at, still, bite, s }) {
+    if (this.emit || this.sil) return; const g = this.g, up = WINGED.has(id), n = bite > .25 && bite < .8 ? 5 : still && !up ? 4 : Math.floor(at) % 4, c = picture(`pet-${id}-${n}`); if (!c) return
+    const t = T[`pet-${id}-${n}`], q = still && !up && n === 4 ? Math.sin(this.t * 3) * .015 : 0; g.save(); g.translate(x, GY + 2 - z); g.scale(s * (1 + q), s * (1 - q)); g.drawImage(c, t.x, t.y, t.w, t.h); g.restore()
   }
   /** A monster in one of its six paintings: 0 to 3 are its steps, 4 is on guard, 5 strikes. x is where it stands. Bosses tower over him. */
   creature(e, x, s, near, lit = 0) {

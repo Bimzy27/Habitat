@@ -6,6 +6,7 @@ import { MOVES, COMBOS, INSTEAD, WAYS } from './moves.js'
 import { FIGURE } from './heroes.js'
 import { Fx } from './fx.js'
 import { GLOW, gloryOf } from './gear.js'
+import { WINGED } from './painted.js'
 import { ICONS } from './icons.js'
 import { GOODS } from './trades.js'
 import { REEL } from './reel.js'
@@ -168,7 +169,17 @@ class Fight extends Fx {
     for (const w of this.arcs) { w.t += dt; if (w.fly) { w.x += w.vx * dt; for (const e of this.E) if (!w.h.has(e) && Math.abs(e.x - w.x - w.r * .7) < 26) { w.h.add(e); this.hurt(e, 1.2, { push: 120 }) } } } this.arcs = this.arcs.filter(a => a.t < a.life); this.flying(dt); for (const o of this.dead) o.t += dt; this.dead = this.dead.filter(o => o.t < o.life); for (const o of this.ghosts) o.t += dt; for (const o of this.ghosts) if (o.t >= .2) this.echoes.push(o.c); this.ghosts = this.ghosts.filter(o => o.t < .2); for (const o of this.F) { o.t += raw; o.x += o.vx * raw; o.y += o.vy * raw; o.vy += 330 * raw } this.F = this.F.filter(o => o.t < .8); if (this.say && (this.say.t += raw) > 1.6) this.say = null; if (this.word && (this.word.t += raw) > 3) this.word = null
     for (const p of this.P) { if (p.wait > 0) { p.wait -= dt; continue } p.t += dt; p.vy += p.g * dt; if (p.d) { const q = Math.exp(-p.d * dt); p.vx *= q; p.vy *= q } p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; if (p.k === 'coin') this.pay(p, dt); else if (p.k === 'orb') { if (p.y > GY - 3 && p.vy > 0) { p.y = GY - 3; p.vy *= -.45; p.vx *= .6 } if (p.t > .5) { const q = 1 - Math.exp(-dt * 9); p.x = mix(p.x, this.hx, q); p.y = mix(p.y, GY - 36, q); p.g = 0; p.vy = 0; if (Math.abs(p.x - this.hx) < 9) p.t = p.life } } else if (p.y > GY && p.vy > 0 && (p.k === 'spark' || p.k === 'ash' || p.k === 'shard' || p.k === 'bitty')) { p.y = GY; p.vy *= -.35; p.vx *= .6 } } this.P = this.P.filter(p => p.t < p.life)
     this.shimmer(raw, dt); this.air(dt); this.embers(this.grand(), dt); if (this.Q.aura && Math.random() < dt * 34) this.p({ k: 'mote', x: this.hx + this.c.ox + $r(-20, 20), y: GY - $r(6), vy: -$r(40, 110), s: $r(1, 2.4), life: $r(.35, .8) })
-    this.cloth(raw, sc)
+    this.heel(dt); this.cloth(raw, sc)
+  }
+  /** His pet keeps up with him, a little late. Now and then it jumps at whatever stands closest: a show, the fight is decided elsewhere. */
+  heel(dt) {
+    const { pet } = this; if (!pet) return; const o = this.dog ||= { at: 0, x: 0, bite: 1, rest: 3, z: 0 }, up = WINGED.has(pet.id), foe = this.E.find(e => e.hp > 0 && e.x - this.hx < (e.boss ? 200 : 95)), still = this.pace < .4
+    if (pet.id !== o.id) { o.id = pet.id; o.x = -110 }
+    o.still = still; o.at += dt * (up ? 7 : 4 + 6 * this.pace); o.x = damp(o.x, 0, 5, dt); o.rest -= dt
+    if (o.bite < 1) { o.bite = Math.min(1, o.bite + dt / .62); if (o.bite > .5 && !o.hit) { o.hit = true; const e = o.foe; if (e && e.hp > 0) { this.p({ k: 'cut', x: e.x - 6, y: GY - 34 - e.z, rot: -.5, s: 80, life: .2 }); for (let i = 0; i < 5; i++) this.p({ k: 'spark', x: e.x - 8, y: GY - 34 - e.z, vx: $r(-60, 170), vy: $r(-190, -30), g: 460, s: $r(.8, 1.8), life: $r(.2, .4) }) } } }
+    else if (foe && still && o.rest <= 0 && !this.wipe && !this.ult) { o.bite = 0; o.hit = false; o.foe = foe; o.rest = $r(2.6, 4.6) }
+    const leap = o.bite < 1 ? Math.sin(Math.PI * o.bite) : 0, goal = o.bite < 1 && o.foe ? o.foe.x - FOE[o.foe.k].r * o.foe.s * .6 - 34 : 0, home = Math.max(38, this.hx - 96)
+    o.far = goal > home ? leap * leap * (3 - 2 * leap) : 0; o.X = home + o.x + (goal > home ? (goal - home) * o.far : 0); o.z = (up ? 78 + Math.sin(this.t * 3.1) * 5 - 30 * o.far : 0) + leap * (up ? 0 : 34); o.s = 1.12 + .022 * (pet.level - 1)
   }
   cloth(raw, sc) {
     const p = this.pose(), nk = this.spot(p, p.neck), on = 0; this.sim(this.cloak, 7.6, 250, nk, raw, sc); if (this.tier > 2 && Math.random() < raw * 9) this.p({ k: 'dot', c: this.fx[2], x: p.hd[0] + $r(-50, 44), y: p.hd[1] + $r(-30, 60), vx: $r(-10, 10), vy: -$r(8, 26), s: $r(.8, 1.7), life: $r(.7, 1.4) })
@@ -297,10 +308,10 @@ class Fight extends Fx {
     if (!emit) {
       this.back(); if (this.slow > 0 || this.ult) { g.fillStyle = 'rgba(5,3,10,.4)'; g.fillRect(-30, -20, this.V + 60, H + 40) }
       this.near();
-      this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); this.motes()
+      this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); const d = this.pet && this.dog; if (d?.s) this.shadow(d.X, (WINGED.has(d.id) ? 15 : 27) * d.s * (1 - (WINGED.has(d.id) ? 0 : d.z) / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); this.motes()
       for (const e of [...this.E].sort((a, b) => FOE[b.k].r * b.s - FOE[a.k].r * a.s)) this.foe(e); for (const e of this.E) this.plate(e)
       for (const o of this.ghosts) { g.globalAlpha = .45 * (1 - o.t / .2); g.drawImage(o.c, o.x, o.y, o.w, o.h) } g.globalAlpha = 1
-      for (const a of this.arcs) if (a.f < 1) this.arc(a); this.glory(this.grand(), this.c.jy); this.figure(p)
+      for (const a of this.arcs) if (a.f < 1) this.arc(a); const pal = () => this.companion(d.id, { x: d.X, z: d.z, at: d.at, still: d.still, bite: d.bite, s: d.s }); if (d?.s && !d.far) pal(); this.glory(this.grand(), this.c.jy); this.figure(p); if (d?.s && d.far) pal()
       for (const o of this.dead) this.corpse(o); this.ribbon(); if (this.look(p).loose) this.outlined(() => this.blade(p)); for (const a of this.arcs) if (a.f === 1) this.arc(a); for (const s of this.shots) this.missile(s); for (const o of this.dead) this.cutGlow(o); for (const q of this.P) if (q.k !== 'amb') this.bit(q)
       g.restore(); g.save(); this.tile(this.set.front, SPEED.front)
     } else {

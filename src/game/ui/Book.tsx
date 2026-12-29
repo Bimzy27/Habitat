@@ -9,7 +9,7 @@ import { pct, tr } from '../../lib/words'
 
 /** Everything he has met on one page, and the titles it brings. What is still missing stands there as a shadow with its name, so there is something to look for. */
 export function Book({ g, v }: { g: Game; v: View }) {
-  const [open, setOpen] = useState<Section | null>(null), art = useArt(), b = useMemo(() => bookOf(g, v), [g.water, g.dig, g.chapters, v.owned.size, v.best, JSON.stringify(v.relics), v.trades.map(t => t.found).join()])
+  const [open, setOpen] = useState<Section | null>(null), art = useArt(), b = useMemo(() => bookOf(g, v), [g.water, g.dig, g.pets, g.chapters, v.owned.size, v.best, JSON.stringify(v.relics), v.trades.map(t => t.found).join()])
   return <>
     <div className="panel center"><b className="huge">{pct(Math.floor(b.n / b.of * 100) / 100)}</b><Bar kind="xp" value={b.n} max={b.of} label={tr('Book of Deeds')} /><small>{tr('{n} of {max} found', { n: b.n, max: b.of })}</small></div>
     <ul className="rows shelves">{b.sections.map(x => <li key={x.id}><button onClick={() => setOpen(x)}>{<ItemIcon id={x.icon} size={42} hidden={!x.n} />}<span className="wide"><b>{x.name}</b><Bar kind="xp" value={x.n} max={x.pages.length} label={x.name} /></span><small>{x.n}/{x.pages.length}</small><ChevronRight size={20} /></button></li>)}</ul>

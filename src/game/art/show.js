@@ -1,10 +1,10 @@
 import { Fight } from './fight.js'
-import { heroPieces, lairPieces, need, sideOf } from './painted.js'
+import { heroPieces, lairPieces, need, petPieces, sideOf } from './painted.js'
 import { FIGURE } from './heroes.js'
 import { sight } from './scenes.js'
 import { REEL } from './reel.js'
 /** What a fight needs before it can show itself: him, the place, and the monsters of this realm. Soldiers come a moment later. */
-const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, realm }) => Promise.all([sight(realm), need([...heroPieces(hero, gear), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])
+const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, realm, pet }) => Promise.all([sight(realm), need([...heroPieces(hero, gear), ...petPieces(pet?.id), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])
 /* Runs one live fight on a canvas: the clock, what waits its turn, and how fine it is drawn on this phone. It is told things in plain
    messages and never asked anything back, so it works the same in a thread of its own (show-worker.js) as on the page. */
 export class Show {
@@ -15,7 +15,7 @@ export class Show {
     this.stocked = stock(look).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); f.heard = []; started?.(); if (!still) this.run() })
   }
   /** He changed: other gear, more power, another realm. Shown once the pictures for it are there. The last word counts. */
-  look(l) { const mine = this.newest = l; stock({ hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l, now = { ...o, ...(race ? { race, hero: FIGURE[race] || 'wanderer' } : {}) }; this.next = realm; if (this.still) { Object.assign(this.f, now, { realm }); this.f.draw() } else this.fit = { now, till: performance.now() + 3000 } }, e => console.warn(e)) }
+  look(l) { const mine = this.newest = l; stock({ hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l, now = { ...o, ...(race ? { race, hero: FIGURE[race] || 'wanderer' } : {}) }; this.next = realm; if (this.still) { Object.assign(this.f, now, { realm }); this.f.heel(1); this.f.draw() } else this.fit = { now, till: performance.now() + 3000 } }, e => console.warn(e)) }
   wave(...w) { this.f.on(...w); if (this.still) this.f.draw() }
   /** A big moment: cast, shout, surge, fell or levelup. They play one after another. */
   moment(name, ...a) { this.queue.push([name, a]) }

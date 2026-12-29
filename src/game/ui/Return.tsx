@@ -5,6 +5,7 @@ import { labelled } from '../../lib/lab'
 import { HabitIcon, Sheet } from '../../components/ui'
 import { TOPICS } from '../rules/items'
 import { LAYERS } from '../rules/layers'
+import { PET, type PetId } from '../rules/pets'
 import { AWAY, glimpse, type Glimpse, since } from '../rules/since'
 import { TRADE } from '../rules/trades'
 import { Chest, Coin, Count, ItemIcon, PixelButton, realmStill, span, tint } from './bits'
@@ -49,6 +50,7 @@ function Report({ s, was, onClose }: { s: State; was: Glimpse; onClose: () => vo
         {news.gold > 0 && <Row art={<Coin size={30} />} name={tr('Gold')}>+<Count from={0} to={news.gold} /></Row>}
         {news.trades.map(t => <Row key={t.id} art={<ItemIcon id={TRADE[t.id].icon} size={34} />} name={TRADE[t.id].name}>{t.level ? <Step by={t.level} /> : null}{t.stock > 0 && <small>+{t.stock.toLocaleString(locale)} {TRADE[t.id].stuff}</small>}</Row>)}
         {news.study.map(id => <Row key={id} art={<ItemIcon id="layer-study" size={34} />} name={TOPICS.find(t => t.id === id)!.name}><Step by={[was.study[id] ?? 0, s.game.study[id] ?? now!.study[id]]} /></Row>)}
+        {news.pets.map(p => <Row key={p.id} art={<ItemIcon id={`pet-${p.id}`} size={34} />} name={PET[p.id as PetId].name}><Step by={p.level} /></Row>)}
         {v.rewards.length > 0 && <Row art={<Chest grade={v.rewards[0].grade} size={34} />} name={tr('Chests to open')}>{v.rewards.length}</Row>}
       </ul>
     </div></Sheet>

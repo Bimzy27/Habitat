@@ -1,0 +1,44 @@
+# When something is wrong
+
+Look here first when a release is bad, something is down, data is lost or a key got out. Alerts come by email from Grafana, where the folder [Streakbound](https://glowingmuffin898.grafana.net/alerting/list) holds all of them.
+
+| Alert | It means | Go to |
+|---|---|---|
+| a new error in the app | something broke that was not seen in the last two weeks | A bad release |
+| many players hit errors | 10 openings of the app within an hour ran into errors | A bad release |
+| the website is down | the web version has not answered for 10 minutes | The website is down |
+| sign-in is down | Supabase has not answered for 10 minutes | The server is down |
+| the database is down or filling up | no answer for 10 minutes, or more than 350 of the free 500 MB are used | The server is down |
+
+## A bad release
+
+1. **Go back.** On GitHub: Actions, [Undo a release](https://github.com/Bimzy27/Streakbound/actions/workflows/undo.yml), Run workflow. Without a tag it takes the release before the newest. After about two minutes the website is back on that one, and it is the download on offer again, so nobody new gets the bad one. It refuses a release that stores data in an older way (`FORMAT` in `src/lib/engine.ts`): then go straight to step 2.
+2. **Mend it on `main`.** `git revert <commit>` or a real fix, as a pull request. The next push to `main` releases whatever `main` holds, so without this step the fault comes straight back. Phones that already have the bad version only get well with this newer one: Android never goes back to an older version.
+3. **Google Play is separate.** Halt the rollout under Release, Production in Play Console if it is not at 100% yet. A version that is out for everybody cannot be called back, only replaced: upload the bundle of the mended release.
+4. A test or a walk that would have caught it goes in with the fix.
+
+Which version, phone and line: the [errors dashboard](https://glowingmuffin898.grafana.net/d/streakbound-errors), then `npm run trace -- <version> <file:line:column>`.
+
+## The website is down
+
+Phones with the app keep working. Look at [githubstatus.com](https://www.githubstatus.com), then at the last run on `main`. If GitHub is fine, Undo a release puts the page up again.
+
+## The server is down
+
+The app keeps working offline and sends everything later, so nothing is lost by waiting. Look at [status.supabase.com](https://status.supabase.com), then at the [project](https://supabase.com/dashboard/project/aklggofogmuthsxealin): a free project is paused after a week without use, and Restore project brings it back within a few minutes. If the database is filling up, find out who or what fills it (`select user_id, count(*), sum(pg_column_size(data)) from public.records group by 1 order by 3 desc limit 10`) before deleting anything. The paid plan holds 8 GB.
+
+## A key got out
+
+- **`SIGNING_PASSWORD`** opens `android/signing.p12`, which is in this public repository. Whoever has both can sign an app that installs over the one from GitHub. Never make a new key in a hurry: existing installs could not update any more. Tell people to move to the version from Google Play, which Google signs with a key of its own.
+- **The Google client secret:** make a new one in Google Cloud, enter it in Supabase under Authentication, Google, then delete the old one.
+- **The database password or `service_role` key:** Supabase, Project Settings. The app uses neither. Grafana has a login of its own, `grafana_reader`.
+- **The publishable key and the web client id** are public on purpose.
+- **An account (GitHub, Google, Supabase, Grafana):** change the password, sign out everywhere, check the two-step sign-in.
+
+## The protection of `main`
+
+`main` takes changes only through a pull request whose tests, browser walks and builds are green, and its history cannot be rewritten or deleted (Settings, Rules). That asks nobody for a review. If GitHub's checks themselves are broken and something has to go out, switch the rule off there, and on again afterwards.
+
+## Practice
+
+Run Undo a release once with the newest tag every few months: it puts up what is there already, so nobody notices, and it shows that the button still works.

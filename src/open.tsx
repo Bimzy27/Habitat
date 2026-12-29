@@ -26,4 +26,4 @@ const Lab = LAB ? lazy(() => import('./game/ui/Lab')) : null
 const root = createRoot(document.getElementById('root')!)
 load().then(() => { startCloud(); root.render(<><App />{Lab && <Suspense><Lab /></Suspense>}</>) }).catch(e => { fault('storage', e)
   root.render(<main className="welcome"><h1>{tr('Streakbound could not open its storage')}</h1><p>{tr('Private browsing windows and full disks can cause this. Your data has not been changed. Close this and open it again, or try a normal window.')}</p></main>) })
-if (!Capacitor.isNativePlatform() && import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')
+if (!Capacitor.isNativePlatform() && import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {}) // search engines and some private windows refuse it, and all works without

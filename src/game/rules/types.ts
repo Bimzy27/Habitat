@@ -73,6 +73,8 @@ export interface Delve { from: number; spent: number; runs: { at: number; door: 
 export interface March { from: number; spent: number; fort: number; way: number[]; siege: number; won?: number[] }
 /** The Oath Weapon. kind: the one he is forging, step: steps finished, from: the effort from which its days are counted, base and at: how often the deed had been done and what time it was when the step began, met: it has been done since. done: the finished ones with their names. hide: he shows his real weapons. */
 export interface Oath { kind: string; step: number; from: number; base: number; at: number; met?: 1; hide?: 1; done: Partial<Record<'blade' | 'bow' | 'staff', { name: number; at: number }>> }
+/** Rivals. seen: the Monday of the last week whose duel was fought or that came before, beat: rivals beaten, wins: against the one he faces now, won: when each was beaten. */
+export interface Rivals { seen: DateKey; beat: number; wins: number; won?: number[] }
 /** Pets. from: the effort from which treats are counted, pal: who walks beside him, own: when each was found, how much of what it loves had been done by then, its treats, and whether he has seen it. */
 export interface Pets { from: number; pal: string; own: Record<string, { at: number; n: number; fed: number; met?: 1 }> }
 /** part: 0 to 1 through this wave. At a boss it is what habits have wounded it by, which stays. f: seconds into the fight with the boss, or since it threw him back. down: it did, and he fights in the waves before it until he is strong enough. */
@@ -116,6 +118,7 @@ export interface Game {
   delve: Delve | null // the dungeons
   march: March | null // the Long March
   oath: Oath | null // the Oath Weapon
+  rivals: Rivals | null // the champions of the other side
   pets: Pets | null // empty until the first one is found
   focus: string; feast: string // the profession that works harder, and the dish on the table. Empty for the first one
   rules?: number // which rules dressed him last

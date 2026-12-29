@@ -19,7 +19,7 @@ const EARLIER: Partial<Record<Opens, number>> = { relics: 51, mine: 101, study: 
 const bestOf = (g: Game) => Math.max(g.run.wave, ...g.tops)
 /** What a hero from before had opened by the waves of that time. */
 export const keptOf = (g: Game): Opens[] => (g.rules ?? 1) >= 3 ? (g.kept ?? []) as Opens[] : (Object.keys(EARLIER) as Opens[]).filter(k => bestOf(g) >= EARLIER[k]!)
-export const isOpen = (g: Game, id: string): boolean => id === 'march' ? !!g.march : id === 'oath' ? !!g.oath : !(id in T.opens) || bestOf(g) >= T.opens[id as Opens] || keptOf(g).includes(id as Opens)
+export const isOpen = (g: Game, id: string): boolean => id === 'march' ? !!g.march : id === 'oath' ? !!g.oath : id === 'rivals' ? !!g.rivals : !(id in T.opens) || bestOf(g) >= T.opens[id as Opens] || keptOf(g).includes(id as Opens)
 
 // ---- vows
 export interface Vow { id: string; name: string; icon: string; gain: string; price: string }

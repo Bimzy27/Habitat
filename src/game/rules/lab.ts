@@ -159,7 +159,7 @@ export const PROFILES: Profile[] = [
   { id: 'new', name: 'Day one', says: 'Setup done, first habit still to do', about: 0 },
   { id: 'feathers', name: 'Third boss', says: `Wave ${T.opens.feathers - 2}, Ascension opens next`, about: 1, ...before(T.opens.feathers) },
   { id: 'relics', name: 'First realm boss', says: `Wave ${T.opens.relics - 2}, relics open next`, about: 1, ...before(T.opens.relics) },
-  { id: 'study', name: 'Second realm', says: `Wave ${T.opens.study - 2}, the workshop opens next`, about: 5, ...before(T.opens.study) },
+  { id: 'study', name: 'Second realm', says: `Wave ${T.opens.study - 2}, the workshop opens next`, about: 7, until: v => v.wave >= T.opens.study - 2 && v.full >= T.patron.days, after: on(g => ({ ...toWave(g, T.opens.study - 2), study: {}, lab: null })) }, // a full week in, so the letter about supporter packs is due too
   { id: 'trades', name: 'All three professions', says: `Wave ${T.opens.fish - 2}, fishing opens next`, about: 12, ...before(T.opens.fish) },
   { id: 'half', name: 'Half the habits', says: '30 days, every other habit done', about: 30, keep: .5 },
   { id: 'hoard', name: 'Nothing opened yet', says: '14 good days, no chest opened, no gold spent', about: 14, smart: false },

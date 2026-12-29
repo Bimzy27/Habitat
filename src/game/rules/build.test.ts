@@ -63,9 +63,9 @@ describe('gear', () => {
     const find = (from: number) => Array.from({ length: 60 }, (_, i) => open(game({ start: addDays(D, i) }), { id: `chest-${from + i % 3}`, title: '', why: '', grade: 'chest' }, 1)).flatMap(g => Object.values(g.loot).flatMap(l => l.items)).map(id => RARITIES.indexOf(ITEM[id].rarity)), mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length
     const early = find(0), late = find(45); expect(Math.max(...early)).toBeLessThan(3); expect(Math.min(...early)).toBeGreaterThan(0); expect(mean(late)).toBeGreaterThan(mean(early) + 1.5)
   })
-  it('names an outfit by its quality', () => { const all = (q: string) => Object.fromEntries(POSITIONS.map(p => [p, ITEMS.find(i => slotsFor(i).includes(p) && i.rarity === q && !i.two)?.id])); expect(['common', 'uncommon', 'rare', 'legendary'].map(q => rankOf(all(q)).name)).toEqual(['Recruit', 'Fighter', 'Veteran', 'Legend']) })
+  it('names an outfit by its quality', () => { const all = (q: string) => Object.fromEntries(POSITIONS.map(p => [p, ITEMS.find(i => slotsFor(i).includes(p) && i.rarity === q && (!i.two || q === 'legendary'))?.id])); expect(['common', 'uncommon', 'rare', 'legendary'].map(q => rankOf(all(q)).name)).toEqual(['Recruit', 'Fighter', 'Veteran', 'Legend']) })
   it('lets him keep the highest title an outfit gave him', () => {
-    const all = (q: string) => Object.fromEntries(POSITIONS.map(p => [p, ITEMS.find(i => slotsFor(i).includes(p) && i.rarity === q && !i.two)?.id])), was = game({ worn: all('legendary') }), top = rankOf(was.worn).n
+    const all = (q: string) => Object.fromEntries(POSITIONS.map(p => [p, ITEMS.find(i => slotsFor(i).includes(p) && i.rarity === q && (!i.two || q === 'legendary'))?.id])), was = game({ worn: all('legendary') }), top = rankOf(was.worn).n
     const g = bank({ ...bank(was, T0 + HOUR).game, worn: all('common') }, T0 + 2 * HOUR).game; expect(g.title).toBe(top); expect(rankOf(g.worn, g.title)).toMatchObject({ name: 'Legend', next: 1 }); expect(rankOf(all('common'), 3)).toMatchObject({ name: 'Veteran', next: 0 })
     expect(bank(game(), T0 + HOUR).game.title).toBeUndefined(); expect(bank(game({ worn: all('rare') }), T0 + HOUR).game.title).toBe(3)
     for (const [x, y] of [[g, game({ acted: 9 })], [game({ acted: 9 }), g]]) expect(reconcile(x, y).title).toBe(top)

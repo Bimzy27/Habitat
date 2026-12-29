@@ -16,6 +16,7 @@ describe('profiles', () => {
     for (const [id, opens] of [['relics', TUNING.opens.relics], ['study', TUNING.opens.study], ['trades', TUNING.opens.fish], ['feathers', TUNING.opens.feathers], ['end', LAST]] as const) expect(see(id).wave, id).toBe(opens - 2)
     expect(see('hoard').rewards.length).toBeGreaterThan(10); expect([...see('hoard').owned]).toEqual(Object.values(STARTER)); expect(see('back').flame).toBe(0); expect(see('ascend').ready.feathers).toBe(true); expect(made.second.s.game.climb).toBe(1); expect(see('max').level).toBe(60); expect(see('max').owned.size).toBe(ITEMS.length)
   })
+  it('show gear in the lead after a month, without dwarfing everything else', () => { const l = view(made.back.s.game, [], day('back')).layers.filter(x => x.id !== 'level'), gear = l.find(x => x.id === 'gear')!.mult; expect(gear).toBeGreaterThan(4); expect(gear).toBeLessThan(12); expect(gear / Math.max(...l.filter(x => x.id !== 'gear').map(x => x.mult))).toBeLessThan(6) })
   it('end close to today, with a character and a new day to play', () => { for (const p of PROFILES) if (p.id !== 'boot') { const m = made[p.id]; expect(Math.abs(m.now - NOW) / 864e5, `${p.id}: change "about" in PROFILES`).toBeLessThan(6); expect(m.s.game.race).toBe('orc'); expect(deedsOn(m.s, day(p.id)).every(d => !d.part), p.id).toBe(true) } })
   it('are not changed by opening them', () => { for (const p of PROFILES) if (p.id !== 'boot') { const { s, now } = made[p.id]; expect(settle(s.game, d => deedsOn(s, d), day(p.id), now), p.id).toBe(s.game) } })
 })

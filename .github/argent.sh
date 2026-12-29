@@ -19,9 +19,16 @@ from PIL import Image
 i = Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((360, 800)); b = io.BytesIO(); i.save(b, 'WEBP', quality=45); print('PICTURE', base64.b64encode(b.getvalue()).decode())" "shots/$1.png" | fold -w 4000
   LIMIT=60 timeout 60 argent run e2e-tree --udid "$(adb devices | awk '/\tdevice/{print $1; exit}')" 2>&1 | head -c 9000; echo
 }
-play() { # name, what it means when it fails
-  echo "== $1"; local f
-  if argent e2e run ".argent/e2e/$1" --platform android --output "shots/${1%.yaml}" 2>&1 | tee run.log; then return 0; fi
+play() { # name, what it means when it fails, and "clean" when it starts with an app that was never opened
+  echo "== $1"; local try lost
+  for try in 1 2; do
+    if argent e2e run ".argent/e2e/$1" --platform android --output "shots/${1%.yaml}" 2>&1 | tee run.log; then return 0; fi
+    # Argent's own helper on the phone can drop out. That says nothing about the app, so then, and only then, it plays once more. A crash of the app is still read from the log.
+    lost=$(grep -E '✗ +[0-9]+ ' run.log | grep -c 'AndroidDevtools socket closed')
+    if [ "$try" = 2 ] || [ "$lost" = 0 ] || [ "$lost" != "$(grep -cE '✗ +[0-9]+ ' run.log)" ]; then break; fi
+    echo "- Argent lost its connection to the phone during $1 and played it again" | tee -a "$GITHUB_STEP_SUMMARY"
+    argent server stop || true; phone shell am force-stop $APP; if [ "${3:-}" = clean ]; then phone shell pm clear $APP; fi; sleep 15
+  done
   why "$(basename "$1" .yaml)"; failed+=("$2: $(grep '✗' run.log | awk '!seen[$0]++' | sed 's/^ *✗ *//' | head -3 | paste -sd'|' | cut -c1-500)"); return 1
 }
 put() { LIMIT=300 phone install -r "$1" || { failed+=("$2"); return 1; }; }
@@ -41,7 +48,7 @@ echo "== An update from $(cat apps/from)"
 if put apps/old.apk "The old version could not be installed"; then
   # Android tells every part of itself about a new app and may then start it again, which throws a test back to the first screen.
   sleep 45
-  if play update/before.yaml "The old version could not be set up, so the update is not tested"; then
+  if play update/before.yaml "The old version could not be set up, so the update is not tested" clean; then
     if put apps/new.apk "The new version does not install over the old one"; then sleep 20; play update/after.yaml "Progress is gone or the app is broken after the update"; fi
   fi
   phone uninstall $APP
@@ -50,6 +57,6 @@ crashes "around the update"
 
 echo "== A new player"
 if put apps/new.apk "The new version could not be installed"; then
-  phone shell dumpsys package $APP | grep versionName; sleep 45; play candidate "A new player gets stuck"; crashes "while a new player used it"
+  phone shell dumpsys package $APP | grep versionName; sleep 45; play candidate "A new player gets stuck" clean; crashes "while a new player used it"
 fi
 finish

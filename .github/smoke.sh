@@ -31,12 +31,13 @@ shot() { adb exec-out screencap -p > "shots/$1.png"; }
 # Throws the last reading away first. Reading fails while the screen keeps changing, and the old one would then pass for what is on it now.
 read_screen() { adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml > /sdcard/ui.log 2>&1; cat /sdcard/ui.xml 2>/dev/null" || true; }
 # Right after the start another app, mostly the home screen, can be too slow for Android, which then lays a question over everything until somebody
-# answers. That is the phone, so it is told to wait. The same question about this app stays, and fails the walk.
+# answers. Waiting does not help: it stays stuck and can place no widget. So that app is closed, and the home screen comes back by itself, fresh.
+# The same question about this app stays, and fails the walk.
 screen() {
   local s b x1 y1 x2 y2; s=$(read_screen)
   if grep -qE "text=\"[^\"]* isn(.|&apos;|&#39;)t responding\"" <<< "$s" && ! grep -qE "text=\"Streakbound isn" <<< "$s"; then
-    b=$(grep -oE 'text="Wait"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' <<< "$s" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ' || true)
-    if [ -n "$b" ]; then read -r x1 y1 x2 y2 <<< "$b"; echo "Another app is not responding, telling Android to wait" >&2; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 2; s=$(read_screen); fi
+    b=$(grep -oE 'text="Close app"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' <<< "$s" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ' || true)
+    if [ -n "$b" ]; then read -r x1 y1 x2 y2 <<< "$b"; echo "Closing what hangs: $(grep -oE "text=\"[^\"]* responding\"" <<< "$s" | head -1)" >&2; adb shell "logcat -d -b events | grep am_anr | tail -1" >&2 || true; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 2; s=$(read_screen); fi
   fi
   printf '%s\n' "$s"
 }
@@ -136,7 +137,7 @@ grep -q "OK (" test.log
 adb uninstall "$APP.test"; adb uninstall "$APP"
 else
   # The home screen is still busy when it first shows up. The tests give it that time on the other phone.
-  sleep 20
+  sleep 10
 fi
 
 echo "== Release APK"
@@ -144,6 +145,10 @@ echo "== Release APK"
 # Without them, other Google apps keep asking for them in notifications that drop over the top of the screen and catch the taps there.
 adb shell settings put global heads_up_notifications_enabled 0
 adb shell pm disable-user --user 0 com.google.android.gms || true; sleep 5
+# The home screen talks to them too, and sometimes hangs for good when they go away. So it starts afresh without them.
+LAUNCHER=com.google.android.apps.nexuslauncher
+adb shell am force-stop $LAUNCHER; adb shell input keyevent KEYCODE_HOME; sleep 5
+for _ in $(seq 15); do if screen | grep -qF "$LAUNCHER"; then echo "The home screen is up again"; break; fi; sleep 2; done
 adb logcat -c
 adb install out/Streakbound.apk
 adb shell appops set "$APP" GET_USAGE_STATS allow

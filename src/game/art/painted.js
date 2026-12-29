@@ -65,8 +65,8 @@ const names = (test, cut = 0) => Object.keys(T).filter(k => test.test(k)).map(k 
 const HATS = slot('head'), CHESTS = slot('body'), SLEEVE = names(/^sleeve-.*[^0]$/, 7), PACKS = Object.keys(ART).filter(k => ART[k].slot === 'back' && ART[k].pack).concat('banner') // stiff things on his back. Everything else there is a cape.
 /* Helmets are painted on one plain turned head, so they all fit it as they come. These leave ears and temples free: under them he keeps his hair, lying flat. Under every other one he shows no hair at all, and long ears are tucked away. */
 const OPEN = new Set(['icecrown', 'visor', 'wizard', 'crown', 'rotcap'])
-const SCALE = { 'st-ember': .6, 'bo-wind': 1, kiln: .84, dragon: .92, maul: .9, anchor: .9, 'ax-doom': .7, black: .95, breaker: .84, bell: .84, 'st-tree': .8, cleaver: .82, meteor: .88, 'da-shiv': .9 }
-const art = id => T[id] ? id : '', armed = gear => T['w-' + gear.weapon] ? gear.weapon : 'club', TWO = id => !!ITEM[id]?.two, STAFF = id => /^st-/.test(id)
+const SCALE = { 'oa-staff-1': .84, 'oa-staff-2': .82, 'oa-staff-3': .74, 'oa-bow-1': 1.1, 'oa-bow-2': 1.2, 'oa-bow-3': 1.3, 'st-ember': .6, 'bo-wind': 1, kiln: .84, dragon: .92, maul: .9, anchor: .9, 'ax-doom': .7, black: .95, breaker: .84, bell: .84, 'st-tree': .8, cleaver: .82, meteor: .88, 'da-shiv': .9 }
+const art = id => T[id] ? id : '', armed = gear => T['w-' + gear.weapon] ? gear.weapon : 'club', TWO = id => !!ITEM[id]?.two, STAFF = id => /^(st-|oa-st)/.test(id)
 /** How far up a weapon the fist closes, from its foot to its tip. */
 /** How a weapon is carried between blows: its angle, and where the fist is from the shoulder. Daggers hang low with the point behind him (REAR).
     Everything longer stands upright in front of him (FRONT), beside his face and never over it. LEAN: the widest ones lean a little further away. */
@@ -196,7 +196,7 @@ export class Painted extends Figure {
   /** A soldier of the other side. He is drawn by the same hand as the hero, turned round and dressed for the realm. */
   rival(e, t, near) {
     if (this.emit) return; const [who, gear] = rivalGear(this.side, e.k, this.realm), { weapon } = gear, keep = {}, g = this.g, names = ['hero', 'gear', 'c', 'run', 'pace', 'atk', 'fierce', 'cloak', 'hx', 'low', 't', 'blink', 'tier', 'dim', 'size0']; for (const n of names) keep[n] = this[n]
-    const bow = weapon.startsWith('bo-'), staff = weapon.startsWith('st-'), a = near || bow || staff ? Math.sin(t * 5) : 0, wind = Math.max(0, a), hit = Math.max(0, -a)
+    const bow = /^(bo-|oa-bo)/.test(weapon), staff = STAFF(weapon), a = near || bow || staff ? Math.sin(t * 5) : 0, wind = Math.max(0, a), hit = Math.max(0, -a)
     this.hero = who; this.tier = 0; this.gear = gear; this.atk = null; this.fierce = 1; this.hx = 0; this.t = t; this.blink = 1; this.low = 0; this.pace = near ? 0 : .8; this.run = t * 1.1
     this.c = { ...REST, sw: bow ? .05 : staff ? -1.3 + hit * .8 : this.holdAt - wind * 1.8 + hit * 1.6, re: bow ? 17 : 11 + hit * 9, lean: hit * .3 - wind * .12, ox: hit * 9 - wind * 4, cr: hit * 5, pl: bow ? wind : 0 }
     g.save(); g.scale(-1, 1); g.translate(0, -GY); const p = this.pose(), n = this.spot(p, p.neck), chain = k => Array.from({ length: 10 }, (_, i) => ({ x: n[0] - i * k * .82, y: n[1] + i * k * .3 + Math.sin(t * 5 - i * .8) * i * .5 })); this.cloak = chain(6); this.man(p); g.restore(); Object.assign(this, keep)

@@ -43,6 +43,8 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 /** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Each stance has a weapon of its own: weapon is the one for melee. */
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
+/** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in oath.ts). Never saved with the outfit. */
+export type Look = Worn & { oath?: string }
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 /** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */
@@ -60,7 +62,7 @@ export type Guard = { k: 'shield' } | { k: 'pause'; from: DateKey }
 export interface Dig { from: number; spent: number; floor: number; open: number; stones: Partial<Record<Attr, number>> }
 /** A tree, and all the effort there was when it was planted. Its rings follow from what came after. */
 export interface Tree { k: 'birch' | 'oak' | 'iron'; at: number }
-export interface Grove { trees: (Tree | null)[]; heart: number; totems: Record<string, number>; felled: number }
+export interface Grove { trees: (Tree | null)[]; heart: number; totems: Record<string, number>; felled: number; old?: number } // old: ancient ones felled
 /** Fishing. log: by kind of fish, how many and the best size from 0 to 1. */
 export interface Water { from: number; spent: number; log: Record<string, { n: number; best: number }> }
 /** A chapter that is over. c: which climb, f: the feathers it brought, d: the full days of habits in it, v: its vows. */
@@ -69,6 +71,8 @@ export interface Chapter { c: number; f: number; d: number; v: string[] }
 export interface Delve { from: number; spent: number; runs: { at: number; door: number; score: number }[]; weeks?: Record<string, { s: number; w: number }> }
 /** The Long March. from: the effort from which steps are counted, spent: steps used, fort: fortresses taken, way: the stop taken in each row of the map he is on, siege: days outside the walls, won: when each fortress fell. */
 export interface March { from: number; spent: number; fort: number; way: number[]; siege: number; won?: number[] }
+/** The Oath Weapon. kind: the one he is forging, step: steps finished, from: the effort from which its days are counted, base and at: how often the deed had been done and what time it was when the step began, met: it has been done since. done: the finished ones with their names. hide: he shows his real weapons. */
+export interface Oath { kind: string; step: number; from: number; base: number; at: number; met?: 1; hide?: 1; done: Partial<Record<'blade' | 'bow' | 'staff', { name: number; at: number }>> }
 /** Pets. from: the effort from which treats are counted, pal: who walks beside him, own: when each was found, how much of what it loves had been done by then, its treats, and whether he has seen it. */
 export interface Pets { from: number; pal: string; own: Record<string, { at: number; n: number; fed: number; met?: 1 }> }
 /** part: 0 to 1 through this wave. At a boss it is what habits have wounded it by, which stays. f: seconds into the fight with the boss, or since it threw him back. down: it did, and he fights in the waves before it until he is strong enough. */
@@ -111,6 +115,7 @@ export interface Game {
   dig: Dig | null; grove: Grove | null; water: Water | null // what each profession has of its own. Empty until it opens (openCrafts in game.ts)
   delve: Delve | null // the dungeons
   march: March | null // the Long March
+  oath: Oath | null // the Oath Weapon
   pets: Pets | null // empty until the first one is found
   focus: string; feast: string // the profession that works harder, and the dish on the table. Empty for the first one
   rules?: number // which rules dressed him last

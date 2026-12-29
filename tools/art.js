@@ -40,6 +40,8 @@ async function grasp(id) {
   const [a, b] = ends, l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l, x = a[0] + (b[0] - a[0]) * grip(id), y = a[1] + (b[1] - a[1]) * grip(id), reach = s => { let n = 0; while (n < 200 && px[(Math.round(y + u * n * s) * 512 + Math.round(x - v * n * s)) * 4 + 3] > 90) n++; return n }, off = (reach(1) - reach(-1)) / 2
   if (Math.abs(off) > 8 || !reach(1)) throw Error(`The grip of ${id} is ${off} beside the middle of its handle`)
 }
+/** The Oath Weapons, which are a look and no items. */
+const OATHS = ['blade', 'bow', 'staff'].flatMap(k => [1, 2, 3].map(n => ({ id: `oa-${k}-${n}` })))
 const SHOWS = {
   /** Every race, bare and in a full set. */
   heroes: async () => { for (const r of RACES) await stand(r, {}); for (const [i, r] of RACES.entries()) await stand(r, SET(i)) },
@@ -58,11 +60,15 @@ const SHOWS = {
   },
   /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle, or when anything longer than a dagger is not held upright in front of him. */
   held: async () => {
-    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); if (job.pose !== 'move' && !LOW.has(gear.weapon) && !/^bo-/.test(gear.weapon) && (p.dy > -.8 || p.dx < .1 || p.hand[0] < p.hd[0] || !p.guard)) throw Error(gear.weapon + ' is not held upright in front of him, clear of his face'); g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
-    const at = (n, t) => ({ pose: 'move', n, t }), rest = { pose: 'breath', u: .2 }, all = ITEMS.filter(ARM)
+    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); if (job.pose !== 'move' && !LOW.has(gear.weapon) && !/^(oa-)?bo/.test(gear.weapon) && (p.dy > -.8 || p.dx < .1 || p.hand[0] < p.hd[0] || !p.guard)) throw Error(gear.weapon + ' is not held upright in front of him, clear of his face'); g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
+    const at = (n, t) => ({ pose: 'move', n, t }), rest = { pose: 'breath', u: .2 }, all = [...ITEMS.filter(ARM), ...OATHS]
     await Promise.all(all.map(i => grasp(i.id)))
-    for (const { id } of all) { const moves = /^bo-/.test(id) ? [at('shot', .4), at('sky', .42)] : /^(st|wd)-/.test(id) ? [at('cast', .42), at('cast', .56)] : [at('chop', .3), at('chop', .44)]; for (const r of ['goblin', 'orc']) for (const j of [rest, ...moves]) await pose(r, { weapon: id }, j) }
+    for (const { id } of all) { const moves = /^(oa-)?bo/.test(id) ? [at('shot', .4), at('sky', .42)] : /^(oa-)?(st|wd)/.test(id) ? [at('cast', .42), at('cast', .56)] : [at('chop', .3), at('chop', .44)]; for (const r of ['goblin', 'orc']) for (const j of [rest, ...moves]) await pose(r, { weapon: id }, j) }
     for (const [i, r] of RACES.entries()) for (const j of [rest, ...[0, .25, .5, .75].map(u => ({ pose: 'steps', u })), at('chop', .3), at('chop', .44), at('rise', .44), at('spin', .5), at('sweep', .3), at('thrust', .44), at('dash', .4)]) await pose(r, { ...SET(i), off: undefined }, j, 1.2)
+  },
+  /** The Oath Weapons in the hand of every people, resting and striking. */
+  oaths: async () => {
+    for (const { id } of OATHS) for (const r of ['human', 'orc', 'goblin', 'elf']) { const c = mk(230, 230), side = hero(r), gear = { ...SET(6), weapon: id, off: undefined }; await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); const j = r === 'human' || r === 'orc' ? { pose: 'breath', u: .2 } : { pose: 'move', n: /bow/.test(id) ? 'shot' : /staff/.test(id) ? 'cast' : 'chop', t: .44 }; f[j.pose](j); const p = f.pose(); g.setTransform(1.2, 0, 0, 1.2, 110, 215); g.translate(-p.x, -262); f.man(p) }
   },
   styles: async () => { for (const a of arms) for (const r of ['elf', 'orc', undefined]) await stand(r, a) },
   /** Every item as its icon. */
@@ -104,7 +110,7 @@ const SHOWS = {
     }
   },
   /** The empty realms. `npm run art -- realms --save all` makes the stills in src/assets/realms, shown until the fight has started. */
-  realms: async () => { for (let r = 0; r < 7; r++) { await sight(r); const c = mk(570, 480), f = new Fight(c, { fixed: 1, app: true, realm: r, lite: true }); f.sharp = 1.6; f.g = c.getContext('2d'); f.g.setTransform(f.u, 0, 0, f.u, 0, 0); f.scenery(); f.tile(f.set.front, 0); c.id = r } },
+  realms: async () => { for (let r = 0; r < 7; r++) { await sight(r); const c = mk(570, 480), f = new Fight(c, { fixed: 1, app: true, realm: r, lite: true }); f.sharp = 1.6; f.g = c.getContext('2d'); f.g.setTransform(f.u, 0, 0, f.u, 0, 0); f.scenery(); f.tile(f.set.front, 0); c.id = r; if (f.set.front.y < 262) throw Error(`What passes in front in realm ${r} reaches up to ${f.set.front.y}, over the feet of the fighters at 262`) } },
   /** The attacks of the skill tree, each a few moments after it began. */
   skills: async () => { for (const [i, id] of Object.keys(SKILLS).entries()) for (const at of [6, 11, 18, 27]) { const race = RACES[i], side = sideOf(hero(race)), gear = SET(i), c = mk(490, 420); await sight(i); await need([...heroPieces(hero(race), gear), ...lairPieces(side, i, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: i, gear, race, might: 200, moves: ['Woodcutter'] }); f.stage = { wave: 1, part: .4, boss: i % 2 === 1 }; f.E = []; f.wave = i; f.spawn(f.hx + 150); for (let k = 0; k < 30; k++) f.step(1 / 60); f.word = null; f.card = 0; f.dues = []; use(f, { id, name: id }, f.E[0]); for (let k = 0; k < at; k++) f.step(1 / 60); f.draw() } },
   /** The spells that weapons teach, each a few moments after it began, without a star and with all five. Also spells-melee, spells-ranged and spells-magic. */

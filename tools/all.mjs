@@ -3,14 +3,15 @@
      npm run smoke:all -- --part 1/4   a quarter of it. The release checks run the four quarters on four computers */
 import { spawn } from 'node:child_process'
 import { arg } from './run.mjs'
-const run = ([walk, ...more]) => new Promise(r => { let out = ''; const t = Date.now(), p = spawn('node', walk === 'foes' ? ['tools/art.mjs', 'foes'] : ['tools/smoke.mjs', '--walk', walk, ...more]); p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); p.on('close', code => { const name = [walk, ...more].join(' '); console.log(code ? `\n${name} failed\n${out}` : `${String(Math.round((Date.now() - t) / 1000)).padStart(4)}s  ${name}`); r(code ? { name, out } : null) }) })
+const run = ([walk, ...more]) => new Promise(r => { let out = ''; const t = Date.now(), p = spawn('node', ['foes', 'realms'].includes(walk) ? ['tools/art.mjs', walk] : ['tools/smoke.mjs', '--walk', walk, ...more]); p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); p.on('close', code => { const name = [walk, ...more].join(' '); console.log(code ? `\n${name} failed\n${out}` : `${String(Math.round((Date.now() - t) / 1000)).padStart(4)}s  ${name}`); r(code ? { name, out } : null) }) })
 const small = ['--narrow', '--big'], SPEED = [['speed'], 40]
 // Each with the seconds it takes, the longest first. They only decide who does what, so they need not be exact.
 const ALL = [
   // A made-up language shows what is still only said in English, a real one with long words shows what does not fit. The game has so many screens that two share them.
   [['words-game', '--lang', 'xx', '--half', '1'], 70], [['words-game', '--lang', 'xx', '--half', '2'], 70], [['words-game', '--lang', 'de', ...small, '--half', '1'], 70], [['words-game', '--lang', 'de', ...small, '--half', '2'], 70],
-  [['new'], 70], [['desk', '--wide'], 60], [['old'], 68], [['lab'], 50], [['words', '--lang', 'xx'], 50], [['words', '--lang', 'ru', ...small], 50], [['sound'], 45], [['pets'], 58], [['pets', ...small], 58], [['chapters'], 40], [['chapters', ...small], 40], [['stances'], 50], [['stances', ...small], 50], [['march', ...small], 45], [['march', '--wide'], 45], [['boss'], 40], [['boss', ...small], 40], [['menus', ...small], 40], [['ranks'], 32],
-  [['dungeons'], 25], [['dungeons', ...small], 25], [['store'], 24], [['store', ...small], 24], [['packs'], 30], [['packs', '--lang', 'de', ...small], 30], [['habits'], 20], [['faults'], 15], [['google'], 15], [['android'], 14], [['android', '--play'], 14], [['android', '--still'], 14], [['foes'], 10]
+  [['new'], 70], [['desk', '--wide'], 60], [['old'], 68], [['lab'], 50], [['words', '--lang', 'xx'], 50], [['words', '--lang', 'ru', ...small], 50], [['sound'], 45], [['pets'], 58], [['pets', ...small], 58], [['chapters'], 40], [['chapters', ...small], 40], [['stances'], 50], [['stances', ...small], 50], [['boss'], 40], [['boss', ...small], 40], [['menus', ...small], 40], [['ranks'], 32],
+  [['dungeons'], 25], [['dungeons', ...small], 25], [['store'], 24], [['store', ...small], 24], [['packs'], 30], [['packs', '--lang', 'de', ...small], 30], [['habits'], 20], [['faults'], 15], [['google'], 15], [['android'], 14], [['android', '--play'], 14], [['android', '--still'], 14], [['foes'], 10], [['realms'], 5],
+  [['march', ...small], 45], [['march', '--wide'], 45], [['oath', ...small], 45], [['oath', '--wide'], 45]
 ]
 const [part, parts] = (arg('part') || '1/1').split('/').map(Number); if (!(part >= 1 && part <= parts)) { console.error('Say which part: --part 1/4'); process.exit(1) }
 // The first part also measures the speed, and nothing else can run meanwhile, so that counts for each of its places. Then every walk goes to whoever has the least to do.

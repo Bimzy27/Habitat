@@ -7,10 +7,11 @@ import { ITEM, slotsFor } from './items'
 import { raceOf, RACES, type RaceId, type Side } from './races'
 import { streaksOf } from './signals'
 import { type Arm, isArm } from './stances'
-import type { Slot, Worn } from './types'
+import { lookOf, readOath } from './oath'
+import type { Look, Slot } from './types'
 
 /** What other players see of a hero. Game facts only: no habit names, no food, no weight. */
-export interface Standing { race: RaceId; level: number; power: number; wave: number; streak: number; best: number; ends: string; worn: Worn; book: number } // book: the highest mark in the Book of Deeds, in percent
+export interface Standing { race: RaceId; level: number; power: number; wave: number; streak: number; best: number; ends: string; worn: Look; book: number } // book: the highest mark in the Book of Deeds, in percent
 /** A player as the leaderboard shows them. */
 export interface Player extends Omit<Standing, 'ends'> { name: string; side: Side; renown: number; place: number | null; joined: string; me: boolean; listed?: boolean; bot?: boolean }
 
@@ -31,7 +32,7 @@ const STYLE = 'heavy'
 export function standing(s: State, today: DateKey, now: number): Standing & { style: string } {
   const g = bank(s.game, Math.max(now, s.game.at)).game, v = view(g, streaksOf(s), today), k = bestStreak(s, today)
   // A day of grace: a habit that ticks itself is only seen the next time the app opens.
-  return { race: raceOf(g.race).id, style: STYLE, level: v.level, power: v.power, wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: g.worn, book: g.deeds ?? 0 }
+  return { race: raceOf(g.race).id, style: STYLE, level: v.level, power: v.power, wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: lookOf(g), book: g.deeds ?? 0 }
 }
 
 /** The same sum as private.renown in the database: evenly rising with real strength, plus 1% for each day of the streak, up to 100. */
@@ -41,7 +42,8 @@ const count = (x: unknown) => { const n = Math.floor(Number(x)); return Number.i
 /** Entries come from other people's devices, so nothing in them is taken as it is. */
 export function readPlayer(x: Record<string, unknown> | null | undefined): Player | null {
   if (!x || typeof x.name !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(x.name)) return null
-  const race = RACES.find(r => r.id === x.race) ?? RACES[0], worn: Worn = {}
+  const race = RACES.find(r => r.id === x.race) ?? RACES[0], worn: Look = {}
   for (const [k, id] of Object.entries((x.worn ?? {}) as Record<string, unknown>)) if (typeof id === 'string' && Object.hasOwn(ITEM, id)) { if (slotsFor(ITEM[id]).includes(k as Slot)) worn[k as Slot] = id; else if (k === 'weapon' && isArm(ITEM[id].slot)) worn[ITEM[id].slot as Arm] ??= id } // older apps have one place for every weapon
+  const oath = readOath((x.worn as Look | undefined)?.oath); if (oath) worn.oath = oath
   return { name: x.name, race: race.id, side: race.side, level: count(x.level) || 1, power: count(x.power), wave: count(x.wave) || 1, streak: count(x.streak), best: count(x.best), renown: count(x.renown), place: count(x.place) || null, joined: String(x.joined ?? ''), me: x.me === true, listed: x.listed !== false, bot: x.bot === true, worn, book: markAt(count(x.book)) }
 }

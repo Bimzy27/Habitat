@@ -10,6 +10,7 @@ import { sworn, VOWS } from '../rules/chapters'
 import { TRADES } from '../rules/trades'
 import { bank, forgeOf, retry, tokensLeft, wearBest } from '../rules/game'
 import { gemsOf, tokensOf } from '../rules/purse'
+import { forgetPacks } from '../rules/patron'
 import { ITEMS, KINDS, NOUN, RARITIES, REALMS, RELICS, TOPICS, TRACKS } from '../rules/items'
 import { type RaceId, RACES } from '../rules/races'
 import { streaksOf } from '../rules/signals'
@@ -72,7 +73,8 @@ function Hero({ s }: { s: State }) {
     <Part title="Ascension"><ul className="rows"><Dial name="Climb" value={g.climb + 1} min={1} max={60} set={n => play(x => toChapter(x, n))} /></ul>
       <div className="prow"><PixelButton onClick={() => play(x => toFull(x, d))}>Make this climb full</PixelButton><PixelButton onClick={() => play(x => ({ ...x, tree: undefined, uprooted: undefined }))}>Take all feathers back</PixelButton></div>
       <div className="prow">{VOWS.map(o => <PixelButton key={o.id} main={sworn(g, o.id)} onClick={() => play(x => ({ ...x, vow: sworn(x, o.id) ? x.vow!.filter(y => y !== o.id) : [...x.vow ?? [], o.id] }))}>{o.name}</PixelButton>)}</div></Part>
-    <Part title="Store"><ul className="rows"><Dial name="Gems" value={gemsOf(g)} step={100} max={1e6} set={n => play(x => toPurse(x, 'g', n - gemsOf(x)))} /><Dial name="Streak shields" value={tokensOf(g, 'shield')} max={99} set={n => play(x => toPurse(x, 's', n - tokensOf(x, 'shield')))} /><Dial name="Streak pauses" value={tokensOf(g, 'pause')} max={99} set={n => play(x => toPurse(x, 'p', n - tokensOf(x, 'pause')))} /></ul></Part>
+    <Part title="Store"><ul className="rows"><Dial name="Gems" value={gemsOf(g)} step={100} max={1e6} set={n => play(x => toPurse(x, 'g', n - gemsOf(x)))} /><Dial name="Streak shields" value={tokensOf(g, 'shield')} max={99} set={n => play(x => toPurse(x, 's', n - tokensOf(x, 'shield')))} /><Dial name="Streak pauses" value={tokensOf(g, 'pause')} max={99} set={n => play(x => toPurse(x, 'p', n - tokensOf(x, 'pause')))} /></ul>
+      <div className="prow"><PixelButton onClick={() => play(forgetPacks)}>Forget supporter packs</PixelButton></div><p>The Store tab only shows here. Packs are announced after a week of full days, and paying is pretended.</p></Part>
     <Part title="Trainer"><ul className="rows">{TRACKS.map(t => <Dial key={t.id} name={t.name} value={g.train[t.id] ?? 0} set={n => rec('train', t.id, n)} />)}</ul></Part>
     <Part title="Dungeons"><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 keys</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), true))}>Chest, side won</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), false))}>Chest, side lost</PixelButton></div></Part>
     <Part title="Pets"><div className="prow"><PixelButton onClick={() => play(x => findPet(x, d, Date.now()))}>Find the next one</PixelButton><PixelButton onClick={() => play(x => allPets(x, d, Date.now()))}>All, fully grown</PixelButton><PixelButton onClick={() => play(x => toTreats(x, d, 20))}>20 treats</PixelButton><PixelButton onClick={() => play(x => ({ ...x, pets: null }))}>Take all</PixelButton></div></Part>

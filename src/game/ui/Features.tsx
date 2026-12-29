@@ -28,6 +28,7 @@ import { Seal } from './Seal'
 import { Character } from './Character'
 import { Feathers } from './Feathers'
 import { Ascended, Rose } from './Ascended'
+import { Thanked, Torch } from './Patron'
 import { BagList, Fits, PaperDoll } from './Items'
 import { Dungeons } from './Dungeons'
 import { RanksScreen } from './Ranks'
@@ -95,7 +96,7 @@ function Gear({ s, g, v, go }: PageProps) {
   // He celebrates what the person chose, or a new level, not the small steps the fight makes by itself.
   const joy = `${g.acted}/${v.level}`, cheer = useRef({ joy, n: 0, power: v.power }); if (cheer.current.joy !== joy) cheer.current = { joy, power: v.power, n: cheer.current.n + (v.power > cheer.current.power ? 1 : 0) }; else cheer.current.power = v.power
   return <>
-    <div className={'plate ' + race.side}><Crest side={race.side} size={44} /><b><Seal at={g.deeds ?? 0} size={24} />{name ? `${name}, ` : ''}{race.name} {v.style.name}<Rose n={g.climb} />{bynameOf(g) && <small>{bynameOf(g)}</small>}</b><Ask say={tr('What decides how you fight')} title={tr('Your gear decides how you fight')} tip={<Ways now={v.style.id} />} /><Reshape s={s} className="pbtn" /></div>
+    <div className={'plate ' + race.side}><Crest side={race.side} size={44} /><b><Seal at={g.deeds ?? 0} size={24} />{name ? `${name}, ` : ''}{race.name} {v.style.name}<Rose n={g.climb} /><Torch g={g} />{bynameOf(g) && <small>{bynameOf(g)}</small>}</b><Ask say={tr('What decides how you fight')} title={tr('Your gear decides how you fight')} tip={<Ways now={v.style.id} />} /><Reshape s={s} className="pbtn" /></div>
     <section className="sheet-hero">
       <PaperDoll s={s} g={g} v={v} cheer={cheer.current.n} {...(desk && { picked: pos, onPick: (k: Slot) => setPos(pos === k ? null : k) })} />
       <Might power={v.power} onSeen={setShown}><Ask say={tr('What makes your power')} title={tr('Where power comes from')} tip={<PowerTip v={v} />} /></Might>
@@ -170,7 +171,7 @@ export const FEATURES: Feature[] = [
   { id: 'book', name: tr('Book of Deeds'), icon: 'of-tome', group: 'explore', badge: (g, v) => { const b = bookOf(g, v); return pct(Math.floor(b.n / b.of * 100) / 100) }, Page: Book },
   { id: 'ranks', name: tr('Ranks'), icon: 'tab-ranks', group: 'explore', Page: ({ s }) => <RanksScreen s={s} /> },
   { id: 'stats', name: tr('Stats'), icon: 'layer-mastery', group: 'explore', Page: Stats },
-  { id: 'store', name: tr('Store'), icon: 'gem', Page: () => <Store /> }
+  { id: 'store', name: tr('Store'), icon: 'gem', Page: ({ g }) => <Store g={g} /> }
 ]
 const short = (ms: number) => ms > 3600e3 ? tr('{n} h', { n: Math.round(ms / 3600e3) }) : tr('{n} m@minutes', { n: Math.max(1, Math.ceil(ms / 60e3)) })
 
@@ -178,7 +179,7 @@ export function FeaturePage({ s, id, onBack, go }: { s: State; id: string; onBac
   const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!
   return <div className={'game page p-' + id} style={tint(art, v.realm)}>
     <header className="top">{f.group && <Back onClick={onBack} />}<div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={Math.floor(g.gold)} bump /></span>}{['store', 'daily', 'pets'].includes(id) && <span className="purse" aria-label={tr('{n} gem|{n} gems', { n: gemsOf(g) })}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
-    <Ascended g={g} page={id} />
+    <Ascended g={g} page={id} /><Thanked g={g} page={id} />
     <f.Page s={s} g={g} v={v} now={now} go={go} />
     {id !== 'gear' && <PowerPop power={v.power} />}
   </div>

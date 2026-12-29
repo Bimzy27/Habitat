@@ -12,6 +12,7 @@ import type { Game, Reward, View } from '../rules/types'
 import { Bar, Chest, Gem, ItemIcon, PixelButton } from './bits'
 import { Rewards } from './Rewards'
 import { GemsGo } from './Jewels'
+import { Packs, packsHere } from './Patron'
 import type { Go } from '../../App'
 import { play, useToday } from './useGame'
 import './store.css'
@@ -33,8 +34,8 @@ function PauseSheet({ s, onClose }: { s: State; onClose: () => void }) {
 }
 
 const GOODS: { t: Token; name: string; says: string }[] = [{ t: 'shield', name: tr('Streak shield'), says: tr('Saves 1 missed day') }, { t: 'pause', name: tr('Streak pause'), says: tr('Holds every streak for {n} days', { n: T.pause.days }) }]
-/** The tab says what is coming, and nothing can be tapped. When it opens (TUNING.shop), what is for sale goes here. */
-export const Store = () => <div className="panel soon"><ItemIcon id="gem" size={132} /><h2>{tr('Coming soon')}</h2><p>{tr('Your gems are safe until it opens. A daily chest for finishing every habit brings more.')}</p></div>
+/** The tab says what is coming, and nothing can be tapped. Supporter packs take that place once someone has been told of them (Patron.tsx). When gems can be spent (TUNING.shop), what they buy goes here too. */
+export const Store = ({ g }: { g: Game }) => packsHere(g) ? <Packs g={g} /> : <div className="panel soon"><ItemIcon id="gem" size={132} /><h2>{tr('Coming soon')}</h2><p>{tr('Your gems are safe until it opens. A daily chest for finishing every habit brings more.')}</p></div>
 
 /** The daily chest, and what a streak earns to protect itself. What is on this page gives no Power, and a chest is never for sale. */
 export function Daily({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) {

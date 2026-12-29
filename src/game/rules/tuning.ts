@@ -108,6 +108,9 @@ export const TUNING = {
   // What gems are spent on: the price of each gem on a pet's collar, and of each on the jewel of a profession. help: how much more a pet helps with each.
   // mixed: more timber beside another kind. rare: likelier rare fish. The lamp of the mine shows one find on every floor for each.
   jewels: { collar: [30, 60, 90, 120, 150], tool: [60, 120, 180], help: 0.2, mixed: 0.1, rare: 0.5 },
+  // Supporter packs (patron.ts), hidden with the store. days: how long someone has played, and how many full days of habits, before they are mentioned. packs: points in each.
+  // tiers: the points each takes, and what it adds. Only things that save time or bring a little more, never an attribute, a chest, a gem or a shield.
+  patron: { days: 7, packs: { fire: 5, banner: 15, keep: 30 }, tiers: [[5, { gold: 0.1 }], [15, { haggle: 0.1, away: 4 }], [20, { work: 0.1, tools: 0.1 }], [30, { forge: 0.1, thrift: 0.1 }], [45, { scholar: 0.1, delve: 0.1 }], [50, { pals: 0.1, boots: 0.5 }]] as [number, Partial<Record<'gold' | 'haggle' | 'away' | 'work' | 'tools' | 'forge' | 'thrift' | 'scholar' | 'delve' | 'pals' | 'boots', number>>][] },
   gems: { daily: 10, big: 30, every: 7, boss: 5 },
   shield: { every: 14, price: 100, hold: 3 }, // earned with each two weeks of a streak, saves one missed day
   pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak

@@ -32,6 +32,7 @@ import { LAB } from './lib/lab'
 import { Safe } from './game/ui/bits'
 import { raceOf } from './game/rules/races'
 import { Return } from './game/ui/Return'
+import { PackNews } from './game/ui/Patron'
 import { Keeper } from './game/ui/useGame'
 import { AccountPrompts } from './screens/Account'
 import { HomeWidget, type Wish } from './widget/HomeWidget'
@@ -124,6 +125,7 @@ export function App() {
     <Safe><Keeper s={s} /></Safe>
     {game && <Safe quiet><Music s={s} craft={at.tab === 'trades'} /></Safe>}
     <Safe quiet><Return s={s} quiet={!!at.given || !!at.start || log} /></Safe>
+    {game && <Safe quiet><PackNews s={s} go={go} /></Safe>}
     {cloudReady && <Safe><Herald s={s} /><RaidRunner s={s} /></Safe>}
     {isAndroid && !LAB && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
     {log && <Log s={s} go={go} onClose={() => setLog(false)} />}

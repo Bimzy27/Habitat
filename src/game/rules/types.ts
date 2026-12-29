@@ -49,7 +49,7 @@ export type Mats = Partial<Record<TradeId, number>>
 /** v: which rules filled it. Chests from before there were this many slots are read as holding a little more. */
 export interface Loot { items: string[]; gold: number; at: number; relic?: string; mats?: Mats; gems?: number; v?: number }
 /** One line in the purse: gems, streak shields and streak pauses that came in (above 0) or were paid (below 0). */
-export interface Entry { g?: number; s?: number; p?: number; at: number }
+export interface Entry { g?: number; s?: number; p?: number; at: number; dug?: { floor: number; open: number } }
 /** A day on which no streak breaks. A pause covers a few days and remembers the first, so that it counts as one. */
 export type Guard = { k: 'shield' } | { k: 'pause'; from: DateKey }
 /** The mine. from: the effort from which strikes are counted, spent: strikes used, open: blocks broken on this floor, one bit each, stones: found so far, by attribute. */
@@ -65,7 +65,8 @@ export interface Chapter { c: number; f: number; d: number; v: string[] }
 export interface Delve { from: number; spent: number; runs: { at: number; door: number; score: number }[]; weeks?: Record<string, { s: number; w: number }> }
 /** Pets. from: the effort from which treats are counted, pal: who walks beside him, own: when each was found, how much of what it loves had been done by then, its treats, and whether he has seen it. */
 export interface Pets { from: number; pal: string; own: Record<string, { at: number; n: number; fed: number; met?: 1 }> }
-export interface Run { wave: number; part: number } // part: 0 to 1 through this wave
+/** part: 0 to 1 through this wave. At a boss it is what habits have wounded it by, which stays. f: seconds into the fight with the boss, or since it threw him back. down: it did, and he fights in the waves before it until he is strong enough. */
+export interface Run { wave: number; part: number; f?: number; down?: boolean }
 export interface Lab { id: string; until: number }
 
 /** Saved and synced. */
@@ -120,7 +121,10 @@ export interface View {
   flame: number; boost: number // days of momentum, and the XP it adds as a fraction
   effort: number; active: number // today's effort, and days with any effort
   tier: number; nextTier: number | null // size of his own sword, and the active day it next grows
-  wave: number; part: number; best: number; boss: boolean; secs: number // seconds this whole wave takes at this power
+  wave: number; part: number; best: number; secs: number // seconds this whole wave takes at this power
+  at: { wave: number; part: number }; boss: boolean // where he stands: in the waves before the boss that threw him back, or in the middle of a boss fight
+  down: boolean; duel: { you: number; foe: number } | null // health left in that fight, his and the boss's
+  must: number; strong: boolean // the Power that beats the next boss, less what habits have wounded it by
   realm: number; lap: number; foe: string // where he is, and the next boss
   rewards: Reward[]; toChest: number // effort left until the next chest
   rate: number; away: number; surge: number // gold an hour, hours he fights alone, hours a full day of habits is worth at once

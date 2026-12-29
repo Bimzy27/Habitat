@@ -1,5 +1,6 @@
 import type { Game, Grove, Tree } from './types'
 import { type Crew, earn, levelOf } from './trades'
+import { mixedBy } from './jewels'
 import { TUNING as T } from './tuning'
 import { pct, tr } from '../../lib/words'
 
@@ -28,7 +29,7 @@ export const ringsOf = (f: Crew, t: Tree) => Math.min(WOOD[t.k].rings * 2, Math.
 export function treeView(f: Crew, i: number): TreeView | null {
   const all = f.g.grove?.trees ?? [], t = all[i]; if (!t) return null
   const kind = WOOD[t.k], rings = ringsOf(f, t), age = rings >= kind.rings * 2 ? 'ancient' : rings >= kind.rings ? 'ripe' : rings >= kind.rings / 2 ? 'young' : 'sapling', old = age === 'ancient', mixed = [all[i - 1], all[i + 1]].some(n => n && n.k !== t.k)
-  return { kind, rings, age, days: old ? 0 : Math.max(1, Math.ceil((age === 'ripe' ? 2 : 1) * kind.rings - rings)), mixed, hours: Math.floor(rings) * T.grove.ring * kind.rich * (old ? T.grove.ancient : 1) * (mixed ? T.grove.mixed : 1), heart: age === 'ripe' ? kind.heart : old ? Math.round(kind.heart * T.grove.ancientHeart) : 0 }
+  return { kind, rings, age, days: old ? 0 : Math.max(1, Math.ceil((age === 'ripe' ? 2 : 1) * kind.rings - rings)), mixed, hours: Math.floor(rings) * T.grove.ring * kind.rich * (old ? T.grove.ancient : 1) * (mixed ? mixedBy(f.g) : 1), heart: age === 'ripe' ? kind.heart : old ? Math.round(kind.heart * T.grove.ancientHeart) : 0 }
 }
 export const isRipe = (t: TreeView | null) => t?.age === 'ripe' || t?.age === 'ancient'
 /** The first look at the grove: a birch that is ripe already, so there is something to fell. */

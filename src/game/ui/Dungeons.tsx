@@ -22,14 +22,13 @@ import { TUNING } from '../rules/tuning'
 import type { View } from '../rules/types'
 import { Bar, Chest, Coin, Count, ItemIcon, PixelButton, Portrait, realmStill, span } from './bits'
 import { Crest } from './Nameplate'
+import { foe } from './Road'
 import { NamePicker } from './Ranks'
 import { play } from './useGame'
 import { locale, num, pct, spell, tr } from '../../lib/words'
 import { borrow, sfx, soon } from '../../lib/sound'
 import './dungeons.css'
 
-const FOES = import.meta.glob<string>('../../assets/pieces/boss*-[45].webp', { eager: true, import: 'default', query: '?url' })
-const foe = (realm: number, strikes?: boolean) => FOES[`../../assets/pieces/boss${realm}-${strikes ? 5 : 4}.webp`]
 const D = TUNING.delve
 
 /** Hands in what was done in the dungeons and brings back how the fight stands, for someone with a name on the leaderboard. Nothing is lost while offline: the runs stay with the hero. */

@@ -44,6 +44,9 @@ export const TUNING = {
   // Waves. Every tenth is a boss. The realm's boss comes back each time and falls for good on the fiftieth, which is what fills a boss chest.
   // How long one takes: secs x (needed / power) ^ steep. Each wave needs a little more power, so he slows down but never stops.
   wave: { needs: 60, early: 1.0319, earlyTo: 150, grows: 1.00884, secs: 24, steep: 3.3, least: 3, blow: 1, boss: 4, perBoss: 10, perFall: 50, fallsPerRealm: 3 },
+  // The fight with a boss takes `secs` at most. He wins when his Power would have worn it down within `hold`, or else he falls after `falls` and goes back to the waves before it.
+  // Only habits leave wounds that stay, so whoever keeps any of them gets past in the end. A longer hold makes every boss easier.
+  duel: { hold: 3600, secs: 60, falls: 45 },
   surgeHours: 12, // a full day of habits also pushes him this far ahead on the spot
   // Power for the rest of the day from today's habits, and from momentum
   spirit: { today: 0.15, perFlame: 0.01 },
@@ -99,9 +102,12 @@ export const TUNING = {
   marks: [[10, { gold: 0.1 }], [25, { all: 0.03 }], [50, { work: 0.15 }], [100, { all: 0.1 }]] as [number, { gold?: number; all?: number; work?: number }][],
 
   tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.
-  // The store. Gems come from the daily chest and from bosses, and buy shields and pauses. Nothing here may ever touch Power, chests or the leaderboard.
+  // The store. Gems come from the daily chest and from bosses. Shields and pauses may never touch Power, chests or the leaderboard.
   // big: every so many daily chests, one holds more. hold: how many can be bought ahead. Earned ones have no limit.
   shop: false as boolean, // whether gems can be spent yet. Until then the store says that it is coming, its tab is hidden (lib/flags.ts), and streaks earn every token
+  // What gems are spent on: the price of each gem on a pet's collar, and of each on the jewel of a profession. help: how much more a pet helps with each.
+  // mixed: more timber beside another kind. rare: likelier rare fish. The lamp of the mine shows one find on every floor for each.
+  jewels: { collar: [30, 60, 90, 120, 150], tool: [60, 120, 180], help: 0.2, mixed: 0.1, rare: 0.5 },
   gems: { daily: 10, big: 30, every: 7, boss: 5 },
   shield: { every: 14, price: 100, hold: 3 }, // earned with each two weeks of a streak, saves one missed day
   pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak

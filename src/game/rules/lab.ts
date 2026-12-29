@@ -13,6 +13,7 @@ import { learnAll } from './talents'
 import { settleRaid, weekOf } from './dungeon'
 import { lead } from './purse'
 import { mark } from './book'
+import { canSet, nextGem, setGem, type Setting } from './jewels'
 import { discover, feedAll, growthFor, PETS } from './pets'
 import { TUNING as T } from './tuning'
 import { DISHES, HALLS, TRADES } from './trades'
@@ -50,6 +51,8 @@ export function toLevel(g: Game, today: DateKey, level: number): Game {
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (high(mid)) hi = mid; else lo = mid }
   return at(hi)
 }
+/** Three seconds before this boss throws him back. Someone strong enough wins instead. */
+export const toLoss = (g: Game): Game => ({ ...g, run: { wave: g.run.wave, part: g.run.part, f: T.duel.falls - 3 } })
 /** The level of one kind of habit, such as Lifting. */
 export function toMastery(g: Game, today: DateKey, kind: Kind, level: number): Game {
   const [x, first] = past(g, today), cut = settled(today), each = T.mastery.perDay / T.fullDay, days = { ...x.days }; let recent = 0
@@ -121,6 +124,7 @@ export function spend(g: Game, today: DateKey, now: number): Game {
     const offers = [...TRACKS.map(t => ({ cost: trainCost(g.train[t.id] ?? 0, g), buy: () => train(g, t.id) })), ...Object.values(g.worn).filter(id => !!id).map(id => ({ cost: forgeCost(ITEM[id!], forgeOf(g, id!)), buy: () => upgrade(g, id!) }))].filter(o => o.cost <= g.gold && o.buy() !== g).sort((a, b) => a.cost - b.cost)
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
   }
+  for (let i = 0; i < 99; i++) { const l = [...TRADES.map(t => t.id), ...PETS.map(p => `pet-${p.id}` as Setting)].filter(x => canSet(g, x)).sort((a, b) => nextGem(g, a)! - nextGem(g, b)!); if (!l.length) break; g = setGem(g, l[0], now) }
   g = workAll(g, today, now); g = tradeAll(g, gather(g, today)); return feedAll(gather(g, today))
 }
 /** Ticks off what is planned for today. keep: the share of habits this player gets done. */

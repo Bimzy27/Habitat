@@ -92,7 +92,7 @@ describe('layers', () => {
     const v = view({ ...at(710, { feathers: 40, tree: ['fury-a', 'fury-b', 'fury-c', 'fury-s'], train: { might: 2 }, study: { blade: 1 } }), days: { [D]: { e: 100, p: 0, k: { focus: 100 } } } }, [], D)
 expect(v.layers.filter(l => !l.open || l.mult < .99)).toEqual([]); expect(v.layers.find(l => l.id === 'feathers')!.mult).toBeGreaterThan(1.1); expect(v.power).toBeGreaterThan(view(at(710), [], D).power)
   })
-  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 51, 151, 231, 401, 551, 701].map(open)).toEqual([6, 7, 8, 9, 10, 11, 12]); expect(LAYERS).toHaveLength(12) })
+  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 51, 151, 231, 401, 551, 701].map(open)).toEqual([7, 8, 9, 10, 11, 12, 13]); expect(LAYERS).toHaveLength(13) })
   it('ties upgrades to his level, which only habits raise', () => {
     const rich = trainAll({ ...game(), gold: 1e12 }), cap = capOf(rich, 'train'); expect(Object.values(rich.train)).toEqual([cap, cap, cap, cap]); expect(train(rich, 'might')).toBe(rich)
     const g = { ...rich, days: { [D]: { e: 100, p: 0 } } }; expect(train(g, 'might').train.might).toBe(cap + 1)

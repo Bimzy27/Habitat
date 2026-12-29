@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { raceOf, SIDES, styleById, type RaceId, type Side } from '../rules/races'
 import type { Player } from '../rules/standing'
 import type { Sort } from '../../lib/ranks'
+import { Seal, sealSays } from './Seal'
 import { type Art, useArt } from './useGame'
 import { locale, spell, tr } from '../../lib/words'
 
@@ -38,10 +39,10 @@ const MEDAL = ['', 'first', 'second', 'third']
 /** One player, dressed in the colours of their side. */
 export function Nameplate({ p, sort = 'renown', onClick }: { p: Player; sort?: Sort; onClick?: () => void }) {
   const value = sort === 'power' ? short(p.power) : sort === 'streak' ? p.streak.toLocaleString(locale) : p.renown.toLocaleString(locale), unit = sort === 'power' ? tr('power') : sort === 'streak' ? tr('in a row') : tr('renown')
-  return <button className={`np ${p.side}${p.me ? ' me' : ''} ${MEDAL[p.place ?? 0] ?? ''}`} onClick={onClick} disabled={!onClick} aria-label={`${[p.place && tr('Place {n}', { n: p.place }), p.name, p.me ? tr('you') : p.bot && tr('a bot'), SIDES[p.side].name, calling(p)].filter(Boolean).join(', ')}. ${tr('Renown {n}, power {power}, streak {streak}', { n: p.renown, power: p.power, streak: days(p.streak) })}`}>
+  return <button className={`np ${p.side}${p.me ? ' me' : ''} ${MEDAL[p.place ?? 0] ?? ''}`} onClick={onClick} disabled={!onClick} aria-label={`${[p.place && tr('Place {n}', { n: p.place }), p.name, p.me ? tr('you') : p.bot && tr('a bot'), SIDES[p.side].name, calling(p), sealSays(p.book)].filter(Boolean).join(', ')}. ${tr('Renown {n}, power {power}, streak {streak}', { n: p.renown, power: p.power, streak: days(p.streak) })}`}>
     <span className="in">
       <b className="place">{p.place ?? '–'}</b><span className="frame"><Face race={p.race} /></span>
-      <span className="who2"><strong>{p.name}</strong><small>{p.bot && <i className="bot">{tr('Bot')}</i>}{calling(p)}</small><small className="marks">{sort !== 'power' && <span><Bolt />{short(p.power)}</span>}{sort !== 'streak' && <span><Flame />{days(p.streak)}</span>}{sort !== 'renown' && <span>{tr('Renown {n}', { n: p.renown })}</span>}</small></span>
+      <span className="who2"><span className="called"><strong>{p.name}</strong><Seal at={p.book} size={22} /></span><small>{p.bot && <i className="bot">{tr('Bot')}</i>}{calling(p)}</small><small className="marks">{sort !== 'power' && <span><Bolt />{short(p.power)}</span>}{sort !== 'streak' && <span><Flame />{days(p.streak)}</span>}{sort !== 'renown' && <span>{tr('Renown {n}', { n: p.renown })}</span>}</small></span>
       <span className="score"><Crest side={p.side} size={30} /><b>{value}</b><small>{unit}</small></span>
     </span>
   </button>

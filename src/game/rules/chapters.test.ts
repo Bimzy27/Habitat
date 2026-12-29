@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, midnight } from '../../lib/dates'
-import { bookOf, bynameOf, callHim } from './book'
+import { bookOf, bynameOf, callHim, mark } from './book'
+import { markAt } from './deeds'
+import { gather } from './layers'
 import { allowed, isOpen, LATER, offers, swear, told, VOWS } from './chapters'
 import { ascend, begin, blankGame, fillGame, open, reconcile, train, view } from './game'
 import { ITEMS } from './items'
@@ -45,6 +47,11 @@ describe('setting out again', () => {
 describe('the Book of Deeds', () => {
   const s = hero(1, 1)
   it('starts empty, fills with what he finds, and can be finished', () => { const b = bookOf(s, see(s)); expect(b.n).toBe(0); expect(b.sections.find(x => x.id === 'items')!.pages).toHaveLength(ITEMS.filter(i => i.rarity !== 'poor').length); const m = { ...maxed(s, D, T0), chapters: VOWS.map((v, c) => ({ c, f: 50, d: 9, v: [v.id] })) }, all = bookOf(m, see(m)); expect(all.sections.filter(x => x.n < x.pages.length).map(x => x.id)).toEqual([]); expect(all.n).toBe(all.of) })
+  it('pays a bonus for good at each mark, and never takes one back', () => {
+    const know = (g: Game) => gather(g, D), few = give(s, ITEMS.filter(i => i.rarity !== 'poor').slice(0, 40).map(i => i.id)), g = mark(know(few)); expect(mark(know(s))).toBe(s); expect(g.deeds).toBe(10); expect(mark(know(g))).toBe(g); expect(see(g).rate / see(few).rate).toBeCloseTo(1.1, 1); expect(see(g).power).toBe(see(few).power)
+    const at = (deeds: number) => see({ ...hero(800, 9), deeds }); expect(at(25).power).toBeGreaterThan(at(10).power); expect(at(50).trades[0].rate / at(25).trades[0].rate).toBeCloseTo(1.15); expect(at(100).power).toBeGreaterThan(at(50).power); expect(at(100).power / at(0).power).toBeLessThan(1.5)
+    expect(mark(know({ ...s, deeds: 50 })).deeds).toBe(50); const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...far } = { ...s, deeds: 50 }; expect(reconcile(g, far).deeds).toBe(50); expect([0, 9, 10, 37, 99, 100].map(markAt)).toEqual([0, 0, 10, 25, 50, 100])
+  })
   it('gives titles to those who earned them, and never power', () => { const ids = ITEMS.map(i => i.id), g = give(s, ids), v = see(g), n = callHim(g, v, 'items'); expect(bynameOf(n)).toBe('Full Armory'); expect(see(n).power).toBe(v.power); expect(callHim(s, see(s), 'items')).toBe(s); expect(bynameOf(callHim(n, v, 'items'))).toBe('') })
 })
 describe('since last time', () => {

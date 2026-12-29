@@ -12,6 +12,7 @@ import { totemBoost } from './grove'
 import { bookBoost } from './water'
 import { helping } from './pets'
 import { isOpen, lesson, sworn, told, vowsKept } from './chapters'
+import { marked } from './deeds'
 import { gift } from './tree'
 import type { Game, Kind, LayerView, Slot, TradeId } from './types'
 import { tr } from '../../lib/words'
@@ -72,7 +73,8 @@ export const LAYERS: Layer[] = [
     t.mods.all *= (1 + has('all')) * (1 + (f.feast ? 1 : -1) * has('creature')) * (sworn(g, 'old') ? 1 + vowsKept(g).size * V.old.each : 1)
     t.mods.boss *= (1 + has('boss')) * (sworn(g, 'giants') ? V.giants.boss : 1) * (sworn(g, 'old') ? V.old.boss : 1); t.mods.gold *= (1 + has('gold')) * (sworn(g, 'craft') ? V.craft.gold : 1)
     t.mods.surge *= (1 + has('surge')) * (1 + ((g.days[addDays(f.day, -1)]?.e ?? 0) >= T.fullDay ? has('after') : 0)) * (sworn(g, 'dawn') ? V.dawn.surge : 1)
-  } }
+  } },
+  { id: 'book', name: tr('Book of Deeds'), opens: 1, does: (t, f) => { t.mods.all *= 1 + marked(f.g, 'all'); t.mods.gold *= 1 + marked(f.g, 'gold') } } // faster professions: workBy in chapters.ts
 ]
 const tradeLevel = (f: Facts, id: TradeId) => levelOf(f.g.trades[id]?.w ?? 0, f.level), skill = (f: Facts, id: TradeId) => 1 + tradeLevel(f, id) * T.trades.skill * (1 + gift(f.g, 'masters')), keepsakes = (f: Facts, id: TradeId) => 1 + findsAt(tradeLevel(f, id)) * T.trades.find
 const gearBoost = (f: Facts) => (1 + gift(f.g, 'gear')) * (1 + (f.relics.stone ?? 0) * T.stone + (f.g.study.smith ?? 0) * T.study.each)

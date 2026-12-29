@@ -2,11 +2,12 @@ import type { DateKey, State } from '../lib/types'
 import { addDays, keyOf, range } from '../lib/dates'
 import { isDone, isDue, streakOf } from '../lib/streaks'
 import type { DayLine } from '../game/rules/dayline'
-import { effortOf } from '../game/rules/game'
+import { effortOf, view } from '../game/rules/game'
 import { deedsOn } from '../game/rules/signals'
 import { gemsOf } from '../game/rules/purse'
 import { bestStreak } from '../game/rules/standing'
 import { toolCost, TRADES, tradeView } from '../game/rules/trades'
+import { bookOf } from '../game/rules/book'
 import { bookStars, FISH } from '../game/rules/water'
 import { LATER } from '../game/rules/chapters'
 import { growAll, loose, NODES, skillsOf } from '../game/rules/tree'
@@ -73,6 +74,9 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
 
   // Pets: the first after a week or so, the shown ones within weeks, and growing one all the way takes a while.
   if (s) { const l = s.s.game.pets?.own ?? {}, n = s.lines.at(-1)?.n ?? 0, first = Math.min(...Object.values(l).map(x => range(s.s.game.start!, keyOf(new Date(x.at))).length)), v = PETS.filter(p => l[p.id]).map(p => ({ name: p.name, level: petOf(gather(s.s.game, today), p.id).level, day: range(s.s.game.start!, keyOf(new Date(l[p.id].at))).length })), top = Math.max(0, ...v.map(x => x.level)); add('Pets turn up one by one and grow', n < 14 ? null : first <= 10 && v.length >= Math.min(6, n / 10) && (n >= 40 || v.some(x => x.level < T.pets.max)) && top >= Math.min(8, n / 8), `${s.bot.name} has ${v.length} of ${PETS.length} after ${n} days: ${v.map(x => `${x.name} on day ${x.day}, level ${x.level}`).join(', ')}. Wanted: the first within 10 days, another every 10 days, and not all fully grown before day 40.`) }
+
+  // The Book of Deeds: the first bonus early on, the next ones within reach, and the last page far away.
+  if (s) { const n = s.lines.at(-1)?.n ?? 0, at = s.s.game.deeds ?? 0, b = bookOf(s.s.game, view(s.s.game, [], today)); add('The Book of Deeds pays along the way', n < 14 ? null : at >= 10 && (n < 45 || at >= 25) && (n > 120 || at < 100), `${s.bot.name} has filled ${b.n} of ${b.of} pages in ${n} days, and reached the mark at ${at}%. Wanted: the first bonus within two weeks, the second within 45 days, the last not before four months.`) }
 
   // The store has to work for someone who never pays: a shield now and then from play alone, but not so many that a streak means nothing.
   if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, count = (f: (k: string) => boolean) => Object.keys(g.ledger).filter(f).length, bought = count(k => k.startsWith('buy-')), earned = count(k => k.startsWith('streak-shield')), used = Object.values(g.guards).filter(x => x.k === 'shield').length, worth = T.shop ? (gemsOf(g) + bought * T.shield.price) / T.shield.price : 0, least = T.shop ? 2 : 1, month = (earned + worth) / n * 30; add('Shields come from playing', n < 14 ? null : month >= least && month <= 8, `${s.bot.name} earned enough for ${month.toFixed(1)} shields a month without paying, and used ${used} in ${n} days. Wanted: ${least} to 8.`) }

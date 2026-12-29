@@ -200,7 +200,7 @@ const WALKS = {
     await hint('What tokens do', 'store-hint'); await button('Use').click(); await page.getByRole('dialog').waitFor(); await pause(400); await look('store-pause'); await button('Use 1 pause').click(); await pause(500); await look('store-after', true); await page.evaluate(() => scrollTo(0, 0)); await tab('Habits'); await page.getByText('Paused until').waitFor(); await pause(500); await look('store-paused')
   },
   async ranks() {
-    const ranks = async () => { await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Ranks/ }).click() }; await start('Relentless', 'Dark elf'); await ranks(); await page.getByText('Create account').waitFor(); await pause(300); await look('ranks-out')
+    const ranks = async () => { await tab('Game'); await page.locator('.gtiles').getByRole('button', { name: /^Ranks/ }).click() }; await start('Relentless', 'Dark elf'); await ranks(); await page.getByText('Create account').waitFor(); await pause(300); await look('ranks-out'); await hint('The Unbroken', 'ranks-oath-dawn'); await hint('The Relentless', 'ranks-oath-maw')
     // A pretend account service with twelve other players, two of whom send rubbish.
     let me = null, asked = null, taken = 'Grommash', saved = 0, sharing = true, days = null; const kept = new Map()
     const row = (name, race, style, power, streak, best, worn = {}) => ({ name, race, style, level: Math.round(Math.cbrt(power) / 2) + 1, power, wave: Math.round(Math.cbrt(power) * 14), streak, best, worn, joined: '2026-12-27T00:00:00Z', me: false }), renown = p => Math.round(100 * Math.cbrt(p.power / 100) * (1 + Math.min(100, p.streak) / 100)), side = p => ['orc', 'goblin', 'ogre'].includes(p.race) ? 'maw' : 'dawn'

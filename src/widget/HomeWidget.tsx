@@ -8,6 +8,7 @@ import { VERSION } from '../lib/update'
 import { today } from '../lib/dates'
 import { bank, view } from '../game/rules/game'
 import { note } from '../lib/freezes'
+import { fault } from '../lib/faults'
 import type { Look } from './scene.js'
 import { applyTaps, outdated, snapshot, type Snapshot, type Tap } from './snapshot'
 import { tr } from '../lib/words'
@@ -64,7 +65,7 @@ async function draw() {
 /** Keeps the home screen widget up to date, and takes over what was tapped on it. Android only. */
 export function HomeWidget({ s, onWish }: { s: State; onWish: (w: Wish) => void }) {
   const wish = useRef(onWish), busy = useRef<Promise<void>>(Promise.resolve()); wish.current = onWish
-  const queue = (f: () => Promise<void>) => { busy.current = busy.current.then(f).catch(e => console.warn('Widget', e)) }
+  const queue = (f: () => Promise<void>) => { busy.current = busy.current.then(f).catch(e => { console.warn('Widget', e); fault('widget', e) }) }
   const take = () => queue(async () => {
     const { queue: taps, open } = await Widget.take(); if (open) wish.current(open)
     if (!taps.length) return
@@ -74,10 +75,10 @@ export function HomeWidget({ s, onWish }: { s: State; onWish: (w: Wish) => void 
   })
   useEffect(() => {
     take(); lookAtApps(get()).then(() => queue(save)).catch(() => {})
-    const l = Widget.addListener('wake', take), later = () => setTimeout(() => { draw().catch(e => console.warn('Widget', e)) }, 3000), flip = () => { if (document.hidden) queue(save); else { lookAtApps(get()).catch(() => {}); later() } }
+    const l = Widget.addListener('wake', take), later = () => setTimeout(() => { draw().catch(e => { console.warn('Widget', e); fault('widget', e) }) }, 3000), flip = () => { if (document.hidden) queue(save); else { lookAtApps(get()).catch(() => {}); later() } }
     document.addEventListener('visibilitychange', flip); return () => { l.then(x => x.remove()); document.removeEventListener('visibilitychange', flip) }
   }, [])
-  useEffect(() => { const a = setTimeout(() => queue(save), 700), b = setTimeout(() => { draw().catch(e => console.warn('Widget', e)) }, 5000); return () => { clearTimeout(a); clearTimeout(b) } }, [s])
+  useEffect(() => { const a = setTimeout(() => queue(save), 700), b = setTimeout(() => { draw().catch(e => { console.warn('Widget', e); fault('widget', e) }) }, 5000); return () => { clearTimeout(a); clearTimeout(b) } }, [s])
   return null
 }
 

@@ -6,6 +6,7 @@ import { googleOn, listenForGoogle, withGoogle } from './google'
 import { adopt, combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, startOver, syncOnce } from './engine'
 import { blank, flush, get, getMeta, setBoth, subscribe } from './store'
 import { tr } from './words'
+import { fault } from './faults'
 
 /** Never in the test lab, so nothing cheated there can reach an account or the leaderboard. */
 export const cloudReady = !LAB && !!CLOUD_URL && !!CLOUD_KEY
@@ -51,7 +52,7 @@ export function syncNow(): Promise<void> {
       await syncOnce({ get, meta: getMeta, save: setBoth }, server)
       await flush()
       put({ phase: 'idle', error: '', last: Date.now() })
-    } catch (e) { put(offline(e) ? { phase: 'offline', error: '' } : { phase: 'error', error: text(e) }) }
+    } catch (e) { if (!offline(e)) fault('sync', e); put(offline(e) ? { phase: 'offline', error: '' } : { phase: 'error', error: text(e) }) }
   })().finally(() => { running = null; if (again) { again = false; later() } }))
 }
 /** First sync for this account on this device. Returns false when the person has to choose. */

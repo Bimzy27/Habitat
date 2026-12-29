@@ -6,7 +6,7 @@ import type { State } from '../lib/types'
 import { connectHealth, syncAll } from '../lib/sync'
 import { AppUsage, isAndroid } from '../lib/native'
 import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
-import { openUrl, PRIVACY, RULES } from '../lib/links'
+import { CONTACT, openUrl, PRIVACY, RULES } from '../lib/links'
 import { checkForUpdate, HEALTH, PLAY, REPO, VERSION, type Update } from '../lib/update'
 import { today } from '../lib/dates'
 import { report } from '../lib/freezes'
@@ -86,7 +86,7 @@ function Updates() {
     <p className="note">{tr('Streakbound is not a medical device and does not diagnose, treat, cure or prevent any condition. Calories and targets are estimates. Ask a doctor or dietitian for medical advice.')}</p>
     {!LAB && <><label className="check"><input type="checkbox" checked={tell} onChange={e => { setReporting(e.target.checked); setTell(e.target.checked) }} />{tr('Send error reports')}</label>
       <p className="note">{tr('When something breaks, sends what went wrong, the version of the app and your phone model. Never your name, email, habits, food or weight.')}</p></>}
-    <div className="row"><button className="link" onClick={() => openUrl(PRIVACY)}>{tr('Privacy policy')}</button><button className="link" onClick={() => openUrl(RULES)}>{tr('Player rules')}</button>{REPO && !PLAY && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>{tr('All releases')}</button>}{!PLAY && <button className="link" onClick={() => navigator.clipboard.writeText(report()).then(() => toast(tr('Copied')), () => toast(tr('Could not copy it')))}>{tr('Copy fight report')}</button>}</div>
+    <div className="row"><a className="link" href={CONTACT}>{tr('Contact us')}</a><button className="link" onClick={() => openUrl(PRIVACY)}>{tr('Privacy policy')}</button><button className="link" onClick={() => openUrl(RULES)}>{tr('Player rules')}</button>{REPO && !PLAY && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>{tr('All releases')}</button>}{!PLAY && <button className="link" onClick={() => navigator.clipboard.writeText(report()).then(() => toast(tr('Copied')), () => toast(tr('Could not copy it')))}>{tr('Copy fight report')}</button>}</div>
   </Card>
 }
 

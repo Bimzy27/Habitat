@@ -1,0 +1,42 @@
+name: Undo a release
+
+# For a bad release: puts the website back to an earlier one and offers that one as the newest download again, in about two minutes. Started by hand (Actions, Undo a release,
+# Run workflow). It does not change main, so take the bad change out there as well: the next push to main releases whatever main holds. Phones that already have the bad
+# version keep it until a newer one is out, and Google Play is separate. All of it is in RUNBOOK.md.
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'The release to go back to, such as v1.37.316. Empty for the one before the newest', default: '' }
+
+run-name: Undo, back to ${{ inputs.tag || 'the release before' }}
+concurrency: { group: pages }
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  back:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ inputs.tag }}' }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Find the release
+        run: |
+          TAG=${TAG:-$(gh release list --limit 200 --json tagName --jq '.[].tagName' | sort -Vr | sed -n 2p)}; [[ $TAG = v* ]] || TAG=v$TAG
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx Streakbound.apk || { echo "::error::There is no release $TAG with an app in it"; exit 1; }
+          # Saved data only moves forward. A version from before a change of its format could misread what newer ones wrote.
+          format() { git show "$1:src/lib/engine.ts" | grep -o 'FORMAT = [0-9]*'; }
+          [ "$(format "$TAG")" = "$(format HEAD)" ] || { echo "::error::$TAG stores data in an older way than today. Mend it with a new release instead"; exit 1; }
+          echo "TAG=$TAG" >> "$GITHUB_ENV"; echo "Back to $TAG" | tee -a "$GITHUB_STEP_SUMMARY"; git checkout -q "$TAG"
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm ci && APP_VERSION=${TAG#v} npm run build
+      - run: gh release edit "$TAG" --latest
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: dist }
+      - id: d
+        uses: actions/deploy-pages@v4

@@ -10,12 +10,14 @@ import { drawItem } from '/src/game/art/index.js'
 import { moves, Pal } from '/src/game/art/pets.js'
 import { sight } from '/src/game/art/scenes.js'
 import { SKILLS, use } from '/src/game/art/skills.js'
+import { parried } from '/src/game/art/procs.js'
 import { SPELLS } from '/src/game/art/spells.js'
 import { ICONS } from '/src/game/art/icons.js'
 import { TOKENS } from '/src/game/art/tokens.js'
 import { Trove } from '/src/game/ui/trove.ts'
 import { layers } from '/src/game/ui/chest.ts'
 import { GOODS } from '/src/game/art/trades.js'
+import { TALENTS } from '/src/game/art/talents.js'
 import { ITEMS, STARTER } from '/src/game/rules/items.ts'
 
 document.body.style.cssText = 'margin:0;background:#8fa3b8;display:flex;flex-wrap:wrap;gap:6px'
@@ -67,6 +69,8 @@ const SHOWS = {
   items: async () => { for (const i of ITEMS) await drawItem(mk(104, 104), i.id) },
   /** Relics, progression systems, and what is in the store. */
   icons: async () => { for (const k in ICONS) await drawItem(mk(120, 120), k) },
+  /** The pictures of the talents. What they do in the fight is in `talents`. */
+  'talent-icons': async () => { for (const k in TALENTS) await drawItem(mk(120, 120), k) },
   /** Goods, tools, buildings, dishes and keepsakes of the professions. */
   trades: () => { const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in GOODS) { const c = mk(120, 120); f.icon(c, k) } },
   /** The pictures for habits and tabs. `npm run art -- tokens --save tab-hero` writes that one to src/assets/icons. */
@@ -108,6 +112,14 @@ const SHOWS = {
     const L = { melee: 'runeblade', ranged: 'bo-long', magic: 'st-moon' }
     for (const [i, id] of Object.keys(SPELLS).entries()) { const stance = Object.keys(L)[Math.floor(i / 6)]; if (of && of !== stance) continue; for (const [stars, at] of [[0, .12], [0, .3], [0, .5], [5, .3], [5, .55]]) { const r = i % 7, race = RACES[i % 6], gear = { ...SET(r), weapon: L[stance], off: undefined }, c = mk(360, 300); await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: r, gear, race, might: 200, moves: ['Woodcutter'] })
       f.weak = stance; f.E = []; f.spawn(f.hx + 110); for (let k = 0; k < 20; k++) f.step(1 / 60); f.E.forEach(e => e.hp = 99); use(f, { id, name: '', stars }, f.E[0]); const foe = f.E[0].x; f.P.filter(p => p.k === 'skill').forEach(p => { p.x = p.x > f.hx + 60 ? foe : p.x }); for (let k = 0; k < at * 60; k++) f.step(1 / 60); f.word = null; f.card = 0; f.draw() } }
+  },
+  /** What each talent sets loose in the fight, three moments of each. */
+  talents: async () => {
+    const L = { melee: ['runeblade', 'over mega riposte bleed cleave quake thirst exec frenzy titan'], ranged: ['bo-long', 'bounce venom double mark step gold rain first blast pierce'], magic: ['st-moon', 'bolt chain god burn frost star siphon void'] }
+    for (const [i, stance] of Object.keys(L).entries()) for (const k of L[stance][1].split(' ')) for (const at of [.08, .24, .45]) { const r = 2 * i + 1, race = RACES[r], gear = { ...SET(r), weapon: L[stance][0], off: undefined }, c = mk(390, 320); await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r, true)])
+      const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: r, gear, race, might: 200, moves: ['Woodcutter'] }); f.weak = stance; f.E = []; f.spawn(f.hx + 100); f.spawn(f.hx + 165); f.spawn(f.hx + 215); for (let n = 0; n < 6; n++) f.step(1 / 60); f.E.forEach(e => e.hp = e.max = 99); f.procs = { [k]: 1, ...(k === 'mega' && { over: 1 }), ...((k === 'chain' || k === 'god') && { bolt: 1 }), ...(k === 'god' && { chain: 1 }) }
+      if (k === 'riposte' || k === 'step') parried(f, f.E[0], true); else { if (k === 'exec') f.E[0].hp = .5; if (k === 'frenzy') f.heat = 1; f.hurt(f.E[0], ['over', 'mega', 'bleed', 'mark', 'gold', 'rain', 'void', 'thirst'].includes(k) ? 2 : 1, {}) } f.procs = k === 'frenzy' ? f.procs : null
+      for (let n = 0; n < at * 60; n++) f.step(1 / 60); f.word = null; f.card = 0; f.draw(); const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(k, 6, 16) }
   },
   /** The fight at the end of a dungeon, moment by moment. `duel` is the whole of it, `duel-<act>` one act (clash, rise, leap, lock, spin, dash, arrows, comet, finale), `duel-bosses` each boss in the same few moments. */
   duel: async act => {

@@ -3,6 +3,7 @@ import { oval, poly } from './brush.js'
 import { Painted } from './painted.js'
 import { ART } from './gear.js'
 import { drawSkill } from './skills.js'
+import { drawProc } from './procs.js'
 import { tr } from '../../lib/words'
 /* Effects: everything that sparkles, bursts and flies. Glows and twinkles are small pictures made once per colour and stamped with added
    light, so hundreds of them cost very little. Fight extends this class. Nothing here changes how a fight goes. */
@@ -85,9 +86,10 @@ class Fx extends Painted {
   // ---- drawing. Returns true when it knew the particle.
   stamp(kind, c, x, y, s, rot = 0) { const g = this.g; g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (kind === 'glow') g.globalCompositeOperation = 'lighter'; g.drawImage(sprite(kind, c), -s / 2, -s / 2, s, s); g.restore() }
   spark(p) {
-    const g = this.g, u = p.t / p.life, f = 1 - u, a = g.globalAlpha; if (this.emit) return ['twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill'].includes(p.k)
+    const g = this.g, u = p.t / p.life, f = 1 - u, a = g.globalAlpha; if (this.emit) return ['twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc'].includes(p.k)
     switch (p.k) {
       case 'skill': drawSkill(g, p); break
+      case 'proc': drawProc(g, p); break
       case 'twinkle': g.globalAlpha = clamp(f * 2); this.stamp('star', p.c, p.x, p.y, p.s * 2.3 * Math.sin(Math.PI * clamp(.18 + u * .82)) * (1 + .22 * Math.sin(p.t * 34 + p.s)), p.rot); break
       case 'glow': g.globalAlpha = f * f * .5; this.stamp('glow', p.c, p.x, p.y, p.s * (.6 + EASE.o(u) * .6)); break
       case 'streaky': g.globalAlpha = f; g.strokeStyle = p.c; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.s, p.y); g.stroke(); break
@@ -105,8 +107,8 @@ class Fx extends Painted {
   lines(g) { if (!(this.rush > 0)) return; const a = clamp(this.rush * 2), W = this.V; g.save(); g.lineCap = 'round'; for (let i = 0; i < 22; i++) { const s = 900 + i * 37 % 500, y = 36 + i * 61 % (GY - 50), l = 50 + i * 47 % 130, x = W + 160 - (this.t * s + i * 173) % (W + 320); g.globalAlpha = a * (.25 + i % 4 * .16); g.strokeStyle = i % 3 ? '#ffffff' : this.fx[2]; g.lineWidth = 1 + i % 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke() } g.restore() }
   numbers(g, T) {
     for (const o of this.F) {
-      const u = o.t / .8, pop = o.t < .16 ? mix(.3, 1.45, EASE.o(o.t / .16)) : mix(1.45, 1, EASE.o(clamp((o.t - .16) / .14))), s = (o.crit ? 29 : 21) * pop; g.save(); g.globalAlpha = clamp((1 - u) * 3.4); g.translate(o.x, o.y); g.rotate(o.a)
-      if (o.crit) { const n = 10; g.fillStyle = '#d8301f'; if (o.tag) g.fill(poly(Array.from({ length: n * 2 }, (_, i) => { const b = i / n * Math.PI, d = i % 2 ? 1 : 1.42; return [Math.cos(b) * s * d * (.55 + o.n.length * .2), -s * .34 + Math.sin(b) * s * .82 * d] }), 1)); g.lineJoin = 'round'; g.font = `400 ${s}px "Lilita One",Figtree,sans-serif`; g.textAlign = 'center'; g.strokeStyle = '#4a0f12'; g.lineWidth = s * .24; g.strokeText(o.n, 0, 0); const q = g.createLinearGradient(0, -s, 0, 0); q.addColorStop(0, '#ffffff'); q.addColorStop(.5, '#ffe45c'); q.addColorStop(1, '#ff9a1e'); g.fillStyle = q; g.fillText(o.n, 0, 0) } else T(o.n, 0, 0, s, o.c || '#fff')
+      const u = o.t / .8, pop = o.t < .16 ? mix(.3, 1.45, EASE.o(o.t / .16)) : mix(1.45, 1, EASE.o(clamp((o.t - .16) / .14))), s = (o.up > 2 ? 46 : o.up > 1 ? 37 : o.crit ? 29 : 21) * pop; g.save(); g.globalAlpha = clamp((1 - u) * 3.4); g.translate(o.x, o.y); g.rotate(o.a)
+      if (o.crit) { const n = 10; g.fillStyle = o.up > 2 ? '#7a1fc0' : '#d8301f'; if (o.tag) g.fill(poly(Array.from({ length: n * 2 }, (_, i) => { const b = i / n * Math.PI, d = i % 2 ? 1 : 1.42; return [Math.cos(b) * s * d * (.55 + o.n.length * .2), -s * .34 + Math.sin(b) * s * .82 * d] }), 1)); g.lineJoin = 'round'; g.font = `400 ${s}px "Lilita One",Figtree,sans-serif`; g.textAlign = 'center'; g.strokeStyle = '#4a0f12'; g.lineWidth = s * .24; g.strokeText(o.n, 0, 0); const q = g.createLinearGradient(0, -s, 0, 0); q.addColorStop(0, '#ffffff'); q.addColorStop(.5, '#ffe45c'); q.addColorStop(1, '#ff9a1e'); g.fillStyle = q; g.fillText(o.n, 0, 0); if (o.call) T(o.call, 0, -s * 1.05, s * .52, o.up > 2 ? '#e9b8ff' : '#ffd23a') } else T(o.n, 0, 0, s, o.c || '#fff')
       g.restore()
     } g.globalAlpha = 1
   }

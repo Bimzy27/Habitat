@@ -3,12 +3,16 @@ import { addDays, midnight } from '../../lib/dates'
 import { bank, become, begin, blankGame, fillGame, forgeOf, open, ownedItems, reconcile, settle, takeOff, trainAll, trying, view, wear, wearBest } from './game'
 import { tokensOf } from './purse'
 import { itemPoints, itemStats, rankOf } from './gear'
+import { gather, powerOf } from './layers'
 import { DOLL, ITEM, ITEMS, POSITIONS, RARITIES, slotsFor, STARTER } from './items'
 import { raceOf, RACES } from './races'
 import { ARMS, held, STANCES, weakAt } from './stances'
 import { BUILDS, derive, noMods, type Stats } from './stats'
-import { canLearn, forget, inPath, learn, learnAll, PATHS, pointsLeft, spent } from './talents'
+import { canLearn, forget, inPath, isOld, learn, learnAll, PATHS, pointsLeft, spent } from './talents'
+import { TUNING } from './tuning'
 import type { Deed, Game, Kind } from './types'
+import { DMG } from '../art/procs.js'
+import { TALENTS } from '../art/talents.js'
 
 const D = '2027-01-04', HOUR = 3600_000, T0 = midnight(D).getTime() + 8 * HOUR
 const game = (p: Partial<Game> = {}): Game => ({ ...begin(blankGame(), D, T0), ...p })
@@ -75,9 +79,26 @@ describe('gear', () => {
 describe('talents', () => {
   const lv = 40
   it('open row by row, stop at their limit and come back for free', () => {
-    let g = game(); expect(canLearn(g, 'giant', lv)).toBe(false); expect(learn(g, 'heavy', 1)).toBe(g); for (let i = 0; i < 9; i++) g = learn(g, 'heavy', lv); expect(g.talents.heavy).toBe(5); expect(canLearn(g, 'nimble', lv)).toBe(true); expect(canLearn(g, 'giant', lv)).toBe(false); expect(pointsLeft(g, lv)).toBe(34); expect(spent(forget(g))).toBe(0)
+    let g = game(); expect(canLearn(g, 'm-exec', lv)).toBe(false); expect(learn(g, 'm-might', 1)).toBe(g); for (let i = 0; i < 9; i++) g = learn(g, 'm-might', lv); expect(g.talents['m-might']).toBe(5); expect(canLearn(g, 'm-cleave', lv)).toBe(true); expect(canLearn(g, 'm-exec', lv)).toBe(false); expect(pointsLeft(g, lv)).toBe(34); expect(spent(forget(g))).toBe(0)
   })
   it('can spend themselves', () => { const g = learnAll(game(), lv); expect(pointsLeft(g, lv)).toBe(0); expect(PATHS.map(p => inPath(g, p))).toEqual([13, 13, 13]) })
+  it('are twelve for each stance, each with a picture and an id of its own', () => {
+    const all = PATHS.flatMap(p => p.talents); expect(PATHS.map(p => [p.id, p.talents.length])).toEqual(STANCES.map(s => [s.id, 12])); expect(new Set(all.map(t => t.id)).size).toBe(36); expect(new Set(all.map(t => t.name)).size).toBe(36)
+    for (const t of all) expect(t.art in TALENTS || ITEM[t.art] || t.art === 'relic-glass', t.art).toBeTruthy()
+  })
+  it('that build on another stand below it in the same tree, and wait for it', () => {
+    for (const p of PATHS) for (const t of p.talents) if (t.after) { const a = p.talents.find(x => x.id === t.after)!; expect(a.tier).toBeLessThan(t.tier); const full = { ...game(), talents: Object.fromEntries(p.talents.filter(x => x.id !== a.id && x.id !== t.id).map(x => [x.id, x.max])) }; expect(canLearn(full, t.id, 60), t.id).toBe(false); expect(canLearn({ ...full, talents: { ...full.talents, [a.id]: 1 } }, t.id, 60), t.id).toBe(true) }
+  })
+  it('each make their own stance stronger, and only that one', () => {
+    const g = game({ worn: { weapon: 'runeblade', ranged: 'bo-long', magic: 'st-moon' } as Game['worn'], loot: { 'chest-0': { items: ['runeblade', 'bo-long', 'st-moon'], gold: 0, at: 1, v: 2 } }, start: addDays(D, -60), days: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [addDays(D, -i), { e: 100, p: 0 }])), run: { wave: 90, part: 0 } }), by = (talents: Game['talents']) => powerOf(gather({ ...g, talents }, D)).might, was = by({})
+    for (const p of PATHS) for (const t of p.talents) { if (t.kind === 'gold' || t.kind === 'surge') continue; const base = t.after ? Object.fromEntries(['m-over', 'r-double', 'a-bolt', 'a-chain'].map(x => [x, 1])) : {}, a = by(base), b = by({ ...base, [t.id]: t.max }); expect(b[p.id], t.id).toBeGreaterThan(a[p.id]); for (const o of PATHS) if (o !== p) expect(b[o.id], t.id).toBeCloseTo(a[o.id]) }
+    const full = by(Object.fromEntries(PATHS.flatMap(p => p.talents.map(t => [t.id, t.max])))); for (const p of PATHS) expect(full[p.id] / was[p.id]).toBeLessThan(6)
+  })
+  it('do as much damage in the fight as the rules say', () => { for (const [k, n] of Object.entries(DMG)) expect(TUNING.talents.dmg[k as 'bolt'], k).toBe(n) })
+  it('from the trees before 1.39 come back as points spent in the new ones, once', () => {
+    const now = T0 + HOUR, days = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [addDays(D, -i), { e: 100, p: 0 }])), old = game({ days, start: addDays(D, -40), talents: { heavy: 5, keen: 3, iron: 2, mind: 1 } }), g = begin(old, D, now); expect(spent(g)).toBe(11); expect(isOld(g)).toBe(false); expect(begin(g, D, now)).toEqual(g); expect(spent(forget(g))).toBe(0)
+    const poor = begin(game({ talents: { heavy: 5 } }), D, now); expect(isOld(poor)).toBe(false); expect(pointsLeft(poor, 1)).toBe(0)
+  })
 })
 describe('two devices', () => { it('keep a side that only one of them knows about', () => { const a = game({ race: 'orc', acted: 1 }), b = game({ acted: 2 }), { days: _d, loot: _l, forge: _f, ...ra } = a, { days: _e, loot: _m, forge: _g, ...rb } = b; expect(reconcile(b, ra).race).toBe('orc'); expect(reconcile(a, rb).race).toBe('orc') }) })
 describe('who you are', () => {

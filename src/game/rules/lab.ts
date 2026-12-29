@@ -124,7 +124,7 @@ export function spend(g: Game, today: DateKey, now: number): Game {
   const level = gather(g, today).level; g = wearBest(learnAll(g, level), today)
   if (view(g, [], today).layers.find(l => l.id === 'study')?.open) g = study(g, [...TOPICS].sort((a, b) => (g.study[a.id] ?? 0) - (g.study[b.id] ?? 0))[0].id, now)
   for (let i = 0; i < 2000; i++) {
-    const offers = [...TRACKS.map(t => ({ cost: trainCost(g.train[t.id] ?? 0, g), buy: () => train(g, t.id) })), ...Object.values(g.worn).filter(id => !!id).map(id => ({ cost: forgeCost(ITEM[id!], forgeOf(g, id!)), buy: () => upgrade(g, id!) }))].filter(o => o.cost <= g.gold && o.buy() !== g).sort((a, b) => a.cost - b.cost)
+    const offers = [...TRACKS.map(t => ({ cost: trainCost(g.train[t.id] ?? 0, g), buy: () => train(g, t.id) })), ...Object.values(g.worn).filter(id => !!id).map(id => ({ cost: forgeCost(ITEM[id!], forgeOf(g, id!), g), buy: () => upgrade(g, id!) }))].filter(o => o.cost <= g.gold && o.buy() !== g).sort((a, b) => a.cost - b.cost)
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
   }
   for (let i = 0; i < 99; i++) { const l = [...TRADES.map(t => t.id), ...PETS.map(p => `pet-${p.id}` as Setting)].filter(x => canSet(g, x)).sort((a, b) => nextGem(g, a)! - nextGem(g, b)!); if (!l.length) break; g = setGem(g, l[0], now) }
@@ -157,15 +157,15 @@ const before = (wave: number): Pick<Profile, 'until' | 'after'> => ({ until: nea
 export const PROFILES: Profile[] = [
   { id: 'boot', name: 'First start', says: 'A new install, with the setup', about: 0 },
   { id: 'new', name: 'Day one', says: 'Setup done, first habit still to do', about: 0 },
-  { id: 'feathers', name: 'Third boss', says: `Wave ${T.opens.feathers - 2}, feathers open next`, about: 1, ...before(T.opens.feathers) },
+  { id: 'feathers', name: 'Third boss', says: `Wave ${T.opens.feathers - 2}, Ascension opens next`, about: 1, ...before(T.opens.feathers) },
   { id: 'relics', name: 'First realm boss', says: `Wave ${T.opens.relics - 2}, relics open next`, about: 1, ...before(T.opens.relics) },
   { id: 'study', name: 'Second realm', says: `Wave ${T.opens.study - 2}, the workshop opens next`, about: 5, ...before(T.opens.study) },
   { id: 'trades', name: 'All three professions', says: `Wave ${T.opens.fish - 2}, fishing opens next`, about: 12, ...before(T.opens.fish) },
   { id: 'half', name: 'Half the habits', says: '30 days, every other habit done', about: 30, keep: .5 },
   { id: 'hoard', name: 'Nothing opened yet', says: '14 good days, no chest opened, no gold spent', about: 14, smart: false },
   { id: 'back', name: 'Back after a break', says: '30 good days, then 10 days away', about: 40, after: m => playDays(m, 10, false, 0) },
-  { id: 'ascend', name: 'Ready to set out again', says: `A full chapter, ${T.feathers.full} days or more`, about: 7, until: v => v.ascend > 0 && v.told >= T.feathers.full },
-  { id: 'second', name: 'Second chapter', says: 'Set out again under a vow, then 7 more days', about: 14, until: v => v.ascend > 0 && v.told >= T.feathers.full, after: m => playDays(on((g, d) => growAll(ascend(g, d, offers(g, gather(g, d).effort, g.climb + 1).slice(0, 1).map(x => x.id))))(m), 7) },
+  { id: 'ascend', name: 'Ready to ascend', says: `A full climb, ${T.feathers.full} days or more`, about: 7, until: v => v.ascend > 0 && v.told >= T.feathers.full },
+  { id: 'second', name: 'Ascended once', says: 'Ascended under a vow, then 7 more days', about: 14, until: v => v.ascend > 0 && v.told >= T.feathers.full, after: m => playDays(on((g, d) => growAll(ascend(g, d, offers(g, gather(g, d).effort, g.climb + 1).slice(0, 1).map(x => x.id))))(m), 7) },
   { id: 'end', name: 'Endgame', says: `Wave ${LAST - 2}, last boss of the last realm`, about: 27, ...before(LAST) },
   { id: 'max', name: 'Everything maxed', says: 'Level 60, every item, relic and upgrade', about: 9, after: on(maxed) }
 ]

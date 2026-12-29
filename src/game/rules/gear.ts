@@ -67,9 +67,10 @@ export function rankOf(worn: Game['worn'], had = 0): { n: number; name: string; 
 export const bothBusy = (worn: Game['worn']) => ARMS.every(a => ITEM[worn[a] ?? '']?.two)
 export interface Worn { stats: Stats; all: number; proc: number; shield: boolean; sets: { name: string; worn: number; bonus: number }[]; points: number }
 /** Reads outfits quickly, in one stance: only its own weapon is in his hands, the other two count for the set they belong to. What each item gives, and the whole bag, are worked out once. The bag counts a little too, so nothing found is ever useless. */
+const JEWELRY = new Set<string>(['neck', 'ring', 'trinket'])
 export function reader(g: Game, owned: Set<string>, level: number, boost: number): (worn: Game['worn'], stance?: StanceId) => Worn {
   const extra = gift(g, 'sets'), each = new Map<string, { i: Item; s: [string, number][]; p: number }>(); let all = 0; const up = forges(g)
-  for (const id of owned) { const i = ITEM[id], n = up[i.slot] ?? 0, by = boost * (isArm(i.slot) ? 1 + gift(g, 'weapon') : 1), p = itemPoints(i, n, level) * by; all += p; each.set(id, { i, p, s: Object.entries(itemStats(i, n, level)).map(([k, v]) => [k, v * by]) }) }
+  for (const id of owned) { const i = ITEM[id], n = up[i.slot] ?? 0, by = boost * (1 + (isArm(i.slot) ? gift(g, 'weapon') : JEWELRY.has(i.slot) ? gift(g, 'jewelry') : i.slot !== 'off' ? gift(g, 'plate') : 0)), p = itemPoints(i, n, level) * by; all += p; each.set(id, { i, p, s: Object.entries(itemStats(i, n, level)).map(([k, v]) => [k, v * by]) }) }
   return (worn, stance = 'melee') => {
     const stats: Record<string, number> = {}, count: Record<number, number> = {}; let points = 0, proc = 0, shield = false; const arm = STANCE[stance].arm, both = ITEM[worn[arm] ?? '']?.two
     for (const pos of POSITIONS) { const x = each.get(worn[pos] ?? ''); if (!x) continue; points += x.p; if (x.i.realm !== undefined) count[x.i.realm] = (count[x.i.realm] ?? 0) + 1; if (isArm(x.i.slot) && pos !== arm || pos === 'off' && both) continue; proc += x.i.proc?.[1] ?? 0; if (x.i.type === 'Shield') shield = true; for (const [k, v] of x.s) stats[k] = (stats[k] ?? 0) + v }

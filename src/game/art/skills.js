@@ -1,7 +1,7 @@
 import { TAU, GY, TOP, $r, clamp, mix, EASE } from './util.js'
 import { oval, poly } from './brush.js'
 import { castSpell, drawSpell, SPELLS } from './spells.js'
-/* The attacks a hero learns in the feather tree (rules/tree.ts). They come on their own every few seconds, between his moves, and never ask for a new pose:
+/* The attacks a hero learns in the skill tree of Ascension (rules/tree.ts). They come on their own every few seconds, between his moves, and never ask for a new pose:
    everything here is light and shapes on top of the fight. Flat tones and hard edges, one colour each: [core, light, main, deep]. INK is the outline. */
 const INK = '#0d0716'
 export const SKILLS = {
@@ -20,12 +20,14 @@ export function skilled(f, dt) {
   f.rest = (f.rest ?? 2.5) - dt; if (f.rest > 0 || f.wipe || f.won > 0 || f.say || f.card > 0) return
   const foe = f.E.filter(e => e.hp > 0 && e.x < f.W - 12 && e.x - f.hx < 260).sort((a, b) => a.x - b.x)[0]; if (!foe) return
   // Two spells, then an attack from the tree, each list in its own order.
-  const n = f.casts = (f.casts ?? -1) + 1, tree = own.length && (!taught.length || n % 3 === 2), list = tree ? own : taught, at = tree ? 'turn' : 'turn2'; f[at] = ((f[at] ?? -1) + 1) % list.length; f.rest = taught.length ? 4.6 : EVERY; use(f, list[f[at]], foe)
+  const n = f.casts = (f.casts ?? -1) + 1, tree = own.length && (!taught.length || n % 3 === 2), list = tree ? own : taught, at = tree ? 'turn' : 'turn2'; f[at] = ((f[at] ?? -1) + 1) % list.length; const s = list[f[at]]; f.rest = taught.length ? 4.6 : EVERY; use(f, s, foe)
+  // The greater one of the tree: two more strikes behind the first, each a step further on.
+  if (tree && s.big) for (const i of [1, 2]) f.dues.push({ t: i * .24, go: () => use(f, { id: s.id, by: i * (i % 2 ? 58 : 48) }, foe) })
 }
 /** name: what is written over his head, already in the language of the player. */
-export function use(f, { id, name, stars }, foe) {
+export function use(f, { id, name, stars, by = 0 }, foe) {
   if (SPELLS[id]) return castSpell(f, { id, name, stars }, foe)
-  const s = SKILLS[id], c = s.c, x = id === 'ward' ? f.hx + 46 : id === 'road' ? f.hx + 20 : foe.x; f.ring(s.ring); if (name) f.say2(f.hx + 6, GY - 112, name, c[2])
+  const s = SKILLS[id], c = s.c; let x = id === 'ward' ? f.hx + 46 : id === 'road' ? f.hx + 20 : foe.x; x += by; f.ring(s.ring); if (name) f.say2(f.hx + 6, GY - 112, name, c[2])
   f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 120, life: .4 }); f.p({ k: 'circle', x: f.hx, y: GY + 2, c: c[2], s: 42, life: .8, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: id === 'ward' ? .95 : id === 'hoard' ? .8 : .7, s: 1, seed: $r(9) })
   f.dues.push({ t: s.at, go: () => land(f, id, x, c, s) })
 }

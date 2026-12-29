@@ -1,6 +1,7 @@
 import type { Game, Pets, Streak } from './types'
 import type { Mods } from './stats'
 import { isFull } from './chapters'
+import { gift } from './tree'
 import { bossesBefore, fallsBefore } from './waves'
 import { collarBy, jewelsOf } from './jewels'
 import { TUNING as T } from './tuning'
@@ -38,7 +39,7 @@ export const PETS: Pet[] = [
   { id: 'tortoise', name: tr('Old Rampart'), kind: tr('Siege tortoise'), line: tr('Has outlived nine sieges.'), goal: tr('Keep one habit for {n} days in a row', { n: P.tortoiseDays }), way: (_, s) => streak(s(), P.tortoiseDays, 5), love: 'active', loves: tr('Grows with every day you show up'), effect: n => tr('Fights {n} h longer while you are away', { n: num(n * P.away) }) },
   { id: 'mimic', name: tr('Latch'), kind: tr('Mimic'), line: tr('Never pays, always collects.'), secret: true, riddle: tr('Three doors, and something behind each of them that is not a chest.'), goal: tr('Go behind three different dungeon doors'), way: ({ g }) => ({ n: Math.min(3, new Set((g.delve?.runs ?? []).map(r => r.door)).size), of: 3 }), love: 'runs', loves: tr('Grows with every dungeon run'), effect: n => tr('+{p} from dungeon runs', { p: pct(n * P.haul) }) },
   { id: 'mole', name: tr('Undermaw'), kind: tr('Iron mole'), line: tr('Hears a pickaxe a mile off.'), secret: true, riddle: tr('It listens for a stone, a falling tree and a splash.'), goal: tr('Find a stone, fell a tree and land a fish'), way: ({ g }) => ({ n: crafts(g), of: 3 }), love: 'work', loves: tr('Grows with every strike, tree and catch'), effect: n => tr('Professions work {p} faster', { p: pct(n * P.work) }) },
-  { id: 'phoenix', name: tr('Cinderwake'), kind: tr('Phoenix'), line: tr('An ending never stopped it.'), secret: true, riddle: tr('It only rises where something great has ended.'), goal: tr('Set out again after a full chapter'), way: ({ g }) => ({ n: (g.chapters ?? []).some(isFull) || g.climb > (g.chapters ?? []).length ? 1 : 0, of: 1 }), love: 'falls', loves: tr('Grows with every boss that falls for good'), effect: n => tr('+{p} power against bosses', { p: pct(n * P.boss) }) }
+  { id: 'phoenix', name: tr('Cinderwake'), kind: tr('Phoenix'), line: tr('An ending never stopped it.'), secret: true, riddle: tr('It only rises where something great has ended.'), goal: tr('Ascend after {n} full days', { n: T.feathers.full }), way: ({ g }) => ({ n: (g.chapters ?? []).some(isFull) || g.climb > (g.chapters ?? []).length ? 1 : 0, of: 1 }), love: 'falls', loves: tr('Grows with every boss that falls for good'), effect: n => tr('+{p} power against bosses', { p: pct(n * P.boss) }) }
 ]
 export const PET = Object.fromEntries(PETS.map(p => [p.id, p])) as Record<PetId, Pet>
 
@@ -58,7 +59,7 @@ export function petOf(k: Grown, id: PetId): PetView {
   const jewels = jewelsOf(k.g, `pet-${id}`), grown = x.fed * P.treat + Math.floor(Math.max(0, done[pet.love](k) - x.n) * P.love[pet.love]), cap = Math.min(P.max, T.cap.pet(k.level)); let level = 1; while (level < cap && grown >= growthFor(level + 1)) level++
   const full = level >= P.max, need = full ? 1 : P.next(level), into = full ? 1 : Math.min(need, grown - growthFor(level)); let wait = null as number | null
   if (!full && into >= need) for (let l = k.level; l < 200; l++) if (T.cap.pet(l) > level) { wait = l; break }
-  return { pet, found: true, fresh: !x.met, beside, level, into, need, full, wait, jewels, counts: worthOf(level, beside, jewels) }
+  return { pet, found: true, fresh: !x.met, beside, level, into, need, full, wait, jewels, counts: worthOf(level, beside, jewels) * (1 + gift(k.g, 'pals')) }
 }
 /** What a level counts for: twice beside him, and more with each gem on its collar. */
 export const worthOf = (level: number, beside: boolean, jewels: number) => level * (beside ? P.beside : 1) * collarBy(jewels)

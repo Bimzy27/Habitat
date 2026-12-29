@@ -10,18 +10,20 @@ export const fallsBefore = (wave: number) => Math.floor((wave - 1) / W.perFall)
 export const needs = (wave: number) => W.needs * W.early ** (Math.min(wave, W.earlyTo) - 1) * W.grows ** Math.max(0, wave - W.earlyTo)
 export const seconds = (wave: number, power: number) => Math.max(W.least, W.secs * (needs(wave) / power) ** W.steep) * (isBoss(wave) ? W.boss : 1)
 
-/** to: the last wave he has been through before, known and fresh: how much faster those fall and how much longer new ones take. every: one wave in so many falls at once. rush: how many after a boss take half as long. cut: health bosses are missing. */
-export interface Pace { to: number; known: number; fresh: number; every: number; rush: number; cut: number }
-export const PLAIN: Pace = { to: 0, known: 1, fresh: 1, every: 0, rush: 0, cut: 0 }
+/** to: the last wave he has been through before, known: how much faster those fall, leap: faster still when a habit pushes. every, blow: one wave in so many falls at once. rush, dash, stride: how many after a boss, before one and at the start of a realm take half as long. cut: health bosses are missing. rend: how much deeper habits wound them. hold: how much longer he lasts. */
+export interface Pace { to: number; known: number; every: number; rush: number; cut: number; blow: number; dash: number; stride: number; hold: number; rend: number; leap: number }
+export const PLAIN: Pace = { to: 0, known: 1, every: 0, rush: 0, cut: 0, blow: 0, dash: 0, stride: 0, hold: 0, rend: 0, leap: 0 }
+const BLOW = 7 // which of them, away from the bosses
 /** How long a wave takes him, everything counted. It follows from the wave alone, so it does not matter how often anyone looks. */
 export function lasts(wave: number, power: number, bossPower: number, p: Pace): number {
-  const boss = isBoss(wave), t = seconds(wave, boss ? bossPower : power) * (wave < p.to ? 1 / p.known : p.fresh)
+  const boss = isBoss(wave), t = seconds(wave, boss ? bossPower : power) * (wave < p.to ? 1 / p.known : 1), at = (wave - 1) % W.perBoss
   if (boss) return t * (1 - p.cut)
-  return p.every && wave % p.every === 0 ? Math.min(t, W.blow) : p.rush && wave > W.perBoss && (wave - 1) % W.perBoss < p.rush ? t / 2 : t
+  if (p.every && wave % p.every === 0 || p.blow && wave % p.blow === BLOW) return Math.min(t, W.blow)
+  return wave > W.perBoss && at < p.rush || at >= W.perBoss - 1 - p.dash || (wave - 1) % (W.perFall * W.fallsPerRealm) < p.stride ? t / 2 : t
 }
 
 /** The Power against bosses it takes to beat this one. Wounds make it less. */
-export const mustHave = (wave: number, part: number, p: Pace = PLAIN) => needs(wave) * (lasts(wave, 1, needs(wave), p) * Math.max(0, 1 - part) / D.hold) ** (1 / W.steep)
+export const mustHave = (wave: number, part: number, p: Pace = PLAIN) => needs(wave) * (lasts(wave, 1, needs(wave), p) * Math.max(0, 1 - part) / (D.hold * (1 + p.hold))) ** (1 / W.steep)
 /** How long the fight goes on, and whether he wins it. */
 const duel = ({ wave, part }: Run, bossPower: number, p: Pace) => { const wins = bossPower >= mustHave(wave, part, p); return { wins, ends: wins ? Math.min(D.secs, lasts(wave, bossPower, bossPower, p) * (1 - part)) : D.falls } }
 
@@ -41,7 +43,7 @@ export function fight(run: Run, secs: number, power: number, bossPower = power, 
       secs -= Math.max(0, ends - f); f = 0; if (wins) on(); else down = true
       continue
     }
-    const t = lasts(wave, power, bossPower, pace), left = t * (1 - part)
+    const t = lasts(wave, power, bossPower, pace) / (alone ? 1 : isBoss(wave) ? 1 + pace.rend : wave < pace.to ? 1 + pace.leap : 1), left = t * (1 - part)
     if (secs < left) { part += secs / t; break }
     secs -= left; on()
   }

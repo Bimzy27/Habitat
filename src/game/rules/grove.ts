@@ -1,6 +1,7 @@
 import type { Game, Grove, Tree } from './types'
 import { type Crew, earn, levelOf } from './trades'
 import { mixedBy } from './jewels'
+import { gift } from './tree'
 import { TUNING as T } from './tuning'
 import { pct, tr } from '../../lib/words'
 
@@ -52,7 +53,7 @@ export function tend(f: Crew): Game {
 export const waiting = (f: Crew) => f.g.grove ? Array.from({ length: plotsOf(f) }, (_, i) => treeView(f, i)).filter(t => !t || isRipe(t)).length : 0
 export const totemCost = (n: number) => T.grove.carve[0] + T.grove.carve[1] * n
 export function carve(g: Game, id: string, cap: number): Game { const o = g.grove, n = o?.totems[id] ?? 0, cost = totemCost(n); return !o || n >= cap || o.heart < cost || !TOTEMS.some(t => t.id === id) ? g : { ...g, grove: { ...o, heart: o.heart - cost, totems: { ...o.totems, [id]: n + 1 } } } }
-export const totemBoost = (g: Game, id: string) => 1 + (g.grove?.totems[id] ?? 0) * T.grove.totem
+export const totemBoost = (g: Game, id: string) => 1 + (g.grove?.totems[id] ?? 0) * T.grove.totem * (1 + gift(g, 'carve'))
 /** Two devices: what stands follows the one used last (a), like the timber it was turned into. Totems stay. */
 export function joinGrove(a: Grove | null, b: Grove | null): Grove | null {
   if (!a || !b) return a ?? b

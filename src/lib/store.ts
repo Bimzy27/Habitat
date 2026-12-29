@@ -109,10 +109,10 @@ export const nextColor = (hs: Habit[]) => { for (let i = 1; i <= 8; i++) if (!hs
 export const patchSettings = (p: Partial<State['settings']>) => set(s => ({ ...s, settings: { ...s.settings, ...p } }))
 
 type T = Omit<Habit, 'id' | 'created' | 'color'>
-/** Ideas to start from. None of them needs another app: a link to one is always the person's own choice. The first eight are on the welcome screen. */
+/** Ideas to start from. None of them is linked to anything outside this app: a link is always the person's own choice, made afterwards. The bots use the first eight by their place, so new ones go at the end. */
 export const TEMPLATES: T[] = [
   { name: tr('Stretch'), icon: 'stretch', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
-  { name: tr('Gym'), icon: 'gym', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'workout', group: 'gym' } },
+  { name: tr('Gym'), icon: 'gym', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'manual' } },
   { name: tr('Log my food'), icon: 'food', schedule: { type: 'daily' }, target: 1, source: { kind: 'food' } },
   { name: tr('Drink water'), icon: 'water', schedule: { type: 'daily' }, target: 8, unit: tr('glasses'), source: { kind: 'manual' } },
   { name: tr('Walk'), icon: 'steps', schedule: { type: 'daily' }, target: 30, unit: tr('minutes'), source: { kind: 'manual' } },
@@ -124,10 +124,31 @@ export const TEMPLATES: T[] = [
   { name: tr('Practise music'), icon: 'music', schedule: { type: 'daily' }, target: 20, unit: tr('minutes'), source: { kind: 'manual' } },
   { name: tr('Time outside'), icon: 'sun', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: tr('Bike ride'), icon: 'bike', schedule: { type: 'weekly', times: 2 }, target: 1, source: { kind: 'manual' } },
-  { name: tr('Draw'), icon: 'brush', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'manual' } }
+  { name: tr('Draw'), icon: 'brush', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Run@habit'), icon: 'steps', schedule: { type: 'weekly', times: 2 }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Eat vegetables'), icon: 'leaf', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Cook at home'), icon: 'food', schedule: { type: 'weekly', times: 4 }, target: 1, source: { kind: 'manual' } },
+  { name: tr('No phone in bed'), icon: 'moon', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Learn a language'), icon: 'code', schedule: { type: 'daily' }, target: 15, unit: tr('minutes'), source: { kind: 'manual' } },
+  { name: tr('Study'), icon: 'book', schedule: { type: 'days', days: [0, 1, 2, 3, 4] }, target: 30, unit: tr('minutes'), source: { kind: 'manual' } },
+  { name: tr('Tidy up'), icon: 'star', schedule: { type: 'daily' }, target: 10, unit: tr('minutes'), source: { kind: 'manual' } },
+  { name: tr('Call someone'), icon: 'heart', schedule: { type: 'weekly', times: 1 }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Plan the day'), icon: 'pen', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } }
+]
+const [stretch, gym, foodLog, water, walk, reading, sleep, calm, journal, vitamins, music, outside, bike, draw, run, greens, cook, bed, language, study, tidy, call, planning] = TEMPLATES
+/** The same ideas, by what part of life they are for. */
+export const AREAS: { name: string; ideas: T[] }[] = [
+  { name: tr('Move@area of life'), ideas: [walk, stretch, gym, run, bike] },
+  { name: tr('Eat and drink'), ideas: [water, greens, cook, foodLog, vitamins] },
+  { name: tr('Rest@area of life'), ideas: [sleep, bed, calm, outside] },
+  { name: tr('Learn@area of life'), ideas: [reading, language, study] },
+  { name: tr('Create@area of life'), ideas: [music, draw, journal] },
+  { name: tr('Home and people'), ideas: [tidy, call, planning] }
 ]
 /** Whether someone already has a habit like this one, also under a longer name such as "Evening walk". */
 export const hasLike = (hs: Habit[], t: { name: string }) => hs.some(h => !h.archived && ` ${h.name.toLowerCase()} `.includes(` ${t.name.toLowerCase()} `))
+/** The picture that goes with a name someone typed, if one of the ideas is in it. */
+export const likely = (name: string) => TEMPLATES.find(t => hasLike([{ name } as Habit], t))?.icon
 export const fromTemplate = (t: T, color: number): Habit => ({ ...t, id: uid(), color, created: today() })
 
 export function exportJson() {

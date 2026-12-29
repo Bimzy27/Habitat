@@ -9,8 +9,9 @@ import { TEMPLATES } from '../lib/store'
  */
 type T = Omit<Habit, 'id' | 'created' | 'color'>
 const own = (name: string, icon: string, schedule: Habit['schedule'], target = 1, unit?: string): T => ({ name, icon, schedule, target, unit, source: { kind: 'manual' } })
-const [stretch, gym, food, water, stroll, read, sleep, calm] = TEMPLATES
-/** The same two with something linked to them, by the person's own choice. */
+const [stretch, lift, food, water, stroll, read, sleep, calm] = TEMPLATES
+/** The same three with something linked to them, by the person's own choice. */
+const gym: T = { ...lift, source: { kind: 'workout', group: 'gym' } }
 const bend: T = { ...stretch, name: 'Stretch with Bend', source: { kind: 'app', packageName: 'com.bowerydigital.bend', appName: 'Bend', minMinutes: 3 } }, walk: T = { ...stroll, target: 8000, unit: 'steps', source: { kind: 'steps' } }
 const run: T = { name: 'Run', icon: 'bike', schedule: { type: 'weekly', times: 2 }, target: 1, source: { kind: 'workout', group: 'cardio' } }
 const study = own('Study', 'book', { type: 'days', days: [0, 1, 2, 3, 4] }), guitar = own('Guitar', 'book', { type: 'daily' }), pages = own('Read 20 pages', 'book', { type: 'daily' }, 20, 'pages')

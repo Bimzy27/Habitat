@@ -127,10 +127,13 @@ const oldSave = async () => {
 
 const WALKS = {
   async new() {
-    await start('Relentless', 'Goblin', 'create'); await look('today'); await fighting('at the start')
+    await start('Relentless', 'Goblin', 'create'); await look('today')
+    // Both sides are dark, also on a phone in light mode, and each in a colour of its own.
+    const ground = async () => page.evaluate(() => getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number)), habitSide = await ground(); await fighting('at the start')
     await page.getByRole('checkbox', { name: 'Stretch' }).click(); await button(/Open 2 chests/).waitFor(); await pause(1600); await look('surge')
     await button(/Open 2 chests/).click(); await pause(700); await look('chest-closed'); await button('Open the chest').click(); if (!arg('still')) { await pause(900); await look('chest-strain'); await page.locator('.trove.at-out, .trove.at-done').waitFor(); await pause(700); await look('chest-find') } await unseal(false); await page.getByText('Ember Heart').waitFor(); await pause(700); await look('chest-boss'); await button(/Open next/).click(); await unseal(false); await page.getByText(/^Common, (Melee|Ranged|Magic) weapon/).waitFor(); await look('chest-plain'); await button(/Wear/).click(); await pause(300); await button('Done').click(); await pause(500)
-    await hint(/^Stretch, gave/, 'hint-habit'); await tab('Game'); await page.getByText('Fed by your habits').waitFor(); await pause(1500); await look('game'); await fighting('in the game')
+    await hint(/^Stretch, gave/, 'hint-habit'); await tab('Game'); await page.getByText('Fed by your habits').waitFor(); await pause(1500); await look('game')
+    const gameSide = await ground(); check(Math.max(...habitSide, ...gameSide) < 80, `Both sides should be dark: ${habitSide} and ${gameSide}`); check(habitSide[1] > gameSide[1] + 8 && gameSide[2] > habitSide[2] + 8, `The habits should be pine and the game navy: ${habitSide} and ${gameSide}`); await fighting('in the game')
     for (const [n, as] of [[/^Level \d+, .* XP/, 'hint-level'], [/^Rested/, 'hint-rested'], [/^Next chest/, 'hint-chest'], [/^Level \d+, .* power/, 'hint-power'], [/^Dungeons, opens at wave/, 'hint-locked'], [/^Professions, opens at wave/, 'hint-locked-trades'], [/^Workshop, opens at wave/, 'hint-locked-study']]) await hint(n, as)
     await button('How it works').click(); await pause(900); await look('how-it-works'); await close()
     await feature('Gear', async () => { await look('game-gear', true); await hint('Your hero is locked', 'hint-token'); await hint('What decides how you fight', 'hint-ways'); await button(/^Melee: /).click(); await pause(500); await look('slot'); await page.locator('.fits button').first().click(); await pause(800); await look('item'); await close(); await close(); await button(/^Bag/).click(); await pause(500); await look('bag'); await close() })

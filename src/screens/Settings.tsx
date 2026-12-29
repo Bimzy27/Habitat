@@ -139,7 +139,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
       </Card></div>}
       {!LAB && <div className="w"><Reset onBackup={backup} onDone={onBack} /></div>}
       <div className="w"><SoundCard s={s} /></div>
-      <div className="w"><Card title={tr('Appearance')}><Pick label={tr('Theme')} value={s.settings.theme} options={[{ v: 'auto', label: isAndroid ? tr('Match phone') : tr('Match device') }, { v: 'light', label: tr('Light') }, { v: 'dark', label: tr('Dark') }]} onChange={theme => patchSettings({ theme })} />
+      <div className="w"><Card title={tr('Appearance')}><Pick label={tr('Theme')} value={s.settings.theme === 'light' ? 'light' : 'dark'} options={[{ v: 'dark', label: tr('Dark') }, { v: 'light', label: tr('Light') }]} onChange={theme => patchSettings({ theme })} />
         <LanguagePick />
         <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />{tr('Animate the hero')}</label><p className="note">{tr('Turn this off to save battery. Habits still count.')}</p>
         <button className="link" onClick={() => set(x => ({ ...x, onboarded: false }))}>{tr('Run the setup again')}</button></Card></div>

@@ -25,7 +25,7 @@ const EV = new Set(['arc', 'flat', 'scrape', 'charge']) // what moves may still 
 export class Duel extends Fight {
   constructor(cv, o) {
     super(cv, { ...o, app: true }); this.E = []; this.P = []; this.word = null; this.card = 0; this.duel = true; this.now = 0; this.cues = []; this.tweens = []; this.kick = { x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0 }; this.eye = { z: 1, x: .5 }; this.dim = 0
-    this.B = { x: 0, z: 0, vz: 0, pose: READY, q: 0, vq: 0, r: 0, lit: 0, tremble: 0, was: null, mix: 0, up: true }; this.arm = 'melee'; if (this.kits) Object.assign(this, this.suit(this.kits)); this.c = stand(this.way); this.places(); this.B.x = this.right; this.hx = this.left
+    this.B = { x: 0, z: 0, vz: 0, pose: READY, q: 0, vq: 0, r: 0, lit: 0, tremble: 0, was: null, mix: 0, up: true }; this.arm = 'melee'; if (this.kits) Object.assign(this, this.suit(this.kits)); this.c = stand(this); this.places(); this.B.x = this.right; this.hx = this.left
   }
   spawn() { /* nobody but the boss comes here */ }
   /** Closer than on the stage: both of them fill the picture, on any phone. */
@@ -47,9 +47,9 @@ export class Duel extends Fight {
   // ---- the two of them
   /** The boss takes another pose, with a little spring in it. */
   strikePose(pose, push = 0) { const b = this.B; if (b.pose === pose) return; b.was = b.pose; b.mix = 1; b.pose = pose; b.vq += push }
-  swing(n, rate = 1) { this.atk = { n, m: MOVES[n], t: 0, from: { ...stand(this.way), rot: 0 }, ei: new Set(), after: 'idle', rate } ; this.pace = 0; this.was = false }
+  swing(n, rate = 1) { this.atk = { n, m: MOVES[n], t: 0, from: { ...stand(this), rot: 0 }, ei: new Set(), after: 'idle', rate } ; this.pace = 0; this.was = false }
   /** How far in front of him his weapon is when this move lands, and how high. */
-  tipOf(n) { const keep = [this.c, this.atk, this.pace, this.hx], m = MOVES[n], t = lands(n) / m.dur; this.atk = { n, m, t, from: { ...stand(this.way), rot: 0 } }; this.pace = 0; this.hx = 0; this.c = this.keys(this.atk, t); const s = this.look(this.pose()), at = [...s.tip]; [this.c, this.atk, this.pace, this.hx] = keep; return at }
+  tipOf(n) { const keep = [this.c, this.atk, this.pace, this.hx], m = MOVES[n], t = lands(n) / m.dur; this.atk = { n, m, t, from: { ...stand(this), rot: 0 } }; this.pace = 0; this.hx = 0; this.c = this.keys(this.atk, t); const s = this.look(this.pose()), at = [...s.tip]; [this.c, this.atk, this.pace, this.hx] = keep; return at }
   /** How far the boss reaches to his left in this pose. */
   span(pose) { return -(T[`boss${this.realm}-${pose}`]?.x ?? -50) * SIZE }
   wear(stance) { if (!this.kits?.[stance] || stance === this.arm) return; this.arm = stance; Object.assign(this, this.suit(this.kits)); const x = this.hx, y = GY - 54, c = this.fx[2]; this.ring('equip'); this.p({ k: 'crest', x, y, s: 62, life: .3, cols: this.fx }); this.many(10, () => this.dart(x, y, $r(TAU), $r(160, 420), c)) }
@@ -163,13 +163,13 @@ export class Duel extends Fight {
   }
   can(act) { if (!REEL.painter || this.calm) return true; const a = ARM[act] || 'melee', was = this.gear; if (this.kits?.[a]) this.gear = this.kits[a].gear; const me = this.self(), l = this.reel1(NEEDS[act]), have = l.filter(([w]) => REEL.has(me + w)).length; this.gear = was; return have > l.length * .7 }
   /** Every picture a move needs: from his stance through to standing again. */
-  reel1(n) { const m = MOVES[n], a = { n, m, after: 'idle', from: { ...stand(this.way), rot: 0 } }, out = []; for (let i = 0; i < m.dur * POSES; i++) { const [w, t] = this.frame(a, i); out.push([w, { pose: 'move', n, t, from: t < m.k[0][0] ? a.from : undefined }]) } const end = { ...this.keys(a, 1), rot: 0 }; for (let i = 0; i < .3 * POSES; i++) out.push([n + '>' + i, this.leave(end, i, '')]); return out }
+  reel1(n) { const m = MOVES[n], a = { n, m, after: 'idle', from: { ...stand(this), rot: 0 } }, out = []; for (let i = 0; i < m.dur * POSES; i++) { const [w, t] = this.frame(a, i); out.push([w, { pose: 'move', n, t, from: t < m.k[0][0] ? a.from : undefined }]) } const end = { ...this.keys(a, 1), rot: 0 }; for (let i = 0; i < .3 * POSES; i++) out.push([n + '>' + i, this.leave(end, i, '')]); return out }
   plan() {
     if (!REEL.painter || this.calm) return; const key = this.self() + this.realm; if (this.planned) return; this.planned = key; REEL.forget(); const early = l => [0, 1].flatMap(n => l.filter((_, i) => i % 2 === n)), ask = l => { const me = this.self(); for (const [w, job] of l) if (!REEL.has(me + w)) REEL.ask({ key: me + w, ...this.who(), ...job }, 0) }
     const idle = Array.from({ length: 24 }, (_, i) => ['idle' + i, { pose: 'breath', u: (i + .5) / 24, shut: false }]), gear = this.gear; ask(this.steps()); ask(early(this.reel1('chop'))); ask(idle.filter((_, i) => i % 3 === 0)); for (const a of ['finale', 'rise', 'leap', 'lock', 'arrows', 'spin', 'clash2', 'dash', 'comet']) { const kit = this.kits?.[ARM[a] || 'melee']; if (ARM[a] && !kit) continue; if (kit) this.gear = kit.gear; ask(early(this.reel1(NEEDS[a]))); this.gear = gear } ask(idle)
   }
   /** Straight to the end: he stands, it does not. */
-  skip() { this.cues = []; this.tweens = []; this.P = []; this.F = []; this.arcs = []; this.atk = null; this.stop = this.slow = this.dim = this.hold = this.frame0 = 0; this.thud = null; this.wear('melee'); this.c = stand(this.way); this.pace = 0; this.was = false; this.eye.z = 1; this.hx = this.left + 14; Object.assign(this.B, { x: this.right + 14, z: 0, vz: 0, r: 0, pose: BEATEN, was: null, mix: 0, lit: 0, tremble: 0, q: 0, vq: 0 }); this.going = this.over = true }
+  skip() { this.cues = []; this.tweens = []; this.P = []; this.F = []; this.arcs = []; this.atk = null; this.stop = this.slow = this.dim = this.hold = this.frame0 = 0; this.thud = null; this.wear('melee'); this.c = stand(this); this.pace = 0; this.was = false; this.eye.z = 1; this.hx = this.left + 14; Object.assign(this.B, { x: this.right + 14, z: 0, vz: 0, r: 0, pose: BEATEN, was: null, mix: 0, lit: 0, tremble: 0, q: 0, vq: 0 }); this.going = this.over = true }
 
   step(dt) {
     const raw = dt; this.t += raw; if (this.stop > 0) { this.stop -= raw; dt *= .03 } else if (this.slow > 0) { this.slow -= raw; dt *= this.slowly || .35 } if (this.frame0 > 0) this.frame0 -= raw
@@ -180,7 +180,7 @@ export class Duel extends Fight {
     B.lit = Math.max(0, B.lit - raw); B.mix = Math.max(0, B.mix - dt / .07); if (B.z > 0 || B.vz > 0) { B.vz -= LAUNCH * dt; B.z += B.vz * dt; if (B.z <= 0) { B.z = B.vz = 0; if (this.thud) { this.thud(); this.thud = null } else { B.vq -= 3; this.ring('land'); this.puffs(B.x, 9); this.jolt(0, 110) } } }
     // Him
     const run = this.was; this.pace = damp(this.pace, run ? 1 : 0, 16, dt); if (!run && this.pace < .012) this.pace = 0; this.run += 215 * this.pace * dt * .62 / 34
-    if (this.atk) { const a = this.atk; if (this.hold > 0) { this.hold -= dt } else { const n = 7, d = dt * (a.rate || 1) / a.m.dur / n; for (let i = 0; i < n; i++) { a.t += d; this.c = this.keys(a, Math.min(1, a.t)); this.ink(raw * (i + 1 - n) / n) } for (const e of a.m.ev) if (a.t >= e[0] && !a.ei.has(e)) { a.ei.add(e); this.event(a, e) } if (a.t >= 1) { this.atk = null; this.last = a.n; this.since = 0; this.c.rot = 0; this.ended = { ...this.c } } } } else { this.since += dt; settle(this.c, this.way, this.pace, dt) }
+    if (this.atk) { const a = this.atk; if (this.hold > 0) { this.hold -= dt } else { const n = 7, d = dt * (a.rate || 1) / a.m.dur / n; for (let i = 0; i < n; i++) { a.t += d; this.c = this.keys(a, Math.min(1, a.t)); this.ink(raw * (i + 1 - n) / n) } for (const e of a.m.ev) if (a.t >= e[0] && !a.ei.has(e)) { a.ei.add(e); this.event(a, e) } if (a.t >= 1) { this.atk = null; this.last = a.n; this.since = 0; this.c.rot = 0; this.ended = { ...this.c } } } } else { this.since += dt; settle(this.c, this, this.pace, dt) }
     if (this.rushing > 0) { this.rushing -= dt; this.gt = (this.gt || 0) + dt; if (this.gt > .028) { this.gt = 0; this.echo() } }
     this.low = damp(this.low, this.atk ? 0 : 1, 18, dt); this.blink -= dt; if (this.blink < -.12) this.blink = $r(1.6, 4); for (const p of this.trail) p.t += dt; this.trail = this.trail.filter(p => p.t < .17); for (const w of this.arcs) w.t += dt; this.arcs = this.arcs.filter(a => a.t < a.life); for (const o of this.ghosts) o.t += dt; for (const o of this.ghosts) if (o.t >= .2) this.echoes.push(o.c); this.ghosts = this.ghosts.filter(o => o.t < .2)
     for (const o of this.F) { const h = raw * (o.slow || 1); o.t += h; o.x += o.vx * h; o.y += o.vy * h; o.vy += 330 * h } this.F = this.F.filter(o => o.t < .8); this.drift(this.stop > 0 ? raw * .42 : dt); /* light goes on while the blow stands still */ this.shimmer(raw * .5, dt); this.air(dt); this.embers(this.grand(), dt); this.cloth(raw, 215 * this.pace)

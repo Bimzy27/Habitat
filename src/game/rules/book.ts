@@ -8,6 +8,7 @@ import { markAt } from './deeds'
 import type { Facts } from './layers'
 import { vowsKept, VOWS } from './chapters'
 import { PETS } from './pets'
+import { knows, SPELLS } from './spells'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -19,6 +20,7 @@ export interface Page { id: string; name: string; icon: string; has: boolean; re
 export interface Section { id: string; name: string; icon: string; title: string; pages: Page[]; n: number }
 const found = (g: Game, v: Pick<View, 'owned' | 'relics' | 'best' | 'trades'>): Omit<Section, 'n'>[] => [
   { id: 'items', name: tr('Gear'), icon: 'layer-gear', title: tr('Full Armory@title'), pages: ITEMS.filter(i => i.rarity !== 'poor').sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity)).map(i => ({ id: i.id, name: i.name, icon: i.id, has: v.owned.has(i.id) })) },
+  { id: 'spells', name: tr('Spells'), icon: 'spell-star', title: tr('Every Word@title'), pages: SPELLS.map(x => ({ id: x.id, name: x.name, icon: `spell-${x.id}`, has: knows(v.owned).has(x.id) })) },
   { id: 'bosses', name: tr('Bosses'), icon: 'relic-tooth', title: tr('End of Kings@title'), pages: REALMS.flatMap((r, realm) => r.bosses.map((name, i) => ({ id: `${realm}-${i}`, name, icon: 'realm', realm, has: fallsBefore(v.best) > realm * T.wave.fallsPerRealm + i }))) },
   { id: 'relics', name: tr('Relics'), icon: 'relic-heart', title: tr('Old Magic@title'), pages: RELICS.map(r => ({ id: r.id, name: r.name, icon: `relic-${r.id}`, has: !!v.relics[r.id] })) },
   { id: 'fish', name: tr('Fish@book'), icon: 'mat-fish', title: tr('Deep Water@title'), pages: FISH.map(x => ({ id: x.id, name: x.name, icon: `fish-${x.id}`, has: !!g.water?.log[x.id] })) },

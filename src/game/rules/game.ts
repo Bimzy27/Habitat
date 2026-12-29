@@ -3,8 +3,10 @@ import { addDays, keyOf, range } from '../../lib/dates'
 import type { Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
 import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, TOPICS, TRACKS, WEIGHT } from './items'
 import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
-import { forgeOf, gearOf, ownedItems, PIECES, rankOf, styleWorn } from './gear'
-import { type RaceId, styleOf } from './races'
+import { bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf } from './gear'
+import type { RaceId } from './races'
+import { ARMS, by, type By, isArm, weakAt } from './stances'
+import { joinSpells, learnAll as studySpells, scrollsLeft, spellsOf } from './spells'
 import { canLearn, pointsLeft, TALENT } from './talents'
 import { DISHES, dishCost, goods, HALLS, hallCost, raise, season, sharpen, stock, store, toolCost, TRADES, tradeView, work } from './trades'
 import { TUNING as T } from './tuning'
@@ -27,11 +29,24 @@ export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, w
 export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noPicks(g)) })
 /** Hair and skin (look) and a way of fighting (path) could once be picked. Old saves and older apps still send them: they are ignored everywhere. */
 export const noPicks = <T extends object>(g: T): Omit<T, 'look' | 'path'> => { const { look: _, path: _p, ...rest } = g as T & { look?: unknown; path?: unknown }; return rest }
-export const begin = (g: Game, today: DateKey, now: number): Game => !g.start ? { ...g, start: today, at: now, gold: T.gold.startWith, worn: { ...STARTER, ...g.worn }, rules: 3 } : (g.rules ?? 1) >= 3 ? g : { ...((g.rules ?? 1) >= 2 ? g : fillBare(g, today)), kept: keptOf(g), rules: 3 }
+export const begin = (g: Game, today: DateKey, now: number): Game => !g.start ? { ...g, start: today, at: now, gold: T.gold.startWith, worn: { ...STARTER, ...g.worn }, rules: 4 } : (g.rules ?? 1) >= 4 ? inPlace(g) : { ...((g.rules ?? 1) >= 2 ? threeArms(g, now) : fillBare(threeArms(g, now), today)), kept: keptOf(g), rules: 4 }
+/** A device with an older app still puts a bow where the sword goes. */
+const inPlace = (g: Game): Game => { const i = ITEM[g.worn.weapon ?? '']; return !i || i.slot === 'weapon' || !isArm(i.slot) ? g : { ...g, worn: { ...g.worn, weapon: best(g, 'weapon'), [i.slot]: i.id } } }
+const best = (g: Game, slot: ItemSlot) => [...ownedItems(g)].map(id => ITEM[id]).filter(i => i.slot === slot).sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity) || (b.realm ?? 0) - (a.realm ?? 0))[0]?.id
+/**
+ * Heroes from before there were three stances carry one weapon. Its place in the other two is filled from the bag, and where nothing there is as good, one of the same quality
+ * or the next one up is a present. All three keep the upgrades of the one he had, so nobody comes back weaker than he left.
+ */
+function threeArms(g: Game, now: number): Game {
+  const had = ITEM[g.worn.weapon ?? ''] ?? ITEM.club, q = RARITIES.indexOf(had.rarity), up = forgeOf(g, had.id), own = ownedItems(g), gifts: string[] = []
+  for (const slot of ARMS) if (q > 0 && ![...own].some(id => ITEM[id].slot === slot && RARITIES.indexOf(ITEM[id].rarity) >= q)) { const i = ITEMS.filter(i => i.slot === slot && i.realm === undefined && RARITIES.indexOf(i.rarity) >= q).sort((a, b) => RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity))[0]; if (i) gifts.push(i.id) }
+  const n: Game = gifts.length ? { ...g, loot: { ...g.loot, stances: { items: gifts, gold: 0, at: now, v: 3 } } } : g, worn = { ...n.worn, ...Object.fromEntries(ARMS.map(a => [a, a === had.slot ? had.id : best(n, a)])) }, has = forges(n)
+  return { ...n, worn, forge: { ...n.forge, ...Object.fromEntries(ARMS.filter(a => (has[a] ?? 0) < up).map(a => [worn[a]!, up])) } }
+}
 /** Old heroes come with four slots filled. The first time the new rules see one, the empty slots are filled from his bag. What he chose stays on. */
 function fillBare(g: Game, today: DateKey): Game {
   const f = gather(g, today), score = fitting(f); let worn = g.worn
-  for (const p of POSITIONS) { if (worn[p] || p === 'off' && ITEM[worn.weapon ?? '']?.two) continue; let top = score(worn), best = worn; for (const id of f.owned) if (slotsFor(ITEM[id]).includes(p) && !Object.values(worn).includes(id)) { const w = { ...worn, [p]: id }, n = score(w); if (n > top) { top = n; best = w } } worn = best }
+  for (const p of POSITIONS) { if (worn[p] || p === 'off' && bothBusy(worn)) continue; let top = score(worn), best = worn; for (const id of f.owned) if (slotsFor(ITEM[id]).includes(p) && !Object.values(worn).includes(id)) { const w = { ...worn, [p]: id }, n = score(w); if (n > top) { top = n; best = w } } worn = best }
   return { ...g, worn }
 }
 
@@ -70,9 +85,9 @@ export function settle(g: Game, deedsOn: (d: DateKey) => Deed[], today: DateKey,
   if (!Object.keys(change).length) return g
   let n: Game = { ...bank(g, now).game }
   n = { ...n, days: { ...n.days, ...change }, lab: n.lab && fresh ? { ...n.lab, until: n.lab.until - fresh / T.fullDay * T.study.habitHours * HOUR } : n.lab }
-  n = openCrafts(n, today); const f = gather(n, today), p = powerOf(f), { power, boss } = p
+  n = openCrafts(n, today); const f = gather(n, today), p = powerOf(f), { power } = p
   if (change[today]) n.days[today] = { ...n.days[today], p: power }
-  return finishLab(fresh ? { ...n, trades: work(f, fresh / T.fullDay * T.trades.habit), ...push(n, (surgeOf(f, p.surge) * fresh / T.fullDay + crowned * gift(n, 'crown')) * 3600, power, boss, rateOf(f, power, p.gold)) } : n, now)
+  return finishLab(fresh ? { ...n, trades: work(f, fresh / T.fullDay * T.trades.habit), ...push(n, (surgeOf(f, p.surge) * fresh / T.fullDay + crowned * gift(n, 'crown')) * 3600, p.might, p.bosses, rateOf(f, power, p.gold)) } : n, now)
 }
 
 /**
@@ -90,7 +105,7 @@ const HOUR = 3600_000
 const surgeOf = (f: Facts, by: number) => T.surgeHours * by * (1 + (f.relics.glass ?? 0) * .1 + (f.g.study.breath ?? 0) * .1)
 const awayOf = (f: Facts) => T.gold.away + Math.min(24, (f.relics.lantern ?? 0) * 2) + gift(f.g, 'away') + awayBy(f)
 const rateOf = (f: Facts, power: number, by: number) => T.gold.base * by * (power / 100) ** T.gold.power * (1 + (f.relics.coin ?? 0) * .1 + (f.g.study.trade ?? 0) * .1)
-function push(g: Game, secs: number, power: number, boss: number, rate: number, solo = false) {
+function push(g: Game, secs: number, power: By, boss: By, rate: number, solo = false) {
   const { waves, bosses, ...run } = fight(g.run, secs, power, boss, paceOf(g), solo), r = { waves, bosses }
   return { run, gold: g.gold + rate * (secs / 3600 + (r.waves - r.bosses) * T.gold.perWave * (1 + gift(g, 'jack')) + r.bosses * T.gold.perBoss * (1 + gift(g, 'purse'))) }
 }
@@ -106,8 +121,8 @@ export function bank(g: Game, now: number): { game: Game; report: Report } {
   const end = Math.min(now, g.at + awayOf(gather(g, keyOf(new Date(g.at)))) * HOUR)
   while (t < end) {
     const day = new Date(t), midnight = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime(), stop = Math.min(end, midnight, n.lab && n.lab.until > t ? n.lab.until : Infinity)
-    n = openCrafts(n, keyOf(day)); const f = gather(n, keyOf(day)), { power, boss, gold } = powerOf(f)
-    n = finishLab({ ...n, trades: work(f, (stop - t) / HOUR), ...push(n, (stop - t) / 1000 * alone(n, keyOf(day)), power, boss, rateOf(f, power, gold), true) }, stop); t = stop
+    n = openCrafts(n, keyOf(day)); const f = gather(n, keyOf(day)), { power, might, bosses, gold } = powerOf(f)
+    n = finishLab({ ...n, trades: work(f, (stop - t) / HOUR), ...push(n, (stop - t) / 1000 * alone(n, keyOf(day)), might, bosses, rateOf(f, power, gold), true) }, stop); t = stop
   }
   const title = rankOf(n.worn, n.title).n; n = finishLab({ ...n, at: now, ...(title && { title }) }, now)
   return { game: n, report: { hours: (end - g.at) / HOUR, waves: n.run.wave - g.run.wave, bosses: bossesBefore(n.run.wave) - bossesBefore(g.run.wave), gold: Math.floor(n.gold - g.gold) } }
@@ -176,15 +191,14 @@ export function roll(r: Reward, g: Game, now: number): Loot {
   // A chapter's chest is a streak chest of the best kind, with a relic on top.
   const told = r.id.startsWith('chapter-'), more = 1 + gift(g, 'trunk'), gold = rich * (told ? T.chapter.gold * more : r.grade === 'streak' ? T.streakGold : T.chestGold), luck = Object.values(g.loot).filter(l => l.relic === 'clover').length, know = { g, level: levelNow(g) }
   if (!told && r.grade === 'streak' && n < T.streakFind) return { items: [], gold, mats: goods(know, T.chestHours.streak), at: now, v: 3 }
-  const all = ITEMS.filter(i => i.realm === undefined && !owned.has(i.id)), full = ITEM[g.worn.weapon ?? '']?.two, better = all.filter(i => RARITIES.indexOf(i.rarity) > has(i.slot) && !(full && i.slot === 'off'))
-  // The very first find is a plain weapon of any kind, so the first change of style comes early.
-  const arms = r.id === 'chest-0' ? better.filter(i => i.slot === 'weapon' && i.rarity === 'common') : [], from = arms.length ? arms : better.length ? better : all
+  const all = ITEMS.filter(i => i.realm === undefined && !owned.has(i.id)), full = bothBusy(g.worn), better = all.filter(i => RARITIES.indexOf(i.rarity) > has(i.slot) && !(full && i.slot === 'off'))
+  // The very first find is a plain weapon for any stance, and every third one is a weapon for a stance that still fights with what it had on the first day. So nobody waits long for the three of them and their spells.
+  const arms = /^chest-/.test(r.id) && n % 3 === 0 ? better.filter(i => isArm(i.slot) && !has(i.slot) && (n > 0 || i.rarity === 'common')) : [], from = arms.length ? arms : better.length ? better : all
   const chance = oddsFor(r, g), odds = RARITIES.map((k, i) => (chance[k] ?? 0) * (1 + luck * .08 * (i - 1))); let x = rnd() * odds.reduce((a, b) => a + b, 0), pick = odds.findIndex(o => o > 0 && (x -= o) < 0); if (pick < 0) pick = odds.length - 1
   // Nothing of that quality would help him: then it is the next one up that does, or the best of what is left.
   const q = RARITIES.map((_, i) => i).filter(i => from.some(y => y.rarity === RARITIES[i])), rarity = RARITIES[q.find(i => i >= pick) ?? q[q.length - 1]]
-  let some = least(from.filter(i => i.rarity === rarity)); const slot = one([...new Set(some.map(i => i.slot))]); some = some.filter(i => i.slot === slot)
-  if (slot === 'weapon' && !arms.length) { const same = some.filter(i => styleOf(i, ITEM[g.worn.off ?? '']).id === styleWorn(g.worn).id); if (same.length && rnd() < T.sameArms) some = same }
-  const item = one(some), extra = r.grade === 'streak' || !item ? goods(know, told ? T.chapter.hours * more : item ? T.chestHours.streak : T.chestHours.empty) : undefined, relic = told ? RELICS[Math.floor(rnd() * RELICS.length)].id : undefined
+  const some = least(from.filter(i => i.rarity === rarity)), slot = one([...new Set(some.map(i => i.slot))])
+  const item = one(some.filter(i => i.slot === slot)), extra = r.grade === 'streak' || !item ? goods(know, told ? T.chapter.hours * more : item ? T.chestHours.streak : T.chestHours.empty) : undefined, relic = told ? RELICS[Math.floor(rnd() * RELICS.length)].id : undefined
   return { items: item ? [item.id] : [], gold: item ? gold : gold * T.nothingNew, ...(relic && { relic }), ...(extra && { mats: extra }), at: now, v: 3 }
 }
 
@@ -192,7 +206,7 @@ export function roll(r: Reward, g: Game, now: number): Loot {
 // The best outfit is only looked for when something about it changed, not every second.
 let last: { key: string; worn: Game['worn'] } | null = null
 function bestOutfit(f: Facts): Game['worn'] {
-  const { worn, forge, loot, talents, train, study, tree, vow, climb } = f.g, key = JSON.stringify([worn, forge, Object.keys(loot).length, talents, train, study, tree, vow, climb, f.level])
+  const { worn, forge, loot, talents, train, study, tree, vow, climb, spells } = f.g, key = JSON.stringify([worn, forge, Object.keys(loot).length, talents, train, study, tree, vow, climb, spells, f.level])
   return (last?.key === key ? last : last = { key, worn: strongest(f) }).worn
 }
 const sameOutfit = (a: Game['worn'], b: Game['worn']) => { const list = (w: Game['worn']) => Object.values(w).filter(Boolean).sort().join(); return list(a) === list(b) }
@@ -201,24 +215,25 @@ const craftsOf = (f: Facts): Record<TradeId, number> => ({ mine: strikesOf(f), w
 function readyOf(g: Game, f: Facts, ascend: number): Record<string, boolean> {
   return {
     gear: !sameOutfit(bestOutfit(f), g.worn) || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
-    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), dungeons: keysOf(f) > 0, pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), feathers: timeToGo(g, (f.effort - g.from) / T.fullDay) && ascend > 0 || canGrow(g)
+    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), dungeons: keysOf(f) > 0, pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), spells: isOpen(g, 'spells') && spellsOf(f).some(s => s.can), feathers: timeToGo(g, (f.effort - g.from) / T.fullDay) && ascend > 0 || canGrow(g)
   }
 }
 /** Where he stands with the next boss. What it takes is told in his everyday Power, so the two numbers can be held side by side: power against bosses makes the boss's smaller. */
-function standing(g: Game, power: number, boss: number): Pick<View, 'at' | 'boss' | 'down' | 'duel' | 'must' | 'strong'> {
-  const { run } = g, p = paceOf(g), { boss: on, ...at } = place(run, power, p), next = Math.ceil(run.wave / T.wave.perBoss) * T.wave.perBoss, least = mustHave(next, isBoss(run.wave) ? run.part : 0, p), strong = boss >= least, must = Math.ceil(least * power / boss)
-  return { at, boss: on, down: !!run.down, duel: on ? health(run, boss, p) : null, must: strong ? Math.min(must, power) : Math.max(must, power + 1), strong }
+function standing(g: Game, power: number, might: By, bosses: By): Pick<View, 'at' | 'boss' | 'down' | 'duel' | 'must' | 'strong'> {
+  const { run } = g, p = paceOf(g), { boss: on, ...at } = place(run, might, p), next = Math.ceil(run.wave / T.wave.perBoss) * T.wave.perBoss, boss = by(bosses, next), least = mustHave(next, isBoss(run.wave) ? run.part : 0, p), strong = boss >= least, must = Math.ceil(least * power / boss)
+  return { at, boss: on, down: !!run.down, duel: on ? health(run, bosses, p) : null, must: strong ? Math.min(must, power) : Math.max(must, power + 1), strong }
 }
 /** Where he will be seen at that moment, for the widget. */
-export function seen(g: Game, day: DateKey) { if (!isBoss(g.run.wave)) return g.run; const { power, boss } = powerOf(gather(g, day)), { boss: on, ...at } = place(g.run, power, paceOf(g)); return on ? { wave: at.wave, part: 1 - health(g.run, boss, paceOf(g)).foe } : at }
+export function seen(g: Game, day: DateKey) { if (!isBoss(g.run.wave)) return g.run; const { might, bosses } = powerOf(gather(g, day)), { boss: on, ...at } = place(g.run, might, paceOf(g)); return on ? { wave: at.wave, part: 1 - health(g.run, bosses, paceOf(g)).foe } : at }
 /** Goes back to the boss that threw him back, strong enough or not. */
 export const retry = (g: Game): Game => g.run.down ? { ...g, run: { wave: g.run.wave, part: g.run.part } } : g
 export function view(g: Game, streaks: Streak[], today: DateKey): View {
-  const f = gather(g, today), p = powerOf(f), { power, boss, sheet } = p, gear = gearOf(g, f.owned, f.level, 1), { wave, part } = g.run, next = Math.ceil(wave / T.wave.perFall), tier = T.swordDays.filter(n => f.active >= n).length
+  const f = gather(g, today), p = powerOf(f), { power, might, bosses, stances } = p, gear = gearOf(g, f.owned, f.level, 1), { wave, part } = g.run, next = Math.ceil(wave / T.wave.perFall), tier = T.swordDays.filter(n => f.active >= n).length
   const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor((g.climb ? 0 : T.feathers.first) + told * (T.feathers.each + (wave / T.feathers.per) ** T.feathers.steep) * feathersBy(g)) : 0, full = f.effort / T.fullDay, layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...(isOpen(g, 'dungeons') ? [] : [{ id: 'dungeons', name: tr('Dungeons'), opens: T.opens.dungeons }])].sort((a, b) => a.opens - b.opens)[0], later = LATER.find(l => full < l.at), pets = petsOf(f), pal = palOf(g)
+  const where = standing(g, power, might, bosses), stance = weakAt(where.at.wave)
   return {
-    level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(boss), layers, sheet, gear: Math.round(gear.points), sets: gear.sets, style: styleWorn(g.worn), points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.held.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
-    wave, part, best: f.best, ...standing(g, power, boss), secs: lasts(wave, power, boss, paceOf(g)) / alone(g, today), realm: realmAt(next), lap: Math.floor((next - 1) / (PER * REALMS.length)), foe: bossAt(next),
+    level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(by(bosses, Math.ceil(wave / T.wave.perBoss) * T.wave.perBoss)), layers, sheet: stances[stance].sheet, stances, stance, spells: spellsOf(f), scrolls: scrollsLeft(f), gear: Math.round(gear.points), sets: gear.sets, points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.held.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
+    wave, part, best: f.best, ...where, secs: lasts(wave, might, bosses, paceOf(g)) / alone(g, today), realm: realmAt(next), lap: Math.floor((next - 1) / (PER * REALMS.length)), foe: bossAt(next),
     rewards: SOURCES.flatMap(x => x(f, streaks)).filter(r => !g.loot[r.id]), toChest: T.effortPerChest - f.effort % T.effortPerChest, rate: Math.round(rateOf(f, power, p.gold)), away: awayOf(f), surge: surgeOf(f, p.surge),
     combos: T.combos.filter(([, l]) => f.level >= l).map(([n]) => n), owned: f.owned, relics: f.held, charms: f.relics, mastery: f.mastery, keys: keysOf(f), pets, treats: treatsOf(f), pal: pal && { id: pal, level: pets.find(p => p.pet.id === pal)!.level }, trades: tradeView(f), crafts: craftsOf(f), feast: f.feast, ascend, full, told, next: shut ? { id: shut.id, name: shut.name, wave: shut.opens } : later ? { id: later.id, name: later.name, days: later.at } : null, ready: readyOf(g, f, ascend)
   }
@@ -282,6 +297,8 @@ export function ascend(g: Game, today: DateKey, vows: string[] = []): Game {
   const n = view(g, [], today).ascend, { effort } = gather(g, today), keep = gift(g, 'drill'), train = Object.fromEntries(Object.entries(g.train).map(([k, l]) => [k, Math.floor(l * keep + 1e-9)] as const).filter(([, l]) => l))
   return n < 1 ? g : { ...g, feathers: g.feathers + n, tops: [...g.tops, g.run.wave], climb: g.climb + 1, run: { wave: startWave(g), part: 0 }, train, from: effort, vow: allowed(g, vows, effort, g.climb + 1), chapters: [...g.chapters ?? [], { c: g.climb, f: n, d: Math.floor((effort - g.from) / T.fullDay), v: g.vow ?? [] }] }
 }
+/** Spends every scroll in a plain way. */
+export const spellAll = (g: Game, today: DateKey): Game => isOpen(g, 'spells') ? studySpells(gather(g, today)) : g
 /** Puts on the strongest outfit he has. */
 export const wearBest = (g: Game, today: DateKey): Game => { const f = gather(g, today), worn = bestOutfit(f); return sameOutfit(worn, g.worn) ? g : { ...g, worn } }
 
@@ -302,5 +319,5 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...hero } = own
   // Who he is follows the device where a token was spent, so a change is never undone and never paid twice.
   const spent = (x: Game) => x.race ? x.remade ?? 0 : -1, who = spent(other) > spent(own) ? other : own, kept = [...new Set([...keptOf(own), ...keptOf(other)])].sort()
-  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...joinTree(own, other, far.feathers), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.deeds || other.deeds) && { deeds: Math.max(own.deeds ?? 0, other.deeds ?? 0) }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), pets: joinPets(own.pets, other.pets), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
+  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...joinTree(own, other, far.feathers), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.deeds || other.deeds) && { deeds: Math.max(own.deeds ?? 0, other.deeds ?? 0) }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, ...((own.spells || other.spells) && { spells: joinSpells(own.spells, other.spells) }), tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), pets: joinPets(own.pets, other.pets), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
 }

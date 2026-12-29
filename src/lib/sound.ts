@@ -42,10 +42,12 @@ function load(u: string, music = false): Promise<AudioBuffer | undefined> {
 }
 /** Fetches sounds ahead, a few at a time, so that the first blow is not a silent one. */
 async function stock(names: string[]) { for (const n of names) { if (!vol.on) return; await Promise.all(takes(n).map(u => load(u))) } }
-const START = ['tap', 'press', 'page', 'done', 'undone', 'logged', 'allday'], FIGHT = ['swing', 'hit', 'thump', 'crit', 'bow', 'arrow', 'bolt', 'boom', 'slam', 'land', 'block', 'parry', 'hurt', 'coin', 'gate', 'die-wolf', 'die-spider', 'die-bat', 'die-ghost', 'die-skeleton', 'die-elemental', 'die-ogre', 'die-soldier']
+/** What each kind of habit sounds like when it is done. */
+const SPELLS = ['stretch', 'gym', 'move', 'food', 'water', 'rest', 'focus'].map(k => 'spell-' + k)
+const START = ['tap', 'press', 'page', 'done', 'undone', 'logged', 'allday', ...SPELLS], FIGHT = ['swing', 'hit', 'thump', 'crit', 'bow', 'arrow', 'bolt', 'boom', 'slam', 'land', 'block', 'parry', 'hurt', 'coin', 'gate', 'die-wolf', 'die-spider', 'die-bat', 'die-ghost', 'die-skeleton', 'die-elemental', 'die-ogre', 'die-soldier']
 /** The sounds the app can make, for the test that each has a recording. */
 export const NAMES = [...START, ...FIGHT, 'deny', 'surge', 'levelup', 'fell', 'victory', 'chest-drop', 'chest-shake', 'chest-burst', 'found-0', 'found-1', 'found-2', 'found-3', 'legend', 'gem', 'equip', 'forge', 'pick', 'crumble', 'axe', 'timber', 'plant', 'cast', 'bite', 'catch',
-  ...['stretch', 'gym', 'move', 'food', 'water', 'rest', 'focus'].map(k => 'spell-' + k), ...REALM_MUSIC.map((_, i) => 'roar-' + i)]
+  ...REALM_MUSIC.map((_, i) => 'roar-' + i)]
 
 /** Fetches what a page is about to need, all at once, when it opens. A sound that is only fetched when it is due comes too late on a slow phone, and is then left out. */
 export function soon(...names: string[]) { if (ctx && vol.on) for (const n of names) for (const u of takes(n)) void load(u) }

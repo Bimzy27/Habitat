@@ -1,0 +1,6 @@
+version: 3
+requires: { platform: android }
+steps:
+  - launch: com.bimzy27.streakbound
+  - await: { visible: { text: 0 of 3 habits done }, timeout: 60000 }
+  - run: ../../parts/first-habit.yaml

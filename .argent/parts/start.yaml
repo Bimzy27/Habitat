@@ -1,0 +1,15 @@
+# From the first screen to Today, as a human of the Unbroken with the three habits that are ticked already.
+version: 3
+executionPrerequisite: The app has just been installed and opened.
+steps:
+  - await: { visible: { text: What do you want to keep up? }, timeout: 60000 }
+  - scroll-to: { target: { text: { equals: Continue } } }
+  - tap: { text: { equals: Continue } }
+  - await: { visible: { text: Want a calorie target? }, timeout: 20000 }
+  - scroll-to: { target: { text: { equals: Skip for now } } }
+  - tap: { text: { equals: Skip for now } }
+  - await: { visible: { text: Create your hero }, timeout: 20000 }
+  - tap: { text: { equals: Create a human } }
+  - await: { visible: { text: Locked once you begin }, timeout: 20000 }
+  - tap: { text: { equals: Fight as a human } }
+  - await: { visible: { text: 0 of 3 habits done }, timeout: 30000 }

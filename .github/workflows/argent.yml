@@ -27,7 +27,7 @@ jobs:
           TAG=${TAG:-$(head -1 tags)}; [[ $TAG = v* ]] || TAG=v$TAG
           grep -qxF "$TAG" tags || { echo "::error::There is no release called $TAG"; exit 1; }
           # Sorted from new to old: the first one after it with another feature number.
-          FROM=${FROM:-$(sed "1,/^${TAG//./\\.}\$/d" tags | grep -vE "^${TAG%.*}\." | head -1)}; [[ $FROM = v* ]] || FROM=v$FROM
+          FROM=${FROM:-$(sed "0,/^${TAG//./\\.}\$/d" tags | grep -vE "^${TAG%.*}\." | head -1)}; [[ $FROM = v* ]] || FROM=v$FROM
           echo "Testing $TAG, and the update to it from $FROM" | tee -a "$GITHUB_STEP_SUMMARY"
           gh release download --repo google/bundletool --pattern 'bundletool-all-*.jar' --output bundletool.jar
           mkdir apps; echo "$TAG" > apps/tag; echo "$FROM" > apps/from

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { DateKey, Habit, State } from './types'
 import { addDays, midnight, range } from './dates'
-import { blank, fromTemplate, hasLike, migrate, TEMPLATES } from './store'
+import { AREAS, blank, fromTemplate, hasLike, likely, migrate, TEMPLATES } from './store'
 import { apply, flatten } from './records'
 import { change, isDone, streak, valueOn } from './streaks'
 import { blankGame, settle, view } from '../game/rules/game'
@@ -62,6 +62,8 @@ describe('habits of one\'s own in the game', () => {
 })
 
 describe('ideas for habits', () => {
-  it('never need another app', () => { for (const t of TEMPLATES) expect(['manual', 'workout', 'food']).toContain(t.source.kind) })
+  it('come without a link to anything outside the app', () => { for (const t of TEMPLATES) expect(['manual', 'food']).toContain(t.source.kind) })
+  it('are each in one area of life', () => { expect(AREAS.flatMap(a => a.ideas.map(t => t.name)).sort()).toEqual(TEMPLATES.map(t => t.name).sort()) })
+  it('lend their picture to a name someone typed', () => { expect(likely('Read 10 pages')).toBe('book'); expect(likely('Bread baking')).toBeUndefined(); expect(likely('')).toBeUndefined() })
   it('leave out what someone already does', () => { expect(hasLike([habit()], { name: 'Stretch' })).toBe(true); expect(hasLike([habit({ name: 'Bread baking' })], { name: 'Read' })).toBe(false); expect(hasLike([habit({ archived: true })], fromTemplate(TEMPLATES[0], 1))).toBe(false) })
 })

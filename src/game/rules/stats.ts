@@ -1,5 +1,6 @@
 import type { Rarity } from './types'
 import type { Stance } from './stances'
+import { worth, type Procs } from './procs'
 import { tr } from '../../lib/words'
 
 /**
@@ -23,7 +24,7 @@ export const STAT: Record<StatKey, string> = {
 export const add = (a: Stats, b: Stats, k = 1): Stats => { const n = { ...a }; for (const q in b) n[q as StatKey] = (n[q as StatKey] ?? 0) + b[q as StatKey]! * k; return n }
 
 /** Percentages that talents and other systems add on top. */
-export interface Mods { attr: Record<Attr, number>; all: number; off: number; tough: number; rec: number; boss: number; crit: number; hit: number; dodge: number; guard: number }
+export interface Mods { attr: Record<Attr, number>; all: number; off: number; tough: number; rec: number; boss: number; crit: number; hit: number; dodge: number; guard: number; /** what talents set loose in one stance */ procs?: Procs }
 export const noMods = (): Mods => ({ attr: { str: 1, agi: 1, sta: 1, int: 1, spi: 1 }, all: 1, off: 1, tough: 1, rec: 1, boss: 1, crit: 0, hit: 0, dodge: 0, guard: 0 })
 
 /** What the character sheet shows. Chances are fractions. */
@@ -51,10 +52,13 @@ export function derive(raw: Stats, m: Mods, level: number, o: { shield: boolean;
   const armor = 2 * agi + g('armor') * m.tough, absorb = Math.min(.75, armor / (armor + 400 + 85 * level)), resisted = Object.fromEntries(SCHOOLS.map(k => [k, rise(g(k), h / 2, .75)])) as Record<School, number>
   // Three pillars. Each attribute gives one point in all, split over what it does. The way he fights makes some count for more and others for less.
   const w = o.stance.lean
-  const swing = (missing: number, foe: number) => (1 + (crit + spellCrit) / 2) * (1 - missing) * (1 - Math.max(0, foe - expertise)), base = 1.05 * .95 * .95
+  const luck = { crit: (crit + spellCrit) / 2, dodge, parry }, plain = m.procs ? worth(m.procs, luck) : { hits: 1 + luck.crit, crits: 0 }, lone = m.procs ? worth(m.procs, luck, true) : plain
+  const swing = (missing: number, foe: number, w = plain) => w.hits * (1 - missing) * (1 - Math.max(0, foe - expertise)), base = 1.05 * .95 * .95
   const off = (str * w.str + .5 * agi * w.agi + .8 * int * w.int + .5 * o.stance.ap * g('ap') * m.all + .8 * o.stance.sp * g('sp') * m.all + g('dps') * m.all) * m.off, guard = 1 / ((1 - dodge) * (1 - parry) * (1 - block * .35) * (1 - absorb * .7) * (1 - resisted[o.school] * .3))
   const tough = (.5 * agi * w.agi + sta * w.sta) * m.tough * (guard * .9025) ** .35, rec = (.2 * int * w.int + spi * w.spi + (g('hp5') + g('mp5') + .5 * g('heal')) * m.all) * m.rec
-  const power = Math.round(asPower(off * swing(miss, .05) / base + tough + rec)), boss = asPower(off * swing(missBoss, .115) / (1.05 * .91 * .885) + tough + rec) * m.boss
+  // Health that comes back with every hit, or with the critical ones.
+  const back = (w: typeof plain) => 1 + (m.procs?.siphon ?? 0) + (m.procs?.thirst ?? 0) * w.crits, hard = tough * (1 + (m.procs?.frost ?? 0) * .5)
+  const power = Math.round(asPower(off * swing(miss, .05) * back(plain) / base + hard + rec)), boss = asPower(off * swing(missBoss, .115, lone) * back(lone) / (1.05 * .91 * .885) + hard + rec) * m.boss
   const ap = 2 * str + agi + g('ap') * m.all, sp = int + (g('sp') + g('heal') / 3) * m.all, weapon = 2 + level * .3 + g('dps') * 1.6
   return {
     power, boss, sheet: {

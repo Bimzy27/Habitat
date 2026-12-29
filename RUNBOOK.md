@@ -9,6 +9,8 @@ Look here first when a release is bad, something is down, data is lost or a key 
 | the website is down | the web version has not answered for 10 minutes | The website is down |
 | sign-in is down | Supabase has not answered for 10 minutes | The server is down |
 | the database is down or filling up | no answer for 10 minutes, or more than 350 of the free 500 MB are used | The server is down |
+| no copy of the database last night | the newest nightly copy is more than 26 hours old | A copy is missing |
+| a player was reported | somebody reported a name on the leaderboard in the last day | A player was reported |
 
 ## A bad release
 
@@ -26,6 +28,27 @@ Phones with the app keep working. Look at [githubstatus.com](https://www.githubs
 ## The server is down
 
 The app keeps working offline and sends everything later, so nothing is lost by waiting. Look at [status.supabase.com](https://status.supabase.com), then at the [project](https://supabase.com/dashboard/project/aklggofogmuthsxealin): a free project is paused after a week without use, and Restore project brings it back within a few minutes. If the database is filling up, find out who or what fills it (`select user_id, count(*), sum(pg_column_size(data)) from public.records group by 1 order by 3 desc limit 10`) before deleting anything. The paid plan holds 8 GB.
+
+## Data is lost
+
+Every night at 17:40 UTC everything people have on the server is copied inside the database and kept for seven nights. That helps after a bad migration or a wrong delete. **It does not help if the whole Supabase project is gone:** for that there has to be a copy somewhere else. Phones and browsers hold their own data either way and send it again.
+
+In the [SQL editor](https://supabase.com/dashboard/project/aklggofogmuthsxealin/sql):
+
+1. See what there is: `select night, at, counts from backup.nights order by night`. Tonight's copy replaces nothing older, but the eighth night back is deleted, so do not wait.
+2. Bring back what is missing, in this order, because each needs the ones before it: `select tab, backup.restore('2026-12-30', tab) from backup.tables() order by n`. Rows that are still there are left alone, so it is safe to run twice.
+3. For one person: `backup.restore('2026-12-30', 'public.records', '<user id>')`.
+4. To put rows back that are there but wrong, add `true`: `backup.restore('2026-12-30', 'private.players', null, true)`. This overwrites everything newer in that table, so take a copy first with `select backup.take()`, unless today's was already made and is the good one: it replaces the copy of the same day.
+
+After bringing records back, run `private.players` and `private.days` again with `true`: a record of somebody's reset empties both.
+
+## A copy is missing
+
+In the same SQL editor: `select * from cron.job_run_details order by start_time desc limit 5` says why the last ones failed. Make one by hand with `select backup.take()`. A project that was paused has missed its nights, and carries on by itself.
+
+## A player was reported
+
+`select sent_at, name, player from private.reports order by sent_at desc` shows the names. To free a rude one, give that player another name: `update private.players set name = 'Player' || floor(random() * 90000 + 10000) where user_id = '<player>'`. The alert ends by itself a day after the report.
 
 ## A key got out
 

@@ -62,6 +62,9 @@ export const TUNING = {
   // Spells (spells.ts). effort: what a scroll takes, weapon: scrolls that come with each weapon found. star: levels to a star, max: five stars.
   // What a level and a star add, times what that kind of bonus counts for: a hundredth of crit is worth more than a hundredth of damage.
   spells: { effort: 25, weapon: 3, star: 5, max: 25, each: 0.004, perStar: 0.02, kinds: { off: 1, boss: 1.2, crit: 0.45, tough: 1, rec: 1.3, all: 0.3 } },
+  // Talents (talents.ts, procs.ts). row: points in a tree for each further tier. dmg: the damage of what they set loose, next to a plain hit. low, full: how much of a fight an enemy is nearly dead or unhurt.
+  // alone: what counts of a talent for crowds against a boss, brief: what counts of one for long fights against everyone else.
+  talents: { row: 5, dmg: { riposte: 1.5, quake: 1.2, titan: 4, venom: 1.5, blast: 1.2, rain: 3, pierce: 5, bolt: 1.25, burn: 1.2, star: 2, void: 3 }, low: 0.3, full: 0.25, alone: 0.5, brief: 0.7 },
   mastery: { perDay: 3, step: 1.5, each: 0.04 }, // points a full day gives, shared between the kinds of habit you did
   // Setting out again. A full day of habits brings each + (wave / per) ^ steep feathers: enough for a skill within the first week, while a chapter that went deep still pays far better.
   // first: what the first chapter brings on top, whenever it ends. The owner wants the tree on day one, and this buys a first skill there and then.

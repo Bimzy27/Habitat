@@ -9,6 +9,7 @@ import { bossAt, retry } from '../rules/game'
 import { REALMS } from '../rules/items'
 import { each, held, weakAt } from '../rules/stances'
 import { castIn } from '../rules/spells'
+import { procsOf } from '../rules/talents'
 import { skillsOf } from '../rules/tree'
 import { fallsBefore, isBoss } from '../rules/waves'
 import type { Reward } from '../rules/types'
@@ -36,7 +37,7 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
   const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) { toast(text); if (m[0] === 'levelup') sfx('levelup'); else if (m[0] === 'fell') sfx('victory') } else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
   // A boss shows the health it has left in this fight, everything else how far through the wave he is.
   const scene: Wave = [v.at.wave, v.duel ? 1 - v.duel.foe : v.at.part, v.boss, v.down, weakAt(v.at.wave)], was0 = useRef(v.down)
-  const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(lookOf(s.game), x.id), sheet: v.stances[x.id].sheet, spells: castIn({ g, owned: v.owned }, x.id) })), race: s.game.race, skills: skillsOf(g), pet: v.pal }
+  const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(lookOf(s.game), x.id), sheet: v.stances[x.id].sheet, spells: castIn({ g, owned: v.owned }, x.id), procs: procsOf(g, x.id) })), race: s.game.race, skills: skillsOf(g), pet: v.pal }
 
   useEffect(() => {
     // Waves cleared while nobody looked are told by Return.tsx, not shouted as a jump.

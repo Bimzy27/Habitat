@@ -103,7 +103,6 @@ export const TUNING = {
   // The Book of Deeds: the share of it that is filled, in percent, and the bonus that brings for good. They add up.
   marks: [[10, { gold: 0.1 }], [25, { all: 0.03 }], [50, { work: 0.15 }], [100, { all: 0.1 }]] as [number, { gold?: number; all?: number; work?: number }][],
 
-  tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.
   // The store. Gems come from the daily chest and from bosses. Shields and pauses may never touch Power, chests or the leaderboard.
   // big: every so many daily chests, one holds more. hold: how many can be bought ahead. Earned ones have no limit.
   shop: false as boolean, // whether gems can be spent yet. Until then the store says that it is coming, its tab is hidden (lib/flags.ts), and streaks earn every token
@@ -115,7 +114,7 @@ export const TUNING = {
   patron: { days: 7, packs: { fire: 5, banner: 15, keep: 30 }, tiers: [[5, { gold: 0.1 }], [15, { haggle: 0.1, away: 4 }], [20, { work: 0.1, tools: 0.1 }], [30, { forge: 0.1, thrift: 0.1 }], [45, { scholar: 0.1, delve: 0.1 }], [50, { pals: 0.1, boots: 0.5 }]] as [number, Partial<Record<'gold' | 'haggle' | 'away' | 'work' | 'tools' | 'forge' | 'thrift' | 'scholar' | 'delve' | 'pals' | 'boots', number>>][] },
   gems: { daily: 10, big: 30, every: 7, boss: 5 },
   shield: { every: 14, price: 100, hold: 3 }, // earned with each two weeks of a streak, saves one missed day
-  pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak
+  pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak, holds every streak for a few days or pays for another people or side
   rescue: 3, // the shortest streak worth asking about, in days
   swordDays: [7, 30, 100],
   combos: [['Woodcutter', 1], ['Boomerang', 1], ['Whirlwind', 2], ['Needlepoint', 4], ['Skyfall', 6], ['Earthbreaker', 9], ['Moonrise', 12], ['Tempest', 16]] as [string, number][]

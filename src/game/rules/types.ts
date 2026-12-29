@@ -113,7 +113,7 @@ export interface Game {
   rules?: number // which rules dressed him last
   title?: number // the highest title an outfit has given him (TUNING.ranks). The strongest outfit is not always the rarest, and nothing earned is taken away
   race?: string // who he is, chosen once when the hero is created. Without it the app asks before anything else
-  remade?: number // change tokens spent on becoming someone else
+  remade?: number // how often he became someone else, each time for a streak pause
   reset?: number // when everything was wiped to start over. Tells records from before apart from the new hero, on every device
 }
 export interface Reward { id: string; title: string; why: string; grade: 'chest' | 'streak' | 'boss' | 'daily' | 'raid' }

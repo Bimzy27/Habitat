@@ -8,7 +8,7 @@ import { allPets, build, doToday, findPet, finishWork, give, LAST, maxed, type M
 import { MARKS } from '../rules/deeds'
 import { sworn, VOWS } from '../rules/chapters'
 import { TRADES } from '../rules/trades'
-import { bank, forgeOf, retry, tokensLeft, wearBest } from '../rules/game'
+import { bank, forgeOf, retry, wearBest } from '../rules/game'
 import { gemsOf, tokensOf } from '../rules/purse'
 import { forgetPacks } from '../rules/patron'
 import { ITEMS, KINDS, NOUN, RARITIES, REALMS, RELICS, TOPICS, TRACKS } from '../rules/items'
@@ -66,9 +66,7 @@ function Hero({ s }: { s: State }) {
       <div className="prow"><PixelButton onClick={() => play(x => toWave(x, Math.ceil(x.run.wave / 10) * 10 + (x.run.wave % 10 ? 0 : 10)))}>Next boss</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / per + 1) * per + 1))}>Next boss chest</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / realm + 1) * realm + 1))}>Next realm</PixelButton></div>
       <div className="prow"><PixelButton disabled={!v.boss} onClick={() => play(toLoss)}>Lose to this boss</PixelButton><PixelButton disabled={!g.run.down} onClick={() => play(retry)}>Fight it again</PixelButton></div>
       <div className="prow">{JUMPS.map(([n, name]) => <PixelButton key={n} onClick={() => play(x => toWave(x, n))}>{name} {n}</PixelButton>)}</div></Part>
-    <Part title="Hero"><ul className="rows"><Dial name="Level" value={v.level} min={1} max={150} set={n => play(x => toLevel(x, d, n))} /><Dial name="Gold" value={Math.floor(g.gold)} step={1000} max={1e12} set={n => play(x => ({ ...x, gold: n }))} /><Dial name="Feathers" value={g.feathers} step={10} max={9999} set={n => play(x => ({ ...x, feathers: n }))} />
-      {/* Tokens are what the level earned less what was spent, so a gift is written down as spending less. */}
-      <Dial name="Change tokens" value={tokensLeft(g)} max={99} set={n => play(x => ({ ...x, remade: (x.remade ?? 0) + tokensLeft(x) - n }))} /></ul>
+    <Part title="Hero"><ul className="rows"><Dial name="Level" value={v.level} min={1} max={150} set={n => play(x => toLevel(x, d, n))} /><Dial name="Gold" value={Math.floor(g.gold)} step={1000} max={1e12} set={n => play(x => ({ ...x, gold: n }))} /><Dial name="Feathers" value={g.feathers} step={10} max={9999} set={n => play(x => ({ ...x, feathers: n }))} /></ul>
       <p>A level comes with the effort behind it, so raising it fills chests too. Habits of the last week always count.</p>
       <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton onClick={() => play(x => ({ ...x, race: undefined }))}>Create hero again</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>
     <Part title="Ascension"><ul className="rows"><Dial name="Climb" value={g.climb + 1} min={1} max={60} set={n => play(x => toChapter(x, n))} /></ul>

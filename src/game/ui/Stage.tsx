@@ -6,7 +6,6 @@ import { Hint } from '../../components/Hint'
 import { burst, punch } from '../../components/juice'
 import { bossAt, retry } from '../rules/game'
 import { REALMS } from '../rules/items'
-import { TUNING } from '../rules/tuning'
 import { each, held, weakAt } from '../rules/stances'
 import { castIn } from '../rules/spells'
 import { skillsOf } from '../rules/tree'
@@ -73,7 +72,7 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
     const had = readSeen(), fresh = deeds.filter(d => d.done && !had.includes(d.id)); saveSeen(done ? done.split(',') : []); if (fresh.length) { surge.current = true; sfx('done') /* one soft sound, whatever the habit */ }
     for (const d of fresh) { const label = tr('{what} +{n} XP', { what: d.name, n: d.xp }); if (still || !seen.current) { toast(label) } else fight.current?.moment('cast', d.kind, label) }
   }, [done])
-  useEffect(() => { if (v.level > level.current) { const text = tr('Level {n}', { n: v.level }); say(text, 'levelup', text); if (TUNING.tokens.some(l => l > level.current && l <= v.level)) toast(tr('You earned a change token')); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
+  useEffect(() => { if (v.level > level.current) { const text = tr('Level {n}', { n: v.level }); say(text, 'levelup', text); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
 
   const badge = <><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>{tr('power')}</small></strong><Bar kind="xp" value={v.into} max={v.need} label={tr('Level progress')} /></span></>
   return <div className="game stage" ref={box} style={tint(art, v.realm)}>

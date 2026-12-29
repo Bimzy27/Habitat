@@ -57,7 +57,7 @@ export interface Total { stats: Stats; mods: Mods & { surge: number; gold: numbe
 interface Layer { id: string; name: string; opens: number; always?: true; does?: (t: Total, f: Facts) => void; stance?: (t: Total, f: Facts, s: StanceId) => void } // stance: what it does in one stance only, on top of what it does in all. always: it counts from the first wave, only its page opens later
 const every = (n: number): Stats => Object.fromEntries(ATTRS.map(a => [a, n]))
 export const LAYERS: Layer[] = [
-  { id: 'level', name: tr('Level'), opens: 1, does: (t, f) => { t.stats = add(t.stats, every(T.power.attribute + T.power.perLevel * (f.level - 1))) } },
+  { id: 'level', name: tr('Level'), opens: 1, does: (t, f) => { const l = f.level - 1; t.stats = add(t.stats, every(T.power.attribute + T.power.perLevel * l + T.power.levelGrows * Math.max(0, l - T.power.growsFrom) ** 2)) } },
   { id: 'gear', name: tr('Gear'), opens: 1, stance: (t, f, s) => wearing(t, gearFor(f)[s]) },
   { id: 'talents', name: tr('Talents'), opens: 1, does: (t, f) => { const m = { ...noMods(), surge: 1, gold: 1 }; applyTalents(f.g, m); for (const a of ATTRS) t.mods.attr[a] *= m.attr[a]; for (const k of ['all', 'off', 'tough', 'rec', 'boss', 'surge', 'gold'] as const) t.mods[k] *= m[k]; for (const k of ['crit', 'hit', 'dodge', 'guard'] as const) t.mods[k] += m[k] } },
   { id: 'mastery', name: tr('Habits'), opens: 1, does: (t, f) => { for (const a of ATTRS) t.mods.attr[a] *= 1 + (habitBoost(f, a) - 1) * (1 + gift(f.g, 'habit')) } },

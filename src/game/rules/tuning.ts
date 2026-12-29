@@ -14,7 +14,9 @@ export const TUNING = {
   flame: { max: 10, lose: 2, perDay: 0.05 },
   xpToNext: (level: number) => 60 + 18 * level,
 
-  power: { attribute: 20, perLevel: 2.1, unworn: 0.08, perForge: 0.07, perRealm: 0.05, gear: 0.28, gearGrows: 0.065 }, // every attribute starts at 20 and grows with the level
+  // Every attribute starts at `attribute` and grows by `perLevel`, and past level growsFrom + 1 faster and faster (levelGrows). Gear comes on top: about ten times the Power after a month, where it once was 35.
+  // With more of `gear` or gearGrows it dwarfs every other system again: a test in lab.test.ts and the bots both watch that.
+  power: { attribute: 21.5, perLevel: 2.1, levelGrows: 0.15, growsFrom: 5, unworn: 0.08, perForge: 0.07, perRealm: 0.05, gear: 0.19, gearGrows: 0.065 },
   // Points an item brings at full weight, and its item level. The sixteen other slots are why this is less than half of what four slots once gave.
   // Each quality is worth about half as much again as the one before, so a better colour is always felt.
   itemPoints: { poor: 1.5, common: 5, uncommon: 8, rare: 12, epic: 18, legendary: 27 } as Record<Rarity, number>,
@@ -37,7 +39,7 @@ export const TUNING = {
     [18, { common: 4, uncommon: 20, rare: 46, epic: 28, legendary: 2 }], [32, { uncommon: 8, rare: 32, epic: 48, legendary: 12 }], [45, { uncommon: 4, rare: 20, epic: 50, legendary: 26 }]
   ] as [number, Partial<Record<Rarity, number>>][],
   // What people call him, by the average quality of what he wears: 0 for rags and nothing, 5 for all legendary.
-  ranks: [[tr('Nobody@rank'), 0], [tr('Recruit@rank'), 0.35], [tr('Fighter@rank'), 1], [tr('Veteran@rank'), 2.05], [tr('Champion@rank'), 3.05], [tr('Legend@rank'), 3.95]] as [string, number][],
+  ranks: [[tr('Nobody@rank'), 0], [tr('Recruit@rank'), 0.35], [tr('Fighter@rank'), 1], [tr('Veteran@rank'), 2.05], [tr('Champion@rank'), 3.05], [tr('Legend@rank'), 4.25]] as [string, number][],
   chestGold: 60, streakGold: 150, bossGold: 80, bossGoldGrows: 1.12, nothingNew: 4, // gold is multiplied when there is nothing left to find
 
   // Waves. Every tenth is a boss. The realm's boss comes back each time and falls for good on the fiftieth, which is what fills a boss chest.

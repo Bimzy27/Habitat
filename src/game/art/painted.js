@@ -2,7 +2,7 @@
    A hero is a skeleton (rig.js) with the pieces of what he wears hung on it. The poses, the moves and their timing come from figure.js, so
    anyone can wear anything in every move. Monsters are whole paintings, one for each key pose.
    There are hundreds of pieces, so nothing is loaded until it is needed: say what is coming with need(), and what is not there is not drawn. */
-import { TAU, GY, mix, clamp, BEAST } from './util.js'
+import { TAU, GY, mix, clamp, near, BEAST } from './util.js'
 import { ART } from './gear.js'
 import { REALMS } from './realms.js'
 import { Figure, LAIR, REST, RIVALS, SETS } from './figure.js'
@@ -68,9 +68,10 @@ const OPEN = new Set(['icecrown', 'visor', 'wizard', 'crown', 'rotcap'])
 const SCALE = { 'st-ember': .6, 'bo-wind': 1, kiln: .84, dragon: .92, maul: .9, anchor: .9, 'ax-doom': .7, black: .95, breaker: .84, bell: .84, 'st-tree': .8, cleaver: .82, meteor: .88, 'da-shiv': .9 }
 const art = id => T[id] ? id : '', armed = gear => T['w-' + gear.weapon] ? gear.weapon : 'club', TWO = id => !!ITEM[id]?.two, STAFF = id => /^st-/.test(id)
 /** How far up a weapon the fist closes, from its foot to its tip. */
-/** Short blades are carried low, with the point behind him. Everything longer goes up over the shoulder. */
+/** How a weapon is carried between blows: its angle, and where the fist is from the shoulder. Daggers hang low with the point behind him (REAR).
+    Everything longer stands upright in front of him (FRONT), beside his face and never over it. LEAN: the widest ones lean a little further away. */
 export const LOW = new Set(['da-shiv', 'da-viper'])
-const REAR = [-2.93, -13, 23], TALL = [-2.1, -12, 20]
+const REAR = [-2.93, -13, 23], FRONT = [-1.2, 32, 24], LEAN = { anchor: -1.05, 'ax-doom': -1.05 }
 export const grip = id => STAFF(id) ? .42 : TWO(id) ? .15 : .11
 /** The skeleton of each people, made once. */
 const RIGS = {}, rigOf = me => RIGS[me.n] ||= new Rig(build(T, { who: { ...me, chests: CHESTS, helms: HATS, packs: PACKS, heads: ['head', 'bald', 'flat', 'ear'].map(k => me.n + '-' + k).filter(k => T[k]) }, weapons: Object.fromEntries(names(/^w-/).map(k => { const { ends, bow } = T[k]; if (bow) return [k, { a: bow[0], b: bow[1], at: 0, l: 1 }]; const [a, b] = ends; return [k, { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]), at: grip(k.slice(2)) }] })) }), image)
@@ -101,10 +102,12 @@ export const WINGED = new Set(['raven', 'phoenix'])
 export const sideOf = hero => new Figure({ hero }).side
 
 export class Painted extends Figure {
+  /** The angle he comes back to after a move. */
+  get holdAt() { const w = this.way; return w === 'bow' ? .5 : LOW.has(armed(this.gear)) ? -2.45 : LEAN[armed(this.gear)] || (w === 'staff' ? -1.32 : FRONT[0]) }
   pose(...a) {
-    const w = this.way, at = this.atk, [rest0, hx, hy] = LOW.has(armed(this.gear)) ? REAR : TALL; let c = a[0] || this.c, under = 0
+    const w = this.way, at = this.atk, low0 = LOW.has(armed(this.gear)), [rest0, hx, hy] = low0 ? REAR : [this.holdAt, FRONT[1], FRONT[2]], from0 = this.holdAt; let c = a[0] || this.c, under = 0
     // From the carry into a move that starts in front or below, the blade comes round under him, close past the ground. Over the top it would sweep through his face.
-    if (at && w !== 'bow' && w !== 'staff') { const k = at.m.k[0], u = clamp(at.t / k[0]); if (u < 1 && k[1].sw > -1 && Math.abs((at.from?.sw ?? -2.45) + 2.45) < .6) { under = 1 - u * u * (3 - 2 * u); c = { ...c, sw: mix(k[1].sw - TAU, rest0, under) }; if (c.sw < -Math.PI) c.sw += TAU } }
+    if (at && low0) { const k = at.m.k[0], u = clamp(at.t / k[0]); if (u < 1 && k[1].sw > -1 && Math.abs((at.from?.sw ?? -2.45) + 2.45) < .6) { under = 1 - u * u * (3 - 2 * u); c = { ...c, sw: mix(k[1].sw - TAU, rest0, under) }; if (c.sw < -Math.PI) c.sw += TAU } }
     const p = super.pose(c, ...a.slice(1))
     // Short legs: he crouches half as deep as the drawn hero did, or they fold up under him. The head sits close on the neck.
     { const down = Math.max(0, c.cr * 1.5) * .55; for (const q of [p.hip, p.sh, p.hd, p.hand, p.neck]) q[1] -= down; p.hd[0] -= 2.5; p.hd[1] += 3 }
@@ -114,10 +117,12 @@ export class Painted extends Figure {
     const k0 = 21 * (1 - this.pace) * (at && !at.m.air ? 1.35 : 1); p.f1[0] -= k0; p.f2[0] += k0
     // Low down it is a lunge: the back foot slides away with its heel up, instead of the leg folding under him.
     const low = at && !at.m.air ? clamp((p.hip[1] - GY + this.Z.rig.hip - 1) / 9) * clamp(1 + jy / 6) : 0; p.f1[0] -= 8 * low; p.f1[2] += .35 * low; p.f1[1] -= 1.5 * low; p.f2[0] += 5 * low
-    // Between fights a weapon leans over the near shoulder, pointing up (TALL). Only a dagger hangs beside the hip with its point behind him (REAR).
-    const step = Math.sin(this.run * TAU) * this.pace, rest = w === 'bow' || w === 'staff' ? 0 : (at ? Math.max(1 - at.t / .2, (at.t - .86) / .14) : 1), ca = clamp(rest) * clamp(1.6 - Math.abs(c.sw + 2.45) * 2), carry = p.carry = under || ca * ca * (3 - 2 * ca)
-    if (carry) { let q = Math.atan2(p.dy, p.dx); if (q > 0) q -= TAU; if (!under) q = mix(q, rest0 + step * .07, carry); const l = mix(Math.hypot(p.dx, p.dy), 1, carry); p.dx = Math.cos(q) * l; p.dy = Math.sin(q) * l; p.hand = [mix(p.hand[0], p.sh[0] + hx - step * 5, carry), mix(p.hand[1], p.sh[1] + hy - Math.abs(step) * 1.5, carry)] }
+    // Between blows a weapon goes back to where it is carried (FRONT, or REAR for a dagger).
+    const step = Math.sin(this.run * TAU) * this.pace, rest = w === 'bow' || w === 'staff' ? 0 : (at ? Math.max(1 - at.t / .2, (at.t - .86) / .14) : 1), ca = clamp(rest) * clamp(1.6 - Math.abs(near(c.sw, from0) - c.sw) * 2), carry = p.carry = under || ca * ca * (3 - 2 * ca)
+    if (carry) { let q = Math.atan2(p.dy, p.dx); if (!low0) q = near(rest0, q); else if (q > 0) q -= TAU; if (!under) q = mix(q, rest0 + step * .07, carry); const l = mix(Math.hypot(p.dx, p.dy), 1, carry); p.dx = Math.cos(q) * l; p.dy = Math.sin(q) * l; p.hand = [mix(p.hand[0], p.sh[0] + hx - step * 5, carry), mix(p.hand[1], p.sh[1] + hy - Math.abs(step) * 1.5, carry)] }
     if (w === 'staff') p.hand[0] += 5
+    // Held up in front of him, a weapon stands behind his face: whatever its size, it never covers it.
+    p.guard = !low0 && (carry > .5 || w === 'staff' && !at)
     const free = 1 - carry, up = clamp(-p.dy), z = 1 + .2 * free; p.hand = [p.sh[0] + (p.hand[0] - p.sh[0]) * z + 3 * free, p.sh[1] + (p.hand[1] - p.sh[1]) * z + 3 * (1 - up) * free]
     // Winding up, the fist goes behind the head and not in front of it. Whatever is still too near the face is moved out of the way.
     if (at && w !== 'bow') { const k = clamp(-p.dx * 1.6) * clamp(-p.dy * 2.2) * free; p.hand = [mix(p.hand[0], p.sh[0] - 25, k), mix(p.hand[1], p.sh[1] - 17, k)] }
@@ -161,7 +166,7 @@ export class Painted extends Figure {
       const b = into(sh); R.set('shoulder-' + key, b[0], b[1]); R.set('wrist-' + key, -me.wrist, 0); R.set('hand-' + key, x, y, a, 1, flip); const glove = art(G.hands), back = glove && 'hb-' + glove.slice(3); R.wear('hand-' + key, key === 'near' ? (back || grip) : glove || grip); R.wear('arm-' + key, (SLEEVE.includes(G.body) ? 'sleeve-' + G.body : me.n + '-arm') + ((open || y < sh[1] - 4) && (!G.body || G.body === 'rags' || SLEEVE.includes(G.body)) ? '' : '0')); R.wear('cuff-' + key, art(G.wrist)) }
     const N = S(...sn), F = S(...sf), pull = 10 + p.pl * 16, h1 = loose ? [p.sh[0] + 24, p.sh[1] + 6] : bow ? [p.hand[0] - p.dx * pull, Math.max(p.hand[1] - p.dy * pull, Math.min(p.hand[1] + 26, p.hd[1] + 22))] : p.hand
     hold('near', h1[0], h1[1], loose ? null : bow ? aim - Math.PI / 2 : aim, N)
-    const swing = Math.sin(this.run * TAU) * this.pace, free = [p.sh[0] + 14 + swing * 7, p.sh[1] + 21 - Math.abs(swing) * 3], on = staff ? mix(13, -11, clamp((Math.hypot(p.hand[0] - F[0], p.hand[1] - F[1]) - 18) / 16)) : -9.5, k = two || staff ? loose ? 0 : 1 - (p.carry || 0) : 0, grab = [p.hand[0] + p.dx * on, p.hand[1] + p.dy * on], both = k > .5
+    const swing = Math.sin(this.run * TAU) * this.pace, free = [p.sh[0] + 14 + swing * 7, p.sh[1] + 21 - Math.abs(swing) * 3], on = staff ? mix(13, -11, clamp((Math.hypot(p.hand[0] - F[0], p.hand[1] - F[1]) - 18) / 16)) : -9.5, k = two || staff ? loose ? 0 : 1 : 0, grab = [p.hand[0] + p.dx * on, p.hand[1] + p.dy * on], both = k > .5
     const h2 = held ? S(shield ? 19 : 21, shield ? 16 : 13) : bow ? p.hand : [mix(free[0], grab[0], k), mix(free[1], grab[1], k)]; const point = T['w-' + off]?.aim ?? (p.dx < 0 ? .25 : -.35); hold('far', h2[0], h2[1], bow ? aim - Math.PI / 2 : both ? aim : knife ? point : null, F, both)
     // ---- what he wears
     const hat = art(G.head), pads = art(G.shoulder), seat = G.legs && art('seat-' + G.legs.slice(3)); R.wear('body', me.n + '-body'); R.wear('seat', seat); R.wear('chest', art(G.body)); R.wear('belt', art(G.waist)); R.wear('neck', art(G.neck)); R.wear('head', `${me.n}-${!hat ? 'head' : OPEN.has(hat) ? 'flat' : 'bald'}`); R.wear('ear', hat && OPEN.has(hat) && hat !== 'visor' ? me.n + '-ear' : ''); R.wear('helm', hat); R.wear('shield', knife ? 'w-' + off : off); R.wear('back', bare || !PACKS.includes(G.back) ? '' : G.back); R.wear('pad-near', pads); R.wear('pad-far', shield ? '' : pads)
@@ -182,7 +187,7 @@ export class Painted extends Figure {
     const rx = p.hd[0] - 2 - W.x, ry = p.hd[1] - 3 - W.y, ux = Math.cos(W.a), uy = Math.sin(W.a), across = !loose && (staff && p.dx < .15 || rx * ux + ry * uy > 14) && Math.abs(rx * uy - ry * ux) < 24
     const butt = both && !staff && Math.hypot(W.x - ux * 16 - p.hd[0], W.y - uy * 16 - p.hd[1]) < 34 && p.dy > -.1
     const behind = !bow && !loose && (p.high || p.fl < .6 && p.dy < -.06 || face(N, h1)); if (behind) { move(['weapon'], 'head'); move(both ? ['hand-far', 'hand-near'] : ['hand-near'], 'head') }
-    else { if ((across || butt) && !bow) move(['weapon'], 'head'); if (both && face(F, h2)) move(['hand-far'], across ? 'weapon' : 'head')
+    else { if ((across || butt || p.guard) && !bow) move(['weapon'], 'head'); if (both && face(F, h2)) move(['hand-far'], across ? 'weapon' : 'head')
       // With the fist beside the head, the whole arm is in front of it.
       if (h1[1] < p.hd[1] + 17) move(['arm-near', 'cuff-near', 'pad-near'], bow ? 'hand-near' : 'weapon' && order.indexOf('weapon') > order.indexOf('head') ? 'weapon' : 'hand-near') }
     for (const s of ['near', 'far']) { order.splice(order.indexOf('cuff-' + s), 1); order.splice(order.indexOf('hand-' + s) + 1, 0, 'cuff-' + s) }
@@ -193,7 +198,7 @@ export class Painted extends Figure {
     if (this.emit) return; const [who, gear] = rivalGear(this.side, e.k, this.realm), { weapon } = gear, keep = {}, g = this.g, names = ['hero', 'gear', 'c', 'run', 'pace', 'atk', 'fierce', 'cloak', 'hx', 'low', 't', 'blink', 'tier', 'dim', 'size0']; for (const n of names) keep[n] = this[n]
     const bow = weapon.startsWith('bo-'), staff = weapon.startsWith('st-'), a = near || bow || staff ? Math.sin(t * 5) : 0, wind = Math.max(0, a), hit = Math.max(0, -a)
     this.hero = who; this.tier = 0; this.gear = gear; this.atk = null; this.fierce = 1; this.hx = 0; this.t = t; this.blink = 1; this.low = 0; this.pace = near ? 0 : .8; this.run = t * 1.1
-    this.c = { ...REST, sw: bow ? .05 : staff ? -1.3 + hit * .8 : -2.35 - wind * .3 + hit * 2.7, re: bow ? 17 : 11 + hit * 9, lean: hit * .3 - wind * .12, ox: hit * 9 - wind * 4, cr: hit * 5, pl: bow ? wind : 0 }
+    this.c = { ...REST, sw: bow ? .05 : staff ? -1.3 + hit * .8 : this.holdAt - wind * 1.8 + hit * 1.6, re: bow ? 17 : 11 + hit * 9, lean: hit * .3 - wind * .12, ox: hit * 9 - wind * 4, cr: hit * 5, pl: bow ? wind : 0 }
     g.save(); g.scale(-1, 1); g.translate(0, -GY); const p = this.pose(), n = this.spot(p, p.neck), chain = k => Array.from({ length: 10 }, (_, i) => ({ x: n[0] - i * k * .82, y: n[1] + i * k * .3 + Math.sin(t * 5 - i * .8) * i * .5 })); this.cloak = chain(6); this.man(p); g.restore(); Object.assign(this, keep)
   }
   /** The pet beside him. at: its steps so far, still: whether they stand, bite: 0 to 1 through a strike. */

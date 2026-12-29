@@ -14,6 +14,7 @@ import { learnAll } from './talents'
 import { settleRaid, weekOf } from './dungeon'
 import { lead } from './purse'
 import { mark } from './book'
+import { FORTRESSES, marchAll } from './march'
 import { canSet, nextGem, setGem, type Setting } from './jewels'
 import { discover, feedAll, growthFor, PETS } from './pets'
 import { TUNING as T } from './tuning'
@@ -21,7 +22,7 @@ import { DISHES, HALLS, TRADES } from './trades'
 import { STONES, stonesFor } from './mine'
 import { TOTEMS } from './grove'
 import { FISH } from './water'
-import type { Game, Kind, Loot, Slot, TradeId, View } from './types'
+import type { Game, Kind, Loot, March, Slot, TradeId, View } from './types'
 import { fallsBefore } from './waves'
 
 /**
@@ -84,8 +85,12 @@ export const toStock = (g: Game, id: TradeId, s: number): Game => ({ ...g, trade
 /** Something to do in every profession that is open: that many strikes and bait, and trees that are fully grown. */
 export function toCrafts(g: Game, today: DateKey, n: number): Game {
   const { effort } = gather(g, today)
-  return { ...g, dig: g.dig && { ...g.dig, from: effort - (g.dig.spent + n) * T.dig.effort }, water: g.water && { ...g.water, from: effort - (g.water.spent + n) * T.water.effort }, delve: g.delve && { ...g.delve, from: effort - (g.delve.spent + n) * T.delve.effort }, grove: g.grove && { ...g.grove, trees: g.grove.trees.map(t => t && { ...t, at: effort - 16 * T.fullDay }) } }
+  return { ...g, dig: g.dig && { ...g.dig, from: effort - (g.dig.spent + n) * T.dig.effort }, water: g.water && { ...g.water, from: effort - (g.water.spent + n) * T.water.effort }, delve: g.delve && { ...g.delve, from: effort - (g.delve.spent + n) * T.delve.effort }, march: toSteps(g, effort, n), grove: g.grove && { ...g.grove, trees: g.grove.trees.map(t => t && { ...t, at: effort - 16 * T.fullDay }) } }
 }
+/** So many steps for the march, which opens if it has not. */
+export const toSteps = (g: Game, effort: number, n: number): March => { const m = g.march ?? { from: 0, spent: 0, fort: 0, way: [], siege: 0 }; return { ...m, from: effort - (m.spent + n) * T.fullDay } }
+/** Somewhere else on the Long March: before this fortress, at the start of its map or outside its gate. */
+export const toFort = (g: Game, today: DateKey, fort: number, gate = false): Game => { const { effort } = gather(g, today), n: Game = { ...g, march: { ...toSteps(g, effort, 20), fort, way: gate ? Array.from({ length: T.march.rows }, () => 0) : [], siege: 0 } }; return n }
 /** A chapter that is ready to end: as many full days of habits in it as it takes. */
 export const toFull = (g: Game, today: DateKey): Game => ({ ...g, from: Math.min(g.from, gather(g, today).effort - T.feathers.full * T.fullDay) })
 /** The chapter he is in. The ones before it count as full. */
@@ -103,6 +108,7 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   for (const t of TRADES) n = toStock(toTrade(n, t.id, 40), t.id, 1e6)
   const all = (l: { id: string }[], v: number) => Object.fromEntries(l.map(x => [x.id, v])); n = { ...n, tools: all(TRADES, 20), halls: all(HALLS, T.cap.hall(60)), dishes: all(DISHES, T.cap.hall(60)) }
   n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
+  n = toFort(n, today, FORTRESSES.length)
   n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), spells: Object.fromEntries(SPELLS.map(s => [s.id, T.spells.max - 1])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
   return mark(gather(allPets(wearBest(learnAll(n, 60), today), today, now), today))
 }
@@ -128,7 +134,7 @@ export function spend(g: Game, today: DateKey, now: number): Game {
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
   }
   for (let i = 0; i < 99; i++) { const l = [...TRADES.map(t => t.id), ...PETS.map(p => `pet-${p.id}` as Setting)].filter(x => canSet(g, x)).sort((a, b) => nextGem(g, a)! - nextGem(g, b)!); if (!l.length) break; g = setGem(g, l[0], now) }
-  g = spellAll(workAll(g, today, now), today); g = tradeAll(g, gather(g, today)); return feedAll(gather(g, today))
+  g = spellAll(workAll(g, today, now), today); g = marchAll(gather(g, today), view(g, [], today).rate, now); g = tradeAll(g, gather(g, today)); return feedAll(gather(g, today))
 }
 /** Ticks off what is planned for today. keep: the share of habits this player gets done. */
 export function doToday(s: State, now: number, keep = 1): State {

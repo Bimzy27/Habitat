@@ -8,9 +8,11 @@ import { Pick, Sheet, toast } from '../../components/ui'
 import { buy, canBuy, lead, pause, pauseDays, pausedTo, rescue, toBig, tokensOf, type Token, useShields } from '../rules/purse'
 import { deedsOn } from '../rules/signals'
 import { TUNING as T } from '../rules/tuning'
-import type { Game, Reward } from '../rules/types'
+import type { Game, Reward, View } from '../rules/types'
 import { Bar, Chest, Gem, ItemIcon, PixelButton } from './bits'
 import { Rewards } from './Rewards'
+import { GemsGo } from './Jewels'
+import type { Go } from '../../App'
 import { play, useToday } from './useGame'
 import './store.css'
 import { spell, tr } from '../../lib/words'
@@ -34,9 +36,9 @@ const GOODS: { t: Token; name: string; says: string }[] = [{ t: 'shield', name: 
 /** The tab says what is coming, and nothing can be tapped. When it opens (TUNING.shop), what is for sale goes here. */
 export const Store = () => <div className="panel soon"><ItemIcon id="gem" size={132} /><h2>{tr('Coming soon')}</h2><p>{tr('Your gems are safe until it opens. A daily chest for finishing every habit brings more.')}</p></div>
 
-/** The daily chest, and what a streak earns to protect itself. Nothing here gives Power, and a chest is never for sale. */
-export function Daily({ s, g }: { s: State; g: Game }) {
-  const { daily, v } = useToday(s), [list, setList] = useState<Reward[] | null>(null), [ask, setAsk] = useState(false), long = useMemo(() => lead(s, today()), facts(s)), paused = until(s)
+/** The daily chest, and what a streak earns to protect itself. What is on this page gives no Power, and a chest is never for sale. */
+export function Daily({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) {
+  const { daily } = useToday(s), [list, setList] = useState<Reward[] | null>(null), [ask, setAsk] = useState(false), long = useMemo(() => lead(s, today()), facts(s)), paused = until(s)
   const asked = deedsOn(s, today()).filter(d => d.part >= 1 || !d.free), did = asked.filter(d => d.part >= 1).length, step = T.gems.every - toBig(g), got = !!g.loot[`daily-${today()}`]
   return <>
     <div className="panel daily">
@@ -46,6 +48,7 @@ export function Daily({ s, g }: { s: State; g: Game }) {
           : got ? <p>{tr('Opened. The next one is for tomorrow’s habits.')}</p> : <><p>{asked.length ? tr('Finish every habit of today') : tr('No habits are planned today')}</p>{asked.length > 0 && <div className="barnum"><Bar kind="wave" value={did} max={asked.length} label={tr('{k} of {n} habits done', { k: did, n: asked.length })} /><small>{did}/{asked.length}</small></div>}</>}</div>
       <ol className="seven" aria-label={tr('Big chest in {n}', { n: toBig(g) })}>{Array.from({ length: T.gems.every }, (_, i) => <li key={i} className={(i < step ? 'on' : '') + (i === T.gems.every - 1 ? ' big' : '')}><Gem size={i === T.gems.every - 1 ? 26 : 18} /><small>{i === T.gems.every - 1 ? T.gems.big : T.gems.daily}</small></li>)}</ol>
     </div>
+    <GemsGo g={g} v={v} go={go} />
     <h2>{tr('Keep your streak')}<Ask say={tr('What tokens do')} title={tr('They save streaks, nothing else')} tip={<><Gives list={[{ art: <ItemIcon id="shield" size={46} />, big: spell(T.shield.every, 'day'), small: tr('in a row earn a shield') }, { art: <ItemIcon id="pause" size={46} />, big: spell(T.pause.every, 'day'), small: tr('in a row earn a pause') }]} /><p className="tag"><ItemIcon id="lock" size={24} /><span>{tr('No Power, no chests, no rank')}</span></p></>} /></h2>
     <ul className="goods">{GOODS.map(({ t, name, says }) => { const n = tokensOf(g, t), can = canBuy(g, t), every = T[t].every, into = long % every; return <li key={t} className="panel">
       <span className="own"><ItemIcon id={t} size={64} /><b aria-label={tr('You have {n}', { n })}>{n}</b></span>

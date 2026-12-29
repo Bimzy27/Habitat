@@ -6,8 +6,8 @@ import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
 /**
- * The store: gems, streak shields and streak pauses. Gems and tokens keep a streak alive and do nothing else. They never reach Power, chests or
- * the leaderboard (purse.test.ts holds them to that), chests are only ever earned, and everything on sale can be earned as well.
+ * The purse: gems, streak shields and streak pauses. Tokens keep a streak alive and do nothing else. They never reach Power, chests or the
+ * leaderboard (purse.test.ts holds them to that), and chests are only ever earned. Gems are only earned too, because jewels.ts makes them help in the game.
  * What is owned is never saved as a number. It is added up from what came in and what was spent, so two devices always agree.
  */
 export type Token = 'shield' | 'pause'

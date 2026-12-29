@@ -49,7 +49,7 @@ export type Mats = Partial<Record<TradeId, number>>
 /** v: which rules filled it. Chests from before there were this many slots are read as holding a little more. */
 export interface Loot { items: string[]; gold: number; at: number; relic?: string; mats?: Mats; gems?: number; v?: number }
 /** One line in the purse: gems, streak shields and streak pauses that came in (above 0) or were paid (below 0). */
-export interface Entry { g?: number; s?: number; p?: number; at: number }
+export interface Entry { g?: number; s?: number; p?: number; at: number; dug?: { floor: number; open: number } }
 /** A day on which no streak breaks. A pause covers a few days and remembers the first, so that it counts as one. */
 export type Guard = { k: 'shield' } | { k: 'pause'; from: DateKey }
 /** The mine. from: the effort from which strikes are counted, spent: strikes used, open: blocks broken on this floor, one bit each, stones: found so far, by attribute. */

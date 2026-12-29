@@ -2,6 +2,7 @@ import type { Game, Pets, Streak } from './types'
 import type { Mods } from './stats'
 import { isFull } from './chapters'
 import { bossesBefore, fallsBefore } from './waves'
+import { collarBy, jewelsOf } from './jewels'
 import { TUNING as T } from './tuning'
 import { num, pct, tr } from '../../lib/words'
 
@@ -50,15 +51,17 @@ const done: Record<Love, (k: Pick<Known, 'g'> & Partial<Known>) => number> = {
 const own = (g: Game, id: string) => g.pets?.own[id]
 /** What it takes from level 1 to this one. */
 export const growthFor = (level: number) => { let n = 0; for (let l = 1; l < level; l++) n += P.next(l); return n }
-export interface PetView { pet: Pet; found: boolean; fresh: boolean; beside: boolean; level: number; into: number; need: number; full: boolean; wait: number | null; counts: number }
+export interface PetView { pet: Pet; found: boolean; fresh: boolean; beside: boolean; level: number; into: number; need: number; full: boolean; wait: number | null; jewels: number; counts: number }
 /** level: what his own level allows, see T.cap.pet. A pet that has to wait keeps what it learned meanwhile. */
 export function petOf(k: Grown, id: PetId): PetView {
-  const pet = PET[id], x = own(k.g, id), beside = !!x && palOf(k.g) === id; if (!x) return { pet, found: false, fresh: false, beside, level: 0, into: 0, need: P.next(1), full: false, wait: null, counts: 0 }
-  const grown = x.fed * P.treat + Math.floor(Math.max(0, done[pet.love](k) - x.n) * P.love[pet.love]), cap = Math.min(P.max, T.cap.pet(k.level)); let level = 1; while (level < cap && grown >= growthFor(level + 1)) level++
+  const pet = PET[id], x = own(k.g, id), beside = !!x && palOf(k.g) === id; if (!x) return { pet, found: false, fresh: false, beside, level: 0, into: 0, need: P.next(1), full: false, wait: null, jewels: 0, counts: 0 }
+  const jewels = jewelsOf(k.g, `pet-${id}`), grown = x.fed * P.treat + Math.floor(Math.max(0, done[pet.love](k) - x.n) * P.love[pet.love]), cap = Math.min(P.max, T.cap.pet(k.level)); let level = 1; while (level < cap && grown >= growthFor(level + 1)) level++
   const full = level >= P.max, need = full ? 1 : P.next(level), into = full ? 1 : Math.min(need, grown - growthFor(level)); let wait = null as number | null
   if (!full && into >= need) for (let l = k.level; l < 200; l++) if (T.cap.pet(l) > level) { wait = l; break }
-  return { pet, found: true, fresh: !x.met, beside, level, into, need, full, wait, counts: level * (beside ? P.beside : 1) }
+  return { pet, found: true, fresh: !x.met, beside, level, into, need, full, wait, jewels, counts: worthOf(level, beside, jewels) }
 }
+/** What a level counts for: twice beside him, and more with each gem on its collar. */
+export const worthOf = (level: number, beside: boolean, jewels: number) => level * (beside ? P.beside : 1) * collarBy(jewels)
 export const petsOf = (k: Known & { level: number }) => PETS.map(p => petOf(k, p.id))
 /** Who walks beside him. The first one he found, until he picks another. */
 export const palOf = (g: Game): PetId | null => { const l = g.pets?.own ?? {}; return l[g.pets?.pal ?? ''] ? g.pets!.pal as PetId : (Object.keys(l).filter(id => id in PET) as PetId[]).sort((a, b) => l[a].at - l[b].at || a.localeCompare(b))[0] ?? null }

@@ -34,7 +34,7 @@ export function MineFace({ g }: { g: Game }) {
       return s.broken ? <div key={i} className={`dug ${s.block}`} role="img" aria-label={[FOUND[s.block!], where, tr('{n} find near|{n} finds near', { n: s.near }), s.draft && tr('a draft')].filter(Boolean).join(', ')}>
         {s.block === 'vein' && <ItemIcon id="mat-ore" size={38} />}{s.block === 'geode' && <ItemIcon id={`stone-${s.stone}`} size={42} />}{s.block === 'down' && <ItemIcon id="way" size={44} />}
         {s.near > 0 && <b className="clue">{s.near}</b>}{s.draft && <i><ItemIcon id="draft" size={20} /></i>}</div>
-        : <button key={i} className={`block b${(i * 7 + v.floor) % 4}`} aria-label={tr('Break {where}', { where })} disabled={!v.strikes} onClick={e => hit(i, e.currentTarget)} />
+        : <button key={i} className={`block b${(i * 7 + v.floor) % 4}${s.lit ? ' lit' : ''}`} aria-label={tr('Break {where}', { where }) + (s.lit ? `, ${tr('something glimmers')}` : '')} disabled={!v.strikes} onClick={e => hit(i, e.currentTarget)} />
     })}</div>
     <p className="says" role="status">{says || (v.strikes ? '' : tr('Your habits bring new strikes'))}</p>
     <div className="prow">{v.way && <PixelButton main onClick={next}><ChevronsDown size={20} />{tr('Go down')}</PixelButton>}{v.strikes > 0 && <PixelButton onClick={() => { for (let i = 0; i < 3; i++) sfx('pick', { wait: i * .16 }); sfx('crumble', { wait: .5 }); play(x => digAll(gather(x, d))); setSays('') }}>{tr('Dig for me')}</PixelButton>}</div>

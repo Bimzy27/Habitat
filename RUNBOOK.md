@@ -9,6 +9,8 @@ Look here first when a release is bad, something is down, data is lost or a key 
 | the website is down | the web version has not answered for 10 minutes | The website is down |
 | sign-in is down | Supabase has not answered for 10 minutes | The server is down |
 | the database is down or filling up | no answer for 10 minutes, or more than 350 of the free 500 MB are used | The server is down |
+| no copy of the database last night | the newest nightly copy is more than 26 hours old | A copy is missing |
+| a player was reported | somebody reported a name on the leaderboard in the last day | A player was reported |
 
 ## A bad release
 
@@ -39,6 +41,14 @@ In the [SQL editor](https://supabase.com/dashboard/project/aklggofogmuthsxealin/
 4. To put rows back that are there but wrong, add `true`: `backup.restore('2026-12-30', 'private.players', null, true)`. This overwrites everything newer in that table, so take a copy first with `select backup.take()`, unless today's was already made and is the good one: it replaces the copy of the same day.
 
 After bringing records back, run `private.players` and `private.days` again with `true`: a record of somebody's reset empties both.
+
+## A copy is missing
+
+In the same SQL editor: `select * from cron.job_run_details order by start_time desc limit 5` says why the last ones failed. Make one by hand with `select backup.take()`. A project that was paused has missed its nights, and carries on by itself.
+
+## A player was reported
+
+`select sent_at, name, player from private.reports order by sent_at desc` shows the names. To free a rude one, give that player another name: `update private.players set name = 'Player' || floor(random() * 90000 + 10000) where user_id = '<player>'`. The alert ends by itself a day after the report.
 
 ## A key got out
 

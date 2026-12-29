@@ -54,7 +54,7 @@ export const TUNING = {
   opens: { spells: 11, feathers: 31, relics: 51, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551 },
   later: { hand: 28, table: 45, old: 60, twin: 84 }, // and what comes after that, in full days of habits (LATER in chapters.ts)
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
-  cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2), spell: (level: number) => 2 + Math.floor(level / 2) },
+  cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2), spell: (level: number) => 3 + Math.floor(level * .6) },
   train: { each: 0.015, cost: 20, grows: 1.4 }, // of its attribute, per lesson
   study: { each: 0.02, enchant: 0.025, gold: 60, grows: 1.6, hours: [0.5, 1, 2, 4, 6, 8, 12, 16, 20, 24], habitHours: 3 },
   // Spells (spells.ts). effort: what a scroll takes, weapon: scrolls that come with each weapon found. star: levels to a star, max: five stars.

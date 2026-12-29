@@ -191,8 +191,8 @@ export function roll(r: Reward, g: Game, now: number): Loot {
   const told = r.id.startsWith('chapter-'), more = 1 + gift(g, 'trunk'), gold = told ? T.chapter.gold * more : r.grade === 'streak' ? T.streakGold : T.chestGold, luck = Object.values(g.loot).filter(l => l.relic === 'clover').length, know = { g, level: levelNow(g) }
   if (!told && r.grade === 'streak' && n < T.streakFind) return { items: [], gold, mats: goods(know, T.chestHours.streak), at: now, v: 3 }
   const all = ITEMS.filter(i => i.realm === undefined && !owned.has(i.id)), full = bothBusy(g.worn), better = all.filter(i => RARITIES.indexOf(i.rarity) > has(i.slot) && !(full && i.slot === 'off'))
-  // The very first find is a plain weapon for any stance, so the first new weapon and its spell come early.
-  const arms = r.id === 'chest-0' ? better.filter(i => isArm(i.slot) && i.rarity === 'common') : [], from = arms.length ? arms : better.length ? better : all
+  // The very first find is a plain weapon for any stance, and every third one is a weapon for a stance that still fights with what it had on the first day. So nobody waits long for the three of them and their spells.
+  const arms = /^chest-/.test(r.id) && n % 3 === 0 ? better.filter(i => isArm(i.slot) && !has(i.slot) && (n > 0 || i.rarity === 'common')) : [], from = arms.length ? arms : better.length ? better : all
   const chance = oddsFor(r, g), odds = RARITIES.map((k, i) => (chance[k] ?? 0) * (1 + luck * .08 * (i - 1))); let x = rnd() * odds.reduce((a, b) => a + b, 0), pick = odds.findIndex(o => o > 0 && (x -= o) < 0); if (pick < 0) pick = odds.length - 1
   // Nothing of that quality would help him: then it is the next one up that does, or the best of what is left.
   const q = RARITIES.map((_, i) => i).filter(i => from.some(y => y.rarity === RARITIES[i])), rarity = RARITIES[q.find(i => i >= pick) ?? q[q.length - 1]]

@@ -63,13 +63,13 @@ class Fight extends Fx {
     if (b && (!boss || wave !== was.wave)) { b.hp = 0; this.kill(b, GY - b.z - FOE[b.k].h * b.s, FOE[b.k]) }
     else if (boss && !b && !this.wipe && !(this.won > 0)) for (const e of this.E) if (e.hp > 0) { e.hp = 0; this.kill(e, GY - e.z - FOE[e.k].h * e.s, FOE[e.k]) }
   }
-  // ---- three weapons. arms: for each stance what he wears in it, his sheet and his spells. The one he fights in is laid over gear, sheet and spells.
-  suit(arms) { const { gear, sheet, spells } = arms[this.arm] || Object.values(arms)[0]; return { gear, sheet, spells } }
+  // ---- three weapons. kits: for each stance what he wears in it, his sheet and his spells. The one he fights in is laid over gear, sheet and spells.
+  suit(kits) { const { gear, sheet, spells } = kits[this.arm] || Object.values(kits)[0]; return { gear, sheet, spells } }
   /** He takes up the weapon that whoever stands closest is weak to, between two blows and once he can run with it. If its pictures take too long he does it anyway. */
   rearm(dt) {
-    const foe = this.E.reduce((a, e) => e.hp > 0 && (!a || e.x < a.x) ? e : a, null), want = foe?.weak; if (!this.arms?.[want] || want === this.arm) { this.waits = 0; return } if (this.atk || this.lies || this.wipe) return
-    this.waits = (this.waits || 0) + dt; if (!this.fits({ gear: this.arms[want].gear }) && this.waits < 2.2) return
-    (this.decks ||= {})[this.arm] = this.deck; this.deck = this.decks[want]; this.arm = want; this.waits = 0; Object.assign(this, this.suit(this.arms)); this.queue = []; this.coming = null; this.turn2 = -1; this.rest = Math.min(this.rest ?? 9, 1.4); const x = this.hx, y = GY - 54, c = this.fx[2]
+    const foe = this.E.reduce((a, e) => e.hp > 0 && (!a || e.x < a.x) ? e : a, null), want = foe?.weak; if (!this.kits?.[want] || want === this.arm) { this.waits = 0; return } if (this.atk || this.lies || this.wipe) return
+    this.waits = (this.waits || 0) + dt; if (!this.fits({ gear: this.kits[want].gear }) && this.waits < 2.2) return
+    (this.decks ||= {})[this.arm] = this.deck; this.deck = this.decks[want]; this.arm = want; this.waits = 0; Object.assign(this, this.suit(this.kits)); this.queue = []; this.coming = null; this.turn2 = -1; this.rest = Math.min(this.rest ?? 9, 1.4); const x = this.hx, y = GY - 54, c = this.fx[2]
     this.ring('swing'); this.p({ k: 'glow', x, y, c, s: 110, life: .35 }); this.p({ k: 'ring', x, y, c, s: 16, life: .35 }); this.many(9, () => ({ k: 'twinkle', x: x + $r(-22, 26), y: y + $r(-34, 26), c: Math.random() < .7 ? c : '#ffffff', vy: -$r(20, 90), s: $r(5, 12), life: $r(.3, .6), rot: $r(-.4, .4) }))
   }
 
@@ -274,7 +274,7 @@ class Fight extends Fx {
   }
   /** Orders what this fight will need, long before it does: his steps, the moves he favours now, and everyone who lives here. */
   plan() {
-    if (!REEL.painter || this.calm) return; const l = this.lair, me = this.self(), now = [me, this.arms && Object.values(this.arms).map(a => JSON.stringify(a.gear)).join(), this.realm, this.deck?.list, this.deck?.next, REEL.painter && 1].join(); if (now === this.planned) return; this.planned = now; REEL.forget()
+    if (!REEL.painter || this.calm) return; const l = this.lair, me = this.self(), now = [me, this.kits && Object.values(this.kits).map(a => JSON.stringify(a.gear)).join(), this.realm, this.deck?.list, this.deck?.next, REEL.painter && 1].join(); if (now === this.planned) return; this.planned = now; REEL.forget()
     let later = false // his steps and his first chain come quickly. The rest leaves room for everything else the phone has to do.
     const him = (word, job) => { const key = me + word; if (!REEL.has(key)) REEL.ask({ key, ...this.who(), ...job, later }, 0) }, them = k => { for (const near of [false, true]) for (let i = 0; i < ROUND; i++) { const [key, job] = this.soldier({ k }, near, i); if (!REEL.has(key)) REEL.ask({ key, ...job(), later }, 0) } }
     // First every third picture, so he moves early on, only a little coarsely. Then what lies between.
@@ -283,7 +283,7 @@ class Fight extends Fx {
     for (const k of [...(this.deck?.list || []), this.deck?.next]) if (k) { for (const [w, job] of early(this.frames(k, true))) him(w, job); later = true } for (let i = 0; i < 24; i++) him('idle' + i, { pose: 'breath', u: (i + .5) / 24, shut: false })
     for (const k of new Set([...this.E.filter(e => !e.boss).map(e => e.k), ...l.waves.flat()])) if (RIVALS[this.side][k]) them(k)
     // The other two weapons: his steps and one chain with each, so he can change without a pause when the next ones are weak to something else.
-    if (this.arms) { const was = [this.gear, this.deck]; for (const a of ORDER.slice(ORDER.indexOf(this.arm) + 1).concat(ORDER).slice(0, 2)) if (this.arms[a]) { this.gear = this.arms[a].gear; this.deck = this.decks?.[a]; const me = this.self(), list = this.hand(this.known()); (this.decks ||= {})[a] = this.deck; const him = (word, job) => { const key = me + word; if (!REEL.has(key)) REEL.ask({ key, ...this.who(), ...job, later }, 0) }; for (const [w, job] of early(this.steps())) him(w, job); for (const [w, job] of early(this.frames(list[0], true))) him(w, job) } [this.gear, this.deck] = was }
+    if (this.kits) { const was = [this.gear, this.deck]; for (const a of ORDER.slice(ORDER.indexOf(this.arm) + 1).concat(ORDER).slice(0, 2)) if (this.kits[a]) { this.gear = this.kits[a].gear; this.deck = this.decks?.[a]; const me = this.self(), list = this.hand(this.known()); (this.decks ||= {})[a] = this.deck; const him = (word, job) => { const key = me + word; if (!REEL.has(key)) REEL.ask({ key, ...this.who(), ...job, later }, 0) }; for (const [w, job] of early(this.steps())) him(w, job); for (const [w, job] of early(this.frames(list[0], true))) him(w, job) } [this.gear, this.deck] = was }
   }
   corpse(o) { const g = this.g, u = o.t / o.life, f = FOE[o.e.k], cy = -f.h * o.e.s, a = o.a, sep = EASE.o(clamp(u * 2.4)) * 13; for (const s of [-1, 1]) { g.save(); g.globalAlpha = clamp((1 - u) * 3.5); g.translate(o.x, GY - o.z + cy); g.translate(-Math.sin(a) * s * sep * .7 + s * 3 * u + 16 * u, Math.cos(a) * s * sep * (s > 0 ? .5 : 1) + (s < 0 ? u * u * 30 : 0)); g.rotate(s * u * .5); const w = new Path2D(), c = Math.cos(a), n = Math.sin(a), pt = (x, y) => [x * c - y * n, x * n + y * c]; [[-200, 0], [200, 0], [200, s * 200], [-200, s * 200]].forEach((q, i) => i ? w.lineTo(...pt(...q)) : w.moveTo(...pt(...q))); g.clip(w); g.translate(-o.e.x, -(GY - o.e.z) - cy); this.foe(o.e); g.restore() } }
   cutGlow(o) { const u = o.t / o.life, g = this.g, r = FOE[o.e.k].h * o.e.s * 1.35; if (u > .4) return; g.save(); g.translate(o.x + 8 * u, GY - o.z - FOE[o.e.k].h * o.e.s); g.rotate(o.a); const w = 3.4 * (1 - u / .4); g.fillStyle = this.R.blade[0]; g.fill(poly([[-r, 0], [0, -w], [r, 0], [0, w]], 0)); g.restore() }

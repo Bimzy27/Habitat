@@ -36,7 +36,7 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
   const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) { toast(text); if (m[0] === 'levelup') sfx('levelup'); else if (m[0] === 'fell') sfx('victory') } else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
   // A boss shows the health it has left in this fight, everything else how far through the wave he is.
   const scene: Wave = [v.at.wave, v.duel ? 1 - v.duel.foe : v.at.part, v.boss, v.down, weakAt(v.at.wave)], was0 = useRef(v.down)
-  const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, arms: each(x => ({ gear: held(s.game.worn, x.id), sheet: v.stances[x.id].sheet, spells: castIn({ g, owned: v.owned }, x.id) })), race: s.game.race, skills: skillsOf(g), pet: v.pal }
+  const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(s.game.worn, x.id), sheet: v.stances[x.id].sheet, spells: castIn({ g, owned: v.owned }, x.id) })), race: s.game.race, skills: skillsOf(g), pet: v.pal }
 
   useEffect(() => {
     // Waves cleared while nobody looked are told by Return.tsx, not shouted as a jump.

@@ -4,18 +4,18 @@ import { FIGURE } from './heroes.js'
 import { sight } from './scenes.js'
 import { REEL } from './reel.js'
 /** What a fight needs before it can show itself: him, the place, and the monsters of this realm. Soldiers come a moment later. */
-const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, arms, realm, pet }) => Promise.all([sight(realm), need([...(arms ? Object.values(arms).flatMap(a => heroPieces(hero, a.gear)) : heroPieces(hero, gear)), ...petPieces(pet?.id), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])
+const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, kits, realm, pet }) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => heroPieces(hero, a.gear)) : heroPieces(hero, gear)), ...petPieces(pet?.id), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])
 /* Runs one live fight on a canvas: the clock, what waits its turn, and how fine it is drawn on this phone. It is told things in plain
    messages and never asked anything back, so it works the same in a thread of its own (show-worker.js) as on the page. */
 export class Show {
   /** look: who fights and where, in the words of Fight. size: { w, h, d } in screen units and pixels per unit. */
   constructor(cv, { look, size, wave, still, started, told }) {
     this.still = still; this.told = told; this.size = size; this.queue = []; this.seen = true
-    const f = this.f = new Fight(cv, { app: true, calm: still, ...look, room: size }); f.on(...wave); if (look.arms) Object.assign(f, f.suit(look.arms)); this.next = f.realm
+    const f = this.f = new Fight(cv, { app: true, calm: still, ...look, room: size }); f.on(...wave); if (look.kits) Object.assign(f, f.suit(look.kits)); this.next = f.realm
     this.stocked = stock(look).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); f.heard = []; started?.(); if (!still) this.run() })
   }
   /** He changed: other gear, more power, another realm. Shown once the pictures for it are there. The last word counts. */
-  look(l) { const mine = this.newest = l; stock({ hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l, now = { ...o, ...(race ? { race, hero: FIGURE[race] || 'wanderer' } : {}), ...(o.arms ? this.f.suit(o.arms) : {}) }; this.next = realm; if (this.still) { Object.assign(this.f, now, { realm }); this.f.heel(1); this.f.draw() } else this.fit = { now, till: performance.now() + 3000 } }, e => console.warn(e)) }
+  look(l) { const mine = this.newest = l; stock({ hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l, now = { ...o, ...(race ? { race, hero: FIGURE[race] || 'wanderer' } : {}), ...(o.kits ? this.f.suit(o.kits) : {}) }; this.next = realm; if (this.still) { Object.assign(this.f, now, { realm }); this.f.heel(1); this.f.draw() } else this.fit = { now, till: performance.now() + 3000 } }, e => console.warn(e)) }
   wave(...w) { this.f.on(...w); if (this.still) this.f.draw() }
   /** A big moment: cast, shout, surge, fell or levelup. They play one after another. */
   moment(name, ...a) { this.queue.push([name, a]) }
@@ -32,7 +32,7 @@ export class Show {
       this.id = requestAnimationFrame(tick); deaf = 0; if (!this.seen) { last = t; return }
       if (wait <= 0 && this.queue.length && !f.wipe) { const [name, a] = this.queue.shift(); f[name](...a); wait = 1.25; busy = 3 }
       // Other gear is put on once he can run in it, or he would stand frozen until the first pictures of it are there.
-      if (this.fit && (f.fits(this.fit.now) || t > this.fit.till)) { Object.assign(f, this.fit.now); if (f.arms) Object.assign(f, f.suit(f.arms)); this.fit = null }
+      if (this.fit && (f.fits(this.fit.now) || t > this.fit.till)) { Object.assign(f, this.fit.now); if (f.kits) Object.assign(f, f.suit(f.kits)); this.fit = null }
       // A boss gets to fall before the scenery changes.
       if (this.next !== f.realm && !f.wipe && !(f.won > .2)) f.go(this.next)
       // Half speed drawing while nothing special happens saves battery.

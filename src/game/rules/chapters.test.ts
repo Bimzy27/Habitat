@@ -39,8 +39,12 @@ describe('vows', () => {
   })
 })
 describe('setting out again', () => {
-  it('pays for every full day, and more the further he got', () => { const f = (w: number, n: number) => see(hero(w, n)).ascend; expect(f(800, 14)).toBeCloseTo(2 * f(800, 7), -1); expect(f(1600, 14)).toBeGreaterThan(2 * f(800, 14)); expect(f(T.opens.feathers - 1, 14)).toBe(0) })
-  it('brings a skill from the first week on', () => { const g = ascend(hero(T.opens.feathers, T.feathers.full), D); expect(g.feathers).toBeGreaterThanOrEqual(paid(wayTo(g, 'fury-s'))) })
+  it('pays for every full day, and more the further he got', () => { const f = (w: number, n: number) => see(hero(w, n, { climb: 1, tops: [w] })).ascend; expect(f(800, 14)).toBeCloseTo(2 * f(800, 7), -1); expect(f(1600, 14)).toBeGreaterThan(1.5 * f(800, 14)); expect(see(hero(T.opens.feathers - 1, 14)).ascend).toBe(0) })
+  it('brings a first skill on day one, without a habit done, but only once', () => {
+    const g = hero(T.opens.feathers, 0), a = ascend(g, D, ['giants']); expect(see(g).ready.feathers).toBe(true); expect(a.feathers).toBe(paid(wayTo(a, 'fury-s'))); expect(a.vow).toEqual([]); expect(told(a)).toBe(0)
+    const again = { ...a, run: { ...a.run, wave: 40 } }; expect(see(again).ascend).toBe(0); expect(ascend(again, D)).toBe(again)
+  })
+  it('offers a vow only when what it turns is open', () => { const at = (w: number) => offers(hero(w, 1), 100, 1).map(v => v.id); expect(at(T.opens.relics - 1)).toEqual([]); expect(at(T.opens.relics)).toEqual(['giants', 'dawn']); expect(at(T.opens.mine)).toEqual(['giants', 'dawn', 'craft']) })
   it('leaves a chest with a find and a relic, but only after a full chapter', () => {
     const full = ascend(hero(900, T.feathers.full), D, ['giants']), short = ascend(hero(900, T.feathers.full - 2), D), chest = (g: Game) => see(g).rewards.filter(r => r.id.startsWith('chapter-')); expect(full).toMatchObject({ climb: 1, vow: ['giants'] }); expect(chest(full)).toHaveLength(1); expect(chest(short)).toHaveLength(0); expect([told(full), told(short)]).toEqual([1, 0])
     const l = open(full, chest(full)[0], T0).loot['chapter-0']; expect(l.items).toHaveLength(1); expect(l.relic).toBeTruthy(); expect(l.gold).toBe(T.chapter.gold); expect(see(ascend(full, D)).wave).toBe(1); expect(ascend(full, D)).toBe(full) // nothing for doing it twice

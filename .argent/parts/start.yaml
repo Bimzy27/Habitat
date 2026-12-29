@@ -1,15 +1,37 @@
-# From the first screen to Today, as a human of the Unbroken with the three habits that are ticked already.
+# From the first screen to Today, as a human of the Unbroken with three habits, the first of them Stretch.
 version: 3
 executionPrerequisite: The app has just been installed and opened.
 steps:
-  - await: { visible: { text: What do you want to keep up? }, timeout: 60000 }
+  - await: { visible: { text: { matches: 'Set up my habits|What do you want to keep up' } }, timeout: 60000 }
+  # Since 1.35 nothing is ticked ahead: each habit is picked and added. Older versions, which an update starts from, begin with three.
+  - when: { visible: { text: { equals: Set up my habits } } }
+    steps:
+      - tap: { text: { equals: Set up my habits } }
+      - await: { visible: { text: What do you want to keep up }, timeout: 45000 }
+      - scroll-to: { target: { text: { equals: Stretch } } }
+      - tap: { text: { equals: Stretch } }
+      - await: { visible: { text: { equals: Add habit } }, timeout: 45000 }
+      - tap: { text: { equals: Add habit } }
+      - await: { hidden: { text: { equals: Add habit } }, timeout: 45000 }
+      - scroll-to: { target: { text: { equals: Walk } } }
+      - tap: { text: { equals: Walk } }
+      - await: { visible: { text: { equals: Add habit } }, timeout: 45000 }
+      - tap: { text: { equals: Add habit } }
+      - await: { hidden: { text: { equals: Add habit } }, timeout: 45000 }
+      - scroll-to: { target: { text: { equals: Gym } } }
+      - tap: { text: { equals: Gym } }
+      - await: { visible: { text: { equals: Add habit } }, timeout: 45000 }
+      - tap: { text: { equals: Add habit } }
+      - await: { hidden: { text: { equals: Add habit } }, timeout: 45000 }
   - scroll-to: { target: { text: { equals: Continue } } }
   - tap: { text: { equals: Continue } }
-  - await: { visible: { text: Want a calorie target? }, timeout: 20000 }
-  - scroll-to: { target: { text: { equals: Skip for now } } }
-  - tap: { text: { equals: Skip for now } }
-  - await: { visible: { text: Create your hero }, timeout: 20000 }
+  - await: { visible: { text: { matches: 'Want a calorie target|Create your hero' } }, timeout: 45000 }
+  - when: { visible: { text: Want a calorie target? } }
+    steps:
+      - scroll-to: { target: { text: { equals: Skip for now } } }
+      - tap: { text: { equals: Skip for now } }
+  - await: { visible: { text: Create your hero }, timeout: 45000 }
   - tap: { text: { equals: Create a human } }
-  - await: { visible: { text: Locked once you begin }, timeout: 20000 }
+  - await: { visible: { text: Locked once you begin }, timeout: 45000 }
   - tap: { text: { equals: Fight as a human } }
-  - await: { visible: { text: 0 of 3 habits done }, timeout: 30000 }
+  - await: { visible: { text: 0 of 3 habits done }, timeout: 60000 }

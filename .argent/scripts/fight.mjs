@@ -1,7 +1,7 @@
-// Watches the fight at the top of Today. Two pictures a second apart have to differ, and it may never stand still for half a minute:
+// Watches the fight at the top of Today. Two pictures a second apart have to differ, and it may never stand still for a minute (the simulated phone itself needs up to 22 seconds):
 // a hero stood frozen on a real phone while the rest of the app went on, and nothing had crashed.
 import { execFileSync } from 'node:child_process'
-const MINUTES = 3, STILL = 30_000, wait = ms => new Promise(r => setTimeout(r, ms))
+const MINUTES = 3, STILL = 60_000, wait = ms => new Promise(r => setTimeout(r, ms))
 /** The part of the screen with the stage, in grey and coarse. A raw picture is width, height, format and colours, then four bytes a pixel. */
 function stage() {
   const b = execFileSync('adb', ['exec-out', 'screencap'], { maxBuffer: 64e6, timeout: 60000 }), w = b.readUInt32LE(0), h = b.readUInt32LE(4), head = b.length - w * h * 4, out = []

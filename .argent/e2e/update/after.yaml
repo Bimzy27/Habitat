@@ -1,0 +1,9 @@
+version: 3
+requires: { platform: android }
+steps:
+  - launch: com.bimzy27.streakbound
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 60000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { matches: '^Game' } }
+  - await: { visible: { text: Fed by your habits }, timeout: 60000 }
+  - assert: { hidden: { text: The game hit a problem } }

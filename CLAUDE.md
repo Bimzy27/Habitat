@@ -10,6 +10,7 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 - A pull request that touches nothing the Android build can see is checked in about 2 minutes, without building for Android. The browser walks run in four parts (`npm run smoke:all -- --part 1/4`), and a new walk goes into the list in `tools/all.mjs` with the seconds it takes.
 - In CI a walk that failed runs once more on its own. If it then passes, the run is green with a warning on it: that is a check that is too tight or a fault that comes at random, so find out which.
 - The walk on a simulated Android phone takes about 8 minutes more, on two phones at once (`PART` in `.github/smoke.sh`). It holds up a release only if `android/`, `src/widget`, `src/lib/sync.ts`, `src/lib/native.ts`, `.github` or a Capacitor package changed. Otherwise it runs alongside as `phone-alongside`: look at it after the release, and fix forward if it is red.
+- Before a version goes to everybody, and only then, run the Argent review: `.github/workflows/argent.yml`, started by hand with `tag` (a release that is out, empty for the newest). Argent replays the tests in `.argent` on two simulated phones, without AI, with that release's Google Play bundle, and updates to it from an older one. It takes about 20 minutes, and each log ends with `ARGENT PASSED` or `ARGENT FAILED` and a list.
 - The version is `major.minor` from `package.json` plus the workflow run number. Bump `minor` for notable features.
 - Commit subjects become the release notes, so write them for the person using the app.
 - Before a version goes to Google Play it is a release candidate: the skill `release-candidate` (`.claude/skills`) runs every check and asks the owner. Its playthrough video comes from the skill `demo-video`, which is `npm run demo`: a script (`ACTS` in `tools/demo.mjs`) plays the app and films it. When a flow in that script changes, change its step in the same pull request.
@@ -50,6 +51,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | `supabase/` | `npm run db` (2 s, an empty throwaway Postgres) | then apply it to the live project, and keep the file name equal to the version it got |
 | A flow in the playthrough video, or `tools/film.mjs` | `npm run demo -- --only first` (or `chapter`, `middle`, `end`), about a minute | the video in `out/demo` |
 | `android/`, Capacitor | open a pull request | the `phone` job |
+| `.argent`, or a screen its tests go through (the first visit, a first habit, the chests, a page's tile) | `npx @swmansion/argent e2e check <file>` for the spelling, then a pull request | the `Argent review` run. It tests releases that are out, so a changed screen needs steps for the old and the new one (`when`) |
 
 - A walk fails on script errors, missing screens, anything off the edge of the phone, cut-off button text and a fight that stands still. It cannot tell ugly from good, so look at the pictures too, a few at a time.
 - When a fault gets past the checks, add it to a walk or a test in the same change.

@@ -1,0 +1,105 @@
+version: 3
+requires: { platform: android }
+steps:
+  - launch: com.bimzy27.streakbound
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 60000 }
+  - echo: Food
+  - scroll-to: { target: { text: { matches: '^Food' } } }
+  - tap: { text: { matches: '^Food' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
+  - echo: Body
+  - scroll-to: { target: { text: { matches: '^Body' } } }
+  - tap: { text: { matches: '^Body' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
+  - echo: Calendar
+  - scroll-to: { target: { text: { matches: '^Calendar' } } }
+  - tap: { text: { matches: '^Calendar' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
+  - echo: Trends
+  - scroll-to: { target: { text: { matches: '^Trends' } } }
+  - tap: { text: { matches: '^Trends' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
+  - echo: Settings
+  - scroll-to: { target: { text: { matches: '^Settings$' } } }
+  - tap: { text: { matches: '^Settings$' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
+  - tap: { text: { matches: '^Game' } }
+  - await: { visible: { text: Fed by your habits }, timeout: 60000 }
+  - echo: Gear
+  - scroll-to: { target: { text: { matches: '^Gear' } } }
+  - tap: { text: { matches: '^Gear' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - echo: Talents
+  - scroll-to: { target: { text: { matches: '^Talents' } } }
+  - tap: { text: { matches: '^Talents' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - echo: Trainer
+  - scroll-to: { target: { text: { matches: '^Trainer' } } }
+  - tap: { text: { matches: '^Trainer' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - echo: Daily chest
+  - scroll-to: { target: { text: { matches: '^Daily chest' } } }
+  - tap: { text: { matches: '^Daily chest' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - echo: Pets
+  - scroll-to: { target: { text: { matches: '^Pets' } } }
+  - tap: { text: { matches: '^Pets' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - echo: Journey
+  - scroll-to: { target: { text: { matches: '^Journey' } } }
+  - tap: { text: { matches: '^Journey' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - echo: Book of Deeds
+  - scroll-to: { target: { text: { matches: '^Book of Deeds' } } }
+  - tap: { text: { matches: '^Book of Deeds' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - echo: Ranks
+  - scroll-to: { target: { text: { matches: '^Ranks' } } }
+  - tap: { text: { matches: '^Ranks' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - echo: Stats
+  - scroll-to: { target: { text: { matches: '^Stats' } } }
+  - tap: { text: { matches: '^Stats' } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - assert: { hidden: { text: The game hit a problem } }
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: Fed by your habits }, timeout: 45000 }

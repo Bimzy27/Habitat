@@ -1,0 +1,19 @@
+# Ticks the first habit and opens what it brings: the chest of the first boss and the one for the habit.
+version: 3
+executionPrerequisite: Today is open and nothing is done yet.
+steps:
+  - tap: { text: { equals: Stretch }, role: checkbox }
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
+  - await: { visible: { text: Open 2 chests }, timeout: 30000 }
+  - tap: { text: Open 2 chests }
+  - await: { visible: { text: { equals: Open the chest } }, timeout: 60000 }
+  - tap: { text: { equals: Open the chest } }
+  - await: { visible: { text: Ember Heart }, timeout: 120000 }
+  - await: { visible: { text: Open next (1) }, timeout: 120000 }
+  - tap: { text: Open next (1) }
+  - await: { visible: { text: Keep in bag }, timeout: 120000 }
+  - tap: { text: { matches: '^Wear (it|both|all)$' } }
+  - await: { visible: { text: { equals: Done } }, timeout: 45000 }
+  - tap: { text: { equals: Done } }
+  - await: { hidden: { text: { equals: Done } }, timeout: 45000 }
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }

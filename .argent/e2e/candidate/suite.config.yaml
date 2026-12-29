@@ -1,0 +1,7 @@
+tests:
+  - 1-first-start
+  - 2-habit-and-chests
+  - 3-fight
+  - 4-every-page
+  - 5-reopened-and-offline
+continueOnFailure: false

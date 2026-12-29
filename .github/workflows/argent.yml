@@ -1,0 +1,79 @@
+name: Argent review
+
+# Plays a release like a new person would and updates to it from an older one, on simulated phones, before it goes to everybody (see .argent).
+# It takes the Google Play bundle of a release that is already out, so what is tested is what gets uploaded. Started by hand, or by a change to the tests.
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'The release to test, such as v1.33.274. Empty for the newest', default: '' }
+      from: { description: 'The version people have now, to update from. Empty for the last one with another feature number', default: '' }
+  pull_request:
+    paths: ['.argent/**', '.github/argent.sh', '.github/workflows/argent.yml']
+
+run-name: Argent review ${{ inputs.tag }}
+concurrency: { group: 'argent-${{ github.ref }}-${{ inputs.tag }}', cancel-in-progress: true }
+permissions:
+  contents: read
+
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get both versions and turn the bundles into apps
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ inputs.tag }}', FROM: '${{ inputs.from }}' }
+        run: |
+          gh release list --limit 200 --json tagName --jq '.[].tagName' | sort -Vr > tags
+          TAG=${TAG:-$(head -1 tags)}; [[ $TAG = v* ]] || TAG=v$TAG
+          grep -qxF "$TAG" tags || { echo "::error::There is no release called $TAG"; exit 1; }
+          # Sorted from new to old: the first one after it with another feature number.
+          FROM=${FROM:-$(sed "0,/^${TAG//./\\.}\$/d" tags | grep -vE "^${TAG%.*}\." | head -1)}; [[ $FROM = v* ]] || FROM=v$FROM
+          echo "Testing $TAG, and the update to it from $FROM" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release download --repo google/bundletool --pattern 'bundletool-all-*.jar' --output bundletool.jar
+          mkdir apps; echo "$TAG" > apps/tag; echo "$FROM" > apps/from
+          # Both get the same throwaway key, or one could not update the other. The real one stays out of here.
+          keytool -genkeypair -keystore key -alias a -storepass throwaway -keypass throwaway -keyalg RSA -validity 30 -dname CN=test
+          for v in new:$TAG old:$FROM; do
+            gh release download "${v#*:}" --pattern Streakbound-google-play.aab --output "${v%%:*}.aab"
+            java -jar bundletool.jar build-apks --mode=universal --bundle="${v%%:*}.aab" --output="${v%%:*}.apks" --ks=key --ks-key-alias=a --ks-pass=pass:throwaway --key-pass=pass:throwaway
+            unzip -p "${v%%:*}.apks" universal.apk > "apps/${v%%:*}.apk"
+          done; ls -l apps
+      - uses: actions/upload-artifact@v4
+        with: { name: apps, path: apps, retention-days: 7 }
+
+  phone:
+    needs: files
+    name: 'phone (Android ${{ matrix.android }})'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { include: [{ api: 34, android: 14 }, { api: 36, android: 16 }] }
+    env:
+      ARGENT_TELEMETRY: '0'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v5
+        with: { name: apps, path: apps }
+      # A fixed version, so a run says something about the app and not about a new Argent.
+      - run: npm install --global @swmansion/argent@0.40.0 && argent --version
+      - name: Allow the emulator to use hardware speed-up
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Play it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          # With animations off the hero stands still, and people have them on.
+          disable-animations: false
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/argent.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'argent-android-${{ matrix.android }}', path: shots, if-no-files-found: ignore }

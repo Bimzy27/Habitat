@@ -8,7 +8,7 @@ name: Build and release
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', '.argent/**', '.github/argent.sh', '.github/workflows/argent.yml'] # nothing of these is in the app
   pull_request:
   workflow_dispatch:
 

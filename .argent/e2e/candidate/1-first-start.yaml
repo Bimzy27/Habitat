@@ -1,0 +1,5 @@
+version: 3
+requires: { platform: android }
+steps:
+  - launch: com.bimzy27.streakbound
+  - run: ../../parts/start.yaml

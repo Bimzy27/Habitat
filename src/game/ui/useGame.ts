@@ -8,11 +8,13 @@ import { styleWorn } from '../rules/gear'
 import { bank, begin, settle, view, worth } from '../rules/game'
 import { TUNING } from '../rules/tuning'
 import { deedsOn, streaksOf } from '../rules/signals'
+import { mark } from '../rules/book'
+import { MARKS } from '../rules/deeds'
 import { discover, PETS } from '../rules/pets'
 import { gather } from '../rules/layers'
 import { credit, dailyChests, tokensOf } from '../rules/purse'
 import type { Game, Reward, View } from '../rules/types'
-import { a, tr } from '../../lib/words'
+import { a, pct, tr } from '../../lib/words'
 import { sfx } from '../../lib/sound'
 
 
@@ -67,6 +69,12 @@ export function Keeper({ s }: { s: State }) {
   useEffect(() => {
     if (!s.onboarded || !s.game.start || PETS.every(p => s.game.pets?.own[p.id])) return
     const h = setTimeout(() => { const x = get(), now = Date.now(), g = bank(x.game, now).game, n = discover(gather(g, day), () => streaksOf(x), now); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); if (get().game === n) { toast(tr('Something has followed you home')); sfx('found-3') } }, 600)
+    return () => clearTimeout(h)
+  }, [s, day, beat])
+  // The same for a mark in the Book of Deeds. Its bonus counts from here on, so the fight up to now is banked first.
+  useEffect(() => {
+    if (!s.onboarded || !s.game.start || (s.game.deeds ?? 0) >= MARKS[MARKS.length - 1].at) return
+    const h = setTimeout(() => { const x = get(), g = bank(x.game, Date.now()).game, n = mark(gather(g, day)); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); if (get().game === n) { toast(tr('Book of Deeds {p} full: {what}', { p: pct(n.deeds! / 100), what: MARKS.find(m => m.at === n.deeds)!.says })); sfx('found-3') } }, 900)
     return () => clearTimeout(h)
   }, [s, day, beat])
   useEffect(() => { document.documentElement.toggleAttribute('data-still', !s.settings.motion) }, [s.settings.motion])

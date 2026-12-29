@@ -3,7 +3,9 @@ import { ITEMS, RARITIES, REALMS, RELICS } from './items'
 import { fallsBefore } from './waves'
 import { FISH } from './water'
 import { STONES } from './mine'
-import { TRADES } from './trades'
+import { TRADES, tradeView } from './trades'
+import { markAt } from './deeds'
+import type { Facts } from './layers'
 import { vowsKept, VOWS } from './chapters'
 import { PETS } from './pets'
 import { TUNING as T } from './tuning'
@@ -11,7 +13,7 @@ import { tr } from '../../lib/words'
 
 /**
  * The Book of Deeds: one page for everything he has met. Nothing is saved for it, it is read from what was found and done.
- * It gives titles and never Power, so nobody has to finish it to keep up. Only the title he wears is saved (byname).
+ * It gives titles, and a small bonus for good at four marks (deeds.ts). Only the title he wears (byname) and the highest mark (deeds) are saved.
  */
 export interface Page { id: string; name: string; icon: string; has: boolean; realm?: number }
 export interface Section { id: string; name: string; icon: string; title: string; pages: Page[]; n: number }
@@ -37,3 +39,5 @@ const names = Object.fromEntries([...SHARES.map(([id, , name]) => [id, name]), .
 export const bynameOf = (g: Pick<Game, 'byname'>): string => names[g.byname ?? ''] ?? ''
 /** Puts a title on, or takes it off when it is already worn. Only one that was earned. */
 export const callHim = (g: Game, v: View, id: string): Game => g.byname === id ? { ...g, byname: '' } : bookOf(g, v).titles.some(t => t.id === id && t.at >= t.of) ? { ...g, byname: id } : g
+/** Writes down a mark the book has reached. Called a moment after anything changed, like discover() for pets. Returns the same object when there is no new one. */
+export function mark(f: Facts): Game { const b = bookOf(f.g, { owned: f.owned, relics: f.held, best: f.best, trades: tradeView(f) }), at = markAt(b.n / b.of * 100); return at > (f.g.deeds ?? 0) ? { ...f.g, deeds: at } : f.g }

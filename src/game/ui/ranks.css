@@ -29,3 +29,4 @@
 .maker .who { overflow: hidden; } .maker .warflag, .profile .warflag { position: absolute; top: 0; height: clamp(110px, 100dvh - 590px, 200px); } .sheet .maker .warflag, .profile .warflag { height: 156px; } .warflag.left { left: 10px; } .warflag.right { right: 10px; } .maker .big-hero { position: relative; }
 .plate .crest { margin: -10px -2px -8px -6px; }
 @media (max-width: 370px) { .versus > .hint .warflag { height: 78px; } .oath .warflag { height: 140px; } }
+.called { display: flex; align-items: center; gap: 5px; min-width: 0; } .called strong { min-width: 0; } .profile dl > .whole { grid-column: 1 / -1; } .whole dd { display: flex; align-items: center; gap: 7px; }

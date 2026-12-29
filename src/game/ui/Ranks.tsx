@@ -13,6 +13,7 @@ import { raceOf, SIDES, type Side } from '../rules/races'
 import { renownOf, standing, type Player } from '../rules/standing'
 import { Reshape } from './Allegiance'
 import { PixelButton, Portrait } from './bits'
+import { Seal } from './Seal'
 import { Banner, Bolt, Crest, calling, days, Flame, Nameplate, Oath, short } from './Nameplate'
 import { locale, pct, tr, tx } from '../../lib/words'
 
@@ -39,7 +40,7 @@ export function NamePicker({ s, onClose }: { s: State; onClose: () => void }) {
       <Nameplate p={{ ...mine, name: name.trim() || tr('Your name'), side, renown: renownOf(mine.power, mine.streak), place: me?.place ?? null, joined: '', me: true }} />
       <Field label={tr('Username')} hint={nameRule}><input value={name} maxLength={16} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} onChange={e => { setName(e.target.value); setErr('') }} /></Field>
       {err && <p className="callout" role="alert">{err}</p>}
-      {!me && <p className="note">{tr('Everyone who is signed in can see your name, side, hero, gear, power and how long your streak is. Your email, your habits, your food and your weight stay private. You can hide yourself at any time.')}</p>}
+      {!me && <p className="note">{tr('Everyone who is signed in can see your name, side, hero, gear, power, how long your streak is and how full your Book of Deeds is. Your email, your habits, your food and your weight stay private. You can hide yourself at any time.')}</p>}
       <p className="note">{tx('Pick a name that is fine for everyone. By joining you agree to the {rules}.', { rules: <button key="rules" type="button" className="link" onClick={() => openUrl(RULES)}>{tr('player rules')}</button> })}</p>
     </form>
   </Sheet>
@@ -51,8 +52,8 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
   return <Sheet title={p.me ? tr('Your profile') : tr('Profile')} onClose={onClose}>
     <div className={'game ranks profile ' + p.side}>
       <div className="banner"><Banner side={p.side} className="left" /><Banner side={p.side} className="right" /><Portrait className="big-hero" worn={p.worn} race={p.race} realm={p.side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} label={tr("{name}'s hero", { name: p.name })} shot={[1.6, -8, -58]} />
-        <h3>{p.name}</h3><p>{calling(p)}</p><p className="of"><Crest side={p.side} size={20} />{SIDES[p.side].name}</p></div>
-      <dl><div><dt>{tr('Renown')}</dt><dd>{p.renown.toLocaleString(locale)}</dd></div><div><dt>{tr('Place@rank')}</dt><dd>{p.place ? `#${p.place}` : p.listed === false ? tr('Hidden@player') : tr('Not on this list')}</dd></div><div><dt>{tr('Power')}</dt><dd><Bolt />{short(p.power)}</dd></div><div><dt>{tr('Wave')}</dt><dd>{p.wave.toLocaleString(locale)}</dd></div><div><dt>{tr('Streak')}</dt><dd><Flame />{days(p.streak)}</dd></div><div><dt>{tr('Best streak')}</dt><dd>{days(p.best)}</dd></div></dl>
+        <h3>{p.name}<Seal at={p.book} size={30} /></h3><p>{calling(p)}</p><p className="of"><Crest side={p.side} size={20} />{SIDES[p.side].name}</p></div>
+      <dl><div><dt>{tr('Renown')}</dt><dd>{p.renown.toLocaleString(locale)}</dd></div><div><dt>{tr('Place@rank')}</dt><dd>{p.place ? `#${p.place}` : p.listed === false ? tr('Hidden@player') : tr('Not on this list')}</dd></div><div><dt>{tr('Power')}</dt><dd><Bolt />{short(p.power)}</dd></div><div><dt>{tr('Wave')}</dt><dd>{p.wave.toLocaleString(locale)}</dd></div><div><dt>{tr('Streak')}</dt><dd><Flame />{days(p.streak)}</dd></div><div><dt>{tr('Best streak')}</dt><dd>{days(p.best)}</dd></div>{p.book > 0 && <div className="whole"><dt>{tr('Book of Deeds')}</dt><dd><Seal at={p.book} size={24} />{tr('{p} full', { p: pct(p.book / 100) })}</dd></div>}</dl>
       {p.bot && <p className="since"><i className="bot">{tr('Bot')}</i>{tr('A pretend player, here while the game is being tested')}</p>}
       {!isNaN(+joined) && <p className="since">{tr('Joined {month}', { month: joined.toLocaleDateString(locale, { month: 'long', year: 'numeric' }) })}</p>}
     </div>

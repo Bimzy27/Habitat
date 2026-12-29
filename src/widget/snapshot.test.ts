@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Habit, State } from '../lib/types'
-import { addDays, midnight } from '../lib/dates'
+import { addDays, keyOf, midnight } from '../lib/dates'
 import { blank, fromTemplate, TEMPLATES } from '../lib/store'
-import { bank, begin, settle } from '../game/rules/game'
+import { bank, begin, seen, settle } from '../game/rules/game'
 import { deedsOn } from '../game/rules/signals'
 import { TOKENS } from '../components/tokens'
 import { applyTaps, outdated, snapshot } from './snapshot'
@@ -17,7 +17,7 @@ describe('the outlook for the widget', () => {
   it('fights on while the app is closed, exactly as the app would', () => {
     const s = state([habit('Read', 'r')]), g = begin(s.game, D, noon), snap = snapshot({ ...s, game: g }, noon, o)
     expect(snap.waves.length).toBeGreaterThan(20)
-    for (const [at, wave, part] of snap.waves) { const x = bank(g, at).game.run; expect([wave, part]).toEqual([x.wave, Math.round(x.part * 100) / 100]) }
+    for (const [at, wave, part] of snap.waves) { const x = seen(bank(g, at).game, keyOf(new Date(at))); expect([wave, part]).toEqual([x.wave, Math.round(x.part * 100) / 100]) }
     expect(JSON.stringify(snap).length).toBeLessThan(40_000)
   })
   it('is only sent again when something is different from what it foretold', () => {

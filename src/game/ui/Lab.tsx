@@ -4,10 +4,10 @@ import { fmt, today } from '../../lib/dates'
 import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab'
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
-import { allPets, build, doToday, findPet, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toChapter, toCrafts, toFull, toStock, toTrade, toLevel, toMastery, toPurse, toRelic, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
+import { allPets, build, doToday, findPet, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toChapter, toCrafts, toFull, toStock, toTrade, toLevel, toLoss, toMastery, toPurse, toRelic, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
 import { sworn, VOWS } from '../rules/chapters'
 import { TRADES } from '../rules/trades'
-import { bank, forgeOf, tokensLeft, wearBest } from '../rules/game'
+import { bank, forgeOf, retry, tokensLeft, wearBest } from '../rules/game'
 import { gemsOf, tokensOf } from '../rules/purse'
 import { ITEMS, KINDS, NOUN, RARITIES, REALMS, RELICS, TOPICS, TRACKS } from '../rules/items'
 import { type RaceId, RACES } from '../rules/races'
@@ -61,6 +61,7 @@ function Hero({ s }: { s: State }) {
   return <>
     <Part title="Waves"><ul className="rows"><Dial name="Wave" value={g.run.wave} min={1} max={9999} set={n => play(x => toWave(x, n))} /></ul>
       <div className="prow"><PixelButton onClick={() => play(x => toWave(x, Math.ceil(x.run.wave / 10) * 10 + (x.run.wave % 10 ? 0 : 10)))}>Next boss</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / per + 1) * per + 1))}>Next boss chest</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / realm + 1) * realm + 1))}>Next realm</PixelButton></div>
+      <div className="prow"><PixelButton disabled={!v.boss} onClick={() => play(toLoss)}>Lose to this boss</PixelButton><PixelButton disabled={!g.run.down} onClick={() => play(retry)}>Fight it again</PixelButton></div>
       <div className="prow">{JUMPS.map(([n, name]) => <PixelButton key={n} onClick={() => play(x => toWave(x, n))}>{name} {n}</PixelButton>)}</div></Part>
     <Part title="Hero"><ul className="rows"><Dial name="Level" value={v.level} min={1} max={150} set={n => play(x => toLevel(x, d, n))} /><Dial name="Gold" value={Math.floor(g.gold)} step={1000} max={1e12} set={n => play(x => ({ ...x, gold: n }))} /><Dial name="Feathers" value={g.feathers} step={10} max={9999} set={n => play(x => ({ ...x, feathers: n }))} />
       {/* Tokens are what the level earned less what was spent, so a gift is written down as spending less. */}

@@ -1,7 +1,7 @@
 import type { DateKey, Habit, State } from '../lib/types'
 import { addDays, keyOf, weekStart } from '../lib/dates'
 import { isDone, isDue, on, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
-import { bank, view } from '../game/rules/game'
+import { bank, seen, view } from '../game/rules/game'
 import { streaksOf } from '../game/rules/signals'
 import { locale, tr } from '../lib/words'
 
@@ -32,8 +32,8 @@ export function snapshot(s: State, now: number, o: { ai: boolean; dark: number; 
   // The fight goes on for as long as he is paid for being away, then he waits.
   const waves: Snapshot['waves'] = []
   for (let g = s.game, t = now, end = now + v.away * 3600_000; t <= end; t += EVERY) {
-    g = bank(g, t).game; const last = waves[waves.length - 1], part = Math.round(g.run.part * 100) / 100
-    if (!last || last[1] !== g.run.wave || last[2] !== part) waves.push([t, g.run.wave, part])
+    g = bank(g, t).game; const last = waves[waves.length - 1], at = seen(g, keyOf(new Date(t))), part = Math.round(at.part * 100) / 100
+    if (!last || last[1] !== at.wave || last[2] !== part) waves.push([t, at.wave, part])
     if (!s.game.start) break
   }
   const days = Array.from({ length: DAYS }, (_, i) => {

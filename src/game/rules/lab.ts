@@ -49,6 +49,8 @@ export function toLevel(g: Game, today: DateKey, level: number): Game {
   for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (high(mid)) hi = mid; else lo = mid }
   return at(hi)
 }
+/** Three seconds before this boss throws him back. Someone strong enough wins instead. */
+export const toLoss = (g: Game): Game => ({ ...g, run: { wave: g.run.wave, part: g.run.part, f: T.duel.falls - 3 } })
 /** The level of one kind of habit, such as Lifting. */
 export function toMastery(g: Game, today: DateKey, kind: Kind, level: number): Game {
   const [x, first] = past(g, today), cut = settled(today), each = T.mastery.perDay / T.fullDay, days = { ...x.days }; let recent = 0

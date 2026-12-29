@@ -5,10 +5,10 @@ import { addDays, midnight, weekStart } from '../../lib/dates'
 import { blank, migrate } from '../../lib/store'
 import { apply, flatten, print } from '../../lib/records'
 import { ART } from '../art/gear.js'
-import { ascend, bank, begin, blankGame, bossAt, capOf, effortOf, fillGame, forgeCost, open, ownedItems, realmAt, reconcile, roll, settle, study, studyHours, train, trainAll, upgrade, view, wear, wearBest, worth } from './game'
+import { ascend, bank, begin, blankGame, bossAt, capOf, effortOf, fillGame, forgeCost, open, ownedItems, realmAt, reconcile, retry, roll, settle, study, studyHours, train, trainAll, upgrade, view, wear, wearBest, worth } from './game'
 import { ITEM, ITEMS, RARITIES, REALMS } from './items'
 import { LAYERS } from './layers'
-import { fight, isBoss, seconds } from './waves'
+import { fight, isBoss, mustHave, place, seconds } from './waves'
 import { deedsOn, kindOf } from './signals'
 import { TUNING } from './tuning'
 import type { Deed, Game } from './types'
@@ -156,4 +156,27 @@ describe('fits the rest of the app', () => {
     const g = settle(fillGame(old), () => [deed('a')], D, T0); expect('look' in g).toBe(false); expect(g.run.wave).toBeGreaterThan(5); expect([...ownedItems(g)].filter(i => ITEM[i].rarity !== 'poor')).toHaveLength(4); expect(begin(g, D, T0)).toMatchObject({ rules: 3, worn: { weapon: 'thorn', head: 'antler', body: 'bark', back: 'leaf' } }); expect(g.gold).toBeGreaterThanOrEqual(300); expect(g.days[D].k).toEqual({ focus: 100 })
   })
   it('syncs', () => { let g = open({ ...game(), days: { [D]: { e: 20, p: 100 } } }, { id: 'streak-a-3', title: '', why: '', grade: 'streak' }, 1); g = { ...wear(g, 'dawn'), forge: { dawn: 2 } }; const s = { ...app([habit('a')]), game: g }; expect(print(apply(blank(), flatten(s)).game)).toBe(print(g)) })
+})
+
+describe('bosses that can win', () => {
+  const weak = (p: Partial<Game> = {}) => at(200, p), MIN = 60_000, on = (g: Game, n: number) => settle(g, () => [deed('a', n)], D, g.at)
+  it('throws back whoever is too weak, and takes nothing', () => {
+    const g = weak({ gold: 50 }), v0 = view(g, [], D), mid = bank(g, T0 + 20_000).game, v1 = view(mid, [], D), end = bank(g, T0 + HOUR).game, v2 = view(end, [], D)
+    expect(v0.strong).toBe(false); expect(v0.must).toBeGreaterThan(v0.power); expect(v1.boss).toBe(true); expect(v1.duel!.you).toBeLessThan(v0.duel!.you); expect(v2.down).toBe(true); expect(v2.boss).toBe(false); expect(v2.at.wave).toBeGreaterThanOrEqual(191); expect(v2.at.wave).toBeLessThan(200)
+    expect(end.run.wave).toBe(200); expect(end.run.part).toBe(0); expect(v2.best).toBe(v0.best); expect(end.gold).toBeGreaterThan(g.gold); expect(bank(end, T0 + 9 * HOUR).game.gold).toBeGreaterThan(end.gold)
+  })
+  it('gives the same answer in one go as in many', () => {
+    for (const g of [weak(), at(5), at(9, { run: { wave: 9, part: .5 } })]) { let n = g; for (let t = T0; t <= T0 + 40 * MIN; t += 7000) n = bank(n, t).game; const once = bank(g, n.at).game; expect(n.run.wave).toBe(once.run.wave); expect(n.run.down).toBe(once.run.down); expect(n.run.f ?? 0).toBeCloseTo(once.run.f ?? 0, 3); expect(n.run.part).toBeCloseTo(once.run.part, 6); expect(n.gold).toBeCloseTo(once.gold, 4) }
+  })
+  it('lets a habit wound it, and the wound stays', () => {
+    const g = bank(at(400), T0 + HOUR).game, hit = on(g, .5), later = bank(hit, T0 + 9 * HOUR).game
+    expect(hit.run.wave > 400 || hit.run.part > 0).toBe(true); expect(hit.run.wave).toBe(400); expect(mustHave(400, hit.run.part)).toBeLessThan(mustHave(400, 0)); expect(later.run.part).toBe(hit.run.part)
+  })
+  it('sends him back by himself once he is strong enough', () => {
+    const down = { wave: 200, part: 0, down: true, f: 100 }, need = mustHave(200, 0); expect(fight(down, HOUR / 1000, need * .99, need * .99, undefined, true).down).toBe(true); const won = fight(down, HOUR / 1000, need, need, undefined, true); expect(won.wave).toBeGreaterThan(200); expect(won.bosses).toBeGreaterThan(0)
+  })
+  it('goes back when asked, and starts from full health', () => { const g = bank(weak(), T0 + HOUR).game, r = retry(g), v = view(r, [], D); expect(v.boss).toBe(true); expect(v.duel).toEqual({ you: 1, foe: 1 }); expect(r.run.part).toBe(g.run.part); expect(retry(weak()).run).toEqual(weak().run); expect(view(bank(r, r.at + 2 * MIN).game, [], D).down).toBe(true) })
+  it('walks round and round in the nine waves before it', () => { const seen = new Set(Array.from({ length: 400 }, (_, i) => place({ wave: 200, part: 0, down: true, f: i * 37 }, 5000).wave)); expect([...seen].sort((a, b) => a - b)).toEqual([191, 192, 193, 194, 195, 196, 197, 198, 199]) })
+  it('comes to the same on both devices', () => { const a = bank(weak(), T0 + HOUR).game, b = retry(a); const x = reconcile(a, b as Parameters<typeof reconcile>[1]), y = reconcile(b, a as Parameters<typeof reconcile>[1]); expect(x.run).toEqual(y.run) })
+  it('never stops someone at the first boss for good who keeps habits', () => { expect(on(bank(at(10), T0 + HOUR).game, 1).run.wave).toBeGreaterThan(10) })
 })

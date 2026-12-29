@@ -7,7 +7,7 @@ const fast = await run('speed')
 const left = [
   // A made-up language shows what is still only said in English, a real one with long words shows what does not fit.
   ['words-game', '--lang', 'xx'], ['words-game', '--lang', 'de', '--narrow', '--big'], ['new'], ['old'], ['words', '--lang', 'xx'], ['words', '--lang', 'ru', '--narrow', '--big'], ['lab'], ['menus', '--narrow', '--big'],
-  ['chapters'], ['chapters', '--narrow', '--big'], ['pets'], ['pets', '--narrow', '--big'], ['ranks'], ['sound'], ['dungeons'], ['dungeons', '--narrow', '--big'], ['store'], ['store', '--narrow', '--big'], ['habits'], ['google'], ['android'], ['android', '--play'], ['android', '--still'], ['foes']
+  ['chapters'], ['chapters', '--narrow', '--big'], ['boss'], ['boss', '--narrow', '--big'], ['pets'], ['pets', '--narrow', '--big'], ['ranks'], ['sound'], ['dungeons'], ['dungeons', '--narrow', '--big'], ['store'], ['store', '--narrow', '--big'], ['habits'], ['google'], ['android'], ['android', '--play'], ['android', '--still'], ['foes']
 ]
 let failed = fast
 const next = async () => { while (left.length) failed = await run(...left.shift()) || failed }

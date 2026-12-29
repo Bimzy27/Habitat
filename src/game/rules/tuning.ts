@@ -44,6 +44,9 @@ export const TUNING = {
   // Waves. Every tenth is a boss. The realm's boss comes back each time and falls for good on the fiftieth, which is what fills a boss chest.
   // How long one takes: secs x (needed / power) ^ steep. Each wave needs a little more power, so he slows down but never stops.
   wave: { needs: 60, early: 1.0319, earlyTo: 150, grows: 1.00884, secs: 24, steep: 3.3, least: 3, blow: 1, boss: 4, perBoss: 10, perFall: 50, fallsPerRealm: 3 },
+  // The fight with a boss takes `secs` at most. He wins when his Power would have worn it down within `hold`, or else he falls after `falls` and goes back to the waves before it.
+  // Only habits leave wounds that stay, so whoever keeps any of them gets past in the end. A longer hold makes every boss easier.
+  duel: { hold: 3600, secs: 60, falls: 45 },
   surgeHours: 12, // a full day of habits also pushes him this far ahead on the spot
   // Power for the rest of the day from today's habits, and from momentum
   spirit: { today: 0.15, perFlame: 0.01 },

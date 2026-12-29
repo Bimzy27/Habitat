@@ -27,7 +27,7 @@ const RACES = [undefined, 'dwarf', 'elf', 'orc', 'goblin', 'ogre'], SET = n => O
 const has = id => ITEMS.some(i => i.id === id), arms = [FIRST[0], FIRST[1], ...['Bow', 'Staff', 'Dagger'].map(t => ({ weapon: ITEMS.find(i => i.type === t && ARM(i) && i.realm === undefined)?.id }))].filter(x => has(x.weapon))
 const hero = race => FIGURE[race] || 'wanderer'
 async function stand(race, gear, realm = 0) {
-  const c = mk(330, 330); await need(heroPieces(hero(race), gear)); const f = new Fight(c, { tier: 1, realm, fixed: 1, app: true, race, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [1.45, -6, -66]; f.c = { ...f.c, sw: w === 'bow' ? .1 : w === 'staff' ? -1.32 : -2.3, re: w === 'bow' ? 17 : w === 'staff' ? 15 : 9 }
+  const c = mk(330, 330); await need(heroPieces(hero(race), gear)); const f = new Fight(c, { tier: 1, realm, fixed: 1, app: true, race, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [1.45, -6, -66]; f.c = { ...f.c, sw: w === 'bow' ? .1 : f.holdAt, re: w === 'bow' ? 17 : w === 'staff' ? 15 : 9 }
   for (let i = 0; i < 90; i++) f.idle(1 / 60); f.blink = 1; f.draw()
 }
 async function battle(race, gear, realm, boss, steps = 70) {
@@ -56,9 +56,9 @@ const SHOWS = {
     const of = s => ITEMS.filter(i => i.slot === s).map(i => i.id), dagger = { weapon: 'da-shiv' }
     for (const s of ['head', 'off', 'back', 'body', 'shoulder', 'hands', 'legs', 'feet', 'waist', 'neck', 'wrist']) for (const h of of(s)) for (const r of RACES) await close(r, { ...dagger, [s]: h })
   },
-  /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle, or when anything longer than a dagger is not carried upright. */
+  /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle, or when anything longer than a dagger is not held upright in front of him. */
   held: async () => {
-    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); if (job.pose !== 'move' && !LOW.has(gear.weapon) && !/^bo-/.test(gear.weapon) && p.dy > -.7) throw Error(gear.weapon + ' is not carried upright'); g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
+    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); if (job.pose !== 'move' && !LOW.has(gear.weapon) && !/^bo-/.test(gear.weapon) && (p.dy > -.8 || p.dx < .1 || p.hand[0] < p.hd[0] || !p.guard)) throw Error(gear.weapon + ' is not held upright in front of him, clear of his face'); g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
     const at = (n, t) => ({ pose: 'move', n, t }), rest = { pose: 'breath', u: .2 }, all = ITEMS.filter(ARM)
     await Promise.all(all.map(i => grasp(i.id)))
     for (const { id } of all) { const moves = /^bo-/.test(id) ? [at('shot', .4), at('sky', .42)] : /^(st|wd)-/.test(id) ? [at('cast', .42), at('cast', .56)] : [at('chop', .3), at('chop', .44)]; for (const r of ['goblin', 'orc']) for (const j of [rest, ...moves]) await pose(r, { weapon: id }, j) }

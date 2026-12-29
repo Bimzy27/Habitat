@@ -10,11 +10,12 @@ import { Back, HabitIcon, Sheet } from '../../components/ui'
 import { capOf, levelFor, study, studyCost, studyHours, train, trainAll, trainCost, trying, upgradeAll, wearBest } from '../rules/game'
 import { habitBoost } from '../rules/layers'
 import { bookOf, bynameOf } from '../rules/book'
-import { isFull, lesson, sworn } from '../rules/chapters'
+import { isFull, lesson, type Opens, sworn } from '../rules/chapters'
 import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, RARITIES, REALMS, RELICS, slotsFor, TOPICS, TRACKS } from '../rules/items'
 import { gemsOf } from '../rules/purse'
 import { raceOf, STYLES } from '../rules/races'
 import { STAT } from '../rules/stats'
+import { TRADES } from '../rules/trades'
 import { canLearn, forget, inPath, learn, learnAll, PATHS, ROW, spent, TALENT } from '../rules/talents'
 import { TUNING } from '../rules/tuning'
 import type { Game, Item, Kind, View } from '../rules/types'
@@ -146,20 +147,21 @@ function Stats({ v }: PageProps) {
 /**
  * Every feature of the game: one entry is one tile in the camp and one page behind it. A new system is added here, never to the footer.
  * Without a group it has no tile: the store is a tab in the footer, while lib/flags.ts shows it.
- * With the same id as a layer in rules/layers.ts it stays hidden until the wave that opens it. badge: a short note on the tile.
+ * opens: what in TUNING.opens it waits for. Until then its tile is there with a lock and the wave, and a tap shows what it brings.
+ * badge: a short note on the tile.
  */
-export interface Feature { id: string; name: string; icon: string; group?: 'upgrade' | 'explore'; badge?: (g: Game, v: View, now: number) => string; Page: (p: PageProps) => ReactNode }
+export interface Feature { id: string; name: string; icon: string; group?: 'upgrade' | 'explore'; opens?: Opens; brings?: () => Parameters<typeof Gives>[0]['list']; badge?: (g: Game, v: View, now: number) => string; Page: (p: PageProps) => ReactNode }
 export const FEATURES: Feature[] = [
   { id: 'gear', name: tr('Gear'), icon: 'layer-gear', group: 'upgrade', Page: Gear },
   { id: 'talents', name: tr('Talents'), icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
   { id: 'train', name: tr('Trainer'), icon: 'layer-train', group: 'upgrade', Page: Train },
-  { id: 'trades', name: tr('Professions'), icon: 'layer-trades', group: 'upgrade', badge: (_, v) => newFinds(v) ? tr('New@found') : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },
-  { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
-  { id: 'feathers', name: tr('Feathers'), icon: 'layer-feathers', group: 'upgrade', badge: (_, v) => v.ascend && isFull({ d: v.told }) ? `+${num(v.ascend)}` : '', Page: Feathers },
+  { id: 'trades', name: tr('Professions'), icon: 'layer-trades', group: 'upgrade', opens: 'mine', brings: () => TRADES.map(t => ({ art: <ItemIcon id={`tool-${t.id}`} size={46} />, big: t.name, small: tr('Wave {n}', { n: t.opens }) })), badge: (_, v) => newFinds(v) ? tr('New@found') : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },
+  { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', brings: () => TOPICS.slice(0, 3).map(t => ({ art: <ItemIcon id={TRADE[t.id]} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
+  { id: 'feathers', name: tr('Feathers'), icon: 'layer-feathers', group: 'upgrade', opens: 'feathers', brings: () => [{ art: <Chest grade="streak" size={48} />, big: tr('{n} full day|{n} full days', { n: TUNING.feathers.full }), small: tr('of habits leave a chest') }, { art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Higher waves'), small: tr('bring more feathers') }], badge: (_, v) => v.ascend && isFull({ d: v.told }) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g }) => <Daily s={s} g={g} /> },
-  { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },
+  { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', opens: 'dungeons', brings: () => [{ art: <HabitIcon name="tab-today" size={44} />, big: tr('A longer streak'), small: tr('opens harder doors that pay more') }, { art: <Chest grade="raid" size={48} />, big: tr('On Monday'), small: tr('a chest for everyone who fought') }], badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },
   { id: 'journey', name: tr('Journey'), icon: 'realm', group: 'explore', Page: Journey },
-  { id: 'relics', name: tr('Relics'), icon: 'relic-heart', group: 'explore', Page: Relics },
+  { id: 'relics', name: tr('Relics'), icon: 'relic-heart', group: 'explore', opens: 'relics', brings: () => [{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id="relic-heart" size={46} />, big: RELICS[0].name, small: RELICS[0].effect(1) }], Page: Relics },
   { id: 'book', name: tr('Book of Deeds'), icon: 'of-tome', group: 'explore', badge: (g, v) => { const b = bookOf(g, v); return pct(Math.floor(b.n / b.of * 100) / 100) }, Page: Book },
   { id: 'ranks', name: tr('Ranks'), icon: 'tab-ranks', group: 'explore', Page: ({ s }) => <RanksScreen s={s} /> },
   { id: 'stats', name: tr('Stats'), icon: 'layer-mastery', group: 'explore', Page: Stats },

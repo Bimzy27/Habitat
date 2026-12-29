@@ -202,12 +202,12 @@ function readyOf(g: Game, f: Facts, ascend: number): Record<string, boolean> {
 }
 export function view(g: Game, streaks: Streak[], today: DateKey): View {
   const f = gather(g, today), p = powerOf(f), { power, boss, sheet } = p, gear = gearOf(g, f.owned, f.level, 1), { wave, part } = g.run, next = Math.ceil(wave / T.wave.perFall), tier = T.swordDays.filter(n => f.active >= n).length
-  const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor(told * (wave / T.feathers.per) ** T.feathers.steep * feathersBy(g)) : 0, full = f.effort / T.fullDay, [to, by] = known(g), layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...(isOpen(g, 'dungeons') ? [] : [{ name: tr('Dungeons'), opens: T.opens.dungeons }])].sort((a, b) => a.opens - b.opens)[0], later = LATER.find(l => full < l.at)
+  const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor(told * (wave / T.feathers.per) ** T.feathers.steep * feathersBy(g)) : 0, full = f.effort / T.fullDay, [to, by] = known(g), layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...(isOpen(g, 'dungeons') ? [] : [{ id: 'dungeons', name: tr('Dungeons'), opens: T.opens.dungeons }])].sort((a, b) => a.opens - b.opens)[0], later = LATER.find(l => full < l.at)
   return {
     level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(boss), layers, sheet, gear: Math.round(gear.points), sets: gear.sets, style: styleWorn(g.worn), points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.held.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
     wave, part, best: f.best, boss: isBoss(wave), secs: seconds(wave, isBoss(wave) ? boss : power) / (wave < to ? by : 1) / alone(g), realm: realmAt(next), lap: Math.floor((next - 1) / (PER * REALMS.length)), foe: bossAt(next),
     rewards: SOURCES.flatMap(x => x(f, streaks)).filter(r => !g.loot[r.id]), toChest: T.effortPerChest - f.effort % T.effortPerChest, rate: Math.round(rateOf(f, power, p.gold)), away: awayOf(f), surge: surgeOf(f, p.surge),
-    combos: T.combos.filter(([, l]) => f.level >= l).map(([n]) => n), owned: f.owned, relics: f.held, charms: f.relics, mastery: f.mastery, keys: keysOf(f), trades: tradeView(f), crafts: craftsOf(f), feast: f.feast, ascend, full, told, next: shut ? { name: shut.name, wave: shut.opens } : later ? { name: later.name, days: later.at } : null, ready: readyOf(g, f, ascend)
+    combos: T.combos.filter(([, l]) => f.level >= l).map(([n]) => n), owned: f.owned, relics: f.held, charms: f.relics, mastery: f.mastery, keys: keysOf(f), trades: tradeView(f), crafts: craftsOf(f), feast: f.feast, ascend, full, told, next: shut ? { id: shut.id, name: shut.name, wave: shut.opens } : later ? { id: later.id, name: later.name, days: later.at } : null, ready: readyOf(g, f, ascend)
   }
 }
 

@@ -124,7 +124,7 @@ export interface View {
   feast: boolean // whether today's habits put the feast on the table
   ascend: number // feathers waiting if he sets out again now
   full: number; told: number // full days of habits so far, and in this chapter
-  next: { name: string; wave?: number; days?: number } | null // what opens next
+  next: { id: string; name: string; wave?: number; days?: number } | null // what opens next
   ready: Record<string, boolean> // layers where the person can do something right now
 }
 /** What happened while nobody was looking. */

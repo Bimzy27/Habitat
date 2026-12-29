@@ -27,6 +27,19 @@ Phones with the app keep working. Look at [githubstatus.com](https://www.githubs
 
 The app keeps working offline and sends everything later, so nothing is lost by waiting. Look at [status.supabase.com](https://status.supabase.com), then at the [project](https://supabase.com/dashboard/project/aklggofogmuthsxealin): a free project is paused after a week without use, and Restore project brings it back within a few minutes. If the database is filling up, find out who or what fills it (`select user_id, count(*), sum(pg_column_size(data)) from public.records group by 1 order by 3 desc limit 10`) before deleting anything. The paid plan holds 8 GB.
 
+## Data is lost
+
+Every night at 17:40 UTC everything people have on the server is copied inside the database and kept for seven nights. That helps after a bad migration or a wrong delete. **It does not help if the whole Supabase project is gone:** for that there has to be a copy somewhere else. Phones and browsers hold their own data either way and send it again.
+
+In the [SQL editor](https://supabase.com/dashboard/project/aklggofogmuthsxealin/sql):
+
+1. See what there is: `select night, at, counts from backup.nights order by night`. Tonight's copy replaces nothing older, but the eighth night back is deleted, so do not wait.
+2. Bring back what is missing, in this order, because each needs the ones before it: `select tab, backup.restore('2026-12-30', tab) from backup.tables() order by n`. Rows that are still there are left alone, so it is safe to run twice.
+3. For one person: `backup.restore('2026-12-30', 'public.records', '<user id>')`.
+4. To put rows back that are there but wrong, add `true`: `backup.restore('2026-12-30', 'private.players', null, true)`. This overwrites everything newer in that table, so take a copy first with `select backup.take()`, unless today's was already made and is the good one: it replaces the copy of the same day.
+
+After bringing records back, run `private.players` and `private.days` again with `true`: a record of somebody's reset empties both.
+
 ## A key got out
 
 - **`SIGNING_PASSWORD`** opens `android/signing.p12`, which is in this public repository. Whoever has both can sign an app that installs over the one from GitHub. Never make a new key in a hurry: existing installs could not update any more. Tell people to move to the version from Google Play, which Google signs with a key of its own.

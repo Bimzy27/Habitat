@@ -14,9 +14,11 @@ export interface Look { realm: number; tier: number; might: number; moves: strin
 export interface Size { w: number; h: number; d: number }
 export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean, weak?: StanceId]
 export type Moment = ['cast', Kind, string] | ['shout', string] | ['levelup', string] | ['surge', number] | ['fell', string]
-export interface Opening { look: Look; size: Size; wave: Wave; still: boolean }
+/** begin: the damage of each blow, as it is shown, and whether it is the hardest. skip: straight to the end. */
+export type Act = ['begin', { text: string; top: boolean }[]] | ['skip']
+export interface Opening { look: Look; size: Size; wave: Wave; still: boolean; /** The fight at the end of a dungeon (art/duel.js), which waits for act('begin'). */ duel?: boolean }
 /** What a screen can tell a running fight. It never answers, so it does not matter where it runs. */
-export interface Live { look(l: Look): void; wave(...w: Wave): void; moment(...m: Moment): void; resize(s: Size): void; see(on: boolean): void; stop(): void }
+export interface Live { look(l: Look): void; wave(...w: Wave): void; moment(...m: Moment): void; act(...a: Act): void; resize(s: Size): void; see(on: boolean): void; stop(): void }
 
 let worker: Worker | null | undefined, count = 0
 const heard = new Map<number, (m: { on?: boolean; error?: string; told?: string; text?: string; at?: number }) => void>()
@@ -48,21 +50,22 @@ function thread(): Worker | null {
     return w
   } catch { return worker = null }
 }
-const verbs = ['look', 'wave', 'moment', 'resize', 'see'] as const
+const verbs = ['look', 'wave', 'moment', 'act', 'resize', 'see'] as const
 
 /**
  * Starts a fight inside this box and calls on() with its first picture. It runs beside the page where the browser allows it. If that ever fails,
- * it starts again on the page itself, and what it was told last still holds.
+ * it starts again on the page itself, and what it was told last still holds. hear: what a duel has to say, 'blow 3' or 'over'.
  */
-export function start(box: HTMLElement, o: Opening, on: () => void): Live {
+export function start(box: HTMLElement, o: Opening, on: () => void, hear?: (what: string) => void): Live {
+  const say: typeof told = (what, text, at) => what === 'duel' ? hear?.(text ?? '') : told(what, text, at)
   const id = ++count, now = { ...o }; let seen = true; let cv: HTMLCanvasElement, old: HTMLCanvasElement | undefined, tell: (say: string, a: unknown[]) => void = () => {}, over = false
   const canvas = () => { old = cv; if (old) old.style.cssText = 'position: absolute; inset: 0' /* its last picture stays until the new one is there */; cv = document.createElement('canvas'); box.append(cv) }, shown = () => { if (!over) { cv.dataset.on = ''; if (old) setTimeout(() => old?.remove(), 300); on() } }
-  const here = () => { canvas(); loadArt().then((art: Art) => { if (over) return; const show = new art.Show(cv, { ...now, started: shown, told }) as unknown as Record<string, (...a: unknown[]) => void>; tell = (say, a) => show[say](...a); if (!seen) tell('see', [false]); if (!now.still && !painter) hire(port => art.REEL.hire(port)) }).catch(e => { console.warn('The fight could not start', e); fault('fight', e) }) }
+  const here = () => { canvas(); loadArt().then((art: Art) => { if (over) return; const show = new art.Show(cv, { ...now, started: shown, told: say }) as unknown as Record<string, (...a: unknown[]) => void>; tell = (say, a) => show[say](...a); if (!seen) tell('see', [false]); if (!now.still && !painter) hire(port => art.REEL.hire(port)) }).catch(e => { console.warn('The fight could not start', e); fault('fight', e) }) }
   // With less motion the fight is one still picture, and some Android WebViews now and then show only a patch of one that comes from another thread. It costs next to nothing, so the page draws it.
   const w = o.still ? null : thread()
   if (w) {
     canvas(); const off = cv!.transferControlToOffscreen()
-    heard.set(id, m => { if (m.told) return told(m.told, m.text, m.at); if (m.on) { note('fight started'); shown() } if (m.error && !over) { console.warn('The fight moves to the page', m.error); note('fight moved to the page: ' + m.error.slice(0, 200)); fault('fight', { name: 'FightMoved', message: m.error, stack: m.error }); heard.delete(id); here() } })
+    heard.set(id, m => { if (m.told) return say(m.told, m.text, m.at); if (m.on) { note('fight started'); shown() } if (m.error && !over) { console.warn('The fight moves to the page', m.error); note('fight moved to the page: ' + m.error.slice(0, 200)); fault('fight', { name: 'FightMoved', message: m.error, stack: m.error }); heard.delete(id); here() } })
     tell = (say, a) => w.postMessage({ id, say, a }); w.postMessage({ id, say: 'start', a: [o], cv: off, words: spoken() }, [off])
   } else here()
   const live = Object.fromEntries(verbs.map(v => [v, (...a: unknown[]) => { if (v === 'look') now.look = a[0] as Look; if (v === 'wave') now.wave = a as Wave; if (v === 'resize') now.size = a[0] as Size; if (v === 'see') seen = a[0] as boolean; tell(v, a) }]))

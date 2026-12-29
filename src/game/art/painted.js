@@ -16,8 +16,10 @@ const ROOM = 14e6 // bytes of pictures to keep ready in each thread. What was us
 const got = new Map(), coming = new Map(); let bytes = 0
 const size = c => c.width * c.height * 4, picture = n => { const c = got.get(n); if (c) { got.delete(n); got.set(n, c) } return c }
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+/** A painting that need() has brought, or nothing. */
+export const painting = picture
 /** The same painting with a colour laid over it, inside its own outline. */
-const wash = (b, how, colour, al = 1) => { const c = canvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: THRIFT.soft }); g.drawImage(b, 0, 0); g.globalCompositeOperation = how; g.globalAlpha = al; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return c }
+export const wash = (b, how, colour, al = 1) => { const c = canvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: THRIFT.soft }); g.drawImage(b, 0, 0); g.globalCompositeOperation = how; g.globalAlpha = al; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return c }
 // How much of a realm's colour its monsters take on. Fire is at home in Cinder, so there it keeps its own.
 const TINT = { wolf: .42, spider: .5, bat: .45, skeleton: .22, ghost: .4, golem: .34, elemental: .85 }
 const FAR = [[/^(human|dwarf|elf)-/, '#ecd6d2'], [/^(orc|goblin)-/, '#ccd6b8'], [/^darkelf-/, '#cfc4e2'], [/./, '#a9a6c4']]
@@ -86,6 +88,9 @@ const beast = (k, boss, realm) => boss ? i => `boss${realm}-${i}` : i => `${k}-$
 /** The pictures of everyone who lives in a realm. Soldiers are put together from pieces, like the hero. */
 export const foePieces = (side, k, boss, realm) => boss || !RIVALS[side][k] ? POSES.map(beast(k, boss, realm)) : heroPieces(...rivalGear(side, k, realm))
 export const lairPieces = (side, realm, boss) => [...new Set(LAIR[realm].waves.flat())].flatMap(k => k === 'boss' ? boss ? foePieces(side, k, true, realm) : [] : foePieces(side, k, false, realm))
+
+/** The poses only a fight up close has (duel.js): 6 winds up, 7 swings, 8 is through, 9 is hit, 10 is beaten, 11 roars. */
+export const duelPieces = realm => [4, 5, 6, 7, 8, 9, 10, 11].map(i => `boss${realm}-${i}`)
 
 /** The six paintings of a pet: 0 to 3 are its steps, 4 is at rest, 5 strikes. */
 export const petPieces = id => id ? POSES.map(i => `pet-${id}-${i}`) : []

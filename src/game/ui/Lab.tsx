@@ -5,6 +5,7 @@ import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
 import { allPets, build, doToday, findPet, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, toChapter, toCrafts, toFull, toStock, toTrade, toLevel, toLoss, toMastery, toPurse, toRelic, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
+import { MARKS } from '../rules/deeds'
 import { sworn, VOWS } from '../rules/chapters'
 import { TRADES } from '../rules/trades'
 import { bank, forgeOf, retry, tokensLeft, wearBest } from '../rules/game'
@@ -75,6 +76,7 @@ function Hero({ s }: { s: State }) {
     <Part title="Trainer"><ul className="rows">{TRACKS.map(t => <Dial key={t.id} name={t.name} value={g.train[t.id] ?? 0} set={n => rec('train', t.id, n)} />)}</ul></Part>
     <Part title="Dungeons"><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 keys</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), true))}>Chest, side won</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), false))}>Chest, side lost</PixelButton></div></Part>
     <Part title="Pets"><div className="prow"><PixelButton onClick={() => play(x => findPet(x, d, Date.now()))}>Find the next one</PixelButton><PixelButton onClick={() => play(x => allPets(x, d, Date.now()))}>All, fully grown</PixelButton><PixelButton onClick={() => play(x => toTreats(x, d, 20))}>20 treats</PixelButton><PixelButton onClick={() => play(x => ({ ...x, pets: null }))}>Take all</PixelButton></div></Part>
+    <Part title="Book of Deeds, highest mark"><div className="prow">{[0, ...MARKS.map(m => m.at)].map(n => <PixelButton key={n} main={(g.deeds ?? 0) === n} onClick={() => play(x => ({ ...x, deeds: n }))}>{n}%</PixelButton>)}</div><p>What the pages have really earned comes back by itself.</p></Part>
     <Part title="Professions"><ul className="rows">{TRADES.flatMap(t => { const x = v.trades.find(y => y.id === t.id)!; return [<Dial key={t.id} name={t.name} value={x.level} min={1} max={v.level + TUNING.trades.ahead} set={n => play(y => toTrade(y, t.id, n))} />, <Dial key={t.id + '-stock'} name={t.stuff[0].toUpperCase() + t.stuff.slice(1)} value={x.stock} step={1000} max={1e9} set={n => play(y => toStock(y, t.id, n))} />] })}</ul><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 strikes and bait, grown trees</PixelButton></div></Part>
     <Part title="Workshop"><ul className="rows">{TOPICS.map(t => <Dial key={t.id} name={t.name} value={g.study[t.id] ?? 0} set={n => rec('study', t.id, n)} />)}</ul>{g.lab && <div className="prow"><PixelButton onClick={() => play(finishWork)}>Finish the work now</PixelButton></div>}</Part>
     <Part title="Relics"><ul className="rows">{RELICS.map(r => <Dial key={r.id} name={r.name} value={v.relics[r.id] ?? 0} max={99} set={n => play(x => toRelic(x, r.id, n))} />)}</ul></Part>

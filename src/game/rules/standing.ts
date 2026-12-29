@@ -1,6 +1,7 @@
 import type { DateKey, State } from '../../lib/types'
 import { addDays, midnight } from '../../lib/dates'
 import { firstDay, isDone, streakOf } from '../../lib/streaks'
+import { markAt } from './deeds'
 import { bank, view } from './game'
 import { ITEM, slotsFor } from './items'
 import { raceOf, RACES, type RaceId, type Side, STYLES, type StyleId } from './races'
@@ -8,7 +9,7 @@ import { streaksOf } from './signals'
 import type { Slot, Worn } from './types'
 
 /** What other players see of a hero. Game facts only: no habit names, no food, no weight. */
-export interface Standing { race: RaceId; style: StyleId; level: number; power: number; wave: number; streak: number; best: number; ends: string; worn: Worn }
+export interface Standing { race: RaceId; style: StyleId; level: number; power: number; wave: number; streak: number; best: number; ends: string; worn: Worn; book: number } // book: the highest mark in the Book of Deeds, in percent
 /** A player as the leaderboard shows them. */
 export interface Player extends Omit<Standing, 'ends'> { name: string; side: Side; renown: number; place: number | null; joined: string; me: boolean; listed?: boolean; bot?: boolean }
 
@@ -27,7 +28,7 @@ export function bestStreak(s: State, today: DateKey) {
 export function standing(s: State, today: DateKey, now: number): Standing {
   const g = bank(s.game, Math.max(now, s.game.at)).game, v = view(g, streaksOf(s), today), k = bestStreak(s, today)
   // A day of grace: a habit that ticks itself is only seen the next time the app opens.
-  return { race: raceOf(g.race).id, style: v.style.id, level: v.level, power: v.power, wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: g.worn }
+  return { race: raceOf(g.race).id, style: v.style.id, level: v.level, power: v.power, wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: g.worn, book: g.deeds ?? 0 }
 }
 
 /** The same sum as private.renown in the database: evenly rising with real strength, plus 1% for each day of the streak, up to 100. */
@@ -39,5 +40,5 @@ export function readPlayer(x: Record<string, unknown> | null | undefined): Playe
   if (!x || typeof x.name !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(x.name)) return null
   const race = RACES.find(r => r.id === x.race) ?? RACES[0], worn: Worn = {}
   for (const [k, id] of Object.entries((x.worn ?? {}) as Record<string, unknown>)) if (typeof id === 'string' && Object.hasOwn(ITEM, id) && slotsFor(ITEM[id]).includes(k as Slot)) worn[k as Slot] = id
-  return { name: x.name, race: race.id, side: race.side, style: STYLES.find(t => t.id === x.style)?.id ?? 'heavy', level: count(x.level) || 1, power: count(x.power), wave: count(x.wave) || 1, streak: count(x.streak), best: count(x.best), renown: count(x.renown), place: count(x.place) || null, joined: String(x.joined ?? ''), me: x.me === true, listed: x.listed !== false, bot: x.bot === true, worn }
+  return { name: x.name, race: race.id, side: race.side, style: STYLES.find(t => t.id === x.style)?.id ?? 'heavy', level: count(x.level) || 1, power: count(x.power), wave: count(x.wave) || 1, streak: count(x.streak), best: count(x.best), renown: count(x.renown), place: count(x.place) || null, joined: String(x.joined ?? ''), me: x.me === true, listed: x.listed !== false, bot: x.bot === true, worn, book: markAt(count(x.book)) }
 }

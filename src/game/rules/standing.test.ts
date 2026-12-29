@@ -16,11 +16,11 @@ describe('streak for the leaderboard', () => {
   it('leaves archived habits out', () => expect(bestStreak(kept([habit('a', { archived: true })], { a: back(4) }), D).days).toBe(0))
 })
 describe('what others see', () => {
-  it('holds nothing about habits, food or the person', () => { const s = kept([habit('a')], { a: back(3) }), x = standing(s, D, midnight(D).getTime() + 1e7); expect(Object.keys(x).sort()).toEqual(['best', 'ends', 'level', 'power', 'race', 'streak', 'style', 'wave', 'worn']); expect(JSON.stringify(x)).not.toContain('Secret'); expect(x.ends).toBe(midnight(addDays(D, 3)).toISOString()) })
+  it('holds nothing about habits, food or the person', () => { const s = kept([habit('a')], { a: back(3) }), x = standing(s, D, midnight(D).getTime() + 1e7); expect(Object.keys(x).sort()).toEqual(['best', 'book', 'ends', 'level', 'power', 'race', 'streak', 'style', 'wave', 'worn']); expect(JSON.stringify(x)).not.toContain('Secret'); expect(x.ends).toBe(midnight(addDays(D, 3)).toISOString()) })
   it('uses the same sum as the database', () => { expect(renownOf(100, 10)).toBe(110); expect(renownOf(800, 0)).toBe(200); expect(renownOf(100, 400)).toBe(200); expect(renownOf(0, 0)).toBe(0) })
   it('never trusts an entry from another device', () => {
     expect(readPlayer({ name: '<b>x</b>' })).toBeNull(); expect(readPlayer(null)).toBeNull(); expect(readPlayer({ name: 5 })).toBeNull()
-    const p = readPlayer({ name: 'Odd', race: 'dragon', side: 'maw', style: 'x', level: -4, power: 'lots', streak: Infinity, worn: { weapon: 'constructor', head: 'dawn', off: 'of-kite', nope: 'dawn' }, me: 'yes' })!
-    expect(p).toMatchObject({ race: 'human', side: 'dawn', style: 'heavy', level: 1, power: 0, streak: 0, me: false, worn: { off: 'of-kite' } }); expect(Object.values(p.worn).every(i => ITEM[i!])).toBe(true)
+    const p = readPlayer({ name: 'Odd', race: 'dragon', side: 'maw', style: 'x', level: -4, book: 37, power: 'lots', streak: Infinity, worn: { weapon: 'constructor', head: 'dawn', off: 'of-kite', nope: 'dawn' }, me: 'yes' })!
+    expect(p).toMatchObject({ race: 'human', side: 'dawn', style: 'heavy', level: 1, power: 0, streak: 0, book: 25, me: false, worn: { off: 'of-kite' } }); expect(Object.values(p.worn).every(i => ITEM[i!])).toBe(true)
   })
 })

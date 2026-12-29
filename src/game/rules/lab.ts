@@ -12,6 +12,7 @@ import { deedsOn, streaksOf } from './signals'
 import { learnAll } from './talents'
 import { settleRaid, weekOf } from './dungeon'
 import { lead } from './purse'
+import { mark } from './book'
 import { discover, feedAll, growthFor, PETS } from './pets'
 import { TUNING as T } from './tuning'
 import { DISHES, HALLS, TRADES } from './trades'
@@ -99,7 +100,7 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   const all = (l: { id: string }[], v: number) => Object.fromEntries(l.map(x => [x.id, v])); n = { ...n, tools: all(TRADES, 20), halls: all(HALLS, T.cap.hall(60)), dishes: all(DISHES, T.cap.hall(60)) }
   n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
   n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
-  return allPets(wearBest(learnAll(n, 60), today), today, now)
+  return mark(gather(allPets(wearBest(learnAll(n, 60), today), today, now), today))
 }
 /** Every pet, at its best. */
 export function allPets(g: Game, today: DateKey, now: number): Game {
@@ -135,7 +136,7 @@ export interface Moment { s: State; now: number }
 const tomorrow = (now: number) => { const d = new Date(now); d.setDate(d.getDate() + 1); return d.getTime() }
 /** Does today's habits, then sleeps until the same time tomorrow. smart: opens chests and spends along the way. */
 export function playDay({ s, now }: Moment, smart = true, keep = 1): Moment {
-  const day = keyOf(new Date(now)), did = keep > 0 ? doToday(s, now, keep) : s, g = discover(gather(did.game, day), () => streaksOf(did, day), now), then = tomorrow(now)
+  const day = keyOf(new Date(now)), did = keep > 0 ? doToday(s, now, keep) : s, g = mark(gather(discover(gather(did.game, day), () => streaksOf(did, day), now), day)), then = tomorrow(now)
   return { now: then, s: { ...did, game: bank(smart ? spend(delve(openAll(g, streaksOf(did, day), day, now), lead(did, day), day, now), day, now) : g, then).game } }
 }
 export function playDays(m: Moment, days: number, smart = true, keep = 1): Moment { for (let i = 0; i < days; i++) m = playDay(m, smart, keep); return m }

@@ -1,5 +1,6 @@
 import type { Chapter, Game } from './types'
 import { seed } from './luck'
+import { marked } from './deeds'
 import { gift } from './tree'
 import type { Pace } from './waves'
 import { TUNING as T } from './tuning'
@@ -57,7 +58,7 @@ export const told = (g: Game) => Math.max(0, g.climb - (g.chapters ?? []).filter
 // ---- what they change elsewhere
 /** How fast he fights when no habit pushes him. */
 export const alone = (g: Game, day: string) => (sworn(g, 'dawn') ? V.dawn.alone : 1) * (1 - gift(g, 'alone')) * (1 + ((g.days[day]?.e ?? 0) >= T.fullDay ? gift(g, 'storm') : 0))
-export const workBy = (g: Game) => (sworn(g, 'craft') ? V.craft.work : 1) * (1 + gift(g, 'work'))
+export const workBy = (g: Game) => (sworn(g, 'craft') ? V.craft.work : 1) * (1 + gift(g, 'work')) * (1 + marked(g, 'work'))
 /** What a lesson with the trainer is worth. */
 export const lesson = (g: Game) => sworn(g, 'hand') ? 0 : T.train.each * (sworn(g, 'table') ? V.table.train : 1)
 export const feathersBy = (g: Game) => (sworn(g, 'hand') ? V.hand.feathers : 1) * (1 + gift(g, 'plume'))

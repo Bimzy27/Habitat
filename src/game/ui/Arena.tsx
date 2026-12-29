@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { lookOf } from '../rules/oath'
+import type { Rival } from '../rules/rivals'
 import type { State } from '../../lib/types'
 import { isStill } from '../../components/juice'
 import type { View } from '../rules/types'
@@ -10,13 +11,13 @@ export interface Hit { text: string; top: boolean }
 const PATIENCE = 5000, LONGEST = 24_000 // ms: how long it may take to appear, and to be over. A run always ends, whatever happens to the pictures.
 /**
  * The fight at the end of a dungeon (art/duel.js). It is there, unseen, from the first room on, so the painter has his poses ready when it begins.
- * hits: the blows of this run once it is worked out. over: it is won, or somebody would not wait. onHit tells that a blow landed, onOver that the boss lies there.
+ * rival: a champion of the other side stands there in place of the boss. hits: the blows of this run once it is worked out. over: it is won, or somebody would not wait. onHit tells that a blow landed, onOver that the boss lies there.
  */
-export function Arena({ s, v, realm, label, hits, over, at, top, onHit, onOver }: { s: State; v: View; realm: number; label: string; hits: Hit[] | null; over: boolean; at: number; top: number; onHit: (n: number) => void; onOver: () => void }) {
+export function Arena({ s, v, realm, rival, label, hits, over, at, top, onHit, onOver }: { s: State; v: View; realm: number; rival?: Rival; label: string; hits: Hit[] | null; over: boolean; at: number; top: number; onHit: (n: number) => void; onOver: () => void }) {
   const box = useRef<HTMLDivElement>(null), live = useRef<Live | null>(null), say = useRef({ onHit, onOver, over }), up = useRef(false), wants = useRef<() => void>(() => {}); say.current = { onHit, onOver, over }
   useEffect(() => {
     const el = box.current; if (!el) return; const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: devicePixelRatio || 1 })
-    const look = { realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(lookOf(s.game), x.id), sheet: v.stances[x.id].sheet, spells: [] })), race: s.game.race }
+    const look = { realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(lookOf(s.game), x.id), sheet: v.stances[x.id].sheet, spells: [] })), race: s.game.race, ...(rival && { champ: { race: rival.race, gear: rival.worn } }) }
     const f = live.current = start(el, { look, size: size(), wave: [1, 0, true], still: isStill(), duel: true }, () => {
       // Said twice, the fight had to move to the page and lost its place. Then the result comes at once.
       if (up.current) { f.act('skip'); if (begun.current) say.current.onOver(); return } up.current = true; wants.current()

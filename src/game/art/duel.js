@@ -4,6 +4,7 @@ import { MOVES } from './moves.js'
 import { Fight } from './fight.js'
 import { duelPieces, painting, wash } from './painted.js'
 import { settle, stand } from './poses.js'
+import { champion } from './champion.js'
 import { REEL } from './reel.js'
 import T from './pieces.json'
 /* The fight at the end of a dungeon, seen up close: the hero and the boss of the week swing at each other and their weapons meet in the middle.
@@ -51,7 +52,9 @@ export class Duel extends Fight {
   /** How far in front of him his weapon is when this move lands, and how high. */
   tipOf(n) { const keep = [this.c, this.atk, this.pace, this.hx], m = MOVES[n], t = lands(n) / m.dur; this.atk = { n, m, t, from: { ...stand(this), rot: 0 } }; this.pace = 0; this.hx = 0; this.c = this.keys(this.atk, t); const s = this.look(this.pose()), at = [...s.tip]; [this.c, this.atk, this.pace, this.hx] = keep; return at }
   /** How far the boss reaches to his left in this pose. */
-  span(pose) { return -(T[`boss${this.realm}-${pose}`]?.x ?? -50) * SIZE }
+  span(pose) { return -(this.shape(pose)?.x ?? -50) * SIZE }
+  /** Where a pose of the other one belongs. A rival (o.champ: { race, gear }) has no paintings of his own, champion.js puts them together. */
+  shape(pose) { return this.champ ? this.sized() && this.geo[pose] : T[`boss${this.realm}-${pose}`] }
   wear(stance) { if (!this.kits?.[stance] || stance === this.arm) return; this.arm = stance; Object.assign(this, this.suit(this.kits)); const x = this.hx, y = GY - 54, c = this.fx[2]; this.ring('equip'); this.p({ k: 'crest', x, y, s: 62, life: .3, cols: this.fx }); this.many(10, () => this.dart(x, y, $r(TAU), $r(160, 420), c)) }
 
   // ---- acts: each returns how long it takes. The blow lands inside.
@@ -146,7 +149,7 @@ export class Duel extends Fight {
   gather(x, y, cols) { for (let i = 0; i < 2; i++) { const a = $r(TAU), d = $r(70, 130), v = d / .26; this.p({ k: 'dart', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * v, vy: -Math.sin(a) * v, g: 0, s: $r(2.4, 4.2), life: .24, cols }) } if (Math.random() < .3) this.p({ k: 'glow', x, y, c: cols[2], s: $r(110, 190), life: .25 }) }
   /** The path of its weapon, from over its head down to his side. */
   sweepOf(x) { const r = this.span(STRIKE) * .9 + 38; this.arcs.push({ x: x + 14, y: GY - 62, a0: -1.15, a1: -3.75, r, f: 1, t: 0, life: .26, cols: this.R.blade })  }
-  roar(f = 1) { this.ring('roar-' + this.realm); const t = T[`boss${this.realm}-${ROAR}`], x = this.B.x - 26, y = GY + t.y * SIZE * .72; for (let i = 0; i < 6; i++) this.cue(i * .075, () => { this.p({ k: 'howl', x, y, s: 210, life: .42, cols: this.R.blade }); this.jolt(-$r(40, 90) * f, $r(-70, 70) * f); if (i % 2) this.puffs(this.B.x + $r(-50, 50), 3) }) }
+  roar(f = 1) { this.ring(this.champ ? 'equip' : 'roar-' + this.realm); const t = this.shape(ROAR) || { y: -100 }, x = this.B.x - 26, y = GY + t.y * SIZE * .72; for (let i = 0; i < 6; i++) this.cue(i * .075, () => { this.p({ k: 'howl', x, y, s: 210, life: .42, cols: this.R.blade }); this.jolt(-$r(40, 90) * f, $r(-70, 70) * f); if (i % 2) this.puffs(this.B.x + $r(-50, 50), 3) }) }
   /** The picture is knocked aside and swings back. */
   jolt(x, y, turn = 0) { const k = this.kick; k.vx += x * 1.5; k.vy += y * 1.5; k.vr += turn * (Math.random() < .5 ? -1 : 1) * .32 }
 
@@ -193,13 +196,14 @@ export class Duel extends Fight {
   // ---- drawing
   /** The paintings at the size they are shown in, so they are as sharp as they can be and cost one stamp each. */
   sized() {
-    if (this.art) return this.art; const l = {}; for (const n of duelPieces(this.realm)) { const c = painting(n); if (!c) return null; const s = T[n], z = this.k * SIZE, o = l[n] = document.createElement('canvas'); o.width = Math.ceil(s.w * z); o.height = Math.ceil(s.h * z); const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height) } this.pale = {}; return this.art = l
+    if (this.art) return this.art; const l = {}; if (this.champ) { const all = champion(this.champ, this.k * SIZE); if (!all) return null; this.geo = all; for (const n in all) l[`boss${this.realm}-${n}`] = all[n].c; this.pale = {}; return this.art = l }
+    for (const n of duelPieces(this.realm)) { const c = painting(n); if (!c) return null; const s = T[n], z = this.k * SIZE, o = l[n] = document.createElement('canvas'); o.width = Math.ceil(s.w * z); o.height = Math.ceil(s.h * z); const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height) } this.pale = {}; return this.art = l
   }
   /** The boss in one flat colour, for the moment it is hit and for the starkest picture of all. */
   flatly(n, c) { const l = this.pale; if (!l || !this.art) return null; return l[n + c] ||= wash(this.art[n], 'source-over', c) }
   boss() {
     const l = this.sized(); if (!l) return; const g = this.g, B = this.B, s = SIZE, rest = B.pose === READY || B.pose === BEATEN, breath = rest ? Math.sin(this.t * (B.pose === READY ? 5 : 2.4)) * .014 : 0, q = clamp(B.q * 1.1, -.24, .24) + breath, shake = B.tremble ? Math.sin(this.t * 95) * 2.2 * B.tremble : B.lit > 0 ? Math.sin(this.t * 120) * 3 : 0
-    g.save(); g.translate(B.x + shake, GY + 3 - B.z); if (B.r) { g.translate(0, -50); g.rotate(B.r); g.translate(0, 50) } g.scale(1 - q, 1 + q); const one = (pose, al) => { const n = `boss${this.realm}-${pose}`, t = T[n], c = this.stark ? this.flatly(n, this.stark === 1 ? '#ffffff' : '#0b0810') : l[n]; if (!c || al <= 0) return; g.globalAlpha = al; g.drawImage(c, t.x * s, t.y * s, t.w * s, t.h * s); if (B.lit > 0 && !this.stark) { const w = this.flatly(n, '#ffffff'); g.globalAlpha = al * clamp(B.lit / .05); g.drawImage(w, t.x * s, t.y * s, t.w * s, t.h * s) } }
+    g.save(); g.translate(B.x + shake, GY + 3 - B.z); if (B.r) { g.translate(0, -50); g.rotate(B.r); g.translate(0, 50) } g.scale(1 - q, 1 + q); const one = (pose, al) => { const n = `boss${this.realm}-${pose}`, t = this.shape(pose), c = this.stark ? this.flatly(n, this.stark === 1 ? '#ffffff' : '#0b0810') : l[n]; if (!c || al <= 0) return; g.globalAlpha = al; g.drawImage(c, t.x * s, t.y * s, t.w * s, t.h * s); if (B.lit > 0 && !this.stark) { const w = this.flatly(n, '#ffffff'); g.globalAlpha = al * clamp(B.lit / .05); g.drawImage(w, t.x * s, t.y * s, t.w * s, t.h * s) } }
     if (B.mix > 0 && B.was !== null && !this.stark) one(B.was, B.mix * .5); one(B.pose, 1); g.restore()
   }
   event(a, e) { if (EV.has(e[1])) { super.event(a, e); const w = this.arcs[this.arcs.length - 1]; if (w && !w.cols && !w.cut) { w.cut = true; const [x, y] = this.tipOf(a.n), h = GY - 48; w.r = clamp(Math.hypot(x - this.c.ox, y - h) * .92, 66, 98) } } }
@@ -233,7 +237,7 @@ export class Duel extends Fight {
     const g = this.g, p = this.pose(), stark = this.stark; this.emit = 0; g.save()
     if (stark) { g.fillStyle = stark === 1 ? '#0b0810' : this.fx[1]; g.fillRect(-60, -60, this.V + 120, H + 120); this.near(); const [x, y] = this.mark2; this.bit({ k: 'lines', x, y, s: 60, t: this.frame0, life: 9, seed: 3, cols: stark === 1 ? this.fx : ['#0b0810', '#0b0810', '#0b0810', '#0b0810'] }); this.boss(); const s = this.shot0; if (s && !s.gone) { const c = wash(s.c, 'source-over', stark === 1 ? '#ffffff' : '#0b0810'); g.drawImage(c, s.x + this.hx + this.c.ox - s.px, s.y + this.c.jy * 1.2 - s.J, s.w, s.h); c.width = c.height = 0 } this.bit({ k: 'star', x, y, s: 74, n: 9, t: .1, life: .5, seed: 5, rot: .4, cols: stark === 1 ? ['#ffffff', this.fx[1], this.fx[2], this.fx[2]] : ['#ffffff', '#ffffff', '#0b0810', '#0b0810'] }); g.restore(); return }
     this.back(); { const dark = Math.max(.2, this.dim, this.B.lit * 4.5); g.fillStyle = `rgba(6,3,14,${dark})`; g.fillRect(-60, -60, this.V + 120, H + 120) } this.near()
-    for (const q of this.P) if (q.k === 'crack') this.bit(q); const B = this.B; this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); this.shadow(B.x + 4, 58 * (1 - B.z / 260)); this.motes(); for (const q of this.P) if (q.k === 'lines') this.bit(q)
+    for (const q of this.P) if (q.k === 'crack') this.bit(q); const B = this.B; this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); this.shadow(B.x + 4, (this.champ ? 42 : 58) * (1 - B.z / 260)); this.motes(); for (const q of this.P) if (q.k === 'lines') this.bit(q)
     this.boss(); for (const o of this.ghosts) { g.globalAlpha = .5 * (1 - o.t / .2); g.drawImage(o.c, o.x, o.y, o.w, o.h) } g.globalAlpha = 1; for (const a of this.arcs) if (a.f < 1) this.arc(a); this.glory(this.grand(), this.c.jy); this.figure(p); if (['chop', 'rise', 'slam', 'wave'].includes(this.atk?.n)) this.ribbon(); if (this.look(p).loose) this.outlined(() => this.blade(p)); for (const a of this.arcs) if (a.f === 1) this.arc(a); for (const l of [BACK, null]) for (const q of this.P) if (l ? l.has(q.k) : !UNDER.has(q.k)) this.bit(q)
     g.restore()
   }

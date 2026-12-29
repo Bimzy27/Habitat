@@ -5,7 +5,7 @@ import { FIGURE } from './heroes.js'
 import { sight } from './scenes.js'
 import { REEL } from './reel.js'
 /** What a fight needs before it can show itself: him, the place, and the monsters of this realm. Soldiers come a moment later. */
-const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, kits, realm, pet }, duel) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => heroPieces(hero, a.gear)) : heroPieces(hero, gear)), ...(duel ? duelPieces(realm) : [...petPieces(pet?.id), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])])
+const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, kits, realm, pet, champ }, duel) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => heroPieces(hero, a.gear)) : heroPieces(hero, gear)), ...(champ ? heroPieces(FIGURE[champ.race] || 'wanderer', champ.gear) : duel ? duelPieces(realm) : [...petPieces(pet?.id), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])])
 /* Runs one live fight on a canvas: the clock, what waits its turn, and how fine it is drawn on this phone. It is told things in plain
    messages and never asked anything back, so it works the same in a thread of its own (show-worker.js) as on the page. */
 export class Show {

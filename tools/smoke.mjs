@@ -6,6 +6,7 @@
      npm run smoke -- --walk android   the web side of the home screen widget, on a pretend phone
      npm run smoke -- --walk menus   every sheet the other walks pass by. All the walks run it on a small phone with large text
      npm run smoke -- --walk habits  habits of one's own: made, changed, linked to an app, unlinked and deleted, on a pretend phone
+     npm run smoke -- --walk boss    a boss that wins, the waves before it, and going back, in the test lab
      npm run smoke -- --walk lab     the test lab: profiles, cheats, the clock, and that the real hero stays as it was
      npm run smoke -- --walk chapters  setting out again, vows, the feather tree, the Book of Deeds and the report on coming back, in the test lab
      npm run smoke -- --walk pets    goals and riddles, meeting a new pet, treats, and each pet in the fight, in the test lab
@@ -306,6 +307,15 @@ const WALKS = {
     await button('Back').click(); await page.locator('.gtiles').getByRole('button', { name: /^Professions/ }).click(); await page.locator('.jewel').waitFor(); await pause(700); if (await page.locator('dialog[open]').count()) await close(); const lit = await page.locator('.jewel .sockets .on').count(); await page.locator('.jewel').getByRole('button').click(); await pause(900); check(await page.locator('.jewel .sockets .on').count() === lit + 1 && await page.locator('.block.lit').count() > 0, 'The lamp shows nothing in the mine'); await look('jewel-mine', true); await button('Back').click(); await page.locator('.gtiles').getByRole('button', { name: /^Daily chest/ }).click(); await page.locator('.gemsgo').waitFor(); await pause(500); await look('gems-go', true); await page.locator('.gemsgo').getByRole('button', { name: /^Pets/ }).click(); await page.locator('.pet').waitFor(); await pause(400)
     for (const p of ['Tollbeak', 'Grudge', 'Old Rampart', 'Latch', 'Undermaw', 'Cinderwake']) { await one(p).click(); await pause(250); if (await button('Walk with me').count()) await button('Walk with me').click(); await button('Back').click(); await pause(2600); await page.locator('.stage').screenshot({ path: `shots/pet-${p.split(' ').pop().toLowerCase()}.png` }); await into() }
     await button('Back').click(); await fighting('with a pet')
+  },
+  /** A boss that wins: the fight, the fall, the waves before it, going back by hand, and the cards that explain it. */
+  async boss() {
+    await start(); const lab = page.getByRole('dialog'), tools = async t => { if (!await lab.count()) await button('Test lab').click(); await lab.getByRole('radio', { name: t }).click(); await pause(400) }, press = async n => { await tools('Hero'); await lab.getByRole('button', { name: n }).first().click(); await pause(200); await close() }
+    await button('Settings').click(); await button('Open the test lab').click(); await lab.waitFor(); await pause(500); await Promise.all([page.waitForEvent('load', { timeout: 30000 }), button('Load Second realm').click()]); await button('Test lab').waitFor(); await pause(500); await tools('Hero'); for (let i = 0; i < 6; i++) await lab.getByRole('button', { name: 'Next boss', exact: true }).click(); await close(); await tab('Game')
+    await page.locator('.duel').waitFor(); await pause(3500); await look('boss-fight'); await press('Lose to this boss'); await page.locator('.odds').waitFor({ timeout: 12000 }); await pause(900); await page.screenshot({ path: 'shots/boss-fall.png' }); await pause(4500); await look('boss-below')
+    check(await button('Fight again').count() === 1, 'No way back to the boss'); check(!await page.locator('.duel').count(), 'Still in front of the boss after losing')
+    await page.locator('.road').click(); await page.locator('.meets').waitFor(); await pause(400); await look('boss-road'); await close(); await page.locator('.odds').click(); await page.getByText('Finish habits').waitFor(); await pause(400); await look('boss-odds'); await close()
+    await tab('Habits'); await page.locator('.odds').waitFor(); await pause(800); await look('boss-today'); await tab('Game'); await button('Fight again').click(); await page.locator('.duel').waitFor(); await pause(2500); await look('boss-again')
   },
   async lab() {
     const real = () => page.evaluate(async () => { const db = await new Promise(r => { const o = indexedDB.open('streakbound', 1); o.onsuccess = () => r(o.result) }), s = await new Promise(r => { const q = db.transaction('kv').objectStore('kv').get('state'); q.onsuccess = () => r(q.result) }); db.close(); return JSON.stringify(s) })

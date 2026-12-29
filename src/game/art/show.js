@@ -1,22 +1,25 @@
 import { Fight } from './fight.js'
-import { heroPieces, lairPieces, need, petPieces, sideOf } from './painted.js'
+import { Duel } from './duel.js'
+import { duelPieces, heroPieces, lairPieces, need, petPieces, sideOf } from './painted.js'
 import { FIGURE } from './heroes.js'
 import { sight } from './scenes.js'
 import { REEL } from './reel.js'
 /** What a fight needs before it can show itself: him, the place, and the monsters of this realm. Soldiers come a moment later. */
-const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, kits, realm, pet }) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => heroPieces(hero, a.gear)) : heroPieces(hero, gear)), ...petPieces(pet?.id), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])
+const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, kits, realm, pet }, duel) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => heroPieces(hero, a.gear)) : heroPieces(hero, gear)), ...(duel ? duelPieces(realm) : [...petPieces(pet?.id), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])])
 /* Runs one live fight on a canvas: the clock, what waits its turn, and how fine it is drawn on this phone. It is told things in plain
    messages and never asked anything back, so it works the same in a thread of its own (show-worker.js) as on the page. */
 export class Show {
   /** look: who fights and where, in the words of Fight. size: { w, h, d } in screen units and pixels per unit. */
-  constructor(cv, { look, size, wave, still, started, told }) {
+  constructor(cv, { look, size, wave, duel, still, started, told }) {
     this.still = still; this.told = told; this.size = size; this.queue = []; this.seen = true
-    const f = this.f = new Fight(cv, { app: true, calm: still, ...look, room: size }); f.on(...wave); if (look.kits) Object.assign(f, f.suit(look.kits)); this.next = f.realm
-    this.stocked = stock(look).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); f.heard = []; started?.(); if (!still) this.run() })
+    const f = this.f = new (duel ? Duel : Fight)(cv, { app: true, calm: still, ...look, room: size }); if (duel) f.onsay = what => told?.('duel', what); else f.on(...wave); if (look.kits) Object.assign(f, f.suit(look.kits)); this.next = f.realm
+    this.stocked = stock(look, duel).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); f.heard = []; started?.(); if (!still) this.run() })
   }
   /** He changed: other gear, more power, another realm. Shown once the pictures for it are there. The last word counts. */
   look(l) { const mine = this.newest = l; stock({ hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l, now = { ...o, ...(race ? { race, hero: FIGURE[race] || 'wanderer' } : {}), ...(o.kits ? this.f.suit(o.kits) : {}) }; this.next = realm; if (this.still) { Object.assign(this.f, now, { realm }); this.f.heel(1); this.f.draw() } else this.fit = { now, till: performance.now() + 3000 } }, e => console.warn(e)) }
   wave(...w) { this.f.on(...w); if (this.still) this.f.draw() }
+  /** Tells the fight at the end of a dungeon to begin or to skip to its end. It waits for the pictures. */
+  act(name, ...a) { this.stocked.then(() => { if (this.over) return; this.f[name](...a); if (this.still) this.f.draw() }) }
   /** A big moment: cast, shout, surge, fell or levelup. They play one after another. */
   moment(name, ...a) { this.queue.push([name, a]) }
   resize(size) { this.size = this.f.room = size; if (this.f.resize()) this.f.draw() }
@@ -36,7 +39,7 @@ export class Show {
       // A boss gets to fall before the scenery changes.
       if (this.next !== f.realm && !f.wipe && !(f.won > .2)) f.go(this.next)
       // Half speed drawing while nothing special happens saves battery.
-      const gap = t - last; if (busy <= 0 && gap < rest || gap < rest - 30) return
+      const gap = t - last; if (busy <= 0 && !(f.going && !f.over) && gap < rest || gap < rest - 30) return
       REEL.gaps.push(gap); if (REEL.gaps.length > 5000) { REEL.gaps = []; REEL.held = [] } // for the speed walk
       last = t; wait -= gap / 1000; busy -= gap / 1000; const from = performance.now(), set = f.set; f.step(Math.min(1 / 20, gap / 1000)); if (f.heard.length) { this.told?.('heard', f.heard.join(' ')); f.heard = [] } const mid = performance.now(); f.draw(); const end = performance.now()
       // The wait before this picture belongs to the one before it: long to draw, or drawn quickly and then held up by the phone.

@@ -13,7 +13,7 @@ Post the steps below as a checklist and keep it up to date. Start step 4 before 
 
 - The newest release, unless the owner names one: `gh api repos/bimzy27/habitat/releases/latest`. Call it by its tag from here on, and never change to a newer one halfway.
 - Look at the open pull requests and the threads still at work. If something the owner wants in this candidate is not merged yet, say so first.
-- Find the last approved candidate: the newest release whose title ends in `(approved candidate)`. What changed since is `git log --no-merges --format='%s' <last>..<tag>`. Without one, this is the first.
+- Find the last approved candidate: the first line of the table in `store/approved.md`. What changed since is `git log --no-merges --format='%s' <last>..<tag>`. With an empty table, this is the first.
 
 ## 2. Build health
 
@@ -30,9 +30,11 @@ Follow the `demo-video` skill with `--tag <tag>`.
 
 Automatic tests of the Google Play build on a simulated phone, `.github/workflows/argent.yml`.
 
-- If that file is not on `main` yet, the review is **not available**: report it as not run, never as passed.
+- If it cannot run, report it as not run, never as passed.
 - Start it: `gh api -X POST repos/bimzy27/habitat/actions/workflows/argent.yml/dispatches -f ref=main -f 'inputs[tag]=<tag>'`. Wait by scheduling a look later, not with a loop.
 - Each phone's log ends with `ARGENT PASSED`, or with `ARGENT FAILED` and a list of what failed. Anything that failed is a finding.
+- "Argent lost its connection to the phone ... and played it again" is the test tool dropping out, not the app: the result after it counts.
+- It takes about 20 minutes, and does not cover signing in, the home screen widget or real phones.
 
 ## 5. Store page
 
@@ -78,7 +80,7 @@ Then ask the owner once, with a decision card where there is one: approve it, or
 
 ## 9. After the answer
 
-- **Approved:** mark it, so the next candidate knows where to compare from: `gh api -X PATCH repos/bimzy27/habitat/releases/<release id> -f name='Streakbound <version> (approved candidate)'`. Link the `.aab` for the upload. Uploading to Google Play is done by hand, and only when the owner says so: approving a candidate is not that word. On that word: the bundle to internal testing, step 7, then the same bundle to production with the notes from step 6, and send it for review. Google can take a week or more for a review, longest for a first one, so never promise a day.
+- **Approved:** write it down as the first line of the table in `store/approved.md`, with what it was approved for, so the next candidate knows where to compare from. That goes in by pull request and does not release anything. Link the `.aab` for the upload. Uploading to Google Play is done by hand, and only when the owner says so: approving a candidate is not that word. On that word: the bundle to internal testing, step 7, then the same bundle to production with the notes from step 6, and send it for review. Google can take a week or more for a review, longest for a first one, so never promise a day.
 - **Fix first:** the fixes go through pull requests as always and make a new version. That one is a new candidate and starts at step 1. Findings that were fixed get checked by name.
 
 ## 10. After it is live

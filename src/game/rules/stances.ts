@@ -1,5 +1,5 @@
 import type { ItemSlot, Worn } from './types'
-import { ITEM, REALMS } from './items'
+import { ITEM, RARITIES, REALMS } from './items'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -34,6 +34,10 @@ export function weakAt(wave: number): StanceId {
   return STANCES[(Math.floor((wave % n - 1) / 3) + Math.floor(wave / n)) % 3].id
 }
 export const by = (m: By, wave: number) => typeof m === 'number' ? m : m[weakAt(wave)]
+
+/** The stance to show someone in who is not fighting: the one with the finest weapon. */
+export const poses = (worn: Worn): StanceId => [...STANCES].sort((a, b) => fine(worn[b.arm]) - fine(worn[a.arm]))[0].id
+const fine = (id?: string) => RARITIES.indexOf(ITEM[id ?? '']?.rarity)
 
 /** What he has in his hands in one stance: its weapon as the weapon, and the other hand only if it is free. Everything that draws him gets this. */
 export function held(worn: Worn, s: StanceId): Worn {

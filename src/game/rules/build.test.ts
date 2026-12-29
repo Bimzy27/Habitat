@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, midnight } from '../../lib/dates'
-import { bank, become, begin, blankGame, fillGame, nextToken, open, ownedItems, reconcile, settle, takeOff, tokensLeft, trainAll, trying, view, wear, wearBest } from './game'
+import { bank, become, begin, blankGame, fillGame, forgeOf, nextToken, open, ownedItems, reconcile, settle, takeOff, tokensLeft, trainAll, trying, view, wear, wearBest } from './game'
 import { itemPoints, itemStats, rankOf } from './gear'
 import { DOLL, ITEM, ITEMS, POSITIONS, RARITIES, slotsFor, STARTER } from './items'
-import { raceOf, RACES, STYLES } from './races'
+import { raceOf, RACES } from './races'
+import { ARMS, held, STANCES, weakAt } from './stances'
 import { BUILDS, derive, noMods, type Stats } from './stats'
 import { canLearn, forget, inPath, learn, learnAll, PATHS, pointsLeft, spent } from './talents'
 import type { Deed, Game, Kind } from './types'
@@ -12,7 +13,7 @@ const D = '2027-01-04', HOUR = 3600_000, T0 = midnight(D).getTime() + 8 * HOUR
 const game = (p: Partial<Game> = {}): Game => ({ ...begin(blankGame(), D, T0), ...p })
 const having = (ids: string[], p: Partial<Game> = {}) => game({ loot: { 'chest-0': { items: ids, gold: 0, at: 1, v: 2 } }, ...p })
 const even = (n: number): Stats => ({ str: n, agi: n, sta: n, int: n, spi: n }), flat = { lean: { str: 1, agi: 1, sta: 1, int: 1, spi: 1 }, ap: 1, sp: 1 }
-const sheet = (x: Stats, shield = false, style = flat) => derive(x, noMods(), 1, { shield, school: 'fire', style })
+const sheet = (x: Stats, shield = false, stance = flat) => derive(x, noMods(), 1, { shield, school: 'fire', stance })
 
 describe('stats', () => {
   it('follow the classic sums', () => {
@@ -25,7 +26,7 @@ describe('stats', () => {
   })
   it('make no attribute, and so no kind of habit, the wrong one', () => {
     const gain = (['str', 'agi', 'sta', 'int', 'spi'] as const).map(a => sheet({ ...even(40), [a]: 60 }).power); expect(Math.max(...gain) / Math.min(...gain)).toBeLessThan(1.12)
-    for (const s of STYLES) expect(Object.values(s.lean).reduce((a, b) => a + b, 0)).toBeCloseTo(5)
+    for (const s of STANCES) expect(Object.values(s.lean).reduce((a, b) => a + b, 0)).toBeCloseTo(5)
   })
   it('are never negative for more of anything', () => { for (const k of Object.keys(BUILDS.balanced)) expect(sheet({ ...even(20), [k]: 30 }).power).toBeGreaterThan(sheet(even(20)).power) })
 })
@@ -33,19 +34,25 @@ describe('gear', () => {
   it('gives every slot something to find and every item a place', () => { for (const p of POSITIONS) expect(ITEMS.some(i => slotsFor(i).includes(p))).toBe(true); expect(DOLL.left.length).toBe(DOLL.right.length); for (const i of ITEMS) { expect(Object.values(itemStats(i, 3, 20)).every(v => v! > 0), i.id).toBe(true); expect(Object.values(BUILDS[i.build]).reduce((a, b) => a! + b!, 0)).toBeCloseTo(1) } })
   it('gives each realm a set of ten', () => { for (let r = 0; r < 7; r++) expect(ITEMS.filter(i => i.realm === r)).toHaveLength(10) })
   it('keeps both hands honest', () => {
-    const g = having(['dawn', 'knight', 'of-kite']); let x = wear(wear(g, 'knight'), 'of-kite'); expect(x.worn).toEqual({ ...STARTER, weapon: 'knight', off: 'of-kite' }); x = wear(x, 'dawn'); expect(x.worn).toEqual({ ...STARTER, weapon: 'dawn' }); x = wear(x, 'of-kite'); expect(x.worn).toEqual({ ...STARTER, off: 'of-kite' }); expect(takeOff(x, 'off').worn).toEqual(STARTER)
+    const g = having(['dawn', 'knight', 'of-kite', 'wd-spark']), x = wear(wear(wear(g, 'knight'), 'of-kite'), 'wd-spark'); expect(x.worn).toEqual({ ...STARTER, weapon: 'knight', magic: 'wd-spark', off: 'of-kite' }); expect(held(x.worn, 'melee')).toMatchObject({ weapon: 'knight', off: 'of-kite' }); expect(held(x.worn, 'magic')).toMatchObject({ weapon: 'wd-spark', off: 'of-kite' }); expect(held(x.worn, 'ranged').off).toBeUndefined(); expect('ranged' in held(x.worn, 'ranged')).toBe(false)
+    const y = wear(x, 'dawn'); expect(y.worn.off).toBe('of-kite'); expect(held(y.worn, 'melee')).toMatchObject({ weapon: 'dawn' }); expect(held(y.worn, 'melee').off).toBeUndefined(); expect(view(x, [], D).stances.melee.sheet.block).toBeGreaterThan(0); expect(view(y, [], D).stances.melee.sheet.block).toBe(0); expect(takeOff(x, 'off').worn.off).toBeUndefined()
   })
   it('fills both fingers and never wears one ring twice', () => { let g = having(['ri-jade', 'ri-bone'], { worn: {} }); g = wear(wear(g, 'ri-jade'), 'ri-bone'); expect(g.worn).toEqual({ ring1: 'ri-jade', ring2: 'ri-bone' }); expect(wear(g, 'ri-jade', 'ring2').worn).toEqual({ ring1: 'ri-bone', ring2: 'ri-jade' }) })
   it('finds an outfit nothing can improve by swapping one piece', () => {
     const g = having(ITEMS.filter((_, i) => i % 3 === 0).map(i => i.id)), best = wearBest(g, D), score = trying(best, D), top = score(best.worn)
-    for (const id of ownedItems(best)) for (const p of slotsFor(ITEM[id])) if (ITEM[id].slot !== 'weapon' && ITEM[id].slot !== 'off') expect(score(wear(best, id, p).worn)).toBeLessThanOrEqual(top)
+    for (const id of ownedItems(best)) for (const p of slotsFor(ITEM[id])) if (ITEM[id].slot !== 'off') expect(score(wear(best, id, p).worn)).toBeLessThanOrEqual(top)
   })
   it('makes old chests hold more, the same every time', () => { const g = game({ loot: { 'b0-1': { items: ['antler'], gold: 0, at: 1 }, 'chest-3': { items: ['knight'], gold: 0, at: 1 } } }), o = ownedItems(g); expect([...o].filter(i => ITEM[i].realm === 0).sort()).toEqual(['antler', 'ha-wood', 'sh-wood']); expect([...o].filter(i => ITEM[i].rarity !== 'poor')).toHaveLength(5); expect([...ownedItems(g)]).toEqual([...o]) })
-  it('lets nothing but the gear in hand decide how he fights', () => {
-    const g = having(['ax-wood', 'knight', 'of-kite', 'da-shiv', 'bo-short', 'st-oak']), as = (...ids: string[]) => view(ids.reduce((x, i) => wear(x, i), g), [], D).style.id
-    expect([as('ax-wood'), as('knight', 'of-kite'), as('da-shiv'), as('bo-short'), as('st-oak')]).toEqual(['heavy', 'shield', 'swift', 'bow', 'staff']); expect(as('knight', 'of-kite', 'bo-short', 'da-shiv')).toBe('swift')
+  it('has a weapon for each stance, and takes up the one a wave is weak to', () => {
+    const g = having(['knight', 'bo-star', 'st-oak']), worn = ['knight', 'bo-star', 'st-oak'].reduce((x, i) => wear(x, i), g); expect(worn.worn).toEqual({ ...STARTER, weapon: 'knight', ranged: 'bo-star', magic: 'st-oak' })
+    const v = view(worn, [], D); expect(v.stances.ranged.power).toBeGreaterThan(v.stances.melee.power * 1.1); for (const wave of [2, 5, 8]) { const x = view({ ...worn, run: { wave, part: 0 } }, [], D); expect(x.stance).toBe(weakAt(wave)); expect(x.sheet).toEqual(x.stances[weakAt(wave)].sheet) }
   })
-  it('finds a plain weapon first', () => { const [first] = open(game(), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1).loot['chest-0'].items; expect(ITEM[first]).toMatchObject({ slot: 'weapon', rarity: 'common' }) })
+  it('gives waves a weakness in threes, and the three bosses of a realm one each', () => {
+    const l = Array.from({ length: 1050 }, (_, i) => weakAt(i + 1)); expect(new Set(l).size).toBe(3); for (let w = 1; w <= 1050; w += 10) { for (const k of [0, 3, 6]) expect(new Set(l.slice(w - 1 + k, w + 2 + k)).size).toBe(1); expect(new Set(l.slice(w - 1, w + 8)).size).toBe(3) }
+    for (let r = 0; r < 7; r++) expect(new Set([1, 2, 3].map(n => weakAt((r * 3 + n) * 50))).size).toBe(3); expect(new Set([10, 20, 30, 40, 50].map(weakAt)).size).toBe(1)
+  })
+  it('makes the stances worth about the same for someone who has nothing', () => { const p = Object.values(view(game(), [], D).stances).map(x => x.power); expect(Math.max(...p) / Math.min(...p)).toBeLessThan(1.1) })
+  it('finds a plain weapon first', () => { const [first] = open(game(), { id: 'chest-0', title: '', why: '', grade: 'chest' }, 1).loot['chest-0'].items; expect(ITEM[first]).toMatchObject({ rarity: 'common' }); expect(ARMS).toContain(ITEM[first].slot) })
   it('starts everyone in rags with a club, and leaves nobody without a weapon', () => {
     const g = game(); expect(g.worn).toEqual(STARTER); expect(rankOf(g.worn).name).toBe('Nobody'); for (const id of Object.values(STARTER)) { expect(ITEM[id].rarity).toBe('poor'); expect(ownedItems(g).has(id)).toBe(true) }
     const x = wear(having(['knight']), 'knight'); expect(takeOff(x, 'weapon').worn.weapon).toBe('club'); expect(begin(x, D, T0).worn).toEqual(x.worn)
@@ -96,9 +103,14 @@ describe('balance', () => {
   const all: Kind[] = ['gym', 'stretch', 'move', 'food', 'focus', 'water', 'rest']
   it('rewards habits far more than time', () => { const full = month(1, all), half = month(.5, all), none = month(0, all); expect(full.wave).toBeGreaterThan(550); expect(full.wave).toBeLessThan(1000); expect(half.wave / full.wave).toBeGreaterThan(.55); expect(half.wave / full.wave).toBeLessThan(.9); expect(none.wave).toBeLessThan(170) })
   it('treats a reader and a lifter alike', () => { const a = month(1, ['focus']), b = month(1, ['gym']), c = month(1, ['rest', 'water']); const w = [a.wave, b.wave, c.wave]; expect(Math.max(...w) / Math.min(...w)).toBeLessThan(1.2) })
+  it('moves the weapon of an old hero to the stance it is for, with its upgrades', () => {
+    const old = game({ rules: 3, worn: { ...STARTER, weapon: 'bo-wind', ranged: undefined, magic: undefined }, forge: { 'bo-wind': 6 }, loot: { 'chest-0': { items: ['bo-wind', 'st-ember', 'knight'], gold: 0, at: 1, v: 3 } } }), n = begin(old, D, T0)
+    expect(n.worn).toMatchObject({ ranged: 'bo-wind', magic: 'st-ember' }); expect(ITEM[n.worn.weapon!]).toMatchObject({ slot: 'weapon', rarity: 'epic' }); expect(n.loot.stances.items).toEqual([n.worn.weapon]); for (const a of ARMS) expect(forgeOf(n, n.worn[a]!)).toBe(6)
+    expect(begin({ ...n, worn: { ...n.worn, weapon: 'bo-wind' } }, D, T0).worn).toEqual(n.worn); expect(begin(game({ rules: 3 }), D, T0).loot).toEqual({})
+  })
   it('keeps the sheet readable', () => { const s = month(1, all).sheet; for (const a of Object.values(s.attr)) { expect(a).toBeGreaterThan(60); expect(a).toBeLessThan(900) } })
   it('carries an old hero over without a step back', () => {
     const days = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [addDays(D, i), { e: 100, p: 1, k: { focus: 100 } }])), d = addDays(D, 5), old = fillGame({ start: D, at: T0, days, gold: 200, run: { wave: 150, part: 0 }, worn: { weapon: 'runeblade', head: 'antler' }, loot: { 'chest-0': { items: ['runeblade'], gold: 1, at: 1 }, 'chest-1': { items: ['knight'], gold: 1, at: 1 }, 'chest-2': { items: ['shadow'], gold: 1, at: 1 }, 'b0-1': { items: ['antler'], gold: 1, at: 1 }, 'b0-2': { items: ['bark'], gold: 1, at: 1 } } })
-    const n = begin(old, d, T0); expect(n.run).toEqual(old.run); expect(n.gold).toBe(200); expect(n.worn.weapon).toBe('runeblade'); expect(Object.keys(n.worn).length).toBeGreaterThan(5); expect(view(n, [], d).power).toBeGreaterThan(view(old, [], d).power); expect(begin(n, d, T0)).toBe(n)
+    const n = begin(old, d, T0); expect(n.run).toEqual(old.run); expect(n.gold).toBe(200); expect(n.worn.weapon).toBe('runeblade'); expect([n.worn.ranged, n.worn.magic]).toEqual(['bo-long', 'st-moon']); expect(view(n, [], d).stances.melee.power).toBeGreaterThan(view(old, [], d).stances.melee.power); expect(Object.keys(n.worn).length).toBeGreaterThan(5); expect(view(n, [], d).power).toBeGreaterThan(view(old, [], d).power); expect(begin(n, d, T0)).toBe(n)
   })
 })

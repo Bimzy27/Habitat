@@ -22,7 +22,7 @@ i = Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((360, 800)); b = io.Byte
 play() { # name, what it means when it fails
   echo "== $1"; local f
   if argent e2e run ".argent/e2e/$1" --platform android --output "shots/${1%.yaml}" 2>&1 | tee run.log; then return 0; fi
-  why "$(basename "$1" .yaml)"; failed+=("$2: $(grep -m1 -iE '✗|✘|fail' run.log | cut -c1-300)"); return 1
+  why "$(basename "$1" .yaml)"; failed+=("$2: $(grep '✗' run.log | awk '!seen[$0]++' | sed 's/^ *✗ *//' | head -3 | paste -sd'|' | cut -c1-500)"); return 1
 }
 put() { LIMIT=300 phone install -r "$1" || { failed+=("$2"); return 1; }; }
 crashes() { # what was going on

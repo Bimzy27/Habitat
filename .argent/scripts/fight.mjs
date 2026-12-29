@@ -13,7 +13,7 @@ const from = Date.now(); let last = from, longest = 0, looks = 0
 while (Date.now() - from < MINUTES * 60_000) {
   const a = stage(); await wait(1000); const b = stage(), moved = a.filter((v, i) => Math.abs(v - b[i]) > 24).length / a.length; looks++
   if (moved >= .01) { longest = Math.max(longest, Date.now() - last); last = Date.now() }
-  if (Date.now() - last > STILL) { console.error(`Nothing has moved on the stage for ${Math.round((Date.now() - last) / 1000)} seconds, after ${Math.round((last - from) / 1000)} seconds of fighting`); process.exit(1) }
+  if (Date.now() - last > STILL) throw new Error(`Nothing has moved on the stage for ${Math.round((Date.now() - last) / 1000)} seconds, after ${Math.round((last - from) / 1000)} seconds of fighting`)
   await wait(4000)
 }
 console.log(`The fight went on for ${MINUTES} minutes. Looked ${looks} times, the longest without a change was ${Math.round(longest / 1000)} seconds`)

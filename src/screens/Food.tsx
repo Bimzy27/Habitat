@@ -13,6 +13,7 @@ import { Glyph } from '../components/Glyph'
 import { Back, Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
 import type { Given, Go } from '../App'
 import { Capacitor } from '@capacitor/core'
+import { hasMouse } from '../lib/desk'
 import { locale, tr } from '../lib/words'
 
 const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'] // saved as they are, and shown as
@@ -150,7 +151,7 @@ export function Food({ s, go, start, given }: { s: State; go: Go; start?: string
     <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Food@diary')}</h1><p>{friendly(date)}</p></div>
       <button className="icon-btn" aria-label={tr('Previous day')} onClick={() => setDate(addDays(date, -1))}><ChevronLeft size={22} /></button>
       <button className="icon-btn" aria-label={tr('Next day')} disabled={date >= today()} onClick={() => setDate(addDays(date, 1))}><ChevronRight size={22} /></button></header>
-    <section className="card eaten"><p className="big">{t.kcal.toLocaleString(locale)}<span> {p.target ? tr('of {n} kcal', { n: p.target }) : tr('kcal')}</span></p>
+    <div className="food-page"><div className="food-day"><section className="card eaten"><p className="big">{t.kcal.toLocaleString(locale)}<span> {p.target ? tr('of {n} kcal', { n: p.target }) : tr('kcal')}</span></p>
       {p.target !== null ? <div className="meter" role="meter" aria-valuemin={0} aria-valuemax={p.target} aria-valuenow={t.kcal} aria-label={tr('Calories eaten')}><i style={{ width: `${Math.min(100, t.kcal / p.target * 100)}%` }} /></div> : <button className="link" onClick={() => go('body')}>{tr('Set a goal')}</button>}</section>
     <div className="addbar">
       <button className="main" onClick={() => setMode('photo')}><Glyph name="photo" size={34} />{tr('Photo')}</button>
@@ -163,10 +164,10 @@ export function Food({ s, go, start, given }: { s: State; go: Go; start?: string
       <div><span>{tr('Burned moving')}</span><b>{activeOn(s, date).toLocaleString(locale)}</b></div>
       {p.target !== null && <div><span>{p.target >= t.kcal ? tr('Left@kcal') : tr('Past target')}</span><b>{Math.abs(p.target - t.kcal).toLocaleString(locale)}</b></div>}
     </div>
-    {recent.length > 0 && <section className="again"><h2>{tr('Eat again')}</h2><div className="chips">{recent.map(f => <button key={f.id} onClick={() => again(f)}><Plus size={14} />{f.name} <small>{f.kcal}</small></button>)}</div></section>}
-    {MEALS.map(m => { const fs = day.filter(f => f.meal === m); return fs.length > 0 && <section key={m} className="meal"><h2>{MEAL[m]}<span>{tr('{n} kcal', { n: sum(fs).kcal })}</span></h2><ul>{fs.map(f =>
+    {recent.length > 0 && <section className="again"><h2>{tr('Eat again')}</h2><div className="chips">{recent.map(f => <button key={f.id} onClick={() => again(f)}><Plus size={14} />{f.name} <small>{f.kcal}</small></button>)}</div></section>}</div>
+    <div className="food-meals">    {MEALS.map(m => { const fs = day.filter(f => f.meal === m); return fs.length > 0 && <section key={m} className="meal"><h2>{MEAL[m]}<span>{tr('{n} kcal', { n: sum(fs).kcal })}</span></h2><ul>{fs.map(f =>
       <li key={f.id}><button onClick={() => setEdit(f)}>{f.thumb && <img src={f.thumb} alt="" />}<span><strong>{f.name}</strong><small>{f.grams ? tr('{n} g', { n: f.grams }) : ''}</small></span><b>{f.kcal.toLocaleString(locale)}</b></button></li>)}</ul></section> })}
-    {!day.length && <div className="empty art"><HabitIcon name="food" size={84} /><p>{date === today() ? tr('Nothing logged yet') : tr('Nothing logged on this day')}</p></div>}
+    {!day.length && <div className="empty art"><HabitIcon name="food" size={84} /><p>{date === today() ? tr('Nothing logged yet') : tr('Nothing logged on this day')}</p></div>}</div></div>
 
     {mode === 'photo' && <Sheet title={tr('Photo of your food')} onClose={() => { setMode(null); setErr(''); setLike(null) }}>
       {aiReady(s) ? like ? <>
@@ -177,7 +178,7 @@ export function Food({ s, go, start, given }: { s: State; go: Go; start?: string
         <button className="btn full" onClick={() => send(like.pre)}>{tr('No, scan this photo')}</button>
       </> : busy ? <div className="scanning"><img className="preview" src={busy} alt="Your meal" /><p role="status">{tr('Working out what is on the plate…')}</p></div> : <>
         <Field label={tr("Anything the photo can't show?")} hint={tr('Optional. Such as cooked in butter, or I ate half.')}><input value={hint} maxLength={200} onChange={e => setHint(e.target.value)} /></Field>
-        <div className="two"><button className="btn solid" onClick={() => cam.current?.click()}><Camera size={18} />{tr('Take photo')}</button><button className="btn" onClick={() => pics.current?.click()}><Image size={18} />{tr('Choose photo')}</button></div>
+        <div className="two">{!hasMouse() && <button className="btn solid" onClick={() => cam.current?.click()}><Camera size={18} />{tr('Take photo')}</button>}<button className={hasMouse() ? 'btn solid' : 'btn'} onClick={() => pics.current?.click()}><Image size={18} />{tr('Choose photo')}</button></div>
         {err && <p className="callout" role="alert">{err}</p>}
         <p className="note">{tr('Streakbound first looks for a meal like it in your log. If there is none, the photo goes to your AI for an estimate.')}</p>
       </> : <div className="empty art"><HabitIcon name="food" size={84} /><p>{tr('Reading photos needs an AI service. Connect Claude once and it is ready.')}</p><button className="btn solid" onClick={() => go('settings', 'ai')}>{tr('Connect Claude')}</button><button className="link" onClick={() => setMode(canListen() ? 'voice' : 'text')}>{canListen() ? tr('Speak it instead, no key needed') : tr('Type it instead, no key needed')}</button></div>}

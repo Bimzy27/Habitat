@@ -177,6 +177,8 @@ adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE
 page=2; for _ in 1 2 3 4; do if screen | grep -qF "Log food by voice"; then page=1; break; fi; sleep 1; done # several looks, because a single one can fail
 home() { adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 2 ]; then adb shell input swipe 900 1300 150 1300 200; sleep 2; fi; }
 home
+# A slow home screen may still have been showing the second page when it was looked at, or swallow the swipe. Then it is on the other one.
+for _ in 1 2 3 4; do if screen | grep -qF "Log food with a photo"; then break; fi; page=$((3 - page)); echo "Not here, looking on page $page"; home; done
 wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget
 # A habit ticked here, with the app closed, has to be waiting for it when it opens.
 adb shell am kill "$APP"; sleep 1; echo "running: $(adb shell pidof "$APP" || echo no)"

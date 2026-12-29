@@ -11,7 +11,6 @@ import { TUNING as T } from '../rules/tuning'
 import type { Game, Reward, View } from '../rules/types'
 import { Bar, Chest, Gem, ItemIcon, PixelButton } from './bits'
 import { Rewards } from './Rewards'
-import { GemsGo } from './Jewels'
 import { Packs, packsHere } from './Patron'
 import type { Go } from '../../App'
 import { play, useToday } from './useGame'
@@ -35,7 +34,7 @@ function PauseSheet({ s, onClose }: { s: State; onClose: () => void }) {
 
 const GOODS: { t: Token; name: string; says: string }[] = [{ t: 'shield', name: tr('Streak shield'), says: tr('Saves 1 missed day') }, { t: 'pause', name: tr('Streak pause'), says: tr('Holds every streak for {n} days, or changes your people or side', { n: T.pause.days }) }]
 /** The tab says what is coming, and nothing can be tapped. Supporter packs take that place once someone has been told of them (Patron.tsx). When gems can be spent (TUNING.shop), what they buy goes here too. */
-export const Store = ({ g }: { g: Game }) => packsHere(g) ? <Packs g={g} /> : <div className="panel soon"><ItemIcon id="gem" size={132} /><h2>{tr('Coming soon')}</h2><p>{tr('Your gems are safe until it opens. A daily chest for finishing every habit brings more.')}</p></div>
+export const Store = ({ g }: { g: Game }) => packsHere(g) ? <Packs g={g} /> : <div className="panel soon"><ItemIcon id="gem" size={132} /><h2>{tr('Coming soon')}</h2></div>
 
 /** The daily chest, and what a streak earns to protect itself. What is on this page gives no Power, and a chest is never for sale. */
 export function Daily({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) {
@@ -49,7 +48,6 @@ export function Daily({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) {
           : got ? <p>{tr('Opened. The next one is for tomorrow’s habits.')}</p> : <><p>{asked.length ? tr('Finish every habit of today') : tr('No habits are planned today')}</p>{asked.length > 0 && <div className="barnum"><Bar kind="wave" value={did} max={asked.length} label={tr('{k} of {n} habits done', { k: did, n: asked.length })} /><small>{did}/{asked.length}</small></div>}</>}</div>
       <ol className="seven" aria-label={tr('Big chest in {n}', { n: toBig(g) })}>{Array.from({ length: T.gems.every }, (_, i) => <li key={i} className={(i < step ? 'on' : '') + (i === T.gems.every - 1 ? ' big' : '')}><Gem size={i === T.gems.every - 1 ? 26 : 18} /><small>{i === T.gems.every - 1 ? T.gems.big : T.gems.daily}</small></li>)}</ol>
     </div>
-    <GemsGo g={g} v={v} go={go} />
     <h2>{tr('Keep your streak')}<Ask say={tr('What tokens do')} title={tr('For your streaks and more')} tip={<><Gives list={[{ art: <ItemIcon id="shield" size={46} />, big: spell(T.shield.every, 'day'), small: tr('in a row earn a shield') }, { art: <ItemIcon id="pause" size={46} />, big: spell(T.pause.every, 'day'), small: tr('in a row earn a pause') }]} /><p className="tag"><ItemIcon id="lock" size={24} /><span>{tr('No Power, no chests, no rank')}</span></p></>} /></h2>
     <ul className="goods">{GOODS.map(({ t, name, says }) => { const n = tokensOf(g, t), can = canBuy(g, t), every = T[t].every, into = long % every; return <li key={t} className="panel">
       <span className="own"><ItemIcon id={t} size={64} /><b aria-label={tr('You have {n}', { n })}>{n}</b></span>
@@ -67,7 +65,7 @@ const letGo = (): string => { try { return localStorage.getItem(LET) ?? '' } cat
 /** Over the habits of today: a daily chest to open, a streak that can still be saved, or the pause that is running. Shows nothing on any other day. */
 export function StreakCare({ s }: { s: State }) {
   const { daily, v } = useToday(s), [list, setList] = useState<Reward[] | null>(null)
-  return <>{daily.length > 0 && !list && <div className="care" role="status"><Chest grade="daily" size={64} /><div><h2>{daily.length > 1 ? tr('{n} daily chest|{n} daily chests', { n: daily.length }) : tr('Daily chest')}</h2><p>{tr('For finishing every habit')}</p></div><div className="row"><button className="btn solid" onClick={() => setList(daily)}>{tr('Open the daily chest')}</button></div></div>}
+  return <>{daily.length > 0 && !list && <div className="care" role="status"><Chest grade="daily" size={64} /><div><h2>{daily.length > 1 ? tr('{n} daily chest|{n} daily chests', { n: daily.length }) : tr('Daily chest')}</h2></div><div className="row"><button className="btn solid" onClick={() => setList(daily)}>{tr('Open the daily chest')}</button></div></div>}
     <Saver s={s} />{list && <div className="game"><Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} /></div>}</>
 }
 function Saver({ s }: { s: State }) {

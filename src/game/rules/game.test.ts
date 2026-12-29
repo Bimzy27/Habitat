@@ -6,7 +6,7 @@ import { blank, migrate } from '../../lib/store'
 import { apply, flatten, print } from '../../lib/records'
 import { ART } from '../art/gear.js'
 import { ascend, bank, begin, blankGame, bossAt, capOf, effortOf, fillGame, forgeCost, open, ownedItems, realmAt, reconcile, retry, roll, settle, study, studyHours, train, trainAll, upgrade, view, wear, wearBest, worth } from './game'
-import { ITEM, ITEMS, RARITIES, REALMS } from './items'
+import { ITEM, ITEMS, RARITIES, REALMS, RELICS, TOPICS } from './items'
 import { LAYERS } from './layers'
 import { fight, isBoss, mustHave, place, seconds } from './waves'
 import { deedsOn, kindOf } from './signals'
@@ -144,10 +144,12 @@ describe('gold', () => {
   })
 })
 describe('fits the rest of the app', () => {
+  it('says the same with signs as in words', () => { for (const x of [...RELICS, ...TOPICS]) for (const n of [1, 3, 7]) expect(x.effect(n), x.id).toContain(x.short(n).by.match(/[\d.]+%?/)![0]) })
   it('has a drawing for every item and an item for every drawing', () => expect(Object.keys(ART).filter(k => k !== 'own').sort()).toEqual(ITEMS.map(i => i.id).sort()))
   it('has a painting of every item, and one of it worn if it shows', () => {
     const at = (p: string) => readdirSync(new URL('../../assets/' + p, import.meta.url)).map(f => f.replace('.webp', '')), items = new Set(at('items')), pieces = new Set(at('pieces'))
     for (const { id, slot } of ITEMS) { expect(items.has(id), id).toBe(true); if (!['ring', 'trinket'].includes(slot)) expect([id, 'w-' + id, 'leg-' + id.slice(3)].some(n => pieces.has(n)), id + ' worn').toBe(true) }
+    for (let boss = 0; boss < 7; boss++) for (let pose = 0; pose < 12; pose++) expect(pieces.has(`boss${boss}-${pose}`), `boss ${boss}, pose ${pose}`).toBe(true)
   })
   it('draws every item as grand as its quality', () => { for (const i of ITEMS) expect((ART as Record<string, { g?: number }>)[i.id].g, i.id).toBe(RARITIES.indexOf(i.rarity)) })
   it('loads data saved before the game existed, with the hero on top', () => { const { game: _, ...old } = app([]), s = migrate({ ...old, widgets: [{ id: 'calendar', on: true }, { id: 'today', on: false }] }); expect(s.game).toEqual(blankGame()); expect(s.widgets.slice(0, 3)).toEqual([{ id: 'hero', on: true }, { id: 'calendar', on: true }, { id: 'today', on: false }]) })

@@ -22,6 +22,7 @@ import { TUNING } from '../rules/tuning'
 import type { Game, Kind, Slot, View } from '../rules/types'
 import { Reshape } from './Allegiance'
 import { Bar, Chest, Coin, Count, Gem, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RealmArt, span, tint } from './bits'
+import { GiftSigns, RelicSigns } from './Signs'
 import { Crest } from './Nameplate'
 import { Book } from './Book'
 import { Seal } from './Seal'
@@ -128,14 +129,14 @@ function Train({ g, v }: PageProps) {
 }
 function SpellPage({ g, v }: PageProps) { const [at, setAt] = useState<StanceId>(v.stance); return <Spells g={g} v={v} at={at} onPick={setAt} /> }
 function Relics({ v }: PageProps) {
-  return <ul className="relics">{RELICS.map(r => { const n = v.relics[r.id] ?? 0; return <li key={r.id} className={n ? '' : 'none'}><ItemIcon id={`relic-${r.id}`} size={56} hidden={!n} /><b>{r.name}</b>{n ? <small>{tr('Level {n}', { n })}. {r.effect(v.charms[r.id] ?? n)}</small> : <Hint className="where" say={tr('{what}, not found yet', { what: r.name })} title={r.name} tip={<Gives list={[{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id={`relic-${r.id}`} size={46} />, big: tr('Level {n}', { n: 1 }), small: r.effect(1) }]} />}>?</Hint>}</li> })}</ul>
+  return <ul className="relics">{RELICS.map(r => { const n = v.relics[r.id] ?? 0; return <li key={r.id} className={n ? '' : 'none'}><ItemIcon id={`relic-${r.id}`} size={56} hidden={!n} /><b>{r.name}</b>{n ? <RelicSigns r={r} n={n} as={v.charms[r.id]} open /> : <Hint className="where" say={tr('{what}, not found yet', { what: r.name })} title={r.name} tip={<Gives list={[{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id={`relic-${r.id}`} size={46} />, big: tr('Level {n}', { n: 1 }), small: r.effect(1) }]} />}>?</Hint>}</li> })}</ul>
 }
 const TRADE: Record<string, string> = { blade: 'runeblade', smith: 'relic-stone', lore: 'relic-lantern', trade: 'relic-coin' }
 function Study({ g, v, now }: PageProps) {
   const cap = capOf(g, 'study'), topic = TOPICS.find(t => t.id === g.lab?.id), hours = g.lab ? studyHours(g.study[g.lab.id] ?? 0, g) : 1, left = g.lab ? Math.max(0, g.lab.until - now) / 1000 : 0
   return <><Cap art="tab-habits" from={tr('Full day')} to={tr('{n} h faster', { n: TUNING.study.habitHours })} />
     {topic && <div className="panel lab"><b>{tr('{what}, ready in {time}', { what: topic.name, time: span(left) })}</b><Bar kind="wave" value={Math.max(0, 1 - left / 3600 / hours)} max={1} label={tr('Work progress')} /></div>}
-    <ul className="rows">{TOPICS.map(t => { const n = g.study[t.id] ?? 0; return <li key={t.id}>{t.id === 'breath' ? <HabitIcon name="food" size={42} /> : <ItemIcon id={TRADE[t.id] ?? 'layer-study'} size={42} />}<div className="wide"><b>{t.name} {n}/{cap}</b><small>{n ? t.effect(n) : tr('{what} at level 1', { what: t.effect(1) })}</small></div><Buy g={g} cost={studyCost(n)} wait={n >= cap ? tr('Lv {n}', { n: levelFor('study', n)! }) : g.lab ? (g.lab.id === t.id ? tr('Working') : span(studyHours(n, g) * 3600)) : null} onClick={() => play(x => study(x, t.id, Date.now()))}>{span(studyHours(n, g) * 3600)}</Buy></li> })}</ul></>
+    <ul className="rows">{TOPICS.map(t => { const n = g.study[t.id] ?? 0; return <li key={t.id}>{t.id === 'breath' ? <HabitIcon name="food" size={42} /> : <ItemIcon id={TRADE[t.id] ?? 'layer-study'} size={42} />}<div className="wide"><b>{t.name} {n}/{cap}</b><GiftSigns name={t.name} n={n || 1} level={!n} effect={t.effect(n || 1)} short={t.short(n || 1)} /></div><Buy g={g} cost={studyCost(n)} wait={n >= cap ? tr('Lv {n}', { n: levelFor('study', n)! }) : g.lab ? (g.lab.id === t.id ? tr('Working') : span(studyHours(n, g) * 3600)) : null} onClick={() => play(x => study(x, t.id, Date.now()))}>{span(studyHours(n, g) * 3600)}</Buy></li> })}</ul></>
 }
 function Journey({ v }: PageProps) {
   const per = TUNING.wave.perFall * TUNING.wave.fallsPerRealm, base = v.lap * per * REALMS.length, next = Math.ceil(v.wave / TUNING.wave.perFall) * TUNING.wave.perFall

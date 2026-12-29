@@ -2104,6 +2104,8 @@
  "Check for update": "更新を確認",
  "You have the latest version.": "最新版です。",
  "Streakbound is not a medical device and does not diagnose, treat, cure or prevent any condition. Calories and targets are estimates. Ask a doctor or dietitian for medical advice.": "Streakboundは医療機器ではなく、病気の診断、治療、予防を行いません。カロリーと目標は推定です。医学的な助言は医師や栄養士に相談してください。",
+ "Send error reports": "エラー報告を送る",
+ "When something breaks, sends what went wrong, the version of the app and your phone model. Never your name, email, habits, food or weight.": "不具合が起きたとき、その内容とアプリのバージョン、スマホの機種を送ります。名前、メール、習慣、食事、体重は決して送りません。",
  "Player rules": "プレイヤーのルール",
  "All releases": "すべてのバージョン",
  "Copied": "コピーしました",

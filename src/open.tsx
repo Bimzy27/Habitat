@@ -17,12 +17,13 @@ import { LAB } from './lib/lab'
 import { tr } from './lib/words'
 import { watch } from './lib/freezes'
 import { listen } from './lib/sound'
+import { fault } from './lib/faults'
 
 watch()
 listen()
 
 const Lab = LAB ? lazy(() => import('./game/ui/Lab')) : null
 const root = createRoot(document.getElementById('root')!)
-load().then(() => { startCloud(); root.render(<><App />{Lab && <Suspense><Lab /></Suspense>}</>) }).catch(() =>
-  root.render(<main className="welcome"><h1>{tr('Streakbound could not open its storage')}</h1><p>{tr('Private browsing windows and full disks can cause this. Your data has not been changed. Close this and open it again, or try a normal window.')}</p></main>))
+load().then(() => { startCloud(); root.render(<><App />{Lab && <Suspense><Lab /></Suspense>}</>) }).catch(e => { fault('storage', e)
+  root.render(<main className="welcome"><h1>{tr('Streakbound could not open its storage')}</h1><p>{tr('Private browsing windows and full disks can cause this. Your data has not been changed. Close this and open it again, or try a normal window.')}</p></main>) })
 if (!Capacitor.isNativePlatform() && import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')

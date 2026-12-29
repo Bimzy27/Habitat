@@ -10,6 +10,7 @@ import { openUrl, PRIVACY, RULES } from '../lib/links'
 import { checkForUpdate, HEALTH, PLAY, REPO, VERSION, type Update } from '../lib/update'
 import { today } from '../lib/dates'
 import { report } from '../lib/freezes'
+import { reporting, setReporting } from '../lib/faults'
 import { enterLab, LAB, leaveLab } from '../lib/lab'
 import { cloudReady, linked, resetProgress, useAccount } from '../lib/cloud'
 import { AccountCard } from './Account'
@@ -76,13 +77,15 @@ const SoundCard = ({ s }: { s: State }) => <Card title={tr('Sound')}>
 </Card>
 
 function Updates() {
-  const [u, setU] = useState<Update | null | undefined>(), [err, setErr] = useState('')
+  const [tell, setTell] = useState(reporting), [u, setU] = useState<Update | null | undefined>(), [err, setErr] = useState('')
   const look = () => { setErr(''); setU(undefined); checkForUpdate().then(setU).catch(e => setErr((e as Error).message)) }
   useEffect(() => { if (isAndroid && !PLAY) look() }, [])
   return <Card title={tr('About')}>
     <p>Streakbound {VERSION}</p>
     {isAndroid && !PLAY && (u ? <button className="btn solid" onClick={() => openUrl(u.url)}>{tr('Download {v}', { v: u.version })}</button> : <div className="row"><button className="btn small" onClick={look}>{tr('Check for update')}</button><span className="note">{err || (u === null ? tr('You have the latest version.') : tr('Checking…'))}</span></div>)}
     <p className="note">{tr('Streakbound is not a medical device and does not diagnose, treat, cure or prevent any condition. Calories and targets are estimates. Ask a doctor or dietitian for medical advice.')}</p>
+    {!LAB && <><label className="check"><input type="checkbox" checked={tell} onChange={e => { setReporting(e.target.checked); setTell(e.target.checked) }} />{tr('Send error reports')}</label>
+      <p className="note">{tr('When something breaks, sends what went wrong, the version of the app and your phone model. Never your name, email, habits, food or weight.')}</p></>}
     <div className="row"><button className="link" onClick={() => openUrl(PRIVACY)}>{tr('Privacy policy')}</button><button className="link" onClick={() => openUrl(RULES)}>{tr('Player rules')}</button>{REPO && !PLAY && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>{tr('All releases')}</button>}{!PLAY && <button className="link" onClick={() => navigator.clipboard.writeText(report()).then(() => toast(tr('Copied')), () => toast(tr('Could not copy it')))}>{tr('Copy fight report')}</button>}</div>
   </Card>
 }

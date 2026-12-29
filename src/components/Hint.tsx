@@ -33,7 +33,7 @@ function Pop({ at, label, onClose, children }: { at: HTMLElement; label: string;
   }, [])
   useEffect(() => onBack(() => close.current()), [])
   const { up, ...style } = place
-  return <dialog ref={ref} className={'pop' + (up ? ' up' : '')} style={style} aria-label={label} onCancel={e => { e.preventDefault(); onClose() }} onClick={e => { e.stopPropagation(); onClose() }}><div className="pop-in">{children}</div></dialog>
+  return <dialog ref={ref} className={'pop' + (up ? ' up' : '')} style={style} aria-label={label} onCancel={e => { e.preventDefault(); e.stopPropagation(); onClose() }} onClick={e => { e.stopPropagation(); onClose() }}><div className="pop-in">{children}</div></dialog>
 }
 // ---- what this device has explained by itself already. Only costs a second look if it is lost.
 const TOLD = labelled('streakbound-told')

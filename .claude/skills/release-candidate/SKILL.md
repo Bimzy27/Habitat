@@ -1,6 +1,6 @@
 ---
 name: release-candidate
-description: Takes a version of Streakbound through every check before it goes to Google Play - picks the candidate, looks at the health of the build, makes the playthrough video, runs the Argent review, reports it all in one message and waits for the owner's yes. Use when asked for a release candidate, an RC, a full release check, or to get a version ready for the store.
+description: Takes a version of Streakbound through every check before it goes to Google Play - picks the candidate, looks at the health of the build, makes the playthrough video, runs the Argent review, brings the store page and the release notes up to date, reports it all in one message, waits for the owner's yes, and then sees it through to the launch. Use when asked for a release candidate, an RC, a full release check, or to get a version ready for the store.
 ---
 
 # Release candidate
@@ -34,7 +34,38 @@ Automatic tests of the Google Play build on a simulated phone, `.github/workflow
 - Start it: `gh api -X POST repos/bimzy27/habitat/actions/workflows/argent.yml/dispatches -f ref=main -f 'inputs[tag]=<tag>'`. Wait by scheduling a look later, not with a loop.
 - Each phone's log ends with `ARGENT PASSED`, or with `ARGENT FAILED` and a list of what failed. Anything that failed is a finding.
 
-## 5. Report
+## 5. Store page
+
+The words are in `store/listing/`, one file for each language. The pictures are in the project's files, `google-play/`: `icon-512.png`, `banner.png` (1024 x 500) and `screenshot-1.png` to `-7.png` (1080 x 1920), with what made them in `source/`.
+
+- Read what changed since the last approved candidate (step 1) and look at every picture and every sentence with that in mind. Does this screen still look like that? Is this still true? Is something new worth a line or a picture? Without an approved candidate, compare all of it with the app.
+- **Words:** change the English file and the 15 others in the same change, in a pull request. `npm test` checks the lengths (80 and 4000 characters). No other app's name, no promise about health, and keep the paragraph about not being a medical device.
+- **Screenshots:** take new ones of every screen that changed, from the candidate, never drawn or touched up. Same size, same captions, same order.
+- **Icon and banner:** only when the hero, the logo or the art they show has changed. Read the art direction board first, and show the owner a new one before it goes anywhere: it is the face of the app.
+- Look at each new picture yourself, then put it in `google-play/` under the same name. Keep the old one in `google-play/before-<version>/`.
+- Google wants pictures made with AI declared one by one. All of ours are, because the art was made with Layer.
+- Say what changed, or that nothing had to. A picture or sentence that shows something the app no longer has is a finding.
+
+## 6. Release notes
+
+`store/notes/<version>.txt`, for the first version in the store `store/notes/first.txt`. All languages in one file, each between its tags (`<de-DE>` and so on), which is how Play Console takes them: the whole file goes into the one box.
+
+- Written from the commit subjects since the last approved candidate, but only what a player notices: three to five short lines, the best one first. Leave out repairs to things that were never in the store.
+- At most 500 characters in each language (`npm test` checks). The tags have to be the languages the store page has: if it has fewer, leave the others out when pasting.
+
+## 7. Ready for the store
+
+Ask Play Console, or whoever has it open, and never answer from memory. What it wants is in the owner's release plan.
+
+- Every form under App content is filed, and Data safety matches this version (step 2).
+- The store page is saved: words, icon, banner, screenshots, category, contact email. Countries are chosen.
+- The version code (the last number of the version) is higher than any uploaded before.
+- Google sign-in has a client for the app signing key of Google Play. Without it the phone's own account list does not work there.
+- The privacy policy, `delete-account.html` and `rules.html` open on the web, and the test login for Google's reviewers works.
+- The bundle has been on **internal testing** first: installed from Google Play on a real phone, opened, signed in, one habit done, and over the version that is in the store when there is one. Google's own pre-launch report there shows no crash.
+- Only before the first launch: the pretend players (`src/bots`) are still on the leaderboard. Hiding them changes the live database, so it is the owner's word, and it belongs right before the launch.
+
+## 8. Report
 
 One message, the video attached:
 
@@ -45,11 +76,19 @@ One message, the video attached:
 
 Then ask the owner once, with a decision card where there is one: approve it, or fix the findings first. The checks never approve anything by themselves.
 
-## 6. After the answer
+## 9. After the answer
 
-- **Approved:** mark it, so the next candidate knows where to compare from: `gh api -X PATCH repos/bimzy27/habitat/releases/<release id> -f name='Streakbound <version> (approved candidate)'`. Link the `.aab` for the upload. Uploading to Google Play is done by hand, and only when the owner says so: approving a candidate is not that word.
+- **Approved:** mark it, so the next candidate knows where to compare from: `gh api -X PATCH repos/bimzy27/habitat/releases/<release id> -f name='Streakbound <version> (approved candidate)'`. Link the `.aab` for the upload. Uploading to Google Play is done by hand, and only when the owner says so: approving a candidate is not that word. On that word: the bundle to internal testing, step 7, then the same bundle to production with the notes from step 6, and send it for review. Google can take a week or more for a review, longest for a first one, so never promise a day.
 - **Fix first:** the fixes go through pull requests as always and make a new version. That one is a new candidate and starts at step 1. Findings that were fixed get checked by name.
+
+## 10. After it is live
+
+- Install it from the store page on a phone. The page, the pictures and the version are the new ones.
+- For two days, look once in the morning and once in the evening: new errors in Grafana (dashboard "Streakbound errors"), crashes under Android vitals in Play Console, reviews, and names reported by players (`private.reports`). Google expects somebody to act on those.
+- Supabase: how close the project is to the limits of its plan, before and after anything that brings in many players.
+- Something bad: stop the rollout in Play Console if it is staged. An update cannot be taken back, only replaced, so the repair is a new version, checked the short way: steps 2, 3 and 7.
+- An update to an app that already has players goes out in stages, 20% first. The first version cannot.
 
 ## Adding a check
 
-Give it a section of its own between 2 and 5, with four things: how to start it for one tag, how to read the result, what counts as failed, and what to say when it cannot run. If it is long, make it a skill of its own and link it, as with the video. Checks still missing: accounts and sync with the real service, the leaderboard and raid, the home screen widget on a real phone.
+Give it a section of its own between 2 and 7, with four things: how to start it for one tag, how to read the result, what counts as failed, and what to say when it cannot run. If it is long, make it a skill of its own and link it, as with the video. Still missing: sending the store page and the notes to Play Console without pasting (Google's Android Publisher API can do it, but needs access that only the owner can give), and checks of accounts and sync with the real service, the leaderboard and raid, the home screen widget on a real phone.

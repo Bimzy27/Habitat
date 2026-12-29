@@ -69,10 +69,10 @@ const ACTS = [
     ['The game side', async () => { await tab('Game', 2200); await roam(420, 1000) }],
     ['Put on what was found', async () => { await tile('Gear'); await tap(/^Wear strongest/, 1300); await back() }]
   ] },
-  { id: 'chapter', name: 'The first evening', says: 'Bosses, and setting out again', ready: async () => { await load('Third boss', 'orc'); await tools('Hero', p => p('Next boss')); await tab('Game', 1500) }, steps: [
+  { id: 'chapter', name: 'The first evening', says: 'Bosses, and Ascension', ready: async () => { await load('Third boss', 'orc'); await tools('Hero', p => p('Next boss')); await tab('Game', 1500) }, steps: [
     ['A boss fight', async () => { await page.locator('.duel').waitFor(); await wait(2800) }],
     ['Losing to a boss, and going back', async () => { await page.locator('.odds').waitFor({ timeout: 15000 }); await wait(1300); await tap('Fight again', 1800) }, async () => { await tools('Hero', async p => { for (let i = 0; i < 6; i++) await p('Next boss') }); await page.locator('.duel').waitFor(); await wait(1500); await tools('Hero', p => p('Lose to this boss')) }],
-    ['Set out again for feathers', async () => { await tile('Feathers', 1200); await tap('Set out again', 900); await tap('Set out from wave 1', 0); await page.getByRole('tab', { name: 'Skill tree', selected: true }).waitFor(); await wait(900) }, () => tools('Hero', p => p(/^Feathers \d/))],
+    ['Ascend for feathers', async () => { await tile('Ascension', 600); await guide(1500); await tap('Ascend', 900); await tap(dialog().locator('footer').getByRole('button', { name: 'Ascend' }), 0); await page.getByRole('tab', { name: 'Skill tree', selected: true }).waitFor(); await wait(900) }, () => tools('Hero', p => p(/^Ascension \d/))],
     ['Learn the first skill', async () => { await tap(page.locator('[data-node=fury-s]'), 700); await tap(/^Learn/, 1500); await back(); await wait(1800) }]
   ] },
   { id: 'middle', name: 'Two weeks in', says: 'The middle of the game', ready: async () => { await load('All three professions', 'elf'); await tools('Hero', async p => { await p('20 keys'); await p('20 strikes and bait, grown trees'); await p('20 treats'); await p(/^Fishing \d/) }) }, steps: [
@@ -89,7 +89,7 @@ const ACTS = [
   { id: 'end', name: 'The end of the game', says: 'Level 60, with everything open', ready: async () => { await load('Everything maxed', 'ogre'); await tab('Game', 2500) }, steps: [
     ['The fight, fully geared', async () => { await wait(2500) }],
     ['Legendary gear', async () => { await tile('Gear', 1800); await tap(/^Main hand/, 1300); await close(); await back() }],
-    ['The whole skill tree', async () => { await tile('Feathers', 700); await tap(page.getByRole('tab', { name: 'Skill tree' }), 1000); await tap('Further away', 500); await tap('Further away', 1300); await back() }],
+    ['The whole skill tree', async () => { await tile('Ascension', 700); await tap(page.getByRole('tab', { name: 'Skill tree' }), 1000); await tap('Further away', 500); await tap('Further away', 1300); await back() }],
     ['The Book of Deeds', async () => { await tile('Book of Deeds', 1400); await roam(450, 900); await back() }],
     ['The journey', async () => { await tile('Journey', 1500); await back() }],
     ['Back after eight hours away', async () => { await page.getByRole('dialog', { name: 'While you were away' }).waitFor(); await wait(2000); await tap('Carry on', 500) }, async () => { await page.locator('.lab-dock').dispatchEvent('click'); await lab.getByRole('radio', { name: 'Time' }).click(); await lab.getByRole('button', { name: '8 hours' }).click(); await page.getByRole('dialog', { name: 'While you were away' }).waitFor(); await page.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) if (d.querySelector('.lab-tools')) d.style.opacity = 0 }) }],

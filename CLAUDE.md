@@ -33,6 +33,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Dungeons and the raid | `npm run smoke -- --walk dungeons` | `shots/dungeon*.png`. It uses a pretend account service |
 | The store, shields and pauses | `npm run smoke -- --walk store` | `shots/store*.png` |
 | Feathers, the skill tree, vows, the Book of Deeds, the report on coming back | `npm run smoke -- --walk chapters --narrow --big` | `shots/chapter-*.png`, `book*.png`, `return.png` |
+| Bosses: the fight, falling, the chain above it | `npm run smoke -- --walk boss --narrow --big` | `shots/boss-*.png` |
 | Pets | `npm run smoke -- --walk pets --narrow --big` | `shots/pet*.png`, each of them in the fight |
 | Sound and music (`lib/sound.ts`) | `npm run smoke -- --walk sound` | it checks what plays where, not whether it is nice: only ears can |
 | Leaderboard, profiles, account | `npm run smoke -- --walk ranks` | it uses a pretend account service |
@@ -159,6 +160,10 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
     - What is owned is added up from `ledger` (one line for each thing that came in or was paid) and `guards` (the days a token was spent on), which sync line by line. Never save a balance.
     - Only the longest running streak earns tokens, so more habits never bring more.
   - `rules/waves.ts` turns Power and time into waves. It knows nothing about where Power comes from. Every tenth wave is a boss, every fiftieth it falls for good and fills a chest.
+  - Bosses can win, idea of the owner, who found a boss that always falls nothing but a timer (`TUNING.duel`, `mustHave`, `duel` in `waves.ts`, `ui/Road.tsx`). The fight lasts about a minute. Who has less than `mustHave` is thrown back to the nine waves before it (`run.down`), goes on earning gold there, and returns alone once strong enough or by the button (`retry`). Rules to keep:
+    - Losing costs nothing: `run.wave`, the best wave and the wounds stay. `run.f` is only the seconds of this fight, or since the fall, and `place()` works out where he is seen. So show `v.at`, and use `v.wave` for how far he has come.
+    - Only habits wound a boss for good (`run.part`), and a habit can carry him past one. Time alone never wears a boss down. What it takes is shown next to his Power in the same measure (`must`).
+    - The fight on screen follows the rules, it never decides who wins.
   - `rules/game.ts` ties them together. `bank(game, now)` works out the fight up to any moment and gives the same answer however often it is asked, so screens call it every second and only choices are saved. `play()` in `ui/useGame.ts` banks first. `rules/tuning.ts` holds every number. The `balance` tests in `build.test.ts` guard the pace: habits must matter far more than idle time. `SOURCES` lists where rewards come from. Saved data holds facts (effort per day, rewards opened), not totals, so new rules can re-read old days. Nothing earned is ever taken away.
   - Upgrades are capped by level, and only habits raise the level. Keep it that way.
   - Two devices: `reconcile` joins both heroes instead of letting one replace the other. Choices come from the one used last (`acted`), progress from whichever got further.

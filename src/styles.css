@@ -1,25 +1,21 @@
-/* Streakbound. Night navy and periwinkle page, one deep panel for the streak calendar, teal for progress, gold for the moments that matter. */
+/* Streakbound. A dark pine page, one deeper panel for the streak calendar, teal for progress, gold for the moments that matter. */
 :root {
-  color-scheme: light;
-  --page: #e8ecfb; --surface: #ffffff; --sunk: #eef1fd; --ink: #141c3c; --ink-2: #4c5781; --line: #d0d8f3; --grid: #e2e7fa; --base: #97a3d2;
-  --accent: #0a716b; --on-accent: #ffffff; --pop: #ff6a4a; --sun: #ffd45c; --card-sun: #ffd45c; --deep: #17235c; --deep-chip: #25347c; --deep-ink: #eef2ff; --deep-ink-2: #aab7ec; --warn-bg: #ffefc2; --warn-ink: #4a3500; --bad: #b3222f;
-  --s-1: #1f7aff; --s-2: #ff6a2b; --s-3: #00b48a; --s-4: #f5a300; --s-5: #f0609f; --s-6: #1b9e2f; --s-7: #7a45f0; --s-8: #ee3548;
+  color-scheme: dark;
+  /* Habits: dark pine, the shade of the teal that means habits. The game is night navy, further down. Same depth, another colour, so changing sides never flashes and still shows. */
+  --page: #092324; --surface: #123334; --sunk: #1c4546; --ink: #effaf7; --ink-2: #a6c9c4; --line: #265455; --grid: #1f4849; --base: #5a918e;
+  --accent: #4fe0cc; --on-accent: #04211f; --pop: #ff7a5c; --sun: #ffd45c; --card-sun: #ffcf4a; --deep: #153c3d; --deep-chip: #215051; --deep-ink: #effaf7; --deep-ink-2: #a6c9c4; --warn-bg: #40350f; --warn-ink: #ffe9a8; --bad: #ff9d9b;
+  --s-1: #2f86ff; --s-2: #f2682a; --s-3: #00ad8a; --s-4: #d48c00; --s-5: #f0559b; --s-6: #22ad38; --s-7: #9a7dff; --s-8: #f2565c;
   --deep-1: #2f86ff; --deep-2: #f2682a; --deep-3: #00ad8a; --deep-4: #d48c00; --deep-5: #f0559b; --deep-6: #22ad38; --deep-7: #9a7dff; --deep-8: #f2565c;
   --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px)); --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-  --edge: #141c3c; --head: 'Gabarito Variable', system-ui, sans-serif;
+  --edge: #050914; --head: 'Gabarito Variable', system-ui, sans-serif;
 }
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --page: #0a1128; --surface: #121c42; --sunk: #1c2958; --ink: #eef2ff; --ink-2: #a9b5e0; --line: #263570; --grid: #202d62; --base: #5464a4;
-  --accent: #4fe0cc; --on-accent: #04211f; --pop: #ff7a5c; --deep: #17235c; --deep-chip: #25347c; --warn-bg: #40350f; --warn-ink: #ffe9a8; --bad: #ff9d9b; --card-sun: #ffcf4a; --edge: #050914;
-  --s-1: #2f86ff; --s-2: #f2682a; --s-3: #00ad8a; --s-4: #d48c00; --s-5: #f0559b; --s-6: #22ad38; --s-7: #9a7dff; --s-8: #f2565c;
+/* Only for who picks it under Settings: the phone's own light mode does not bring it back. */
+:root[data-theme='light']:not([data-side='game']) {
+  color-scheme: light;
+  --page: #e8ecfb; --surface: #ffffff; --sunk: #eef1fd; --ink: #141c3c; --ink-2: #4c5781; --line: #d0d8f3; --grid: #e2e7fa; --base: #97a3d2;
+  --accent: #0a716b; --on-accent: #ffffff; --pop: #ff6a4a; --card-sun: #ffd45c; --deep: #17235c; --deep-chip: #25347c; --deep-ink: #eef2ff; --deep-ink-2: #aab7ec; --warn-bg: #ffefc2; --warn-ink: #4a3500; --bad: #b3222f; --edge: #141c3c;
+  --s-1: #1f7aff; --s-2: #ff6a2b; --s-3: #00b48a; --s-4: #f5a300; --s-5: #f0609f; --s-6: #1b9e2f; --s-7: #7a45f0; --s-8: #ee3548;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) {
-  color-scheme: dark;
-  --page: #0a1128; --surface: #121c42; --sunk: #1c2958; --ink: #eef2ff; --ink-2: #a9b5e0; --line: #263570; --grid: #202d62; --base: #5464a4;
-  --accent: #4fe0cc; --on-accent: #04211f; --pop: #ff7a5c; --deep: #17235c; --deep-chip: #25347c; --warn-bg: #40350f; --warn-ink: #ffe9a8; --bad: #ff9d9b; --card-sun: #ffcf4a; --edge: #050914;
-  --s-1: #2f86ff; --s-2: #f2682a; --s-3: #00ad8a; --s-4: #d48c00; --s-5: #f0559b; --s-6: #22ad38; --s-7: #9a7dff; --s-8: #f2565c;
-} }
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 16px/1.45 'Figtree Variable', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
@@ -162,8 +158,8 @@ input[type='number'] { appearance: textfield; } input[type='number']::-webkit-in
 @media (prefers-reduced-motion: reduce) { *::after { animation: none !important; transition: none !important; } }
 .btn { transition: transform .22s cubic-bezier(.3, 1.8, .5, 1); } .btn:active { transform: scale(.96); }
 
-/* The game side is dark in both themes, see App. */
-:root[data-side='game'] { color-scheme: dark; --page: #0b1230; --surface: #131d4a; --sunk: #1f2d68; --ink: #ffffff; --ink-2: #b9c4ee; --line: #27356f; --grid: #202d62; --base: #5464a4; --accent: #0f8278; --on-accent: #ffffff; --bad: #ff9d9b; --warn-bg: #40350f; --warn-ink: #ffe9a8; --s-1: #2f86ff; } :root[data-side='game'] .link { color: #4fe0cc; }
+/* The game side is night navy in both themes, see App. */
+:root[data-side='game'] { --deep: #17235c; --deep-chip: #25347c; --deep-ink: #eef2ff; --deep-ink-2: #aab7ec; --page: #0b1230; --surface: #131d4a; --sunk: #1f2d68; --ink: #ffffff; --ink-2: #b9c4ee; --line: #27356f; --grid: #202d62; --base: #5464a4; --accent: #0f8278; --on-accent: #ffffff; --bad: #ff9d9b; --warn-bg: #40350f; --warn-ink: #ffe9a8; --s-1: #2f86ff; } :root[data-side='game'] .link { color: #4fe0cc; }
 .back { margin-left: -10px; color: var(--ink); }
 
 /* Today */

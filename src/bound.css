@@ -6,7 +6,7 @@
 :root {
   --ink3: #07070c; --iron: #2e2d38; --iron-hi: #75737f; --brass: #ffcf33;
   --cut: 13px 3px; --cut-s: 9px 2px; --tag: 14px;
-  --strap: #22357e; --strap-lo: #172457; --stitch: #93a0e0; --rim: #c3cdf0;
+  --strap: #22357e; --strap-lo: #172457; --stitch: #93a0e0; --rim: #2b5e5f;
   /* Light falls on cut metal in slanted planes, never as a blend. */
   --facet: linear-gradient(112deg, rgb(0 0 0 / .13) 36%, transparent 36% 77%, rgb(255 255 255 / .2) 77% 85%, transparent 85%);
   --leather: repeating-linear-gradient(90deg, var(--stitch) 0 7px, transparent 7px 12px) 0 5px / 100% 1.5px no-repeat, linear-gradient(var(--strap) 62%, var(--strap-lo) 62%);
@@ -17,8 +17,7 @@
   --raised: inset 0 0 0 2.5px var(--ink3), inset -1px 5px 0 rgb(255 255 255 / .24), inset 0 -7px 0 rgb(0 0 0 / .34);
 }
 :root[data-oath='maw'] { --strap: #7d2430; --strap-lo: #531620; --stitch: #f0a08c; }
-:root[data-theme='dark'], :root[data-side='game'] { --rim: #2b3a78; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --rim: #2b3a78; } }
+:root[data-theme='light'] { --rim: #c3cdf0; } :root[data-side='game'] { --rim: #2b3a78; }
 
 /* The belt along the bottom, with the buckle that logs anything. */
 .app > nav { background: var(--leather); border-top: 3px solid var(--ink3); padding: 8px 10px calc(var(--bottom) + 6px); }

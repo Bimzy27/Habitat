@@ -27,7 +27,8 @@ const url = await serve('preview', `${CACHE}/dist`), b = await browser()
 const page = await b.newPage({ viewport: { width: SIZE.width, height: SIZE.height }, deviceScaleFactor: SIZE.scale, hasTouch: true, isMobile: true, serviceWorkers: 'block', colorScheme: 'light' }), errors = []
 page.setDefaultTimeout(12000); page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errors.push(m.text().slice(0, 300)) })
 await page.route(/api\.github\.com|supabase\.co/, r => r.abort())
-// The button of the test lab is not part of what players see.
+// The button of the test lab is not part of what players see, and neither is anything that waits behind a flag.
+await page.addInitScript(() => localStorage.setItem('streakbound-flags', 'none'))
 await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '.lab-dock { opacity: 0 !important; pointer-events: none !important }' }))))
 const reel = await film(page, `${CACHE}/reel`), wait = ms => page.waitForTimeout(ms), button = (name, o) => page.getByRole('button', { name, ...o }).first(), dialog = () => page.getByRole('dialog').last()
 /** Goes to something as a person would: scroll there, look, tap. */
@@ -88,7 +89,7 @@ const ACTS = [
   ] },
   { id: 'end', name: 'The end of the game', says: 'Level 60, with everything open', ready: async () => { await load('Everything maxed', 'ogre'); await tab('Game', 2500) }, steps: [
     ['The fight, fully geared', async () => { await wait(2500) }],
-    ['Legendary gear', async () => { await tile('Gear', 1800); await tap(/^Main hand/, 1300); await close(); await back() }],
+    ['Legendary gear', async () => { await tile('Gear', 1800); await tap(/^Melee: /, 1300); await close(); await back() }],
     ['The whole skill tree', async () => { await tile('Ascension', 700); await tap(page.getByRole('tab', { name: 'Skill tree' }), 1000); await tap('Further away', 500); await tap('Further away', 1300); await back() }],
     ['The Book of Deeds', async () => { await tile('Book of Deeds', 1400); await roam(450, 900); await back() }],
     ['The journey', async () => { await tile('Journey', 1500); await back() }],

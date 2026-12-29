@@ -35,6 +35,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Feathers, the skill tree, vows, the Book of Deeds, the report on coming back | `npm run smoke -- --walk chapters --narrow --big` | `shots/chapter-*.png`, `book*.png`, `return.png` |
 | Pets | `npm run smoke -- --walk pets --narrow --big` | `shots/pet*.png`, each of them in the fight |
 | Sound and music (`lib/sound.ts`) | `npm run smoke -- --walk sound` | it checks what plays where, not whether it is nice: only ears can |
+| `lib/faults.ts`, error reports | `npm run smoke -- --walk faults` | it catches the reports before they leave |
 | Leaderboard, profiles, account | `npm run smoke -- --walk ranks` | it uses a pretend account service |
 | Signing in, `lib/google.ts` | `npm run smoke -- --walk google` | it uses a pretend account service. The accounts on a real phone can only be tried on one |
 | The test lab (`rules/lab.ts`, `ui/Lab.tsx`, `lib/lab.ts`) | `npm run smoke -- --walk lab` | it also checks that the real hero stays untouched |
@@ -104,6 +105,11 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - A new sound: a line in `tools/sound.py`, its name in `NAMES`, then `sfx`. Fetch it ahead with `soon` when its page opens, or a slow phone leaves it out. Several takes (`hit-1`, `hit-2`) are picked by chance. A button taps by itself, so give it a sound only if it does something special (`spark` on `PixelButton` is the anvil). A new realm needs a track and a roar.
   - The recordings are made with Layer (music Lyria 3 Pro, the rest Sonilo), cut and levelled for a phone's speaker by `tools/sound.py`. The raw ones are in the project's files, `sound/raw`. MP3, because every WebView plays it.
 - `src/lib/freezes.ts` the fight report: when the fight or the page stood still and what was going on. It stays on the phone until the person copies it (Settings, About, Copy fight report). Ask for it when somebody's phone stutters, instead of guessing. Never put anything personal in it.
+- `src/lib/faults.ts` error reports, with or without an account: what nobody caught, a game screen that stepped aside (`Safe`), a fight that had to move, sync and the widget. They go to Grafana Frontend Observability (app `Streakbound`, id 749), in its Faro format but without its SDK, which would send far more. Rules to keep:
+  - Nothing a person typed may be in one. `clean` drops whatever stands in quotes and errors from a server are cut to their code, so never put a name into an error message without quotes. A new field needs a line in the privacy policy and the Data safety form, and the test that lists the fields.
+  - Call `fault('where', e)` only for what should not happen: no lost connection, no wrong password. Every new kind of error sends the owner an alert.
+  - The dashboard "Streakbound errors" (`supabase/errors.json`) and two alert rules are in the Grafana folder Streakbound: an error not seen for two weeks, and errors in 10 openings within an hour. Both look only at `production`, so simulated phones stay out.
+  - `npm run trace -- <version> <file:line:column>` turns a place from a report into the line in the source.
 - `src/lib/ai.ts` Claude and Gemini calls. Keys are the user's own, stay on the device and are left out of backups. Never put a key in the repo. Anthropic does not let apps like this use a Claude plan's login or usage, so do not add a claude.ai sign-in for estimates. Max and Ultra plans include API credits that work with a key.
 - `src/lib/memory.ts` keeps AI use low: remembered meals, foods learned from the log, spending totals. `look.ts` compares photos on the device. Its threshold was measured on real food photos, so measure again before changing it. Never reuse a photo match without asking the person.
 - `src/lib/nutrition.ts` targets. Keep the safety limits: calorie floor, healthy-weight floor, adults only, pace cap.

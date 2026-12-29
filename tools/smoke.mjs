@@ -14,6 +14,7 @@
      npm run smoke -- --walk store   the daily chest, gems, saving a streak with a shield, and a pause
      npm run smoke -- --walk words --lang de   every screen in one language. --lang xx is not a language: it finds texts nobody translated
      npm run smoke -- --walk sound   what is heard where, that it can be turned off, and that it rests in the background
+     npm run smoke -- --walk faults  what an error report holds, and that it can be turned off. Nothing really leaves
      npm run smoke -- --walk speed   how busy the page is during a fight
      npm run smoke:all             all of them at once, about a minute. Every release has to pass this
      npm run smoke -- --wide       on a desktop      --narrow  on a small phone      --still  with reduced motion
@@ -314,6 +315,17 @@ const WALKS = {
     await tools('Time'); await press('Back to my real hero'); await page.waitForFunction(() => !document.querySelector('.lab-dock')); await page.getByText('Stretch').first().waitFor(); const is = JSON.parse(await real()), then = JSON.parse(was); check(is.game.run.wave < 20 && is.game.start === then.game.start && Object.keys(is.game.loot).length === 0 && JSON.stringify(is.logs) === JSON.stringify(then.logs), 'The lab changed the real hero')
   },
   /** How busy the page is while the hero fights. The fight has a thread of its own, so taps and scrolling should have this one to themselves. */
+  /** Error reports. Only the app under its real address sends any, so this walk opens it there, and catches what would go out. */
+  async faults() {
+    const at = 'https://localhost/', sent = []; await page.route(at + '**', async r => r.fulfill({ response: await r.fetch({ url: r.request().url().replace(at, url) }) }))
+    await page.route(/grafana\.net/, r => { sent.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 202, headers: { 'access-control-allow-origin': '*' } }) })
+    const boom = n => page.evaluate(n => { setTimeout(() => { throw new TypeError(`Broken ${n} at "Call Grandma"`) }); Promise.reject(new TypeError('Failed to fetch')) }, n), expected = () => { for (let i = bad.length; i--;) if (/Broken \d|Failed to fetch/.test(bad[i])) bad.splice(i, 1) }
+    await page.goto(at); await button('Continue').waitFor(); await button('Continue').click(); await button('Skip for now').click(); await create('Unbroken', 'Human'); await page.getByText('Stretch').first().waitFor(); await pause(1000); check(!sent.length, 'A report went out although nothing broke: ' + JSON.stringify(sent[0]))
+    await boom(1); await boom(1); await pause(600); check(sent.length === 1, `One fault, seen twice, made ${sent.length} reports`); const x = sent[0]?.exceptions[0]
+    check(x?.type === 'TypeError' && x.value === 'Broken 1 at […]', 'The report does not say what broke: ' + JSON.stringify(x)); check(!/Grandma|Stretch/.test(JSON.stringify(sent)), 'A report holds something a person typed')
+    await button('Settings').click(); const box = page.getByLabel('Send error reports'); await box.scrollIntoViewIfNeeded(); check(await box.isChecked(), 'Reports are off from the start'); await look('faults'); await box.uncheck(); await boom(2); await pause(500); check(sent.length === 1, 'A report went out although they are turned off')
+    await page.reload(); await button('Settings').click(); check(!await box.isChecked(), 'The choice is forgotten'); await boom(3); await pause(500); check(sent.length === 1, 'After opening the app again, reports went out although they are turned off'); expected()
+  },
   async google() {
     const id = '22222222-2222-2222-2222-222222222222', enc = x => Buffer.from(JSON.stringify(x)).toString('base64url'), exp = Math.floor(Date.now() / 1000) + 36000, user = { id, email: 'player@example.com', aud: 'authenticated', app_metadata: { provider: 'google' }, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' }, session = { access_token: `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ sub: id, exp, role: 'authenticated' })}.eA`, refresh_token: 'r', token_type: 'bearer', expires_in: 36000, expires_at: exp, user }
     const asked = []; let left = null

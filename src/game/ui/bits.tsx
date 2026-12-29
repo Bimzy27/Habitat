@@ -7,12 +7,13 @@ import { BOX, closed, type Grade } from './chest'
 import { type Art, useArt } from './useGame'
 import { locale, spell, tr, tx } from '../../lib/words'
 import { sfx } from '../../lib/sound'
+import { fault } from '../../lib/faults'
 
 /** Keeps a fault in the game from ever getting in the way of the habits around it. */
 export class Safe extends Component<{ children: ReactNode; quiet?: boolean; onBad?: () => void }, { bad: boolean }> {
   state = { bad: false }
   static getDerivedStateFromError() { return { bad: true } }
-  componentDidCatch() { this.props.onBad?.() }
+  componentDidCatch(e: unknown) { fault('game', e); this.props.onBad?.() }
   render() { return this.state.bad ? this.props.quiet ? null : <p className="callout">{tr('The game hit a problem and stepped aside. Your habits are safe and still count. Open the app again to bring it back.')}</p> : this.props.children }
 }
 /** Text and colour for each quality. The word always comes with the colour. */

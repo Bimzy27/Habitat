@@ -1,0 +1,585 @@
+{
+ "uid": "streakbound-errors",
+ "title": "Streakbound errors",
+ "tags": [
+  "streakbound"
+ ],
+ "editable": true,
+ "schemaVersion": 42,
+ "timezone": "Australia/Adelaide",
+ "refresh": "",
+ "graphTooltip": 0,
+ "annotations": {
+  "list": []
+ },
+ "links": [],
+ "time": {
+  "from": "now-7d",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "env",
+    "label": "Show",
+    "type": "custom",
+    "query": "Real devices : production, Test runs : test",
+    "current": {
+     "selected": true,
+     "text": "Real devices",
+     "value": "production"
+    },
+    "options": [
+     {
+      "selected": true,
+      "text": "Real devices",
+      "value": "production"
+     },
+     {
+      "selected": false,
+      "text": "Test runs",
+      "value": "test"
+     }
+    ],
+    "multi": false,
+    "includeAll": false,
+    "hide": 0
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Reports",
+   "description": "The same fault counts once each time the app is open.",
+   "type": "stat",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "datasource": {
+    "type": "startree-pinot-datasource",
+    "uid": "grafanacloud-events"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "startree-pinot-datasource",
+      "uid": "grafanacloud-events"
+     },
+     "queryType": "PinotQL",
+     "editorMode": "Code",
+     "displayType": "TABLE",
+     "tableName": "faro_pinot_exceptions_v1",
+     "pinotQlCode": "SELECT COUNT(*) AS n FROM faro_pinot_exceptions_v1 WHERE $__timeFilter(\"timestamp\") AND appId = 749 AND appEnvironment = '${env}'"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#f2682a"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 2,
+   "title": "Openings with an error",
+   "description": "How often the app was opened and something broke.",
+   "type": "stat",
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "datasource": {
+    "type": "startree-pinot-datasource",
+    "uid": "grafanacloud-events"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "startree-pinot-datasource",
+      "uid": "grafanacloud-events"
+     },
+     "queryType": "PinotQL",
+     "editorMode": "Code",
+     "displayType": "TABLE",
+     "tableName": "faro_pinot_exceptions_v1",
+     "pinotQlCode": "SELECT DISTINCTCOUNT(sessionId) AS n FROM faro_pinot_exceptions_v1 WHERE $__timeFilter(\"timestamp\") AND appId = 749 AND appEnvironment = '${env}'"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#f2682a"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 3,
+   "title": "Different errors",
+   "description": "",
+   "type": "stat",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "datasource": {
+    "type": "startree-pinot-datasource",
+    "uid": "grafanacloud-events"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "startree-pinot-datasource",
+      "uid": "grafanacloud-events"
+     },
+     "queryType": "PinotQL",
+     "editorMode": "Code",
+     "displayType": "TABLE",
+     "tableName": "faro_pinot_exceptions_v1",
+     "pinotQlCode": "SELECT DISTINCTCOUNT(exceptionHash) AS n FROM faro_pinot_exceptions_v1 WHERE $__timeFilter(\"timestamp\") AND appId = 749 AND appEnvironment = '${env}'"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#d48c00"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 4,
+   "title": "Fight had to move",
+   "description": "The fight stood still or broke in its own thread, and went on in the page.",
+   "type": "stat",
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "datasource": {
+    "type": "startree-pinot-datasource",
+    "uid": "grafanacloud-events"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "startree-pinot-datasource",
+      "uid": "grafanacloud-events"
+     },
+     "queryType": "PinotQL",
+     "editorMode": "Code",
+     "displayType": "TABLE",
+     "tableName": "faro_pinot_exceptions_v1",
+     "pinotQlCode": "SELECT COUNT(*) AS n FROM faro_pinot_exceptions_v1 WHERE $__timeFilter(\"timestamp\") AND appId = 749 AND appEnvironment = '${env}' AND exceptionType = 'FightMoved'"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#2f86ff"
+     },
+     "noValue": "0"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 5,
+   "title": "Reports by version",
+   "description": "",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 24,
+    "h": 8
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "datasource": {
+    "type": "startree-pinot-datasource",
+    "uid": "grafanacloud-events"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "startree-pinot-datasource",
+      "uid": "grafanacloud-events"
+     },
+     "queryType": "PinotQL",
+     "editorMode": "Code",
+     "displayType": "TIMESERIES",
+     "tableName": "faro_pinot_exceptions_v1",
+     "pinotQlCode": "SELECT $__timeGroup(\"timestamp\") AS $__timeAlias(), appVersion AS version, COUNT(*) AS $__metricAlias() FROM faro_pinot_exceptions_v1 WHERE $__timeFilter(\"timestamp\") AND appId = 749 AND appEnvironment = '${env}' GROUP BY $__timeGroup(\"timestamp\"), appVersion ORDER BY $__timeAlias() LIMIT 5000",
+     "legend": "{{version}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 80,
+      "lineWidth": 0,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      }
+     },
+     "decimals": 0,
+     "min": 0,
+     "noValue": "Nothing broke"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 6,
+   "title": "What broke",
+   "description": "Where: the part of the app. page and promise are faults nobody caught.",
+   "type": "table",
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 24,
+    "h": 10
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "datasource": {
+    "type": "startree-pinot-datasource",
+    "uid": "grafanacloud-events"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "startree-pinot-datasource",
+      "uid": "grafanacloud-events"
+     },
+     "queryType": "PinotQL",
+     "editorMode": "Code",
+     "displayType": "TABLE",
+     "tableName": "faro_pinot_exceptions_v1",
+     "pinotQlCode": "SELECT exceptionType AS \"Kind\", exceptionValue AS \"What\", pageId AS \"Where\", appVersion AS \"Version\", COUNT(*) AS \"Times\", DISTINCTCOUNT(sessionId) AS \"Openings\", MAX(\"timestamp\") AS \"Last\", exceptionStacktrace AS \"In the code\" FROM faro_pinot_exceptions_v1 WHERE $__timeFilter(\"timestamp\") AND appId = 749 AND appEnvironment = '${env}' GROUP BY exceptionType, exceptionValue, pageId, appVersion, exceptionStacktrace ORDER BY COUNT(*) DESC LIMIT 100"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "–",
+     "custom": {
+      "align": "auto"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Last"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "dateTimeFromNow"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kind"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 140
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Where"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 90
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Version"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 100
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Times"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 80
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Openings"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 95
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Last"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 130
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "In the code"
+      },
+      "properties": [
+       {
+        "id": "custom.inspect",
+        "value": true
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "title": "On which phones",
+   "description": "",
+   "type": "table",
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 12,
+    "h": 8
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "datasource": {
+    "type": "startree-pinot-datasource",
+    "uid": "grafanacloud-events"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "startree-pinot-datasource",
+      "uid": "grafanacloud-events"
+     },
+     "queryType": "PinotQL",
+     "editorMode": "Code",
+     "displayType": "TABLE",
+     "tableName": "faro_pinot_exceptions_v1",
+     "pinotQlCode": "SELECT JSON_EXTRACT_SCALAR(attributesJson, '$.phone', 'STRING', '') AS \"Phone\", browserOs AS \"System\", browserVersion AS \"Browser\", COUNT(*) AS \"Times\", MAX(\"timestamp\") AS \"Last\" FROM faro_pinot_exceptions_v1 WHERE $__timeFilter(\"timestamp\") AND appId = 749 AND appEnvironment = '${env}' GROUP BY JSON_EXTRACT_SCALAR(attributesJson, '$.phone', 'STRING', ''), browserOs, browserVersion ORDER BY COUNT(*) DESC LIMIT 50"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Last"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "dateTimeFromNow"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "title": "In which copy of the app",
+   "description": "play: Google Play. github: the one from GitHub. web: the website.",
+   "type": "table",
+   "gridPos": {
+    "x": 12,
+    "y": 22,
+    "w": 12,
+    "h": 8
+   },
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true
+   },
+   "datasource": {
+    "type": "startree-pinot-datasource",
+    "uid": "grafanacloud-events"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "startree-pinot-datasource",
+      "uid": "grafanacloud-events"
+     },
+     "queryType": "PinotQL",
+     "editorMode": "Code",
+     "displayType": "TABLE",
+     "tableName": "faro_pinot_exceptions_v1",
+     "pinotQlCode": "SELECT JSON_EXTRACT_SCALAR(attributesJson, '$.from', 'STRING', '') AS \"From\", COUNT(*) AS \"Times\", MAX(\"timestamp\") AS \"Last\" FROM faro_pinot_exceptions_v1 WHERE $__timeFilter(\"timestamp\") AND appId = 749 AND appEnvironment = '${env}' GROUP BY JSON_EXTRACT_SCALAR(attributesJson, '$.from', 'STRING', '') ORDER BY COUNT(*) DESC LIMIT 10"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Last"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "dateTimeFromNow"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "title": "",
+   "description": "",
+   "type": "text",
+   "gridPos": {
+    "x": 0,
+    "y": 30,
+    "w": 24,
+    "h": 4
+   },
+   "options": {
+    "mode": "markdown",
+    "content": "To find the line in the source, run `npm run trace -- <version> <file:line:column>` with the first place under “In the code” (add `--play` for the Google Play version), or give both to Claude. Reports say nothing about the person: no account, habits, food or weight. Crashes of Android itself are in Play Console, under Android vitals."
+   }
+  }
+ ]
+}

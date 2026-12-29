@@ -5,6 +5,7 @@ import type { Kind, Slot } from '../rules/types'
 import { spoken } from '../../lib/words'
 import { labelled } from '../../lib/lab'
 import { fought } from '../../lib/sound'
+import { fault } from '../../lib/faults'
 
 export interface Look { realm: number; tier: number; might: number; moves: string[]; gear: Partial<Record<Slot, string>>; race?: string; sheet?: Sheet; skills?: { id: string; name: string }[]; pet?: { id: string; level: number } | null }
 export interface Size { w: number; h: number; d: number }
@@ -53,12 +54,12 @@ const verbs = ['look', 'wave', 'moment', 'resize', 'see'] as const
 export function start(box: HTMLElement, o: Opening, on: () => void): Live {
   const id = ++count, now = { ...o }; let seen = true; let cv: HTMLCanvasElement, old: HTMLCanvasElement | undefined, tell: (say: string, a: unknown[]) => void = () => {}, over = false
   const canvas = () => { old = cv; if (old) old.style.cssText = 'position: absolute; inset: 0' /* its last picture stays until the new one is there */; cv = document.createElement('canvas'); box.append(cv) }, shown = () => { if (!over) { cv.dataset.on = ''; if (old) setTimeout(() => old?.remove(), 300); on() } }
-  const here = () => { canvas(); loadArt().then((art: Art) => { if (over) return; const show = new art.Show(cv, { ...now, started: shown, told }) as unknown as Record<string, (...a: unknown[]) => void>; tell = (say, a) => show[say](...a); if (!seen) tell('see', [false]); if (!now.still && !painter) hire(port => art.REEL.hire(port)) }).catch(e => console.warn('The fight could not start', e)) }
+  const here = () => { canvas(); loadArt().then((art: Art) => { if (over) return; const show = new art.Show(cv, { ...now, started: shown, told }) as unknown as Record<string, (...a: unknown[]) => void>; tell = (say, a) => show[say](...a); if (!seen) tell('see', [false]); if (!now.still && !painter) hire(port => art.REEL.hire(port)) }).catch(e => { console.warn('The fight could not start', e); fault('fight', e) }) }
   // With less motion the fight is one still picture, and some Android WebViews now and then show only a patch of one that comes from another thread. It costs next to nothing, so the page draws it.
   const w = o.still ? null : thread()
   if (w) {
     canvas(); const off = cv!.transferControlToOffscreen()
-    heard.set(id, m => { if (m.told) return told(m.told, m.text, m.at); if (m.on) { note('fight started'); shown() } if (m.error && !over) { console.warn('The fight moves to the page', m.error); note('fight moved to the page: ' + m.error.slice(0, 200)); heard.delete(id); here() } })
+    heard.set(id, m => { if (m.told) return told(m.told, m.text, m.at); if (m.on) { note('fight started'); shown() } if (m.error && !over) { console.warn('The fight moves to the page', m.error); note('fight moved to the page: ' + m.error.slice(0, 200)); fault('fight', { name: 'FightMoved', message: m.error, stack: m.error }); heard.delete(id); here() } })
     tell = (say, a) => w.postMessage({ id, say, a }); w.postMessage({ id, say: 'start', a: [o], cv: off, words: spoken() }, [off])
   } else here()
   const live = Object.fromEntries(verbs.map(v => [v, (...a: unknown[]) => { if (v === 'look') now.look = a[0] as Look; if (v === 'wave') now.wave = a as Wave; if (v === 'resize') now.size = a[0] as Size; if (v === 'see') seen = a[0] as boolean; tell(v, a) }]))

@@ -2054,6 +2054,8 @@
  "Check for update": "Güncelleme ara",
  "You have the latest version.": "En yeni sürüm sende.",
  "Streakbound is not a medical device and does not diagnose, treat, cure or prevent any condition. Calories and targets are estimates. Ask a doctor or dietitian for medical advice.": "Streakbound tıbbi bir cihaz değildir; hiçbir durumu teşhis etmez, tedavi etmez veya önlemez. Kaloriler ve hedefler tahminidir. Tıbbi tavsiye için doktora veya diyetisyene danış.",
+ "Send error reports": "Hata raporları gönder",
+ "When something breaks, sends what went wrong, the version of the app and your phone model. Never your name, email, habits, food or weight.": "Bir şey bozulduğunda neyin ters gittiğini, uygulama sürümünü ve telefon modelini gönderir. Adını, e-postanı, alışkanlıklarını, yemeklerini veya kilonu asla göndermez.",
  "Player rules": "Oyuncu kuralları",
  "All releases": "Tüm sürümler",
  "Copied": "Kopyalandı",

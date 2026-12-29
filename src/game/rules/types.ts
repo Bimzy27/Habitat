@@ -1,6 +1,7 @@
 import type { DateKey } from '../../lib/types'
 import type { Attr, Build, Sheet } from './stats'
-import type { Style } from './races'
+import type { StanceId } from './stances'
+import type { SpellView } from './spells'
 import type { TradeView } from './trades'
 import type { PetId, PetView } from './pets'
 
@@ -17,6 +18,8 @@ import type { PetId, PetView } from './pets'
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
  *   patron.ts   packs bought           ->  tiers         an optional thank you for supporting the app: small bonuses for what is there already. Never Power
  *   deeds.ts    how full the book is   ->  Mods          a bonus for good at each mark, and a seal beside the name
+ *   stances.ts  wave -> stance    melee, ranged or magic: what a wave is weak to, and which of the three weapons is in his hands
+ *   spells.ts   weapons found + effort ->  Mods          what each weapon teaches, raised with scrolls. Works in its own stance only
  *   tree.ts     feathers               ->  nodes         what feathers buy, and what each node changes elsewhere
  *   waves.ts    Power + time               ->  waves, gold   knows nothing about where Power came from
  *   game.ts     ties them together         ->  View, rewards and what the person can do
@@ -37,8 +40,8 @@ export interface Deed {
 }
 export interface Streak { id: string; name: string; best: number; unit: 'day' | 'week' }
 
-/** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Bows, staves and wands go in the main hand. */
-export type ItemSlot = 'weapon' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
+/** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Each stance has a weapon of its own: weapon is the one for melee. */
+export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
@@ -92,6 +95,7 @@ export interface Game {
   chapters?: Chapter[] // the ones that are over, since vows came
   tree?: string[] // the nodes feathers were spent on (tree.ts)
   uprooted?: number // the chapter in which he last took all feathers back, counted from 1
+  spells?: Record<string, number> // levels bought with scrolls, by spell (spells.ts). What is left of the scrolls follows from it
   heirs?: Record<string, number> // what feathers bought before there was a tree. No longer read, so those feathers are free again
   kept?: string[] // systems he had opened before the waves for them moved
   byname?: string // the title from the Book of Deeds he wears
@@ -117,8 +121,10 @@ export interface Reward { id: string; title: string; why: string; grade: 'chest'
 export interface LayerView { id: string; name: string; open: boolean; opens: number; mult: number }
 export interface View {
   level: number; into: number; need: number // progress inside this level
-  power: number; bossPower: number; layers: LayerView[]; sheet: Sheet
-  gear: number; sets: { name: string; worn: number; bonus: number }[]; style: Style; points: number // stat points from gear, sets started, talent points to spend
+  power: number; bossPower: number; layers: LayerView[]; sheet: Sheet // the mean of the three stances, the power against the next boss with the weapon it is weak to, and the sheet in the stance he is in
+  stances: Record<StanceId, { power: number; boss: number; sheet: Sheet }>; stance: StanceId // each stance by itself, and the one he fights in now
+  spells: SpellView[]; scrolls: number
+  gear: number; sets: { name: string; worn: number; bonus: number }[]; points: number // stat points from gear, sets started, talent points to spend
   flame: number; boost: number // days of momentum, and the XP it adds as a fraction
   effort: number; active: number // today's effort, and days with any effort
   tier: number; nextTier: number | null // size of his own sword, and the active day it next grows

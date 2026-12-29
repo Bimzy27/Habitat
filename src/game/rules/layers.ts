@@ -3,7 +3,9 @@ import { addDays, range } from '../../lib/dates'
 import { BUILDS_UP, ITEM, KINDS, POSITIONS, REALMS, slotsFor, TRACKS } from './items'
 import { gearOf, ownedItems, reader, wear } from './gear'
 import { add, ATTRS, derive, noMods, type Mods, type School, type Sheet, type Stats } from './stats'
-import { raceOf, STYLES, type Style } from './races'
+import { raceOf } from './races'
+import { ARMS, each, mean, STANCE, type StanceId, weakAt } from './stances'
+import { cast } from './spells'
 import { applyTalents } from './talents'
 import { TUNING as T } from './tuning'
 import { dish, findsAt, levelOf, served } from './trades'
@@ -47,20 +49,21 @@ export function gather(g: Game, day: DateKey): Facts {
 }
 
 /** What all layers add up to, before it becomes a character sheet. */
-export interface Total { stats: Stats; mods: Mods & { surge: number; gold: number }; shield: boolean; style: Style }
+export interface Total { stats: Stats; mods: Mods & { surge: number; gold: number }; shield: boolean }
 /**
  * The progression systems. Each one gives stats, or makes the ones he has count for more.
  * To layer in a new system, add an entry: when it opens (as the best wave reached) and what it does.
  */
-interface Layer { id: string; name: string; opens: number; does: (t: Total, f: Facts) => void }
+interface Layer { id: string; name: string; opens: number; always?: true; does?: (t: Total, f: Facts) => void; stance?: (t: Total, f: Facts, s: StanceId) => void } // stance: what it does in one stance only, on top of what it does in all. always: it counts from the first wave, only its page opens later
 const every = (n: number): Stats => Object.fromEntries(ATTRS.map(a => [a, n]))
 export const LAYERS: Layer[] = [
   { id: 'level', name: tr('Level'), opens: 1, does: (t, f) => { t.stats = add(t.stats, every(T.power.attribute + T.power.perLevel * (f.level - 1))) } },
-  { id: 'gear', name: tr('Gear'), opens: 1, does: (t, f) => wearing(t, gearFor(f)) },
+  { id: 'gear', name: tr('Gear'), opens: 1, stance: (t, f, s) => wearing(t, gearFor(f)[s]) },
   { id: 'talents', name: tr('Talents'), opens: 1, does: (t, f) => { const m = { ...noMods(), surge: 1, gold: 1 }; applyTalents(f.g, m); for (const a of ATTRS) t.mods.attr[a] *= m.attr[a]; for (const k of ['all', 'off', 'tough', 'rec', 'boss', 'surge', 'gold'] as const) t.mods[k] *= m[k]; for (const k of ['crit', 'hit', 'dodge', 'guard'] as const) t.mods[k] += m[k] } },
   { id: 'mastery', name: tr('Habits'), opens: 1, does: (t, f) => { for (const a of ATTRS) t.mods.attr[a] *= 1 + (habitBoost(f, a) - 1) * (1 + gift(f.g, 'habit')) } },
   { id: 'spirit', name: tr('Rested'), opens: 1, does: (t, f) => { t.mods.all *= 1 + ((T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame) * (1 + gift(f.g, 'rested')) } },
   { id: 'train', name: tr('Trainer'), opens: 1, does: (t, f) => { for (const x of TRACKS) for (const a of x.attrs) t.mods.attr[a] *= 1 + (f.g.train[x.id] ?? 0) * lesson(f.g) } },
+  { id: 'spells', name: tr('Spells'), opens: T.opens.spells, always: true, stance: (t, f, s) => cast(f, s, t.mods) },
   { id: 'feathers', name: tr('Ascension'), opens: T.opens.feathers, does: (t, f) => {
     // The nodes feathers bought, and the vow of this chapter. Feathers themselves give nothing. Some nodes work elsewhere: look for gift().
     const V = T.vows, { g } = f, has = (k: Parameters<typeof gift>[1]) => gift(g, k); for (const a of ATTRS) t.mods.attr[a] *= 1 + has(a); for (const k of ['crit', 'dodge', 'guard'] as const) t.mods[k] += has(k)
@@ -80,32 +83,37 @@ const tradeLevel = (f: Facts, id: TradeId) => levelOf(f.g.trades[id]?.w ?? 0, f.
 const gearBoost = (f: Facts) => (1 + gift(f.g, 'gear')) * (1 + (f.relics.stone ?? 0) * T.stone + (f.g.study.smith ?? 0) * T.study.each)
 /** The habits that build an attribute add up. */
 export const habitBoost = (f: Pick<Facts, 'mastery'>, a: string) => 1 + (Object.keys(BUILDS_UP) as Kind[]).reduce((n, k) => n + (BUILDS_UP[k] === a ? f.mastery[k].level : 0), 0) * T.mastery.each
-const wearing = (t: Total, w: ReturnType<typeof gearOf>) => { t.stats = add(t.stats, w.stats); t.mods.all *= w.all; t.mods.off *= 1 + w.proc; t.shield = w.shield; t.style = w.style }
+const wearing = (t: Total, w: ReturnType<typeof gearOf>) => { t.stats = add(t.stats, w.stats); t.mods.all *= w.all; t.mods.off *= 1 + w.proc; t.shield = w.shield }
 // One look at the bag serves every question about the same moment.
-const seen = new WeakMap<Facts, ReturnType<typeof gearOf>>(), gearFor = (f: Facts) => { let w = seen.get(f); if (!w) seen.set(f, w = gearOf(f.g, f.owned, f.level, gearBoost(f))); return w }
+const seen = new WeakMap<Facts, Record<StanceId, ReturnType<typeof gearOf>>>(), gearFor = (f: Facts) => { let w = seen.get(f); if (!w) { const read = reader(f.g, f.owned, f.level, gearBoost(f)); seen.set(f, w = each(s => read(f.g.worn, s.id))) } return w }
 /** The magic of the realm he is in: that is the resistance that counts. */
 const schoolAt = (g: Game): School => REALMS[Math.floor((Math.ceil(g.run.wave / T.wave.perFall) - 1) / T.wave.fallsPerRealm) % REALMS.length].school
 
-export function totalOf(f: Facts, skip?: string): Total {
-  const t: Total = { stats: {}, mods: { ...noMods(), surge: 1, gold: 1 }, shield: false, style: STYLES[0] }
+/** Everything he is in each stance. Only the weapon in his hands and the spells differ, so the rest is worked out once. */
+export function totalOf(f: Facts, skip?: string): Record<StanceId, Total> {
+  const t: Total = { stats: {}, mods: { ...noMods(), surge: 1, gold: 1 }, shield: false }, on = LAYERS.filter(l => l.id !== skip && (l.always || isOpen(f.g, l.id)))
   raceOf(f.g.race).does(t.mods)
-  for (const l of LAYERS) if (l.id !== skip && isOpen(f.g, l.id)) l.does(t, f)
+  for (const l of on) l.does?.(t, f)
   helping(f, t.mods) // pets
-  return t
+  return each(({ id }) => { const own = copy(t); for (const l of on) l.stance?.(own, f, id); return own })
 }
-const sum = (f: Facts, t: Total) => derive(t.stats, t.mods, f.level, { shield: t.shield, style: t.style, school: schoolAt(f.g) })
-export function powerOf(f: Facts): { power: number; boss: number; surge: number; gold: number; sheet: Sheet } { const t = totalOf(f), d = sum(f, t); return { ...d, surge: t.mods.surge, gold: t.mods.gold } }
+const copy = (t: Total): Total => ({ ...t, mods: { ...t.mods, attr: { ...t.mods.attr } } })
+const sum = (f: Facts, t: Total, s: StanceId) => derive(t.stats, t.mods, f.level, { shield: t.shield, stance: STANCE[s], school: schoolAt(f.g) })
+const sums = (f: Facts, t: Record<StanceId, Total>) => each(s => sum(f, t[s.id], s.id)), meanPower = (d: ReturnType<typeof sums>) => Math.round(mean(each(s => d[s.id].power)))
+/** power: the mean of the three stances, which is the one number shown. might and bosses: what he has in each, which is what the waves go by. */
+export interface Strength { power: number; might: Record<StanceId, number>; bosses: Record<StanceId, number>; surge: number; gold: number; stances: Record<StanceId, { power: number; boss: number; sheet: Sheet }>; sheet: Sheet }
+export function powerOf(f: Facts): Strength { const t = totalOf(f), d = sums(f, t), { surge, gold } = t.melee.mods; return { power: meanPower(d), might: each(s => d[s.id].power), bosses: each(s => d[s.id].boss), stances: d, sheet: d[weakAt(f.g.run.wave)].sheet, surge, gold } }
 /** Each system with how much stronger it makes him, for the board. */
-export const layersOf = (f: Facts, power: number): LayerView[] => LAYERS.map(l => ({ id: l.id, name: l.name, open: isOpen(f.g, l.id), opens: l.opens, mult: isOpen(f.g, l.id) && l.id !== 'level' ? power / Math.max(1, sum(f, totalOf(f, l.id)).power) : 1 }))
+export const layersOf = (f: Facts, power: number): LayerView[] => LAYERS.map(l => ({ id: l.id, name: l.name, open: isOpen(f.g, l.id), opens: l.opens, mult: isOpen(f.g, l.id) && l.id !== 'level' ? power / Math.max(1, meanPower(sums(f, totalOf(f, l.id)))) : 1 }))
 
 /** Power in any outfit, quickly: everything but the gear is only worked out once. */
 export function fitting(f: Facts): (worn: Game['worn']) => number {
   const rest = totalOf(f, 'gear'), read = reader(f.g, f.owned, f.level, gearBoost(f))
-  return worn => { const t: Total = { stats: rest.stats, mods: { ...rest.mods }, shield: false, style: STYLES[0] }; wearing(t, read(worn)); return sum(f, t).power }
+  return worn => Math.round(mean(each(({ id }) => { const t = copy(rest[id]); wearing(t, read(worn, id)); return sum(f, t, id).power })))
 }
-/** The strongest outfit from what he has found. Tries what he wears now, and each set he has begun, and improves it piece by piece. */
+/** The strongest outfit from what he has found, over all three stances. Tries what he wears now, and each set he has begun, and improves it piece by piece. */
 export function strongest(f: Facts): Game['worn'] {
-  const score = fitting(f), have = [...f.owned].map(id => ITEM[id]), hands = have.filter(i => i.slot === 'weapon'), offs = have.filter(i => i.slot === 'off'), begun = [...new Set(have.flatMap(i => i.realm ?? []))].filter(r => have.filter(i => i.realm === r).length > 3)
+  const score = fitting(f), have = [...f.owned].map(id => ITEM[id]), offs = have.filter(i => i.slot === 'off'), begun = [...new Set(have.flatMap(i => i.realm ?? []))].filter(r => have.filter(i => i.realm === r).length > 3)
   const from = [f.g.worn, ...begun.map(r => have.filter(i => i.realm === r).reduce((g, i) => wear(g, i.id), f.g).worn).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)]
   let best = f.g.worn, top = score(best)
   for (let worn of from) {
@@ -113,9 +121,9 @@ export function strongest(f: Facts): Game['worn'] {
     const take = (w: Game['worn']) => { const n = score(w); if (n > at) { at = n; worn = w } }
     for (let round = 0; round < 2; round++) {
       const was = at
-      for (const pos of POSITIONS) if (pos !== 'weapon' && pos !== 'off') for (const i of have) if (slotsFor(i).includes(pos) && worn[pos] !== i.id) take(wear({ ...f.g, worn }, i.id, pos).worn)
-      for (const w of hands) { const { off: _, ...bare } = worn, one = { ...bare, weapon: w.id }; if (w.two || !offs.length) take(one); else for (const o of offs) take({ ...one, off: o.id }) }
-      if (!hands.length) for (const o of offs) take({ ...worn, off: o.id })
+      for (const pos of POSITIONS) if (!(ARMS as string[]).includes(pos)) for (const i of have) if (slotsFor(i).includes(pos) && worn[pos] !== i.id) take(wear({ ...f.g, worn }, i.id, pos).worn)
+      // A weapon for one hand may only be the better one together with something in the other.
+      for (const arm of ARMS) for (const w of have) if (w.slot === arm) { take({ ...worn, [arm]: w.id }); if (!w.two) for (const o of offs) take({ ...worn, [arm]: w.id, off: o.id }) }
       if (at === was) break
     }
     if (at > top) { top = at; best = worn }

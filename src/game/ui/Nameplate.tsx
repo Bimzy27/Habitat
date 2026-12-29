@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { raceOf, SIDES, styleById, type RaceId, type Side } from '../rules/races'
+import { raceOf, SIDES, type RaceId, type Side } from '../rules/races'
 import type { Player } from '../rules/standing'
 import type { Sort } from '../../lib/ranks'
 import { Seal, sealSays } from './Seal'
@@ -32,8 +32,8 @@ export function Face({ race, size = 44 }: { race: RaceId; size?: number }) {
 }
 export const short = (n: number) => n < 100_000 ? n.toLocaleString(locale) : new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 export const days = (n: number) => spell(n, 'day')
-/** "Level 12 Orc Ranger". */
-export const calling = (p: Pick<Player, 'level' | 'race' | 'style'>) => tr('Level {n} {people} {style}', { n: p.level, people: raceOf(p.race).name, style: styleById(p.style).name })
+/** "Level 12 Orc". */
+export const calling = (p: Pick<Player, 'level' | 'race'>) => tr('Level {n} {people}', { n: p.level, people: raceOf(p.race).name })
 const MEDAL = ['', 'first', 'second', 'third']
 
 /** One player, dressed in the colours of their side. */

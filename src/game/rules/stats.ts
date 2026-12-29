@@ -1,5 +1,5 @@
 import type { Rarity } from './types'
-import type { Style } from './races'
+import type { Stance } from './stances'
 import { tr } from '../../lib/words'
 
 /**
@@ -43,16 +43,16 @@ const half = (level: number) => 60 + 6 * level
  * sheet keeps numbers a person can read while Power can grow for years.
  */
 const SCALE = 3, asPower = (score: number) => 100 * (score / 100) ** SCALE
-export function derive(raw: Stats, m: Mods, level: number, o: { shield: boolean; school: School; style: Pick<Style, 'lean' | 'ap' | 'sp'> }): { sheet: Sheet; power: number; boss: number } {
+export function derive(raw: Stats, m: Mods, level: number, o: { shield: boolean; school: School; stance: Pick<Stance, 'lean' | 'ap' | 'sp'> }): { sheet: Sheet; power: number; boss: number } {
   const g = (k: StatKey) => raw[k] ?? 0, attr = Object.fromEntries(ATTRS.map(a => [a, g(a) * m.attr[a] * m.all])) as Record<Attr, number>, { str, agi, sta, int, spi } = attr, h = half(level)
   const crit = .05 + m.crit + rise(g('crit') + agi * .15, h, .4), spellCrit = .05 + m.crit + rise(g('crit') + int * .15, h, .4)
   const hit = m.hit + rise(g('hit') + g('skill') * 2, h / 3, .1), expertise = rise(g('exp') + g('skill') * 2, h / 3, .1), miss = Math.max(0, .05 - hit), missBoss = Math.max(0, .09 - hit)
   const defense = level * 5 + g('def'), dodge = .05 + m.dodge + rise(g('dodge') + g('def') * .3 + agi * .15, h, .25), parry = .05 + m.guard + rise(g('parry') + g('def') * .3 + str * .05, h, .15), block = o.shield ? .05 + m.guard + rise(g('block') + g('def') * .3, h, .25) : 0
   const armor = 2 * agi + g('armor') * m.tough, absorb = Math.min(.75, armor / (armor + 400 + 85 * level)), resisted = Object.fromEntries(SCHOOLS.map(k => [k, rise(g(k), h / 2, .75)])) as Record<School, number>
   // Three pillars. Each attribute gives one point in all, split over what it does. The way he fights makes some count for more and others for less.
-  const w = o.style.lean
+  const w = o.stance.lean
   const swing = (missing: number, foe: number) => (1 + (crit + spellCrit) / 2) * (1 - missing) * (1 - Math.max(0, foe - expertise)), base = 1.05 * .95 * .95
-  const off = (str * w.str + .5 * agi * w.agi + .8 * int * w.int + .5 * o.style.ap * g('ap') * m.all + .8 * o.style.sp * g('sp') * m.all + g('dps') * m.all) * m.off, guard = 1 / ((1 - dodge) * (1 - parry) * (1 - block * .35) * (1 - absorb * .7) * (1 - resisted[o.school] * .3))
+  const off = (str * w.str + .5 * agi * w.agi + .8 * int * w.int + .5 * o.stance.ap * g('ap') * m.all + .8 * o.stance.sp * g('sp') * m.all + g('dps') * m.all) * m.off, guard = 1 / ((1 - dodge) * (1 - parry) * (1 - block * .35) * (1 - absorb * .7) * (1 - resisted[o.school] * .3))
   const tough = (.5 * agi * w.agi + sta * w.sta) * m.tough * (guard * .9025) ** .35, rec = (.2 * int * w.int + spi * w.spi + (g('hp5') + g('mp5') + .5 * g('heal')) * m.all) * m.rec
   const power = Math.round(asPower(off * swing(miss, .05) / base + tough + rec)), boss = asPower(off * swing(missBoss, .115) / (1.05 * .91 * .885) + tough + rec) * m.boss
   const ap = 2 * str + agi + g('ap') * m.all, sp = int + (g('sp') + g('heal') / 3) * m.all, weapon = 2 + level * .3 + g('dps') * 1.6

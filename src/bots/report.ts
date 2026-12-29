@@ -13,6 +13,8 @@ import { LATER } from '../game/rules/chapters'
 import { growAll, loose, NODES, skillsOf } from '../game/rules/tree'
 import { gather } from '../game/rules/layers'
 import { petOf, PETS } from '../game/rules/pets'
+import { ARMS } from '../game/rules/stances'
+import { ITEM } from '../game/rules/items'
 import { TUNING as T } from '../game/rules/tuning'
 import { mustHave } from '../game/rules/waves'
 import type { Bot } from './people'
@@ -78,6 +80,9 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
 
   // Pets: the first after a week or so, the shown ones within weeks, and growing one all the way takes a while.
   if (s) { const l = s.s.game.pets?.own ?? {}, n = s.lines.at(-1)?.n ?? 0, first = Math.min(...Object.values(l).map(x => range(s.s.game.start!, keyOf(new Date(x.at))).length)), v = PETS.filter(p => l[p.id]).map(p => ({ name: p.name, level: petOf(gather(s.s.game, today), p.id).level, day: range(s.s.game.start!, keyOf(new Date(l[p.id].at))).length })), top = Math.max(0, ...v.map(x => x.level)); add('Pets turn up one by one and grow', n < 14 ? null : first <= 10 && v.length >= Math.min(6, n / 10) && (n >= 40 || v.some(x => x.level < T.pets.max)) && top >= Math.min(8, n / 8), `${s.bot.name} has ${v.length} of ${PETS.length} after ${n} days: ${v.map(x => `${x.name} on day ${x.day}, level ${x.level}`).join(', ')}. Wanted: the first within 10 days, another every 10 days, and not all fully grown before day 40.`) }
+
+  // Three stances and their spells: a found weapon in each within two weeks, stars after a few weeks, and never everything at once.
+  if (s) { const n = s.lines.at(-1)?.n ?? 0, v = view(s.s.game, [], today), arms = ARMS.filter(a => ITEM[s.s.game.worn[a] ?? '']?.rarity !== 'poor').length, known = v.spells.filter(x => x.known), stars = known.reduce((a, x) => a + x.stars, 0), p = Object.values(v.stances).map(x => x.power); add('Every stance grows', n < 14 ? null : arms === 3 && known.length >= 5 && (n < 30 || stars >= known.length) && (n > 120 || stars < 90) && Math.max(...p) / Math.min(...p) < 2.5, `${s.bot.name} has ${arms} real weapons, ${known.length} of ${v.spells.length} spells with ${stars} stars and ${v.scrolls} scrolls left after ${n} days. The strongest stance has ${times(Math.max(...p) / Math.min(...p))} the power of the weakest. Wanted: three weapons and five spells in two weeks, a star for each in a month, all within 2.5x: a better weapon arrives in one stance before the others.`) }
 
   // The Book of Deeds: the first bonus early on, the next ones within reach, and the last page far away.
   if (s) { const n = s.lines.at(-1)?.n ?? 0, at = s.s.game.deeds ?? 0, b = bookOf(s.s.game, view(s.s.game, [], today)); add('The Book of Deeds pays along the way', n < 14 ? null : at >= 10 && (n < 45 || at >= 25) && (n > 120 || at < 100), `${s.bot.name} has filled ${b.n} of ${b.of} pages in ${n} days, and reached the mark at ${at}%. Wanted: the first bonus within two weeks, the second within 45 days, the last not before four months.`) }

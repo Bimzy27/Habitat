@@ -46,7 +46,7 @@ describe('growing', () => {
 describe('what they do', () => {
   const grown = (ids: string[], pal = '') => hero({ pets: { from: 0, pal, own: Object.fromEntries(ids.map((id, i) => [id, { at: i + 1, n: 0, fed: 1000 }])) } }), k = (g: Game) => ({ ...crew(g), level: 60 })
   it('walks with the first one until he picks another, which counts double', () => { const g = grown(['tortoise', 'boar']); expect(palOf(g)).toBe('tortoise'); expect(awayBy(k(g))).toBe(P.max * P.away * P.beside); const n = walkWith(g, 'boar'); expect(palOf(n)).toBe('boar'); expect(awayBy(k(n))).toBe(P.max * P.away); expect(walkWith(n, 'raven')).toBe(n) })
-  it('never raises Power or an attribute', () => { const a = powerOf(crew(hero())), b = powerOf(crew(grown(PETS.map(p => p.id)))); expect(b.power).toBe(a.power); expect(b.sheet).toEqual(a.sheet); expect(b.gold).toBeGreaterThan(a.gold); expect(b.surge).toBeGreaterThan(a.surge); expect(b.boss).toBeGreaterThan(a.boss) })
+  it('never raises Power or an attribute', () => { const a = powerOf(crew(hero())), b = powerOf(crew(grown(PETS.map(p => p.id)))); expect(b.power).toBe(a.power); expect(b.sheet).toEqual(a.sheet); expect(b.gold).toBeGreaterThan(a.gold); expect(b.surge).toBeGreaterThan(a.surge); expect(b.bosses.melee).toBeGreaterThan(a.bosses.melee) })
   it('helps where it says, and nowhere without a pet', () => { const g = grown(['mole', 'mimic']), n = hero(); expect(haulBy(k(g))).toBeCloseTo(1 + P.max * P.haul); expect(workFor(k(g))).toBeCloseTo(1 + P.max * P.work * P.beside); expect([haulBy(k(n)), workFor(k(n)), awayBy(k(n))]).toEqual([1, 1, 0]) })
   it('says what it does in numbers that match', () => { expect(PET.tortoise.effect(3)).toContain('3'); expect(PET.raven.effect(2)).toContain('6%') })
 })

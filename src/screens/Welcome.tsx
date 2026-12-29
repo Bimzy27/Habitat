@@ -26,7 +26,7 @@ export function Welcome({ s }: { s: State }) {
 function Hello({ onNext }: { onNext: () => void }) {
   const account = useAccount(), [enter, setEnter] = useState(false)
   return <main className="welcome hello">
-    <div className="key"><img src={key} alt="" /><img src="./logo.png" alt="Streakbound" /><LanguagePick quiet /></div>
+    <div className="key"><img src="./logo.png" alt="Streakbound" /><img src={key} alt="" /><LanguagePick quiet /></div>
     <div className="say"><h1>{tr('Your habits power your hero')}</h1><p>{tr('Keep your habits and your hero fights on. Every one you finish pushes your hero further.')}</p>
       <button className="btn solid full" onClick={onNext}>{tr('Set up my habits')}</button>
       {cloudReady && !account.user && <button className="link" onClick={() => setEnter(true)}>{tr('I already have an account')}</button>}

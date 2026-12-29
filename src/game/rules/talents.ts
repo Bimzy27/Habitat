@@ -83,7 +83,7 @@ export function learnAll(g: Game, level: number, most = 999): Game {
   return g
 }
 export const forget = (g: Game): Game => spent(g) ? { ...g, talents: {} } : g
-/** Until 1.38 the trees were called Blade, Bulwark and Arcana and held other talents. Whoever spent points there finds as many spent in the new ones, and can take them back for free. */
+/** Until 1.39 the trees were called Blade, Bulwark and Arcana and held other talents. Whoever spent points there finds as many spent in the new ones, and can take them back for free. */
 export const isOld = (g: Has) => Object.keys(g.talents).some(id => !TALENT[id])
 export const renew = (g: Game, level: number): Game => { const old = Object.entries(g.talents).filter(([id]) => !TALENT[id]).reduce((a, [, n]) => a + n, 0), kept = Object.fromEntries(Object.entries(g.talents).filter(([id]) => TALENT[id])); return learnAll({ ...g, talents: kept }, level, old) }
 

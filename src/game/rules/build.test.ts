@@ -95,7 +95,7 @@ describe('talents', () => {
     const full = by(Object.fromEntries(PATHS.flatMap(p => p.talents.map(t => [t.id, t.max])))); for (const p of PATHS) expect(full[p.id] / was[p.id]).toBeLessThan(6)
   })
   it('do as much damage in the fight as the rules say', () => { for (const [k, n] of Object.entries(DMG)) expect(TUNING.talents.dmg[k as 'bolt'], k).toBe(n) })
-  it('from the trees before 1.38 come back as points spent in the new ones, once', () => {
+  it('from the trees before 1.39 come back as points spent in the new ones, once', () => {
     const now = T0 + HOUR, days = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [addDays(D, -i), { e: 100, p: 0 }])), old = game({ days, start: addDays(D, -40), talents: { heavy: 5, keen: 3, iron: 2, mind: 1 } }), g = begin(old, D, now); expect(spent(g)).toBe(11); expect(isOld(g)).toBe(false); expect(begin(g, D, now)).toEqual(g); expect(spent(forget(g))).toBe(0)
     const poor = begin(game({ talents: { heavy: 5 } }), D, now); expect(isOld(poor)).toBe(false); expect(pointsLeft(poor, 1)).toBe(0)
   })

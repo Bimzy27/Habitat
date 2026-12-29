@@ -32,6 +32,7 @@ import { Ascended, Rose } from './Ascended'
 import { Thanked, Torch } from './Patron'
 import { BagList, Fits, PaperDoll } from './Items'
 import { Dungeons } from './Dungeons'
+import { LongMarch } from './March'
 import { RanksScreen } from './Ranks'
 import { Daily, Store } from './Store'
 import { Pets } from './Pets'
@@ -156,9 +157,10 @@ function Stats({ v }: PageProps) {
  * Every feature of the game: one entry is one tile in the camp and one page behind it. A new system is added here, never to the footer.
  * Without a group it has no tile: the store is a tab in the footer, while lib/flags.ts shows it.
  * opens: what in TUNING.opens it waits for. Until then its tile is there with a lock and the wave, and a tap shows what it brings.
+ * days: it waits for so many full days of habits instead, as the goals of the later weeks do. Its id is what isOpen() asks for.
  * badge: a short note on the tile.
  */
-export interface Feature { id: string; name: string; icon: string; group?: 'upgrade' | 'explore'; opens?: Opens; brings?: () => Parameters<typeof Gives>[0]['list']; badge?: (g: Game, v: View, now: number) => string; Page: (p: PageProps) => ReactNode }
+export interface Feature { id: string; name: string; icon: string; group?: 'upgrade' | 'explore'; opens?: Opens; days?: number; brings?: () => Parameters<typeof Gives>[0]['list']; badge?: (g: Game, v: View, now: number) => string; Page: (p: PageProps) => ReactNode }
 export const FEATURES: Feature[] = [
   { id: 'gear', name: tr('Gear'), icon: 'layer-gear', group: 'upgrade', Page: Gear },
   { id: 'talents', name: tr('Talents'), icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
@@ -169,6 +171,7 @@ export const FEATURES: Feature[] = [
   { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', brings: () => TOPICS.slice(0, 3).map(t => ({ art: <ItemIcon id={TRADE[t.id]} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g, v, go }) => <Daily s={s} g={g} v={v} go={go} /> },
   { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', opens: 'dungeons', brings: () => [{ art: <HabitIcon name="tab-today" size={44} />, big: tr('A longer streak'), small: tr('opens harder doors that pay more') }, { art: <Chest grade="raid" size={48} />, big: tr('On Monday'), small: tr('a chest for everyone who fought') }], badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },
+  { id: 'march', name: tr('The Long March'), icon: 'layer-march', group: 'explore', days: TUNING.march.opens, brings: () => [{ art: <ItemIcon id="layer-march" size={46} />, big: tr('Seven fortresses'), small: tr('A full day of habits is one step') }, { art: <ItemIcon id="trophy-thorn" size={46} />, big: tr('A trophy from each'), small: tr('yours for good') }], badge: (_, v) => v.steps ? num(v.steps) : '', Page: ({ s, g, v }) => <LongMarch s={s} g={g} v={v} /> },
   { id: 'pets', name: tr('Pets'), icon: 'layer-pets', group: 'explore', badge: (_, v) => v.pets.some(p => p.fresh) ? tr('New@found') : `${v.pets.filter(p => p.found).length}/${v.pets.length}`, Page: ({ s, g, v }) => <Pets s={s} g={g} v={v} /> },
   { id: 'journey', name: tr('Journey'), icon: 'realm', group: 'explore', Page: Journey },
   { id: 'relics', name: tr('Relics'), icon: 'relic-heart', group: 'explore', opens: 'relics', brings: () => [{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id="relic-heart" size={46} />, big: RELICS[0].name, small: RELICS[0].effect(1) }], Page: Relics },

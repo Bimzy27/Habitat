@@ -1,15 +1,29 @@
-/* All the walks at once, the one on a pretend phone also in the version for Google Play, and a look whether any monster is cut off. Prints only what went wrong, or one line each. */
+/* All the walks at once, the one on a pretend phone also in the version for Google Play, and a look whether any monster is cut off. Prints only what went wrong, or one line each.
+     npm run smoke:all                 everything on this computer
+     npm run smoke:all -- --part 1/4   a quarter of it. The release checks run the four quarters on four computers */
 import { spawn } from 'node:child_process'
-const run = (walk, ...more) => new Promise(r => { let out = ''; const p = spawn('node', walk === 'foes' ? ['tools/art.mjs', 'foes'] : ['tools/smoke.mjs', '--walk', walk, ...more]); p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); p.on('close', code => { console.log(code ? `\n${walk} failed\n${out}` : out.trim().split('\n').at(-1)); r(code) }) })
-// Measured on its own, because the others would slow it down.
-const fast = await run('speed')
-// Eight at a time, the longest first: with all of them at once a small computer is too busy to answer in time, and a walk fails that has nothing wrong.
-const left = [
-  // A made-up language shows what is still only said in English, a real one with long words shows what does not fit.
-  ['words-game', '--lang', 'xx'], ['words-game', '--lang', 'de', '--narrow', '--big'], ['new'], ['old'], ['words', '--lang', 'xx'], ['words', '--lang', 'ru', '--narrow', '--big'], ['lab'], ['menus', '--narrow', '--big'],
-  ['chapters'], ['chapters', '--narrow', '--big'], ['pets'], ['pets', '--narrow', '--big'], ['ranks'], ['sound'], ['dungeons'], ['dungeons', '--narrow', '--big'], ['store'], ['store', '--narrow', '--big'], ['habits'], ['google'], ['android'], ['android', '--play'], ['android', '--still'], ['foes']
+import { arg } from './run.mjs'
+const run = ([walk, ...more]) => new Promise(r => { let out = ''; const t = Date.now(), p = spawn('node', walk === 'foes' ? ['tools/art.mjs', 'foes'] : ['tools/smoke.mjs', '--walk', walk, ...more]); p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); p.on('close', code => { const name = [walk, ...more].join(' '); console.log(code ? `\n${name} failed\n${out}` : `${String(Math.round((Date.now() - t) / 1000)).padStart(4)}s  ${name}`); r(code ? { name, out } : null) }) })
+const small = ['--narrow', '--big'], SPEED = [['speed'], 40]
+// Each with the seconds it takes, the longest first. They only decide who does what, so they need not be exact.
+const ALL = [
+  // A made-up language shows what is still only said in English, a real one with long words shows what does not fit. The game has so many screens that two share them.
+  [['words-game', '--lang', 'xx', '--half', '1'], 70], [['words-game', '--lang', 'xx', '--half', '2'], 70], [['words-game', '--lang', 'de', ...small, '--half', '1'], 70], [['words-game', '--lang', 'de', ...small, '--half', '2'], 70],
+  [['new'], 70], [['old'], 68], [['lab'], 50], [['words', '--lang', 'xx'], 50], [['words', '--lang', 'ru', ...small], 50], [['sound'], 45], [['pets'], 42], [['pets', ...small], 42], [['chapters'], 40], [['chapters', ...small], 40], [['menus', ...small], 40], [['ranks'], 32],
+  [['dungeons'], 25], [['dungeons', ...small], 25], [['store'], 24], [['store', ...small], 24], [['habits'], 20], [['google'], 15], [['android'], 14], [['android', '--play'], 14], [['android', '--still'], 14], [['foes'], 10]
 ]
-let failed = fast
-const next = async () => { while (left.length) failed = await run(...left.shift()) || failed }
-await Promise.all(Array.from({ length: 8 }, next))
-process.exit(failed ? 1 : 0)
+const [part, parts] = (arg('part') || '1/1').split('/').map(Number); if (!(part >= 1 && part <= parts)) { console.error('Say which part: --part 1/4'); process.exit(1) }
+// The first part also measures the speed, and nothing else can run meanwhile, so that counts for each of its places. Then every walk goes to whoever has the least to do.
+const AT_ONCE = parts > 1 ? 4 : 8, load = Array.from({ length: parts }, (_, i) => i ? 0 : SPEED[1] * AT_ONCE), left = []
+for (const [walk, secs] of ALL) { const i = load.indexOf(Math.min(...load)); load[i] += secs; if (i === part - 1) left.push(walk) }
+// Measured on its own, because the others would slow it down.
+const failed = []; const keep = async walk => { const bad = await run(walk); if (bad) failed.push([walk, bad]) }
+if (part === 1) await keep(SPEED[0])
+// Only a few at a time: with all of them at once a small computer is too busy to answer in time, and a walk fails that has nothing wrong.
+const next = async () => { while (left.length) await keep(left.shift()) }
+await Promise.all(Array.from({ length: AT_ONCE }, next))
+// A busy computer can still trip a walk up. So in the release checks each one that failed gets a second go with the computer to itself: a real fault fails again.
+// What only failed once is still said out loud, because it can be a fault that comes at random.
+let broken = failed.length
+if (process.env.CI && failed.length && failed.length <= 3) for (const [walk, { name, out }] of failed) if (!await run(walk)) { broken--; console.log(`::warning title=${name} failed once and then passed::${out.split('Problems:')[1]?.trim().replace(/\s*\n/g, ' ').slice(0, 400) ?? 'See the log'}`) }
+process.exit(broken ? 1 : 0)

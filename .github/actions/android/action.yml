@@ -1,0 +1,14 @@
+name: Ready to build for Android
+description: Java, Gradle, the packages and the built web app, for the jobs that build an Android version. Check the code out first.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with: { node-version: 24, cache: npm }
+    - uses: actions/setup-java@v5
+      with: { distribution: temurin, java-version: 21 }
+    - uses: gradle/actions/setup-gradle@v5
+    - shell: bash
+      run: npm ci && chmod +x android/gradlew
+    - uses: actions/download-artifact@v5
+      with: { name: web, path: dist }

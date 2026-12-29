@@ -7,7 +7,9 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 ## Shipping
 
 - Pushing to `main` releases: tests, browser walks, signed APK on GitHub Releases, web version on Pages, in about 3 minutes. There is no separate release step. Changes to `.md` files alone do not release.
-- The walk on a simulated Android phone takes 7 minutes more. It holds up a release only if `android/`, `src/widget`, `src/lib/sync.ts`, `src/lib/native.ts`, `.github` or a Capacitor package changed. Otherwise it runs alongside as `phone-alongside`: look at it after the release, and fix forward if it is red.
+- A pull request that touches nothing the Android build can see is checked in about 2 minutes, without building for Android. The browser walks run in four parts (`npm run smoke:all -- --part 1/4`), and a new walk goes into the list in `tools/all.mjs` with the seconds it takes.
+- In CI a walk that failed runs once more on its own. If it then passes, the run is green with a warning on it: that is a check that is too tight or a fault that comes at random, so find out which.
+- The walk on a simulated Android phone takes about 8 minutes more, on two phones at once (`PART` in `.github/smoke.sh`). It holds up a release only if `android/`, `src/widget`, `src/lib/sync.ts`, `src/lib/native.ts`, `.github` or a Capacitor package changed. Otherwise it runs alongside as `phone-alongside`: look at it after the release, and fix forward if it is red.
 - The version is `major.minor` from `package.json` plus the workflow run number. Bump `minor` for notable features.
 - Commit subjects become the release notes, so write them for the person using the app.
 - Google Play gets the same app as a bundle, `Streakbound-google-play.aab`, on every release (`STORE=play` at build time, `PLAY` in `src/lib/update.ts`). It has no update button and no test lab: Play does not allow an app to update itself. It is uploaded by hand, and only when the owner says so.

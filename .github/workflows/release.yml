@@ -1,7 +1,9 @@
 name: Build and release
 
 # Every push to main becomes a release. Pull requests are only tested.
-# Tests and the browser walks hold up every release. The walk on a simulated Android phone takes the longest, so it holds up only the
+# Tests and the browser walks hold up every release. Whatever does not need the other runs at the same time on a computer of its own: the walks
+# in four parts, the APK, the bundle for Google Play and the versions for the test on a phone.
+# A pull request builds for Android only when something changed that the Android build can see. The walk on a simulated Android phone takes the longest, so it holds up only the
 # releases that touch Android code. For the others it runs alongside, and a failure still turns the run red.
 on:
   push:
@@ -26,6 +28,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       android: ${{ steps.a.outputs.changed }}
+      build: ${{ steps.a.outputs.build }}
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
@@ -35,7 +38,10 @@ jobs:
           LAST=${{ github.event_name == 'pull_request' && 'origin/main' || '$(git describe --tags --abbrev=0 HEAD 2>/dev/null || true)' }}
           FILES=$(git diff --name-only ${LAST:+$LAST...HEAD} -- android capacitor.config.json src/widget src/lib/sync.ts src/lib/native.ts .github ':!android/signing.p12' || echo unknown)
           DEPS=$(git diff ${LAST:+$LAST...HEAD} -- package.json | grep -E '^[+-].*(capacitor|cordova)' || true)
-          echo "changed=$([ -z "$LAST" ] || [ -n "$FILES$DEPS" ] && echo yes || echo no)" | tee -a "$GITHUB_OUTPUT"; echo "since ${LAST:-the start}: ${FILES:-nothing}"
+          echo "changed=$([ -z "$LAST" ] || [ -n "$FILES$DEPS" ] && echo yes || echo no)" | tee -a "$GITHUB_OUTPUT"
+          # The lock file can bring another Capacitor. That is worth a build, and the walk on a phone comes with the release.
+          LOCK=$(git diff --name-only ${LAST:+$LAST...HEAD} -- package-lock.json || echo unknown)
+          echo "build=$([ "${{ github.event_name }}" != pull_request ] || [ -z "$LAST" ] || [ -n "$FILES$DEPS$LOCK" ] && echo yes || echo no)" | tee -a "$GITHUB_OUTPUT"; echo "since ${LAST:-the start}: ${FILES:-nothing}"
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - id: v
@@ -52,6 +58,9 @@ jobs:
     needs: web
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false # one run shows everything that is wrong
+      matrix: { part: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -60,10 +69,10 @@ jobs:
       - uses: actions/download-artifact@v5
         with: { name: web, path: dist }
       - name: Walk through the app in a browser
-        run: npm run smoke:all
+        run: npm run smoke:all -- --part ${{ matrix.part }}/4
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: screens, path: shots, if-no-files-found: ignore }
+        with: { name: 'screens-${{ matrix.part }}', path: shots, if-no-files-found: ignore }
 
   signing-key:
     # Creates the key on the first run and keeps it in the repo, encrypted with the SIGNING_PASSWORD secret.
@@ -98,49 +107,70 @@ jobs:
 
   android:
     needs: [web, signing-key]
-    if: ${{ !cancelled() && needs.web.result == 'success' }}
+    if: ${{ !cancelled() && needs.web.result == 'success' && needs.web.outputs.build == 'yes' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     env:
       APP_VERSION: ${{ needs.web.outputs.version }}
       APP_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: 24, cache: npm }
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21 }
-      - uses: gradle/actions/setup-gradle@v5
-      - run: npm ci
-      - uses: actions/download-artifact@v5
-        with: { name: web, path: dist }
-      - run: npx cap sync android
+      - uses: ./.github/actions/android
       - if: needs.signing-key.result == 'success'
         uses: actions/download-artifact@v5
-        with: { name: signing-key, path: '${{ runner.temp }}/key' }
+        with: { name: signing-key, path: key }
       - name: Build APK
-        working-directory: android
         env:
-          KEYSTORE_FILE: ${{ needs.signing-key.result == 'success' && format('{0}/key/signing.p12', runner.temp) || '' }}
+          KEYSTORE_FILE: ${{ needs.signing-key.result == 'success' && format('{0}/key/signing.p12', github.workspace) || '' }}
           KEYSTORE_PASSWORD: ${{ needs.signing-key.result == 'success' && secrets.SIGNING_PASSWORD || '' }}
         run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
-          mkdir -p ../out && cp app/build/outputs/apk/release/app-release.apk ../out/Streakbound.apk
-      # The same app for Google Play: as a bundle, without the update button and the test lab. It is only uploaded there by hand.
+          npx cap sync android
+          (cd android && ./gradlew --no-daemon :app:assembleRelease)
+          mkdir -p out && cp android/app/build/outputs/apk/release/app-release.apk out/Streakbound.apk && ls -l out
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out/ }
+
+  # The same app for Google Play: as a bundle, without the update button and the test lab. It is only uploaded there by hand.
+  bundle:
+    needs: [web, signing-key]
+    if: ${{ !cancelled() && needs.web.result == 'success' && needs.web.outputs.build == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_VERSION: ${{ needs.web.outputs.version }}
+      APP_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/android
+      - if: needs.signing-key.result == 'success'
+        uses: actions/download-artifact@v5
+        with: { name: signing-key, path: key }
       - name: Build the bundle for Google Play
         env:
           STORE: play
-          KEYSTORE_FILE: ${{ needs.signing-key.result == 'success' && format('{0}/key/signing.p12', runner.temp) || '' }}
+          KEYSTORE_FILE: ${{ needs.signing-key.result == 'success' && format('{0}/key/signing.p12', github.workspace) || '' }}
           KEYSTORE_PASSWORD: ${{ needs.signing-key.result == 'success' && secrets.SIGNING_PASSWORD || '' }}
         run: |
           npm run build && npx cap sync android
-          cd android && ./gradlew --no-daemon :app:bundleRelease
-          cp app/build/outputs/bundle/release/app-release.aab ../out/Streakbound-google-play.aab
-          if unzip -p ../out/Streakbound-google-play.aab base/manifest/AndroidManifest.xml | grep -aq 'permission.health'; then echo 'The Google Play bundle still asks for health data'; exit 1; fi
-          ls -l ../out
+          (cd android && ./gradlew --no-daemon :app:bundleRelease)
+          mkdir -p out && cp android/app/build/outputs/bundle/release/app-release.aab out/Streakbound-google-play.aab && ls -l out
+          if unzip -p out/Streakbound-google-play.aab base/manifest/AndroidManifest.xml | grep -aq 'permission.health'; then echo 'The Google Play bundle still asks for health data'; exit 1; fi
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: out/ }
+        with: { name: bundle, path: out/ }
+
+  # Only for the walk on a simulated phone. Built beside the APK, so it takes no time of its own.
+  test-apks:
+    needs: web
+    if: ${{ needs.web.outputs.build == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_VERSION: ${{ needs.web.outputs.version }}
+      APP_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/android
+      - run: npx cap sync android && cd android && ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
           name: test-apks
@@ -150,19 +180,19 @@ jobs:
             android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
   phone:
-    needs: [web, android]
-    if: ${{ !cancelled() && needs.android.result == 'success' && needs.web.outputs.android == 'yes' }}
+    needs: [web, android, test-apks]
+    if: ${{ !cancelled() && needs.android.result == 'success' && needs.test-apks.result == 'success' && needs.web.outputs.android == 'yes' }}
     uses: ./.github/workflows/phone.yml
 
   phone-alongside:
-    needs: [web, android]
-    if: ${{ !cancelled() && needs.android.result == 'success' && needs.web.outputs.android != 'yes' && github.event_name != 'pull_request' }}
+    needs: [web, android, test-apks]
+    if: ${{ !cancelled() && needs.android.result == 'success' && needs.test-apks.result == 'success' && needs.web.outputs.android != 'yes' && github.event_name != 'pull_request' }}
     concurrency: { group: phone-alongside, cancel-in-progress: true }
     uses: ./.github/workflows/phone.yml
 
   publish:
-    needs: [web, screens, signing-key, android, phone]
-    if: ${{ !cancelled() && needs.web.result == 'success' && needs.screens.result == 'success' && needs.signing-key.result == 'success' && needs.android.result == 'success' && (needs.phone.result == 'success' || needs.phone.result == 'skipped') }}
+    needs: [web, screens, signing-key, android, bundle, phone]
+    if: ${{ !cancelled() && needs.web.result == 'success' && needs.screens.result == 'success' && needs.signing-key.result == 'success' && needs.android.result == 'success' && needs.bundle.result == 'success' && (needs.phone.result == 'success' || (needs.phone.result == 'skipped' && needs.web.outputs.android != 'yes')) }}
     runs-on: ubuntu-latest
     permissions: { contents: write }
     concurrency: { group: publish }
@@ -172,7 +202,9 @@ jobs:
       - uses: actions/download-artifact@v5
         with: { name: apk }
       - uses: actions/download-artifact@v5
-        with: { name: screens, path: shots }
+        with: { name: bundle }
+      - uses: actions/download-artifact@v5
+        with: { pattern: screens-*, merge-multiple: true, path: shots }
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ needs.web.outputs.version }}

@@ -1,7 +1,26 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { hasMouse } from '../lib/desk'
 import { labelled } from '../lib/lab'
 import { onBack } from './ui'
 
+/** With a mouse, resting on something shows its card beside it, without taking the page away. Moving on, a click or a key ends it. */
+export function useHover(on = true) {
+  const [at, setAt] = useState<HTMLElement | null>(null), wait = useRef(0), off = () => { clearTimeout(wait.current); setAt(null) }
+  useEffect(() => () => clearTimeout(wait.current), [])
+  useEffect(() => { if (!at) return; addEventListener('scroll', off, true); addEventListener('keydown', off); return () => { removeEventListener('scroll', off, true); removeEventListener('keydown', off) } }, [at])
+  return { at, off, hover: { onPointerEnter: (e: { currentTarget: HTMLElement; pointerType: string }) => { const el = e.currentTarget; clearTimeout(wait.current); if (on && e.pointerType === 'mouse' && hasMouse()) wait.current = window.setTimeout(() => { if (el.isConnected) setAt(el) }, 220) }, onPointerLeave: off, onPointerDown: off } }
+}
+/** The card of useHover. It stands beside what it explains and never catches the mouse. */
+export function Beside({ at, className = '', children }: { at: HTMLElement; className?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null), [place, setPlace] = useState<CSSProperties>({ visibility: 'hidden' })
+  useLayoutEffect(() => {
+    const d = ref.current!; d.showPopover?.()
+    const a = at.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, right = a.right + 12 + w < innerWidth - 8, left = a.left - 12 - w > 8, below = a.bottom + 12 + h < innerHeight - 8
+    const x = right ? a.right + 12 : left ? a.left - 12 - w : Math.max(12, Math.min(innerWidth - w - 12, a.left + a.width / 2 - w / 2)), y = right || left ? a.top + a.height / 2 - h / 2 : below ? a.bottom + 12 : a.top - 12 - h
+    setPlace({ left: x, top: Math.max(12, Math.min(innerHeight - h - 12, y)) })
+  }, [])
+  return <div ref={ref} popover="manual" role="tooltip" className={'pop readout ' + className} style={place}><div className="pop-in">{children}</div></div>
+}
 /** A small card that points at what was tapped. Any tap closes it again. */
 function Pop({ at, label, onClose, children }: { at: HTMLElement; label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null), close = useRef(onClose), [place, setPlace] = useState<CSSProperties & { up?: boolean }>({ visibility: 'hidden' })
@@ -21,13 +40,13 @@ const TOLD = labelled('streakbound-told')
 const told = (): string[] => { try { const l = JSON.parse(localStorage.getItem(TOLD) ?? '[]'); return Array.isArray(l) ? l : [] } catch { return [] } }
 /** Something that explains itself with a picture when it is tapped. Use this instead of a paragraph. With `first` it also opens by itself, once on each device, under that name. */
 export function Hint({ say, title, className = '', first, children, tip }: { say: string; title?: string; className?: string; first?: string; children: ReactNode; tip: ReactNode }) {
-  const [at, setAt] = useState<HTMLElement | null>(null), ref = useRef<HTMLButtonElement>(null)
+  const [at, setAt] = useState<HTMLElement | null>(null), ref = useRef<HTMLButtonElement>(null), over = useHover(!at)
   useEffect(() => {
     if (!first || told().includes(first)) return
     const t = setTimeout(() => { if (!ref.current || document.querySelector('dialog[open]')) return; try { localStorage.setItem(TOLD, JSON.stringify([...told(), first])) } catch { /* opens again next time */ } setAt(ref.current) }, 450)
     return () => clearTimeout(t)
   }, [first])
-  return <><button ref={ref} className={'hint ' + className} aria-label={say} aria-haspopup="dialog" onClick={e => setAt(e.currentTarget)}>{children}</button>{at && <Pop at={at} label={title ?? say} onClose={() => setAt(null)}>{title && <h3>{title}</h3>}{tip}</Pop>}</>
+  return <><button ref={ref} className={'hint ' + className} aria-label={say} aria-haspopup="dialog" {...over.hover} onClick={e => { over.off(); setAt(e.currentTarget) }}>{children}</button>{over.at && !at && <Beside at={over.at}>{title && <h3>{title}</h3>}{tip}</Beside>}{at && <Pop at={at} label={title ?? say} onClose={() => setAt(null)}>{title && <h3>{title}</h3>}{tip}</Pop>}</>
 }
 export const Ask = ({ say, title, tip }: { say: string; title?: string; tip: ReactNode }) => <Hint say={say} title={title} className="ask" tip={tip}>?</Hint>
 /** What something brings, as a row of pictures with a number under each. */

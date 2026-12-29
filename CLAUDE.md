@@ -25,6 +25,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Changed | Run | Then look at |
 |---|---|---|
 | Words, colours, layout | `npm run smoke -- --dev` (add `--narrow`, `--big` for large phone text, `--wide`) | the pictures in `shots/` of the screens you touched |
+| The desktop layout: `src/desk.css`, `components/Side.tsx`, or a page that got something new | `npm run smoke -- --walk desk --wide` | `shots/desk-*.png` (1440 px) and `desk-1024-*.png` |
 | Anything that opens over the page | `npm run smoke -- --walk menus --narrow --big` (a new sheet gets a line in that walk) | `shots/menu-*.png` |
 | Rules or numbers in `game/rules` | `npm test` (6 s, the `balance` tests play a month) | nothing if green. If a bound moved, say why in the commit |
 | Drawings in `game/art` | `npm run art -- heroes`, `progress` (rags to legend), `styles`, `worn` (every item on every people), `held` (every weapon in the hand and outfits in motion, fails when a grip is off its handle), `items`, `foes` (fails when a painting is missing), `fights`, `realms`, `trades`, `tokens`, `icons`, `skills` (the attacks from the feather tree) or `chests` (the opening, moment by moment) (3 to 7 s each) | `shots/art-*.png` |
@@ -124,6 +125,11 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - Buttons that act on a whole sheet go in its `foot`, which never scrolls away.
   - No paragraphs. Explain with a picture that opens on a tap: `Hint`, `Ask`, `Gives` and `Steps` (three steps at most) in `components/Hint.tsx`. With `first` a hint opens by itself once on each device: only for a page with rules of its own, as in the professions.
   - The live fight stays at the top of Today as well as Game, with the habits of the day filling the bar under it (`game/ui/PowerUp.tsx`).
+- The desktop, asked for by the owner: from 1000 px wide the app is a desktop app of its own, not a stretched phone, with the same rules and data. Everything below that width stays as it is. Rules to keep:
+  - `src/desk.css` holds the whole layout and is loaded last, `lib/desk.ts` says whether we are on one (`useDesk`, `isDesk`) and whether there is a mouse (`hasMouse`). Boxes that only the desktop needs are `display: contents` on the phone.
+  - `components/Side.tsx` is the way around: both sides of the app, then every page of the open one. A new entry in `FEATURES` shows up there by itself, a new habit page needs a line in `PAGES`.
+  - Side by side instead of one long column: what is chosen on one side, what it does on the other, with the main button in sight at 1440 by 900. What opens over the page is a dialog in the middle, never a sheet from below.
+  - A mouse gets more: `Hint` and items explain themselves on hover (never the only way to learn something), the feather tree zooms with the wheel. Keys: H and G change sides, L logs, 1 to 9 finish a habit on Today. The browser's back button goes back a page.
 - `src/screens/Trends.tsx` the charts and the calendar page. To add a chart: name it in `WIDGETS` in `store.ts`, then add it to `CHARTS`. `hero`, `today`, `calendar`, `calories` and `streaks` in `WIDGETS` are left from older versions and only kept so saved lists stay valid.
 - `src/game` the idle RPG, in layers that can change on their own. `rules/types.ts` explains how they meet. The owner expects the mechanics to change often, so keep them apart:
   - `rules/signals.ts` turns habits into neutral `Deed`s. It is the only game file that reads habit data. Never report anything past a goal, how much was eaten, or gym days beyond the weekly target: the game must not reward undereating or overtraining.

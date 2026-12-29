@@ -65,6 +65,9 @@ const OPEN = new Set(['icecrown', 'visor', 'wizard', 'crown', 'rotcap'])
 const SCALE = { 'st-ember': .6, 'bo-wind': 1, kiln: .84, dragon: .92, maul: .9, anchor: .9, 'ax-doom': .7, black: .95, breaker: .84, bell: .84, 'st-tree': .8, cleaver: .82, meteor: .88, 'da-shiv': .9 }
 const art = id => T[id] ? id : '', armed = gear => T['w-' + gear.weapon] ? gear.weapon : 'club', TWO = id => !!ITEM[id]?.two, STAFF = id => /^st-/.test(id)
 /** How far up a weapon the fist closes, from its foot to its tip. */
+/** Short blades are carried low, with the point behind him. Everything longer goes up over the shoulder. */
+export const LOW = new Set(['da-shiv', 'da-viper'])
+const REAR = [-2.93, -13, 23], TALL = [-2.1, -12, 20]
 export const grip = id => STAFF(id) ? .42 : TWO(id) ? .15 : .11
 /** The skeleton of each people, made once. */
 const RIGS = {}, rigOf = me => RIGS[me.n] ||= new Rig(build(T, { who: { ...me, chests: CHESTS, helms: HATS, packs: PACKS, heads: ['head', 'bald', 'flat', 'ear'].map(k => me.n + '-' + k).filter(k => T[k]) }, weapons: Object.fromEntries(names(/^w-/).map(k => { const { ends, bow } = T[k]; if (bow) return [k, { a: bow[0], b: bow[1], at: 0, l: 1 }]; const [a, b] = ends; return [k, { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]), at: grip(k.slice(2)) }] })) }), image)
@@ -93,9 +96,9 @@ export const sideOf = hero => new Figure({ hero }).side
 
 export class Painted extends Figure {
   pose(...a) {
-    const w = this.way, at = this.atk; let c = a[0] || this.c, under = 0
+    const w = this.way, at = this.atk, [rest0, hx, hy] = LOW.has(armed(this.gear)) ? REAR : TALL; let c = a[0] || this.c, under = 0
     // From the carry into a move that starts in front or below, the blade comes round under him, close past the ground. Over the top it would sweep through his face.
-    if (at && w !== 'bow' && w !== 'staff') { const k = at.m.k[0], u = clamp(at.t / k[0]); if (u < 1 && k[1].sw > -1 && Math.abs((at.from?.sw ?? -2.45) + 2.45) < .6) { under = 1 - u * u * (3 - 2 * u); c = { ...c, sw: mix(k[1].sw - TAU, -2.93, under) }; if (c.sw < -Math.PI) c.sw += TAU } }
+    if (at && w !== 'bow' && w !== 'staff') { const k = at.m.k[0], u = clamp(at.t / k[0]); if (u < 1 && k[1].sw > -1 && Math.abs((at.from?.sw ?? -2.45) + 2.45) < .6) { under = 1 - u * u * (3 - 2 * u); c = { ...c, sw: mix(k[1].sw - TAU, rest0, under) }; if (c.sw < -Math.PI) c.sw += TAU } }
     const p = super.pose(c, ...a.slice(1))
     // Short legs: he crouches half as deep as the drawn hero did, or they fold up under him. The head sits close on the neck.
     { const down = Math.max(0, c.cr * 1.5) * .55; for (const q of [p.hip, p.sh, p.hd, p.hand, p.neck]) q[1] -= down; p.hd[0] -= 2.5; p.hd[1] += 3 }
@@ -105,9 +108,9 @@ export class Painted extends Figure {
     const k0 = 21 * (1 - this.pace) * (at && !at.m.air ? 1.35 : 1); p.f1[0] -= k0; p.f2[0] += k0
     // Low down it is a lunge: the back foot slides away with its heel up, instead of the leg folding under him.
     const low = at && !at.m.air ? clamp((p.hip[1] - GY + this.Z.rig.hip - 1) / 9) * clamp(1 + jy / 6) : 0; p.f1[0] -= 8 * low; p.f1[2] += .35 * low; p.f1[1] -= 1.5 * low; p.f2[0] += 5 * low
-    // Carrying a blade: the sword arm hangs back beside the hip and the blade trails behind him, all of it on the near side. Never through the body.
+    // Between fights a weapon leans over the near shoulder, pointing up (TALL). Only a dagger hangs beside the hip with its point behind him (REAR).
     const step = Math.sin(this.run * TAU) * this.pace, rest = w === 'bow' || w === 'staff' ? 0 : (at ? Math.max(1 - at.t / .2, (at.t - .86) / .14) : 1), ca = clamp(rest) * clamp(1.6 - Math.abs(c.sw + 2.45) * 2), carry = p.carry = under || ca * ca * (3 - 2 * ca)
-    if (carry) { let q = Math.atan2(p.dy, p.dx); if (q > 0) q -= TAU; if (!under) q = mix(q, -2.93 + step * .07, carry); const l = mix(Math.hypot(p.dx, p.dy), 1, carry); p.dx = Math.cos(q) * l; p.dy = Math.sin(q) * l; p.hand = [mix(p.hand[0], p.sh[0] - 13 - step * 5, carry), mix(p.hand[1], p.sh[1] + 23 - Math.abs(step) * 1.5, carry)] }
+    if (carry) { let q = Math.atan2(p.dy, p.dx); if (q > 0) q -= TAU; if (!under) q = mix(q, rest0 + step * .07, carry); const l = mix(Math.hypot(p.dx, p.dy), 1, carry); p.dx = Math.cos(q) * l; p.dy = Math.sin(q) * l; p.hand = [mix(p.hand[0], p.sh[0] + hx - step * 5, carry), mix(p.hand[1], p.sh[1] + hy - Math.abs(step) * 1.5, carry)] }
     if (w === 'staff') p.hand[0] += 5
     const free = 1 - carry, up = clamp(-p.dy), z = 1 + .2 * free; p.hand = [p.sh[0] + (p.hand[0] - p.sh[0]) * z + 3 * free, p.sh[1] + (p.hand[1] - p.sh[1]) * z + 3 * (1 - up) * free]
     // Winding up, the fist goes behind the head and not in front of it. Whatever is still too near the face is moved out of the way.

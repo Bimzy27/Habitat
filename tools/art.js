@@ -3,7 +3,7 @@ import '@fontsource/lilita-one'
 import { Fight } from '/src/game/art/fight.js'
 import { Poser } from '/src/game/art/poses.js'
 import PIECES from '/src/game/art/pieces.json'
-import { grip, heroPieces, lairPieces, foePieces, need, sideOf } from '/src/game/art/painted.js'
+import { grip, heroPieces, lairPieces, LOW, foePieces, need, sideOf } from '/src/game/art/painted.js'
 import { FIGURE } from '/src/game/art/heroes.js'
 import { drawItem } from '/src/game/art/index.js'
 import { sight } from '/src/game/art/scenes.js'
@@ -50,9 +50,9 @@ const SHOWS = {
     const of = s => ITEMS.filter(i => i.slot === s).map(i => i.id), dagger = { weapon: 'da-shiv' }
     for (const s of ['head', 'off', 'back', 'body', 'shoulder', 'hands', 'legs', 'feet', 'waist', 'neck', 'wrist']) for (const h of of(s)) for (const r of RACES) await close(r, { ...dagger, [s]: h })
   },
-  /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle. */
+  /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle, or when anything longer than a dagger is not carried upright. */
   held: async () => {
-    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
+    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); if (job.pose !== 'move' && !LOW.has(gear.weapon) && !/^bo-/.test(gear.weapon) && p.dy > -.7) throw Error(gear.weapon + ' is not carried upright'); g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
     const at = (n, t) => ({ pose: 'move', n, t }), rest = { pose: 'breath', u: .2 }, all = ITEMS.filter(i => i.slot === 'weapon')
     await Promise.all(all.map(i => grasp(i.id)))
     for (const { id } of all) { const moves = /^bo-/.test(id) ? [at('shot', .4), at('sky', .42)] : /^(st|wd)-/.test(id) ? [at('cast', .42), at('cast', .56)] : [at('chop', .3), at('chop', .44)]; for (const r of ['goblin', 'orc']) for (const j of [rest, ...moves]) await pose(r, { weapon: id }, j) }

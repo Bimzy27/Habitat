@@ -28,6 +28,7 @@ import { ItemSheet, PaperDoll } from './Items'
 import { Dungeons } from './Dungeons'
 import { RanksScreen } from './Ranks'
 import { Daily, Store } from './Store'
+import { Pets } from './Pets'
 import { newFinds, Trades } from './Trades'
 import { equip, play, useArt, useToday } from './useGame'
 import { list, locale, num, pct, tr } from '../../lib/words'
@@ -160,6 +161,7 @@ export const FEATURES: Feature[] = [
   { id: 'feathers', name: tr('Feathers'), icon: 'layer-feathers', group: 'upgrade', opens: 'feathers', brings: () => [{ art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Set out again'), small: tr('to earn feathers') }, { art: <ItemIcon id="skill-fury" size={46} />, big: tr('A skill tree'), small: tr('feathers buy new skills') }], badge: (_, v) => v.ascend && isFull({ d: v.told }) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g }) => <Daily s={s} g={g} /> },
   { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', opens: 'dungeons', brings: () => [{ art: <HabitIcon name="tab-today" size={44} />, big: tr('A longer streak'), small: tr('opens harder doors that pay more') }, { art: <Chest grade="raid" size={48} />, big: tr('On Monday'), small: tr('a chest for everyone who fought') }], badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },
+  { id: 'pets', name: tr('Pets'), icon: 'layer-pets', group: 'explore', badge: (_, v) => v.pets.some(p => p.fresh) ? tr('New@found') : `${v.pets.filter(p => p.found).length}/${v.pets.length}`, Page: ({ s, g, v }) => <Pets s={s} g={g} v={v} /> },
   { id: 'journey', name: tr('Journey'), icon: 'realm', group: 'explore', Page: Journey },
   { id: 'relics', name: tr('Relics'), icon: 'relic-heart', group: 'explore', opens: 'relics', brings: () => [{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id="relic-heart" size={46} />, big: RELICS[0].name, small: RELICS[0].effect(1) }], Page: Relics },
   { id: 'book', name: tr('Book of Deeds'), icon: 'of-tome', group: 'explore', badge: (g, v) => { const b = bookOf(g, v); return pct(Math.floor(b.n / b.of * 100) / 100) }, Page: Book },

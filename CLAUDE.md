@@ -33,6 +33,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Dungeons and the raid | `npm run smoke -- --walk dungeons` | `shots/dungeon*.png`. It uses a pretend account service |
 | The store, shields and pauses | `npm run smoke -- --walk store` | `shots/store*.png` |
 | Feathers, the skill tree, vows, the Book of Deeds, the report on coming back | `npm run smoke -- --walk chapters --narrow --big` | `shots/chapter-*.png`, `book*.png`, `return.png` |
+| Pets | `npm run smoke -- --walk pets --narrow --big` | `shots/pet*.png`, each of them in the fight |
 | Sound and music (`lib/sound.ts`) | `npm run smoke -- --walk sound` | it checks what plays where, not whether it is nice: only ears can |
 | Leaderboard, profiles, account | `npm run smoke -- --walk ranks` | it uses a pretend account service |
 | Signing in, `lib/google.ts` | `npm run smoke -- --walk google` | it uses a pretend account service. The accounts on a real phone can only be tried on one |
@@ -128,6 +129,12 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
     - Only a full chapter leaves a chest (`chapterChests` in `game.ts`) and counts as told (`told`), so setting out over and over gains nothing.
     - A vow has a gain and a price, and none may be a must. None may touch chest odds, or lower what a habit is worth.
     - What opens when: `TUNING.opens` by wave, then `TUNING.later` by full days, never two at once. Ask `isOpen(g, id)`, never compare the best wave: whoever opened something under earlier numbers keeps it (`keptOf`).
+  - `rules/pets.ts` (`ui/Pets.tsx`) pets, idea of the owner after Idle Obelisk Miner: six for now, each found by one deed and growing by one thing it loves. Three show their goal, two of those are habit streaks, and three are secret with only a riddle, so people try everything. Rules to keep:
+    - A secret pet is never named or shown before it is found, not even as a shadow, in the book or in a badge.
+    - Every pet that was found helps, the one beside him counts double (`beside`). None may raise an attribute or Power (tested): `helping()` in `layers.ts` stands beside the layers for that reason.
+    - Treats come from effort alone and are worked out like strikes. They are the pets' own: feathers belong to the feathers page. A level stops where `cap.pet` says, what was learned waits.
+    - Saved are only facts (`own`: when it was found, what had been done by then, treats). `discover()` is called by `Keeper` a moment after anything changed. What was found is never lost with the streak.
+    - A new pet is a line in `PETS`, something to count in `done`, what it does in one place that asks for it, six pieces `pet-<id>-0..5` (0 to 3 steps, 4 at rest, 5 strikes, facing right) with their geometry, and an item picture `pet-<id>`. One that flies goes in `WINGED`. In the fight `heel()` moves it, and its blows are for show. The raw sheets and the script that cuts them are in the project's files, `pets/raw`.
   - `rules/book.ts` (`ui/Book.tsx`) the Book of Deeds: everything he has met, read from what is saved already. It gives titles and never Power. Something new to find gets a section there.
   - `rules/since.ts` (`ui/Return.tsx`) the report after an hour or more away, over the whole app. It compares two glimpses, the last one is kept on the device only, and it only tells what went up. A new thing that grows by itself gets a line there.
   - Each profession is played in its own way, agreed with the owner: never make them variations of one mechanic. `rules/mine.ts` (`ui/Mine.tsx`) is a dig: strikes break blocks, numbers tell what lies near, stones raise an attribute each. `rules/grove.ts` (`ui/Grove.tsx`) is patience: trees gain a ring with each full day, heartwood is carved into totems. `rules/water.ts` (`ui/Water.tsx`) is timing: the moment of the pull decides the size, records fill the fish book. Rules to keep:

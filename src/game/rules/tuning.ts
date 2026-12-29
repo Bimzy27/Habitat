@@ -52,7 +52,7 @@ export const TUNING = {
   opens: { relics: 51, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551, feathers: 701 },
   later: { hand: 28, table: 45, old: 60, twin: 84 }, // and what comes after that, in full days of habits (LATER in chapters.ts)
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
-  cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2) },
+  cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2) },
   train: { each: 0.015, cost: 20, grows: 1.4 }, // of its attribute, per lesson
   study: { each: 0.02, enchant: 0.025, gold: 60, grows: 1.6, hours: [0.5, 1, 2, 4, 6, 8, 12, 16, 20, 24], habitHours: 3 },
   mastery: { perDay: 3, step: 1.5, each: 0.04 }, // points a full day gives, shared between the kinds of habit you did
@@ -87,6 +87,12 @@ export const TUNING = {
   // chest: what Monday's chest holds of the week's hours, at least and with the boss down. bonus: more of everything for the side that won. least: hours for whoever fought at all.
   delve: { effort: 50, start: 2, blows: [3, 8], par: 4, step: 4, doors: [{ needs: 300, worth: 1, hours: 2 }, { needs: 1500, worth: 1.4, hours: 3 }, { needs: 10_000, worth: 2, hours: 5 }, { needs: 5_000_000, worth: 3, hours: 8 }],
     edge: 0.3, flurry: 2, finish: 3, opening: 2.5, rising: 0.12, twin: 0.6, chest: [0.4, 0.6], bonus: 0.25, least: 3, weeks: 9 },
+
+  // Pets. effort: what a treat takes, start: treats that come with the first pet. next: growth from a level to the one after, treat: growth in one treat.
+  // love: growth for each thing a pet loves, chosen so that every one brings about four a day. beside: how much more the one that walks along counts.
+  // The rest is what one level is worth: habits push further, gold, hours away, dungeon runs, professions, power against bosses. ravenFalls: bosses that have to fall for good.
+  pets: { effort: 50, start: 3, max: 10, next: (level: number) => 10 + 10 * level, treat: 5, love: { full: 4, active: 4, bosses: 0.5, runs: 2, work: 0.25, falls: 2 }, beside: 2, boarDays: 7, tortoiseDays: 30, ravenFalls: 4,
+    surge: 0.02, gold: 0.03, away: 1, haul: 0.05, work: 0.02, boss: 0.02 },
 
   tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.
   // The store. Gems come from the daily chest and from bosses, and buy shields and pauses. Nothing here may ever touch Power, chests or the leaderboard.

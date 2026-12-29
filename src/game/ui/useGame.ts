@@ -8,6 +8,8 @@ import { styleWorn } from '../rules/gear'
 import { bank, begin, settle, view, worth } from '../rules/game'
 import { TUNING } from '../rules/tuning'
 import { deedsOn, streaksOf } from '../rules/signals'
+import { discover, PETS } from '../rules/pets'
+import { gather } from '../rules/layers'
 import { credit, dailyChests, tokensOf } from '../rules/purse'
 import type { Game, Reward, View } from '../rules/types'
 import { a, tr } from '../../lib/words'
@@ -60,6 +62,13 @@ export function Keeper({ s }: { s: State }) {
     const h = setTimeout(() => { const x = get(), n = credit(x, day, Date.now()); if (n === x.game) return; set(y => y.game === x.game ? { ...y, game: n } : y); for (const [t, says] of [['shield', tr('Your streak earned you a streak shield')], ['pause', tr('Your streak earned you a streak pause')]] as const) if (tokensOf(n, t) > tokensOf(x.game, t)) toast(says) }, 400)
     return () => clearTimeout(h)
   }, [s.onboarded, s.game.start, s.habits, s.logs, s.workouts, s.foods, s.daily, s.appUsage, s.game.guards, day])
+  // A pet can be found by a habit, by the fight or by something done in the game, so this looks a moment after anything changed, and now and then while the fight goes on.
+  const [beat, setBeat] = useState(0); useEffect(() => { const h = setInterval(() => { if (!document.hidden) setBeat(n => n + 1) }, 20_000); return () => clearInterval(h) }, [])
+  useEffect(() => {
+    if (!s.onboarded || !s.game.start || PETS.every(p => s.game.pets?.own[p.id])) return
+    const h = setTimeout(() => { const x = get(), now = Date.now(), g = bank(x.game, now).game, n = discover(gather(g, day), () => streaksOf(x), now); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); if (get().game === n) { toast(tr('Something has followed you home')); sfx('found-3') } }, 600)
+    return () => clearTimeout(h)
+  }, [s, day, beat])
   useEffect(() => { document.documentElement.toggleAttribute('data-still', !s.settings.motion) }, [s.settings.motion])
   useEffect(() => {
     // Time away is only paid for a day at a go, so every visit has to be noted, but not every second.

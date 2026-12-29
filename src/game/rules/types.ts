@@ -2,6 +2,7 @@ import type { DateKey } from '../../lib/types'
 import type { Attr, Build, Sheet } from './stats'
 import type { Style } from './races'
 import type { TradeView } from './trades'
+import type { PetId, PetView } from './pets'
 
 /**
  * How the game is put together, so that any one part can change without the others:
@@ -12,6 +13,7 @@ import type { TradeView } from './trades'
  *   trades.ts   time + habits          ->  goods, Mods   mining, woodcutting and fishing beside the fight, and what their goods are for
  *   mine.ts, grove.ts, water.ts  effort -> stones, totems, records   what is played in each profession, and what only it can give
  *   dungeon.ts  streak + effort     ->  runs, goods   doors that ask for a streak, and what a run does to the boss both sides race for
+ *   pets.ts     deeds + effort ->  pets, treats  each found by one deed, each pushing along something that is there already. Never Power
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
  *   tree.ts     feathers               ->  nodes         what feathers buy, and what each node changes elsewhere
  *   waves.ts    Power + time               ->  waves, gold   knows nothing about where Power came from
@@ -60,6 +62,8 @@ export interface Water { from: number; spent: number; log: Record<string, { n: n
 export interface Chapter { c: number; f: number; d: number; v: string[] }
 /** Dungeons. from: the effort from which keys are counted, spent: keys used, runs: those of the last weeks, weeks: how the ones that are over ended, s the share of the boss and w whether his side won. */
 export interface Delve { from: number; spent: number; runs: { at: number; door: number; score: number }[]; weeks?: Record<string, { s: number; w: number }> }
+/** Pets. from: the effort from which treats are counted, pal: who walks beside him, own: when each was found, how much of what it loves had been done by then, its treats, and whether he has seen it. */
+export interface Pets { from: number; pal: string; own: Record<string, { at: number; n: number; fed: number; met?: 1 }> }
 export interface Run { wave: number; part: number } // part: 0 to 1 through this wave
 export interface Lab { id: string; until: number }
 
@@ -96,6 +100,7 @@ export interface Game {
   tools: Record<string, number>; halls: Record<string, number>; dishes: Record<string, number> // what gold, timber and fish were spent on
   dig: Dig | null; grove: Grove | null; water: Water | null // what each profession has of its own. Empty until it opens (openCrafts in game.ts)
   delve: Delve | null // the dungeons
+  pets: Pets | null // empty until the first one is found
   focus: string; feast: string // the profession that works harder, and the dish on the table. Empty for the first one
   rules?: number // which rules dressed him last
   title?: number // the highest title an outfit has given him (TUNING.ranks). The strongest outfit is not always the rarest, and nothing earned is taken away
@@ -123,6 +128,7 @@ export interface View {
   charms: Record<string, number> // what they count for, which a vow can double
   mastery: Record<Kind, { level: number; into: number; need: number }>
   keys: number // runs waiting in the dungeons
+  pets: PetView[]; treats: number; pal: { id: PetId; level: number } | null // who walks beside him
   trades: TradeView[]; crafts: Record<TradeId, number> // professions, and what waits to be done in each: strikes, trees and plots, bait
   feast: boolean // whether today's habits put the feast on the table
   ascend: number // feathers waiting if he sets out again now

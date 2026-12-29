@@ -10,6 +10,7 @@ import { dish, findsAt, levelOf, served } from './trades'
 import { stoneBoost } from './mine'
 import { totemBoost } from './grove'
 import { bookBoost } from './water'
+import { helping } from './pets'
 import { isOpen, lesson, sworn, told, vowsKept } from './chapters'
 import { gift } from './tree'
 import type { Game, Kind, LayerView, Slot, TradeId } from './types'
@@ -87,6 +88,7 @@ export function totalOf(f: Facts, skip?: string): Total {
   const t: Total = { stats: {}, mods: { ...noMods(), surge: 1, gold: 1 }, shield: false, style: STYLES[0] }
   raceOf(f.g.race).does(t.mods)
   for (const l of LAYERS) if (l.id !== skip && isOpen(f.g, l.id)) l.does(t, f)
+  helping(f, t.mods) // pets
   return t
 }
 const sum = (f: Facts, t: Total) => derive(t.stats, t.mods, f.level, { shield: t.shield, style: t.style, school: schoolAt(f.g) })

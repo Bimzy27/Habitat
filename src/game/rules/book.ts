@@ -5,6 +5,7 @@ import { FISH } from './water'
 import { STONES } from './mine'
 import { TRADES } from './trades'
 import { vowsKept, VOWS } from './chapters'
+import { PETS } from './pets'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -21,6 +22,7 @@ const found = (g: Game, v: Pick<View, 'owned' | 'relics' | 'best' | 'trades'>): 
   { id: 'fish', name: tr('Fish@book'), icon: 'mat-fish', title: tr('Deep Water@title'), pages: FISH.map(x => ({ id: x.id, name: x.name, icon: `fish-${x.id}`, has: !!g.water?.log[x.id] })) },
   { id: 'stones', name: tr('Stones@book'), icon: 'geode', title: tr('Heart of Stone@title'), pages: STONES.map(x => ({ id: x.attr, name: x.name, icon: `stone-${x.attr}`, has: !!g.dig?.stones[x.attr] })) },
   { id: 'finds', name: tr('Keepsakes'), icon: 'find-mine-0', title: tr('Lucky Hand@title'), pages: TRADES.flatMap(t => t.finds.map((name, i) => ({ id: `${t.id}-${i}`, name, icon: `find-${t.id}-${i}`, has: (v.trades.find(x => x.id === t.id)?.found ?? 0) > i }))) },
+  { id: 'pets', name: tr('Pets'), icon: 'layer-pets', title: tr('Beast Friend@title'), pages: PETS.map(p => { const has = !!g.pets?.own[p.id]; return { id: p.id, name: has || !p.secret ? p.name : tr('Secret pet'), icon: has || !p.secret ? `pet-${p.id}` : 'layer-pets', has } }) },
   { id: 'vows', name: tr('Vows'), icon: 'of-tome', title: tr('Kept Word@title'), pages: VOWS.map(x => ({ id: x.id, name: x.name, icon: x.icon, has: vowsKept(g).has(x.id) })) }
 ]
 /** Titles for the whole book, by the share of it that is filled. */

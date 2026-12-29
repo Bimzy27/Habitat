@@ -10,6 +10,8 @@ import { toolCost, TRADES, tradeView } from '../game/rules/trades'
 import { bookStars, FISH } from '../game/rules/water'
 import { LATER } from '../game/rules/chapters'
 import { growAll, loose, NODES, skillsOf } from '../game/rules/tree'
+import { gather } from '../game/rules/layers'
+import { petOf, PETS } from '../game/rules/pets'
 import { TUNING as T } from '../game/rules/tuning'
 import type { Bot } from './people'
 
@@ -68,6 +70,9 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
 
   // Dungeons: about two runs for each full day, each door reached in its turn, and better runs with more strength.
   if (s) { const d = s.s.game.delve, n = s.lines.at(-1)?.n ?? 0, runs = d?.runs ?? [], last = runs.slice(-20), hard = Math.max(0, ...runs.map(r => r.door)); add('Dungeons are worth the keys', n < 10 || !d ? null : d.spent / n >= 1.2 && d.spent / n <= 3 && hard >= 7 && mean(last.map(r => r.score)) >= 25 && mean(last.map(r => r.score)) <= 90, `${s.bot.name} went in ${d?.spent ?? 0} times in ${n} days, behind the ${hard}-day door at the hardest, and does ${Math.round(mean(last.map(r => r.score)))}% of what could be done there with plain choices. Wanted: 1.2 to 3 runs a day, the 7-day door reached, and 25 to 90%.`) }
+
+  // Pets: the first after a week or so, the shown ones within weeks, and growing one all the way takes a while.
+  if (s) { const l = s.s.game.pets?.own ?? {}, n = s.lines.at(-1)?.n ?? 0, first = Math.min(...Object.values(l).map(x => range(s.s.game.start!, keyOf(new Date(x.at))).length)), v = PETS.filter(p => l[p.id]).map(p => ({ name: p.name, level: petOf(gather(s.s.game, today), p.id).level, day: range(s.s.game.start!, keyOf(new Date(l[p.id].at))).length })), top = Math.max(0, ...v.map(x => x.level)); add('Pets turn up one by one and grow', n < 14 ? null : first <= 10 && v.length >= Math.min(6, n / 10) && (n >= 40 || v.some(x => x.level < T.pets.max)) && top >= Math.min(8, n / 8), `${s.bot.name} has ${v.length} of ${PETS.length} after ${n} days: ${v.map(x => `${x.name} on day ${x.day}, level ${x.level}`).join(', ')}. Wanted: the first within 10 days, another every 10 days, and not all fully grown before day 40.`) }
 
   // The store has to work for someone who never pays: a shield now and then from play alone, but not so many that a streak means nothing.
   if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, count = (f: (k: string) => boolean) => Object.keys(g.ledger).filter(f).length, bought = count(k => k.startsWith('buy-')), earned = count(k => k.startsWith('streak-shield')), used = Object.values(g.guards).filter(x => x.k === 'shield').length, worth = T.shop ? (gemsOf(g) + bought * T.shield.price) / T.shield.price : 0, least = T.shop ? 2 : 1, month = (earned + worth) / n * 30; add('Shields come from playing', n < 14 ? null : month >= least && month <= 8, `${s.bot.name} earned enough for ${month.toFixed(1)} shields a month without paying, and used ${used} in ${n} days. Wanted: ${least} to 8.`) }

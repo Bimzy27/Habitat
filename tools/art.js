@@ -2,7 +2,8 @@
 import '@fontsource/lilita-one'
 import { Fight } from '/src/game/art/fight.js'
 import { Poser } from '/src/game/art/poses.js'
-import { heroPieces, lairPieces, foePieces, need, sideOf } from '/src/game/art/painted.js'
+import PIECES from '/src/game/art/pieces.json'
+import { grip, heroPieces, lairPieces, foePieces, need, sideOf } from '/src/game/art/painted.js'
 import { FIGURE } from '/src/game/art/heroes.js'
 import { drawItem } from '/src/game/art/index.js'
 import { sight } from '/src/game/art/scenes.js'
@@ -27,6 +28,12 @@ async function battle(race, gear, realm, boss, steps = 70) {
   const c = mk(500, 420), side = sideOf(hero(race)); await sight(realm); await need([...heroPieces(hero(race), gear), ...lairPieces(side, realm, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm, gear, race, might: 200, moves: ['Woodcutter', 'Whirlwind', 'Skyfall'] }); f.sheet = { miss: .05, dodge: .12, parry: .1, block: .15, health: 480, absorb: .2, dps: 34 }
   f.stage = { wave: 1, part: .4, boss }; f.E = []; f.wave = realm; f.spawn(f.hx + 170); for (let i = 0; i < steps; i++) f.step(1 / 60); f.word = null; f.card = 0; f.draw()
 }
+/** Does the fist close round the painted handle, or beside it? The anchor is held by a thin shaft among its chains, which this cannot tell apart. */
+async function grasp(id) {
+  const { ends } = PIECES['w-' + id]; if (!ends || id === 'anchor') return; const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), i = await createImageBitmap(await (await fetch(`/src/assets/pieces/w-${id}.webp`)).blob()); c.width = c.height = 512; g.drawImage(i, 0, 0, 512, 512); const px = g.getImageData(0, 0, 512, 512).data
+  const [a, b] = ends, l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l, x = a[0] + (b[0] - a[0]) * grip(id), y = a[1] + (b[1] - a[1]) * grip(id), reach = s => { let n = 0; while (n < 200 && px[(Math.round(y + u * n * s) * 512 + Math.round(x - v * n * s)) * 4 + 3] > 90) n++; return n }, off = (reach(1) - reach(-1)) / 2
+  if (Math.abs(off) > 8 || !reach(1)) throw Error(`The grip of ${id} is ${off} beside the middle of its handle`)
+}
 const SHOWS = {
   /** Every race, bare and in a full set. */
   heroes: async () => { for (const r of RACES) await stand(r, {}); for (const [i, r] of RACES.entries()) await stand(r, SET(i)) },
@@ -37,11 +44,19 @@ const SHOWS = {
     await battle('human', STARTER, 0, false); await battle('human', of('uncommon'), 1, false); await battle('human', of('epic'), 4, false); await battle('human', SET(6), 6, false)
   },
   /** Every way to fight. */
-worn: async () => {
+  /** Every item on every people. */
+  worn: async () => {
     const close = async (race, gear) => { const c = mk(118, 150), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 0 }); f.breath({ u: .2 }); f.g = g; g.setTransform(1.35, 0, 0, 1.35, 62, 142); g.translate(-f.pose().x, -262); f.man(f.pose()) }
     const of = s => ITEMS.filter(i => i.slot === s).map(i => i.id), dagger = { weapon: 'da-shiv' }
-    for (const h of of('head')) for (const r of RACES) await close(r, { ...dagger, head: h })
-    for (const s of ['off', 'back', 'body', 'shoulder', 'hands', 'legs', 'feet', 'waist', 'neck', 'wrist']) for (const [i, h] of of(s).entries()) await close(RACES[i % 6], { ...dagger, [s]: h })
+    for (const s of ['head', 'off', 'back', 'body', 'shoulder', 'hands', 'legs', 'feet', 'waist', 'neck', 'wrist']) for (const h of of(s)) for (const r of RACES) await close(r, { ...dagger, [s]: h })
+  },
+  /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle. */
+  held: async () => {
+    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
+    const at = (n, t) => ({ pose: 'move', n, t }), rest = { pose: 'breath', u: .2 }, all = ITEMS.filter(i => i.slot === 'weapon')
+    await Promise.all(all.map(i => grasp(i.id)))
+    for (const { id } of all) { const moves = /^bo-/.test(id) ? [at('shot', .4), at('sky', .42)] : /^(st|wd)-/.test(id) ? [at('cast', .42), at('cast', .56)] : [at('chop', .3), at('chop', .44)]; for (const r of ['goblin', 'orc']) for (const j of [rest, ...moves]) await pose(r, { weapon: id }, j) }
+    for (const [i, r] of RACES.entries()) for (const j of [rest, ...[0, .25, .5, .75].map(u => ({ pose: 'steps', u })), at('chop', .3), at('chop', .44), at('rise', .44), at('spin', .5), at('sweep', .3), at('thrust', .44), at('dash', .4)]) await pose(r, { ...SET(i), off: undefined }, j, 1.2)
   },
   styles: async () => { for (const a of arms) for (const r of ['elf', 'orc', undefined]) await stand(r, a) },
   /** Every item as its icon. */

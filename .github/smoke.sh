@@ -29,7 +29,17 @@ adb() {
 }
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 # Throws the last reading away first. Reading fails while the screen keeps changing, and the old one would then pass for what is on it now.
-screen() { adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml > /sdcard/ui.log 2>&1; cat /sdcard/ui.xml 2>/dev/null" || true; }
+read_screen() { adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml > /sdcard/ui.log 2>&1; cat /sdcard/ui.xml 2>/dev/null" || true; }
+# Right after the start another app, mostly the home screen, can be too slow for Android, which then lays a question over everything until somebody
+# answers. That is the phone, so it is told to wait. The same question about this app stays, and fails the walk.
+screen() {
+  local s b x1 y1 x2 y2; s=$(read_screen)
+  if grep -qE "text=\"[^\"]* isn(.|&apos;|&#39;)t responding\"" <<< "$s" && ! grep -qE "text=\"Streakbound isn" <<< "$s"; then
+    b=$(grep -oE 'text="Wait"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' <<< "$s" | head -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ' || true)
+    if [ -n "$b" ]; then read -r x1 y1 x2 y2 <<< "$b"; echo "Another app is not responding, telling Android to wait" >&2; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 2; s=$(read_screen); fi
+  fi
+  printf '%s\n' "$s"
+}
 wait_for() {
   for _ in $(seq 40); do if screen | grep -qF "$1"; then echo "Found: $1"; return 0; fi; sleep 2; done
   echo "::error::Never saw \"$1\" on screen"; why; exit 1
@@ -124,6 +134,9 @@ adb install -r "$A/androidTest/debug/app-debug-androidTest.apk"
 adb shell am instrument -w "$APP.test/androidx.test.runner.AndroidJUnitRunner" | tee test.log
 grep -q "OK (" test.log
 adb uninstall "$APP.test"; adb uninstall "$APP"
+else
+  # The home screen is still busy when it first shows up. The tests give it that time on the other phone.
+  sleep 20
 fi
 
 echo "== Release APK"

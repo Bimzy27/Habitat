@@ -3,7 +3,8 @@ import { addDays, keyOf, midnight, range, weekday, weekStart } from '../lib/date
 import { blank } from '../lib/store'
 import { change, on } from '../lib/streaks'
 import { ascend, bank, become, begin, blankGame, delve, open, settle, view, wearBest } from '../game/rules/game'
-import { isFull, offers, passAll, vowsAtOnce } from '../game/rules/chapters'
+import { isFull, offers, vowsAtOnce } from '../game/rules/chapters'
+import { growAll } from '../game/rules/tree'
 import { openAll, spend } from '../game/rules/lab'
 import { buy, credit, dailyChests, lead, rescue, tokensOf, useShields } from '../game/rules/purse'
 import { TUNING } from '../game/rules/tuning'
@@ -93,9 +94,9 @@ function visit(b: Bot, s: State, now: number): State {
   if (b.spends !== 'never') g = delve(g, lead({ ...s, game: g }, day), day, now)
   if (b.spends === 'gear') g = wearBest(g, day); else if (b.spends !== 'never') g = spend(g, day, now)
   if (b.climbs) {
-    const v = view(g, [], day); g = passAll(g)
+    const v = view(g, [], day); g = growAll(g)
     // A different vow each time, so every one of them gets played.
-    if (isFull({ d: v.told }) && v.ascend) { const e = v.full * TUNING.fullDay, l = offers(g, e, g.climb + 1).map(x => x.id), n = Math.floor(luck(b.id, g.climb, 'vow') * l.length); g = passAll(ascend(g, day, b.vows ?? [...l.slice(n), ...l.slice(0, n)].slice(0, vowsAtOnce(e)))) }
+    if (isFull({ d: v.told }) && v.ascend) { const e = v.full * TUNING.fullDay, l = offers(g, e, g.climb + 1).map(x => x.id), n = Math.floor(luck(b.id, g.climb, 'vow') * l.length); g = growAll(ascend(g, day, b.vows ?? [...l.slice(n), ...l.slice(0, n)].slice(0, vowsAtOnce(e)))) }
   }
   return { ...s, game: { ...g, acted: now } }
 }

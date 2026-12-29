@@ -7,6 +7,7 @@ import { burst, punch } from '../../components/juice'
 import { bossAt } from '../rules/game'
 import { REALMS } from '../rules/items'
 import { TUNING } from '../rules/tuning'
+import { skillsOf } from '../rules/tree'
 import { fallsBefore, isBoss } from '../rules/waves'
 import type { Reward } from '../rules/types'
 import { Bar, Chest, Coin, Count, PixelButton, realmStill, span, tint } from './bits'
@@ -30,7 +31,7 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
   const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(0), covered = useRef(false), peek = useRef(() => {}), shown = useRef(v.realm)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
   const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) { toast(text); if (m[0] === 'levelup') sfx('levelup'); else if (m[0] === 'fell') sfx('victory') } else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
-  const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn, race: s.game.race, sheet: v.sheet }
+  const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, gear: s.game.worn, race: s.game.race, sheet: v.sheet, skills: skillsOf(g) }
 
   useEffect(() => {
     // Waves cleared while nobody looked are told by Return.tsx, not shouted as a jump.
@@ -52,7 +53,7 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
   // A chest that waits to be opened is fetched ahead, or it would fall in unseen.
   const waiting = [...new Set(v.rewards.map(r => r.grade))].join(); useEffect(() => { if (waiting) for (const g of waiting.split(',')) layers(g as Reward['grade']).catch(() => {}) }, [waiting])
   // The scenery waits while rewards are open, so the change is seen.
-  useEffect(() => { shown.current = look.realm; fight.current?.look(look) }, [look.realm, v.tier, v.power, v.combos.length, s.game.worn])
+  useEffect(() => { shown.current = look.realm; fight.current?.look(look) }, [look.realm, v.tier, v.power, v.combos.length, s.game.worn, s.game.tree])
   // The fight on screen follows the waves. A jump is announced: by a habit, or by a boss that falls.
   useEffect(() => {
     const f = fight.current, was = last.current, jump = g.climb === was.climb ? v.wave - was.wave : 0, fell = jump > 0 && fallsBefore(v.wave) > fallsBefore(was.wave); last.current = { wave: v.wave, climb: g.climb }

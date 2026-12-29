@@ -25,14 +25,14 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Words, colours, layout | `npm run smoke -- --dev` (add `--narrow`, `--big` for large phone text, `--wide`) | the pictures in `shots/` of the screens you touched |
 | Anything that opens over the page | `npm run smoke -- --walk menus --narrow --big` (a new sheet gets a line in that walk) | `shots/menu-*.png` |
 | Rules or numbers in `game/rules` | `npm test` (6 s, the `balance` tests play a month) | nothing if green. If a bound moved, say why in the commit |
-| Drawings in `game/art` | `npm run art -- heroes`, `progress` (rags to legend), `styles`, `worn` (every item on a body), `items`, `foes` (fails when a painting is missing), `fights`, `realms`, `trades`, `tokens`, `icons` or `chests` (the opening, moment by moment) (3 to 7 s each) | `shots/art-*.png` |
+| Drawings in `game/art` | `npm run art -- heroes`, `progress` (rags to legend), `styles`, `worn` (every item on a body), `items`, `foes` (fails when a painting is missing), `fights`, `realms`, `trades`, `tokens`, `icons`, `skills` (the attacks from the feather tree) or `chests` (the opening, moment by moment) (3 to 7 s each) | `shots/art-*.png` |
 | Hero, items, saved data | `npm run smoke -- --walk old` | an old save has to carry over |
 | Making, changing, linking or deleting habits | `npm run smoke -- --walk habits` | `shots/habit-*.png` |
 | `src/widget`, food by photo or voice | `npm run smoke -- --walk android` | `shots/widget.png` |
 | `game/art/show*`, `reel.js`, `ui/live.ts`, effects | `npm run smoke -- --walk speed` (16 s) | the numbers it prints, about 5 ms of scripts a second is normal |
 | Dungeons and the raid | `npm run smoke -- --walk dungeons` | `shots/dungeon*.png`. It uses a pretend account service |
 | The store, shields and pauses | `npm run smoke -- --walk store` | `shots/store*.png` |
-| Feathers, vows, heirlooms, the Book of Deeds, the report on coming back | `npm run smoke -- --walk chapters --narrow --big` | `shots/chapter-*.png`, `book*.png`, `return.png` |
+| Feathers, the skill tree, vows, the Book of Deeds, the report on coming back | `npm run smoke -- --walk chapters --narrow --big` | `shots/chapter-*.png`, `book*.png`, `return.png` |
 | Sound and music (`lib/sound.ts`) | `npm run smoke -- --walk sound` | it checks what plays where, not whether it is nice: only ears can |
 | Leaderboard, profiles, account | `npm run smoke -- --walk ranks` | it uses a pretend account service |
 | Signing in, `lib/google.ts` | `npm run smoke -- --walk google` | it uses a pretend account service. The accounts on a real phone can only be tried on one |
@@ -121,8 +121,11 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - Everyone creates their hero before anything else (`CreateHero` in `ui/Allegiance.tsx`, shown by `App.tsx` while `race` is empty), and is then locked in. Only a change token opens that again: one for each level in `TUNING.tokens`, and only habits raise the level. Tokens are worked out (`tokensLeft`), only the ones spent are saved (`remade`). `become()` is the one place that changes who he is, and `Reshape` the one button for it.
   - `rules/layers.ts` everything that feeds the stats, one entry per progression system in `LAYERS`. What a layer is worth is his Power with it, divided by his Power without it. To layer in a new system, add an entry with the wave that opens it, an entry in `FEATURES` in `ui/Features.tsx` with `opens` and `brings` and an icon in `art/icons.js`.
   - `rules/chapters.ts` (`ui/Feathers.tsx`) setting out again. Each climb is a chapter, a full one takes `TUNING.feathers.full` full days of habits. The owner wants it to pay well, in the way Idle Obelisk Miner's reset does, but without new stats: everything here turns numbers that were there before. Rules to keep:
-    - Feathers buy heirlooms, which go from chapter to chapter. Spending one never lowers his attributes: `feathers` is all there ever were, `loose` works out what is left.
-    - Only a full chapter leaves a chest (`chapterChests` in `game.ts`) and counts for new heirlooms (`told`), so setting out over and over gains nothing.
+    - Feathers are only money, asked for by the owner: on their own they give no Power. They buy nodes in the skill tree (`rules/tree.ts`, `ui/Tree.tsx`): six branches, each with small bonuses, notables that change a rule, one skill that shows in the fight (`art/skills.js`) and a keystone with a price. The web goes from chapter to chapter.
+    - `gift(g, key)` is what all nodes give of one kind. What belongs on the character sheet is read in `layers.ts`, the rest where its rule lives. `feathers` is all there ever were and `loose` works out what is left, so no balance is saved. Never rename a node id.
+    - All feathers can be taken back once a chapter (`uproot`). The heirlooms from before 1.28 (`heirs`) are no longer read, so what they cost is free to spend again.
+    - A new node should do something no other does. Plain Power belongs on small ones only, and a keystone never lacks a price.
+    - Only a full chapter leaves a chest (`chapterChests` in `game.ts`) and counts as told (`told`), so setting out over and over gains nothing.
     - A vow has a gain and a price, and none may be a must. None may touch chest odds, or lower what a habit is worth.
     - What opens when: `TUNING.opens` by wave, then `TUNING.later` by full days, never two at once. Ask `isOpen(g, id)`, never compare the best wave: whoever opened something under earlier numbers keeps it (`keptOf`).
   - `rules/book.ts` (`ui/Book.tsx`) the Book of Deeds: everything he has met, read from what is saved already. It gives titles and never Power. Something new to find gets a section there.

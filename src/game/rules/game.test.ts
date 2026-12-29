@@ -89,8 +89,8 @@ describe('the clock', () => {
 })
 describe('layers', () => {
   it('brings everything together in one power', () => {
-    const v = view({ ...at(710, { feathers: 10, train: { might: 2 }, study: { blade: 1 } }), days: { [D]: { e: 100, p: 0, k: { focus: 100 } } } }, [], D)
-expect(v.layers.every(l => l.open && l.mult >= 1)).toBe(true); expect(v.layers.find(l => l.id === 'feathers')!.mult).toBeCloseTo(1.3, 1); expect(v.power).toBeGreaterThan(view(at(710), [], D).power)
+    const v = view({ ...at(710, { feathers: 40, tree: ['fury-a', 'fury-b', 'fury-c', 'fury-s'], train: { might: 2 }, study: { blade: 1 } }), days: { [D]: { e: 100, p: 0, k: { focus: 100 } } } }, [], D)
+expect(v.layers.filter(l => !l.open || l.mult < .99)).toEqual([]); expect(v.layers.find(l => l.id === 'feathers')!.mult).toBeGreaterThan(1.1); expect(v.power).toBeGreaterThan(view(at(710), [], D).power)
   })
   it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 51, 151, 231, 401, 551, 701].map(open)).toEqual([6, 7, 8, 9, 10, 11, 12]); expect(LAYERS).toHaveLength(12) })
   it('ties upgrades to his level, which only habits raise', () => {

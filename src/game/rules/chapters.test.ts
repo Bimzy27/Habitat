@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, midnight } from '../../lib/dates'
 import { bookOf, bynameOf, callHim } from './book'
-import { allowed, heir, heirCost, HEIRS, isOpen, LATER, loose, offers, pass, passAll, startWave, swear, told, VOWS } from './chapters'
-import { ascend, bank, begin, blankGame, fillGame, open, reconcile, train, view } from './game'
+import { allowed, isOpen, LATER, offers, swear, told, VOWS } from './chapters'
+import { ascend, begin, blankGame, fillGame, open, reconcile, train, view } from './game'
 import { ITEMS } from './items'
 import { doToday, give, maxed } from './lab'
 import { AWAY, glimpse, since } from './since'
@@ -41,14 +41,6 @@ describe('setting out again', () => {
     const full = ascend(hero(900, T.feathers.full), D, ['giants']), short = ascend(hero(900, T.feathers.full - 2), D), chest = (g: Game) => see(g).rewards.filter(r => r.id.startsWith('chapter-')); expect(full).toMatchObject({ climb: 1, vow: ['giants'] }); expect(chest(full)).toHaveLength(1); expect(chest(short)).toHaveLength(0); expect([told(full), told(short)]).toEqual([1, 0])
     const l = open(full, chest(full)[0], T0).loot['chapter-0']; expect(l.items).toHaveLength(1); expect(l.relic).toBeTruthy(); expect(l.gold).toBe(T.chapter.gold); expect(see(ascend(full, D)).wave).toBe(1); expect(ascend(full, D)).toBe(full) // nothing for doing it twice
   })
-})
-describe('heirlooms', () => {
-  const g = hero(900, 20, { feathers: 60, climb: 1, tops: [900], train: { might: 10, speed: 3 } })
-  it('take feathers, never the strength they gave', () => { const p = see(g).power, n = pass(g, 'purse'); expect(loose(n)).toBe(60 - heirCost('purse', 0)); expect(see(n).power).toBe(p); expect(see(n).rate).toBeGreaterThan(see(g).rate); const all = passAll(g); expect(all.heirs).toBeTruthy(); expect(loose(all)).toBeLessThan(60); expect(passAll(all)).toBe(all); expect(pass({ ...g, feathers: 2 }, 'way').heirs).toBeUndefined() })
-  it('come three at a time, with the chapters', () => { expect(pass(g, 'drum')).toBe(g); expect(pass({ ...g, climb: 3 }, 'drum').heirs).toEqual({ drum: 1 }); expect(pass({ ...g, climb: 3 }, 'boots').heirs).toBeUndefined(); expect([0, 1, 2].map(t => HEIRS.filter(h => h.tier === t).length)).toEqual([3, 3, 3]); for (const h of HEIRS) { let x = { ...g, climb: 9, feathers: 1e9 }; for (let i = 0; i < 30; i++) x = pass(x, h.id); expect(x.heirs![h.id]).toBe(h.max) } })
-  it('give the next chapter a head start, without paying a boss twice', () => { const n = ascend({ ...g, run: { wave: 1000, part: 0 }, heirs: { way: 4, drill: 2 } }, D); expect(n.run.wave).toBe(600); expect(startWave(n)).toBe(600); expect(n.train).toEqual({ might: 4, speed: 1 }); expect(see(n).rewards.filter(r => r.grade === 'boss')).toHaveLength(19) })
-  it('hurry him through waves he knows, and no further', () => { const x = { ...g, run: { wave: 150, part: 0 } }, fast = { ...x, heirs: { boots: 6 } }, on = (y: Game) => bank(y, y.at + HOUR).game.run.wave; expect(on(fast)).toBeGreaterThan(on(x)); expect(see(fast).secs).toBeLessThan(see(x).secs); const past = { ...g, tops: [140], run: { wave: 150, part: 0 } }; expect(on({ ...past, heirs: { boots: 6 } })).toBe(on(past)) })
-  it('survive two devices, and never cost more than there was', () => { const a = { ...g, heirs: { way: 3 }, acted: 5 }, { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...b } = { ...g, heirs: { purse: 3 }, acted: 9 }, n = fillGame(reconcile(a, b)); expect(n.heirs).toEqual({ way: 3, purse: 3 }); expect(loose(n)).toBeGreaterThanOrEqual(0); expect(heir(n, 'way')).toBeCloseTo(.45) })
 })
 describe('the Book of Deeds', () => {
   const s = hero(1, 1)

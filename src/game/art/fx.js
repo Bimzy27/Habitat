@@ -2,6 +2,7 @@ import { TAU, H, GY, ZOOM, TOP, $r, mix, clamp, EASE } from './util.js'
 import { oval, poly } from './brush.js'
 import { Painted } from './painted.js'
 import { ART } from './gear.js'
+import { drawSkill } from './skills.js'
 import { tr } from '../../lib/words'
 /* Effects: everything that sparkles, bursts and flies. Glows and twinkles are small pictures made once per colour and stamped with added
    light, so hundreds of them cost very little. Fight extends this class. Nothing here changes how a fight goes. */
@@ -85,8 +86,9 @@ class Fx extends Painted {
   // ---- drawing. Returns true when it knew the particle.
   stamp(kind, c, x, y, s, rot = 0) { const g = this.g; g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (kind === 'glow') g.globalCompositeOperation = 'lighter'; g.drawImage(sprite(kind, c), -s / 2, -s / 2, s, s); g.restore() }
   spark(p) {
-    const g = this.g, u = p.t / p.life, f = 1 - u, a = g.globalAlpha; if (this.emit) return ['twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky'].includes(p.k)
+    const g = this.g, u = p.t / p.life, f = 1 - u, a = g.globalAlpha; if (this.emit) return ['twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill'].includes(p.k)
     switch (p.k) {
+      case 'skill': drawSkill(g, p); break
       case 'twinkle': g.globalAlpha = clamp(f * 2); this.stamp('star', p.c, p.x, p.y, p.s * 2.3 * Math.sin(Math.PI * clamp(.18 + u * .82)) * (1 + .22 * Math.sin(p.t * 34 + p.s)), p.rot); break
       case 'glow': g.globalAlpha = f * f * .5; this.stamp('glow', p.c, p.x, p.y, p.s * (.6 + EASE.o(u) * .6)); break
       case 'streaky': g.globalAlpha = f; g.strokeStyle = p.c; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.s, p.y); g.stroke(); break

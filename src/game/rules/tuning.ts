@@ -43,7 +43,7 @@ export const TUNING = {
 
   // Waves. Every tenth is a boss. The realm's boss comes back each time and falls for good on the fiftieth, which is what fills a boss chest.
   // How long one takes: secs x (needed / power) ^ steep. Each wave needs a little more power, so he slows down but never stops.
-  wave: { needs: 60, early: 1.0319, earlyTo: 150, grows: 1.00884, secs: 24, steep: 3.3, least: 3, boss: 4, perBoss: 10, perFall: 50, fallsPerRealm: 3 },
+  wave: { needs: 60, early: 1.0319, earlyTo: 150, grows: 1.00884, secs: 24, steep: 3.3, least: 3, blow: 1, boss: 4, perBoss: 10, perFall: 50, fallsPerRealm: 3 },
   surgeHours: 12, // a full day of habits also pushes him this far ahead on the spot
   // Power for the rest of the day from today's habits, and from momentum
   spirit: { today: 0.15, perFlame: 0.01 },
@@ -57,11 +57,12 @@ export const TUNING = {
   study: { each: 0.02, enchant: 0.025, gold: 60, grows: 1.6, hours: [0.5, 1, 2, 4, 6, 8, 12, 16, 20, 24], habitHours: 3 },
   mastery: { perDay: 3, step: 1.5, each: 0.04 }, // points a full day gives, shared between the kinds of habit you did
   // Setting out again. A full day of habits brings (wave / per) ^ steep feathers, so a chapter that went deep pays far better.
-  // full: the days of habits that make a full chapter, which leaves a chest and counts for new heirlooms.
-  feathers: { each: 0.03, per: 500, steep: 1.5, full: 7 },
+  // full: the days of habits that make a full chapter, which leaves a chest and counts for Old Scars.
+  feathers: { per: 500, steep: 1.5, full: 7 },
   chapter: { gold: 400, hours: 96 }, // what a chapter's chest holds beside its find and its relic
-  heirTiers: [{ after: 1, cost: 3 }, { after: 3, cost: 6 }, { after: 6, cost: 10 }], heirGrows: 1.4,
-  heirs: { way: { each: 0.15, max: 6 }, drill: { each: 0.2, max: 5 }, purse: { each: 0.25, max: 10 }, drum: { each: 0.1, max: 10 }, whistle: { each: 0.1, max: 10 }, fang: { each: 0.1, max: 10 }, boots: { each: 0.5, max: 6 }, plume: { each: 0.1, max: 10 }, trunk: { each: 0.5, max: 10 } },
+  // The feather tree (tree.ts). cost: by the place in a branch, from the middle out. gives: what small nodes are worth. scars: how many chapters count.
+  // A first chapter buys the start of two branches and a skill, the whole tree is a matter of many months.
+  tree: { cost: { a: 2, b: 3, c: 3, n: 6, s: 9, p: 5, d: 9, e: 9, m: 35, t: 35, q: 20, x: 75 }, gives: { attr: 0.08, off: 0.04, tough: 0.05, rec: 0.08, all: 0.02, chance: 0.02, surge: 0.06, gold: 0.15, work: 0.08, plume: 0.04, boots: 0.2 }, scars: 10 },
   vows: { giants: { boss: 0.6, relics: 2 }, dawn: { surge: 1.5, alone: 0.7 }, craft: { work: 1.6, gold: 0.5 }, hand: { feathers: 1.4 }, table: { train: 0.5 }, old: { each: 0.02, boss: 0.6 } },
 
   gold: { base: 8, power: 0.55, away: 24, startWith: 80, perWave: 0.016, perBoss: 0.12 }, // an hour, growing with power. Clearing waves pays extra hours.

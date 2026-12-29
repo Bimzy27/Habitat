@@ -51,7 +51,7 @@ export function RaidRunner({ s }: { s: State }) {
   return null
 }
 
-const Blade = ({ list, max = Math.max(1, ...list), now = -1 }: { list: number[]; max?: number; now?: number }) => <i className="edges" aria-hidden>{list.map((b, i) => <i key={i} className={i < now ? 'spent' : i === now ? 'now' : ''} style={{ height: `${Math.round(26 + 74 * Math.sqrt(b / max))}%` }} />)}</i>
+export const Blade = ({ list, max = Math.max(1, ...list), now = -1 }: { list: number[]; max?: number; now?: number }) => <i className="edges" aria-hidden>{list.map((b, i) => <i key={i} className={i < now ? 'spent' : i === now ? 'now' : ''} style={{ height: `${Math.round(26 + 74 * Math.sqrt(b / max))}%` }} />)}</i>
 const life = (b: Life) => { const down = Math.floor(b.damage / b.health); return { down, left: b.health - b.damage % b.health } }
 
 /** How both sides stand against the boss of the week. */
@@ -87,7 +87,7 @@ export function Dungeons({ s, v, go }: { s: State; v: View; go: Go }) {
     {door && <Run key={door.days} s={s} v={v} door={door} streak={streak} week={week} onClose={() => setDoor(null)} />}
   </>
 }
-const Loot = ({ haul }: { haul: Haul }) => <span className="haul">{haul.gold > 0 && <span><Coin size={20} />+{num(haul.gold)}</span>}{TRADES.map(t => { const n = haul.mats?.[t.id] ?? 0; return n > 0 && <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString(locale)}</span> })}</span>
+export const Loot = ({ haul }: { haul: Haul }) => <span className="haul">{haul.gold > 0 && <span><Coin size={20} />+{num(haul.gold)}</span>}{TRADES.map(t => { const n = haul.mats?.[t.id] ?? 0; return n > 0 && <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString(locale)}</span> })}</span>
 
 /** One run over the whole screen: a choice in each room, then the boss. The key is only used when the last choice is made, and what was won is safe before the first blow. */
 function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: Door; streak: number; week: string; onClose: () => void }) {

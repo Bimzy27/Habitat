@@ -96,6 +96,10 @@ export const TUNING = {
   delve: { effort: 50, start: 2, blows: [3, 8], par: 4, step: 4, doors: [{ needs: 300, worth: 1, hours: 2 }, { needs: 1500, worth: 1.4, hours: 3 }, { needs: 10_000, worth: 2, hours: 5 }, { needs: 5_000_000, worth: 3, hours: 8 }],
     edge: 0.3, flurry: 2, finish: 3, opening: 2.5, rising: 0.12, twin: 0.6, chest: [0.4, 0.6], bonus: 0.25, least: 3, weeks: 9 },
 
+  // The Long March (march.ts). opens: full days of habits, or so many weeks of play with at least so many full days. start: steps to begin with. rows: stops on a map, captain: what one takes in steps.
+  // blows, walls, stronger, strongest: the fight for the fortress. gold, goods: hours that a stop is worth, captainLoot times that for a captain, fortress: hours for taking one.
+  march: { opens: 21, weeks: [5, 7], start: 1, rows: 12, captain: 2, captains: 5, blows: 3, walls: 10, stronger: 0.04, strongest: 6, gold: 6, goods: 18, captainLoot: 2.5, fortress: 36 },
+
   // Pets. effort: what a treat takes, start: treats that come with the first pet. next: growth from a level to the one after, treat: growth in one treat.
   // love: growth for each thing a pet loves, chosen so that every one brings about four a day. beside: how much more the one that walks along counts.
   // The rest is what one level is worth: habits push further, gold, hours away, dungeon runs, professions, power against bosses. ravenFalls: bosses that have to fall for good.

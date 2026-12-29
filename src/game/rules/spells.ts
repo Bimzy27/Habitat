@@ -63,10 +63,10 @@ export function spellsOf(f: Known): SpellView[] {
 export const learn = (f: Known, id: string): Game => spellsOf(f).find(s => s.spell.id === id)?.can ? { ...f.g, spells: { ...f.g.spells, [id]: (f.g.spells?.[id] ?? 0) + 1 } } : f.g
 /** Spends every scroll on whichever spell is furthest behind, for whoever would rather not choose. */
 export function learnAll<F extends Known>(f: F): Game { for (let i = 0; i < 2000; i++) { const s = spellsOf(f).filter(s => s.can).sort((a, b) => a.level - b.level)[0]; if (!s) break; f = { ...f, g: learn(f, s.spell.id) } } return f.g }
-/** What the spells of a stance do for it. */
-export function cast(f: Known, stance: StanceId, m: Mods) {
+/** What the spells of a stance do for it. times: how often each is cast, for whoever has the talent that casts some twice. */
+export function cast(f: Known, stance: StanceId, m: Mods, times = 1) {
   const k = knows(f.owned)
-  for (const s of SPELLS) { if (s.stance !== stance || !k.has(s.id)) continue; const n = worthAt(s, levelIn(f.g, s.id)); if (s.kind === 'crit') m.crit += n; else m[s.kind] *= 1 + n }
+  for (const s of SPELLS) { if (s.stance !== stance || !k.has(s.id)) continue; const n = worthAt(s, levelIn(f.g, s.id)) * times; if (s.kind === 'crit') m.crit += n; else m[s.kind] *= 1 + n }
 }
 /** The ones he casts in a stance, for the fight. */
 export const castIn = (f: Pick<Known, 'g' | 'owned'>, stance: StanceId) => { const k = knows(f.owned); return SPELLS.filter(s => s.stance === stance && k.has(s.id)).map(s => ({ id: s.id, name: s.name, stars: starsAt(levelIn(f.g, s.id)) })) }

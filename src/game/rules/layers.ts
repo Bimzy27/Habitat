@@ -6,7 +6,7 @@ import { add, ATTRS, derive, noMods, type Mods, type School, type Sheet, type St
 import { raceOf } from './races'
 import { ARMS, each, mean, STANCE, type StanceId, weakAt } from './stances'
 import { cast } from './spells'
-import { applyTalents } from './talents'
+import { applyTalents, talent } from './talents'
 import { TUNING as T } from './tuning'
 import { dish, findsAt, levelOf, served } from './trades'
 import { stoneBoost } from './mine'
@@ -59,11 +59,11 @@ const every = (n: number): Stats => Object.fromEntries(ATTRS.map(a => [a, n]))
 export const LAYERS: Layer[] = [
   { id: 'level', name: tr('Level'), opens: 1, does: (t, f) => { const l = f.level - 1; t.stats = add(t.stats, every(T.power.attribute + T.power.perLevel * l + T.power.levelGrows * Math.max(0, l - T.power.growsFrom) ** 2)) } },
   { id: 'gear', name: tr('Gear'), opens: 1, stance: (t, f, s) => wearing(t, gearFor(f)[s]) },
-  { id: 'talents', name: tr('Talents'), opens: 1, does: (t, f) => { const m = { ...noMods(), surge: 1, gold: 1 }; applyTalents(f.g, m); for (const a of ATTRS) t.mods.attr[a] *= m.attr[a]; for (const k of ['all', 'off', 'tough', 'rec', 'boss', 'surge', 'gold'] as const) t.mods[k] *= m[k]; for (const k of ['crit', 'hit', 'dodge', 'guard'] as const) t.mods[k] += m[k] } },
+  { id: 'talents', name: tr('Talents'), opens: 1, does: (t, f) => { t.mods.surge *= 1 + talent(f.g, 'surge'); t.mods.gold *= 1 + talent(f.g, 'gold') }, stance: (t, f, s) => applyTalents(f.g, s, t.mods) },
   { id: 'mastery', name: tr('Habits'), opens: 1, does: (t, f) => { for (const a of ATTRS) t.mods.attr[a] *= 1 + (habitBoost(f, a) - 1) * (1 + gift(f.g, 'habit')) } },
   { id: 'spirit', name: tr('Rested'), opens: 1, does: (t, f) => { t.mods.all *= 1 + ((T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame) * (1 + gift(f.g, 'rested')) } },
   { id: 'train', name: tr('Trainer'), opens: 1, does: (t, f) => { for (const x of TRACKS) for (const a of x.attrs) t.mods.attr[a] *= 1 + (f.g.train[x.id] ?? 0) * lesson(f.g) } },
-  { id: 'spells', name: tr('Spells'), opens: T.opens.spells, always: true, stance: (t, f, s) => cast(f, s, t.mods) },
+  { id: 'spells', name: tr('Spells'), opens: T.opens.spells, always: true, stance: (t, f, s) => cast(f, s, t.mods, 1 + (s === 'magic' ? talent(f.g, 'echo') : 0)) },
   { id: 'feathers', name: tr('Ascension'), opens: T.opens.feathers, does: (t, f) => {
     // The nodes feathers bought, and the vow of this chapter. Feathers themselves give nothing. Some nodes work elsewhere: look for gift().
     const V = T.vows, { g } = f, has = (k: Parameters<typeof gift>[1]) => gift(g, k); for (const a of ATTRS) t.mods.attr[a] *= 1 + has(a); for (const k of ['crit', 'dodge', 'guard'] as const) t.mods[k] += has(k)

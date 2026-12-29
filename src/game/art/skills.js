@@ -1,6 +1,7 @@
 import { TAU, GY, TOP, $r, clamp, mix, EASE } from './util.js'
 import { oval, poly } from './brush.js'
 import { castSpell, drawSpell, SPELLS } from './spells.js'
+import { again } from './procs.js'
 /* The attacks a hero learns in the skill tree of Ascension (rules/tree.ts). They come on their own every few seconds, between his moves, and never ask for a new pose:
    everything here is light and shapes on top of the fight. Flat tones and hard edges, one colour each: [core, light, main, deep]. INK is the outline. */
 const INK = '#0d0716'
@@ -21,6 +22,7 @@ export function skilled(f, dt) {
   const foe = f.E.filter(e => e.hp > 0 && e.x < f.W - 12 && e.x - f.hx < 260).sort((a, b) => a.x - b.x)[0]; if (!foe) return
   // Two spells, then an attack from the tree, each list in its own order.
   const n = f.casts = (f.casts ?? -1) + 1, tree = own.length && (!taught.length || n % 3 === 2), list = tree ? own : taught, at = tree ? 'turn' : 'turn2'; f[at] = ((f[at] ?? -1) + 1) % list.length; const s = list[f[at]]; f.rest = taught.length ? 4.6 : EVERY; use(f, s, foe)
+  if (!tree && again(f)) f.dues.push({ t: .55, go: () => use(f, { ...s, name: '' }, f.E.find(e => e.hp > 0) || foe) })
   // The greater one of the tree: two more strikes behind the first, each a step further on.
   if (tree && s.big) for (const i of [1, 2]) f.dues.push({ t: i * .24, go: () => use(f, { id: s.id, by: i * (i % 2 ? 58 : 48) }, foe) })
 }

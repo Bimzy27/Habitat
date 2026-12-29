@@ -10,12 +10,14 @@ import { drawItem } from '/src/game/art/index.js'
 import { moves, Pal } from '/src/game/art/pets.js'
 import { sight } from '/src/game/art/scenes.js'
 import { SKILLS, use } from '/src/game/art/skills.js'
+import { parried } from '/src/game/art/procs.js'
 import { SPELLS } from '/src/game/art/spells.js'
 import { ICONS } from '/src/game/art/icons.js'
 import { TOKENS } from '/src/game/art/tokens.js'
 import { Trove } from '/src/game/ui/trove.ts'
 import { layers } from '/src/game/ui/chest.ts'
 import { GOODS } from '/src/game/art/trades.js'
+import { TALENTS } from '/src/game/art/talents.js'
 import { ITEMS, STARTER } from '/src/game/rules/items.ts'
 
 document.body.style.cssText = 'margin:0;background:#8fa3b8;display:flex;flex-wrap:wrap;gap:6px'
@@ -25,7 +27,7 @@ const RACES = [undefined, 'dwarf', 'elf', 'orc', 'goblin', 'ogre'], SET = n => O
 const has = id => ITEMS.some(i => i.id === id), arms = [FIRST[0], FIRST[1], ...['Bow', 'Staff', 'Dagger'].map(t => ({ weapon: ITEMS.find(i => i.type === t && ARM(i) && i.realm === undefined)?.id }))].filter(x => has(x.weapon))
 const hero = race => FIGURE[race] || 'wanderer'
 async function stand(race, gear, realm = 0) {
-  const c = mk(330, 330); await need(heroPieces(hero(race), gear)); const f = new Fight(c, { tier: 1, realm, fixed: 1, app: true, race, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [1.45, -6, -66]; f.c = { ...f.c, sw: w === 'bow' ? .1 : w === 'staff' ? -1.32 : -2.3, re: w === 'bow' ? 17 : w === 'staff' ? 15 : 9 }
+  const c = mk(330, 330); await need(heroPieces(hero(race), gear)); const f = new Fight(c, { tier: 1, realm, fixed: 1, app: true, race, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [1.45, -6, -66]; f.c = { ...f.c, sw: w === 'bow' ? .1 : f.holdAt, re: w === 'bow' ? 17 : w === 'staff' ? 15 : 9 }
   for (let i = 0; i < 90; i++) f.idle(1 / 60); f.blink = 1; f.draw()
 }
 async function battle(race, gear, realm, boss, steps = 70) {
@@ -54,9 +56,9 @@ const SHOWS = {
     const of = s => ITEMS.filter(i => i.slot === s).map(i => i.id), dagger = { weapon: 'da-shiv' }
     for (const s of ['head', 'off', 'back', 'body', 'shoulder', 'hands', 'legs', 'feet', 'waist', 'neck', 'wrist']) for (const h of of(s)) for (const r of RACES) await close(r, { ...dagger, [s]: h })
   },
-  /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle, or when anything longer than a dagger is not carried upright. */
+  /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle, or when anything longer than a dagger is not held upright in front of him. */
   held: async () => {
-    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); if (job.pose !== 'move' && !LOW.has(gear.weapon) && !/^bo-/.test(gear.weapon) && p.dy > -.7) throw Error(gear.weapon + ' is not carried upright'); g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
+    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); if (job.pose !== 'move' && !LOW.has(gear.weapon) && !/^bo-/.test(gear.weapon) && (p.dy > -.8 || p.dx < .1 || p.hand[0] < p.hd[0] || !p.guard)) throw Error(gear.weapon + ' is not held upright in front of him, clear of his face'); g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
     const at = (n, t) => ({ pose: 'move', n, t }), rest = { pose: 'breath', u: .2 }, all = ITEMS.filter(ARM)
     await Promise.all(all.map(i => grasp(i.id)))
     for (const { id } of all) { const moves = /^bo-/.test(id) ? [at('shot', .4), at('sky', .42)] : /^(st|wd)-/.test(id) ? [at('cast', .42), at('cast', .56)] : [at('chop', .3), at('chop', .44)]; for (const r of ['goblin', 'orc']) for (const j of [rest, ...moves]) await pose(r, { weapon: id }, j) }
@@ -67,6 +69,8 @@ const SHOWS = {
   items: async () => { for (const i of ITEMS) await drawItem(mk(104, 104), i.id) },
   /** Relics, progression systems, and what is in the store. */
   icons: async () => { for (const k in ICONS) await drawItem(mk(120, 120), k) },
+  /** The pictures of the talents. What they do in the fight is in `talents`. */
+  'talent-icons': async () => { for (const k in TALENTS) await drawItem(mk(120, 120), k) },
   /** Goods, tools, buildings, dishes and keepsakes of the professions. */
   trades: () => { const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in GOODS) { const c = mk(120, 120); f.icon(c, k) } },
   /** The pictures for habits and tabs. `npm run art -- tokens --save tab-hero` writes that one to src/assets/icons. */
@@ -108,6 +112,14 @@ const SHOWS = {
     const L = { melee: 'runeblade', ranged: 'bo-long', magic: 'st-moon' }
     for (const [i, id] of Object.keys(SPELLS).entries()) { const stance = Object.keys(L)[Math.floor(i / 6)]; if (of && of !== stance) continue; for (const [stars, at] of [[0, .12], [0, .3], [0, .5], [5, .3], [5, .55]]) { const r = i % 7, race = RACES[i % 6], gear = { ...SET(r), weapon: L[stance], off: undefined }, c = mk(360, 300); await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: r, gear, race, might: 200, moves: ['Woodcutter'] })
       f.weak = stance; f.E = []; f.spawn(f.hx + 110); for (let k = 0; k < 20; k++) f.step(1 / 60); f.E.forEach(e => e.hp = 99); use(f, { id, name: '', stars }, f.E[0]); const foe = f.E[0].x; f.P.filter(p => p.k === 'skill').forEach(p => { p.x = p.x > f.hx + 60 ? foe : p.x }); for (let k = 0; k < at * 60; k++) f.step(1 / 60); f.word = null; f.card = 0; f.draw() } }
+  },
+  /** What each talent sets loose in the fight, three moments of each. */
+  talents: async () => {
+    const L = { melee: ['runeblade', 'over mega riposte bleed cleave quake thirst exec frenzy titan'], ranged: ['bo-long', 'bounce venom double mark step gold rain first blast pierce'], magic: ['st-moon', 'bolt chain god burn frost star siphon void'] }
+    for (const [i, stance] of Object.keys(L).entries()) for (const k of L[stance][1].split(' ')) for (const at of [.08, .24, .45]) { const r = 2 * i + 1, race = RACES[r], gear = { ...SET(r), weapon: L[stance][0], off: undefined }, c = mk(390, 320); await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r, true)])
+      const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: r, gear, race, might: 200, moves: ['Woodcutter'] }); f.weak = stance; f.E = []; f.spawn(f.hx + 100); f.spawn(f.hx + 165); f.spawn(f.hx + 215); for (let n = 0; n < 6; n++) f.step(1 / 60); f.E.forEach(e => e.hp = e.max = 99); f.procs = { [k]: 1, ...(k === 'mega' && { over: 1 }), ...((k === 'chain' || k === 'god') && { bolt: 1 }), ...(k === 'god' && { chain: 1 }) }
+      if (k === 'riposte' || k === 'step') parried(f, f.E[0], true); else { if (k === 'exec') f.E[0].hp = .5; if (k === 'frenzy') f.heat = 1; f.hurt(f.E[0], ['over', 'mega', 'bleed', 'mark', 'gold', 'rain', 'void', 'thirst'].includes(k) ? 2 : 1, {}) } f.procs = k === 'frenzy' ? f.procs : null
+      for (let n = 0; n < at * 60; n++) f.step(1 / 60); f.word = null; f.card = 0; f.draw(); const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(k, 6, 16) }
   },
   /** The fight at the end of a dungeon, moment by moment. `duel` is the whole of it, `duel-<act>` one act (clash, rise, leap, lock, spin, dash, arrows, comet, finale), `duel-bosses` each boss in the same few moments. */
   duel: async act => {

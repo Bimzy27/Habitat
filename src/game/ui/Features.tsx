@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowDown, ChevronsRight } from 'lucide-react'
+import { ArrowDown, ChevronsRight, Lock } from 'lucide-react'
 import type { State } from '../../lib/types'
 import type { Go } from '../../App'
 import { today } from '../../lib/dates'
@@ -17,7 +17,7 @@ import { gemsOf } from '../rules/purse'
 import { raceOf } from '../rules/races'
 import { STAT } from '../rules/stats'
 import { TRADES } from '../rules/trades'
-import { canLearn, forget, inPath, learn, learnAll, PATHS, ROW, spent, TALENT } from '../rules/talents'
+import { bestFor, canLearn, forget, inPath, learn, learnAll, PATHS, rank, ROW, spent, TALENT } from '../rules/talents'
 import { TUNING } from '../rules/tuning'
 import type { Game, Kind, Slot, View } from '../rules/types'
 import { Reshape } from './Allegiance'
@@ -110,14 +110,16 @@ function Gear({ s, g, v, go }: PageProps) {
     {bag && <Bag s={s} g={g} v={v} now={0} go={go} onClose={() => setBag(false)} />}
   </>
 }
-const TICON: Record<string, string> = { heavy: 'ha-giant', keen: 'da-shiv', nimble: 'fe-road', sure: 'ha-hide', giant: 'relic-tooth', whirl: 'ax-doom', iron: 'ne-heart', hide: 'sh-hide', side: 'fe-hide', stead: 'of-kite', breath: 'relic-horn', unbroken: 'sh-iron', mind: 'of-tome', calm: 'of-lamp', rune: 'runeblade', echo: 'relic-glass', gold: 'relic-coin', kindle: 'tr-phoenix' }
+/** A tree for each stance, tier under tier. What a talent does stands below the trees, and stays in sight on a phone while they scroll. */
 function Talents({ g, v }: PageProps) {
-  const [id, setId] = useState('heavy'), t = TALENT[id], n = g.talents[id] ?? 0, ok = canLearn(g, id, v.level), short = t.row * ROW - inPath(g, t.path)
+  const [id, setId] = useState(PATHS.find(p => p.id === v.stance)!.talents[0].id), t = TALENT[id], n = rank(g, id), short = t.tier * ROW - inPath(g, t.path), on = t.after && !rank(g, t.after) ? TALENT[t.after].name : '', best = bestFor(t)
   return <>
     <Cap art="star" from={tr('Level {n}', { n: v.level })} to={tr('{n} point to spend|{n} points to spend', { n: v.points })} />
-    <div className="talents">{PATHS.map(p => <div key={p.id}><h3>{p.name} {inPath(g, p)}</h3><small>{p.about}</small><div>{p.talents.map(x => { const k = g.talents[x.id] ?? 0, can = canLearn(g, x.id, v.level); return <button key={x.id} className={(k ? 'has' : '') + (can ? ' can' : '') + (k >= x.max ? ' full' : '')} aria-pressed={id === x.id} onClick={() => setId(x.id)} aria-label={`${x.name}, ${tr('{n} of {max}', { n: k, max: x.max })}`}><ItemIcon id={TICON[x.id]} size={36} hidden={!k && !can} /><i>{k}/{x.max}</i></button> })}</div></div>)}</div>
-    <div className="panel lab"><b>{t.name}, {tr('{n} of {max}', { n, max: t.max })}</b>{n > 0 && <p>{t.says(n)}</p>}{n < t.max && <p className="green">{tr('Next: {what}', { what: t.says(n + 1) })}</p>}{short > 0 && <p className="dim">{tr('Opens after {n} more in {path}', { n: short, path: t.path.name })}</p>}
-      <div className="prow"><PixelButton main spark disabled={!ok} onClick={() => play(x => learn(x, id, v.level))}>{tr('Learn')}</PixelButton>{v.points > 1 && <PixelButton spark onClick={() => play(x => learnAll(x, v.level))}>{tr('Spend all for me')}</PixelButton>}{spent(g) > 0 && <PixelButton onClick={() => play(forget)}>{tr('Reset, free')}</PixelButton>}</div></div></>
+    <div className="talents">{PATHS.map(p => { const has = inPath(g, p); return <section key={p.id}><h3><ItemIcon id={`stance-${p.id}`} size={30} />{p.stance.name}<em>{has}</em></h3>
+      {[0, 1, 2].map(k => { const wait = k * ROW - has; return <div key={k} className={wait > 0 ? 'shut' : ''}>{wait > 0 && <small><Lock size={13} />{tr('{n} more', { n: wait })}</small>}{p.talents.filter(x => x.tier === k).map(x => { const r = rank(g, x.id), can = canLearn(g, x.id, v.level); return <button key={x.id} className={(r ? 'has' : '') + (can ? ' can' : '') + (r >= x.max ? ' full' : '') + (x.id === t.after || x.after === id ? ' kin' : '')} aria-pressed={id === x.id} onClick={() => setId(x.id)} aria-label={`${x.name}, ${tr('{n} of {max}', { n: r, max: x.max })}`}><ItemIcon id={x.art} size={40} /><i>{r}/{x.max}</i></button> })}</div> })}</section> })}</div>
+    <div className="panel lab talent"><header><ItemIcon id={t.art} size={48} /><div><b>{t.name}</b><small>{t.path.stance.name} · {tr('{n} of {max}', { n, max: t.max })}</small></div><PixelButton main spark disabled={!canLearn(g, id, v.level)} onClick={() => play(x => learn(x, id, v.level))}>{tr('Learn')}</PixelButton></header>
+      {n > 0 && <p>{t.says(n)}</p>}{n < t.max && <p className="green">{n ? tr('Next: {what}', { what: t.says(n + 1) }) : t.says(1)}</p>}{short > 0 ? <p className="dim">{tr('Opens after {n} more in {path}', { n: short, path: t.path.stance.name })}</p> : on ? <p className="dim">{tr('Builds on {name}', { name: on })}</p> : best && <p className="dim">{best === 'crowd' ? tr('Best against many at once') : tr('Best in long fights')}</p>}</div>
+    {(v.points > 1 || spent(g) > 0) && <div className="prow">{v.points > 1 && <PixelButton spark onClick={() => play(x => learnAll(x, v.level))}>{tr('Spend all for me')}</PixelButton>}{spent(g) > 0 && <PixelButton onClick={() => play(forget)}>{tr('Reset, free')}</PixelButton>}</div>}</>
 }
 /** Habits raise the level, the level raises the limit. Said with two pictures. */
 const Cap = ({ art, from, to }: { art: string; from: string; to: string }) => <p className="cap"><span className="teal"><HabitIcon name={art} size={24} />{from}</span><ChevronsRight size={20} /><span>{to}</span></p>

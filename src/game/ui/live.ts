@@ -1,5 +1,6 @@
 import { loadArt, type Art } from './useGame'
 import { note, tally } from '../../lib/freezes'
+import type { Procs } from '../rules/procs'
 import type { Sheet } from '../rules/stats'
 import type { StanceId } from '../rules/stances'
 import type { Kind, Slot } from '../rules/types'
@@ -8,8 +9,8 @@ import { labelled } from '../../lib/lab'
 import { fought } from '../../lib/sound'
 import { fault } from '../../lib/faults'
 
-/** One of the three stances: what he wears and holds in it, how strong that is, and the spells its weapons taught him. */
-export interface Arms { gear: Partial<Record<Slot, string>>; sheet: Sheet; spells: { id: string; name: string; stars: number }[] }
+/** One of the three stances: what he wears and holds in it, how strong that is, and the spells its weapons taught him. procs: what his talents set loose in it. */
+export interface Arms { gear: Partial<Record<Slot, string>>; sheet: Sheet; spells: { id: string; name: string; stars: number }[]; procs?: Procs }
 export interface Look { realm: number; tier: number; might: number; moves: string[]; kits: Record<StanceId, Arms>; race?: string; skills?: { id: string; name: string }[]; pet?: { id: string; level: number } | null }
 export interface Size { w: number; h: number; d: number }
 export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean, weak?: StanceId]

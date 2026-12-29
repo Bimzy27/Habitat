@@ -31,7 +31,7 @@ class Scene extends Painted {
   constructor(o) { super(o); this.hx = 0; this.trail = []; this.t = 4 }
   /** His eight key poses. What moves by itself, such as a cape, goes round twice first, so the end joins the beginning. */
   *poses() {
-    const w = SWINGS[this.way] ? this.way : 'blade', rest = { ...REST, sw: w === 'bow' ? .35 : w === 'staff' ? -1.32 : -2.4, re: w === 'bow' ? 16 : w === 'staff' ? 15 : 9 }
+    const w = SWINGS[this.way] ? this.way : 'blade', rest = { ...REST, sw: w === 'bow' ? .35 : this.holdAt, re: w === 'bow' ? 16 : w === 'staff' ? 15 : 9 }
     const list = [-1, 1].map(v => ({ rest: v })).concat(SWINGS[w].flatMap(([n, ...at]) => at.map((u, i) => ({ n, u, i }))))
     for (let round = 0; round < 3; round++) for (const [i, q] of list.entries()) {
       this.t = 4 + i * .11
@@ -41,7 +41,7 @@ class Scene extends Painted {
     }
   }
   swordsman(p) { const g = this.g, q = new Path2D(); q.rect(-400, -400, 800, GY + 403); g.save(); g.clip(q); this.outlined(() => this.man(p)); g.restore() }
-  monster(e, i) { if (e.boss || !RIVALS[this.side][e.k]) return this.creature({ ...e, id: 0, age: i ? 1.06 : .4 }, 0, e.s, true); const g = this.g; g.save(); g.translate(0, GY); g.scale(e.s, e.s); this.rival(e, i ? .52 : .2, true); g.restore() }
+  monster(e, i) { if (e.boss || !RIVALS[this.side][e.k]) return this.creature({ ...e, id: 0, age: i ? 1.06 : .4 }, 0, e.s, true); const g = this.g; g.save(); g.translate(0, GY); g.scale(e.s, e.s); this.rival(e, i ? .94 : .07, true); g.restore() }
   /** Who he meets here: two of the realm's monsters, or its boss. */
   foes(boss) {
     const l = LAIR[this.realm]; if (boss) return [{ k: l.boss, boss: true, s: 1.08, x: 88 }]

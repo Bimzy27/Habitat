@@ -31,7 +31,7 @@ describe('the outlook for the widget', () => {
     expect(days[2].streak).toBe(0)
   })
   it('only sends a tap to another app when that app can tick the habit by itself', () => {
-    const bend: Habit = { ...habit('Stretch', 'b'), source: { kind: 'app', packageName: 'com.bowerydigital.bend', appName: 'Bend', minMinutes: 3 } }, s = state([bend, habit('Gym', 'g'), habit('Log my food', 'f'), habit('Drink water', 'w'), { ...habit('Walk', 's'), source: { kind: 'steps' } }])
+    const bend: Habit = { ...habit('Stretch', 'b'), source: { kind: 'app', packageName: 'com.bowerydigital.bend', appName: 'Bend', minMinutes: 3 } }, s = state([bend, { ...habit('Gym', 'g'), source: { kind: 'workout', group: 'gym' } }, habit('Log my food', 'f'), habit('Drink water', 'w'), { ...habit('Walk', 's'), source: { kind: 'steps' } }])
     expect(snapshot(s, noon, o).days[0].habits.map(h => h.act)).toEqual(['tick', 'workout', 'food', 'add', 'home'])
     expect(snapshot(s, noon, { ...o, seen: () => true }).days[0].habits[0]).toMatchObject({ act: 'launch', to: 'com.bowerydigital.bend' })
     expect(snapshot(state([{ ...bend, source: { ...bend.source, watch: true } as Habit['source'] }]), noon, { ...o, seen: () => true }).days[0].habits[0].act).toBe('tick')

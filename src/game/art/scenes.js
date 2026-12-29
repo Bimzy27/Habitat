@@ -41,13 +41,14 @@ const paintScene = (R, s, soft) => {
     sun = c
   }
   // ---- ground: strips from far to near that slide past each other, then a few dark shapes right in front of the viewer
-  const bit = g => {
-    const h = rnd(), n = Math.floor(rnd(3)), w = 26 + h * 14, c = id === 'cinder' ? ['#ff6a1a', '#ffd070'] : id === 'eclipse' ? ['#c8922e', '#ffe9a8'] : null
+  // tall: how large the third drawing is, the one that stands upright (a pillar, a mushroom, a crystal), beside the two low ones.
+  const bit = (g, tall) => {
+    const h = rnd(), n = Math.floor(rnd(3)), w = (26 + h * 14) * (n === 2 ? tall : 1), c = id === 'cinder' ? ['#ff6a1a', '#ffd070'] : id === 'eclipse' ? ['#c8922e', '#ffe9a8'] : null
     if (c && h > .45) { const p = [[0, GY + 4 + h * 4], [13, GY + 13], [22, GY + 11 + h * 9], [40, GY + 26]]; g.fillStyle = c[0]; g.fill(stroke(p, 3.6)); g.fillStyle = c[1]; g.fill(stroke(p, 1.5)) }
     else if (ready) g.drawImage(P.bits, n * 128, 0, 128, 128, -w / 2, GY + 2 - w, w, w)
   }
   // Something small standing at height y, k times its size.
-  const place = (g, n, y0, y1, k0, k1) => { for (let i = 0; i < n; i++) { const y = rnd(y0, y1), k = rnd(k0, k1); round(g, (i + rnd()) * TW / n, g => { g.translate(0, y); g.scale(k, k); g.translate(0, -GY); bit(g) }) } }
+  const place = (g, n, y0, y1, k0, k1, tall = 1) => { for (let i = 0; i < n; i++) { const y = rnd(y0, y1), k = rnd(k0, k1); round(g, (i + rnd()) * TW / n, g => { g.translate(0, y); g.scale(k, k); g.translate(0, -GY); bit(g, tall) }) } }
   const wave = (y, amp, a) => Array.from({ length: TW / 20 + 3 }, (_, i) => { const x = i * 20 - 20, u = x / TW * TAU; return [x, y + (Math.sin(u * 3 + a) + Math.sin(u * 7 + a * 2.3) * .5) * amp, 0] })
   const near = '#000000', soil = [tint(tint(R.ground, R.turf, .85), R.sky[2], .16), tint(R.ground, R.turf, .5), tint(R.ground, near, .24)], few = id === 'wood' ? 2 : 1
   const strip = (i, y, end, amp) => {
@@ -58,7 +59,8 @@ const paintScene = (R, s, soft) => {
   const floor = [strip(0, HZ, HZ + 24, 1), strip(1, HZ + 14, GY + 28, 1.6), strip(2, GY + 21, H + 4, 2.4)], front = sheet()
   { const g = floor[1], c = tint(soil[1], W0, .07), up = wave(GY - 7, 1.2, 4), dn = wave(GY + 11, 1.4, 1).reverse(); g.fillStyle = c; g.fill(form([...up, ...dn])) } // the trodden path under their feet
   place(floor[0], 16 * few, HZ + 3, HZ + 10, .35, .5); place(floor[1], 9 * few, HZ + 18, HZ + 23, .6, .8); place(floor[2], 5 * few, GY + 28, GY + 34, 1, 1.3)
-  place(front, 5 * few, H + 2, H + 8, 2.2, 3); front.globalCompositeOperation = 'source-atop'; front.fillStyle = tint(DK, R.ground, .3); front.globalAlpha = .86; front.fillRect(0, 0, TW, H)
+  // What passes in front stays below the feet (GY), so it never hides a fighter or a blow, and is as sparse in every realm.
+  place(front, 5, H + 2, H + 8, 2.2, 3, id === 'eclipse' ? 1 : .5); front.globalCompositeOperation = 'source-atop'; front.fillStyle = tint(DK, R.ground, .3); front.globalAlpha = .6; front.fillRect(0, 0, TW, H)
   let glow = null; if (R.sun) { glow = document.createElement('canvas'); glow.width = glow.height = 256; const g = glow.getContext('2d', soft), q = g.createRadialGradient(128, 128, 15, 128, 128, 128); q.addColorStop(0, `rgba(${R.sun[4]},.75)`); q.addColorStop(.3, `rgba(${R.sun[4]},.26)`); q.addColorStop(1, `rgba(${R.sun[4]},0)`); g.fillStyle = q; g.fillRect(0, 0, 256, 256) }
   ST.boil = keep; const S = { id, s, own, sky, sun, glow, D: R.sun ? R.sun[2] * 6 : 0, layers: ready ? P.layers : [], floor: floor.map(g => trim(g.canvas, s, soft)), front: trim(front.canvas, s, soft) }; if (!soft) SCENES.set(key, S); return S
 }

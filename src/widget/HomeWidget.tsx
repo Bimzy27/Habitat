@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { lookOf } from '../game/rules/oath'
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import type { State } from '../lib/types'
 import { aiReady } from '../lib/ai'
@@ -34,7 +35,7 @@ async function lookAtApps(s: State) {
   if (!names.length || !(await AppUsage.hasAccess()).granted) return
   for (const packageName of names) if ((await AppUsage.isInstalled({ packageName })).installed) apps.add(packageName)
 }
-const looks = (s: State) => { const g = bank(s.game, Date.now()).game, v = view(g, [], today()); return { v, worn: held(g.worn, poses(g.worn)), race: g.race, still: !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches } }
+const looks = (s: State) => { const g = bank(s.game, Date.now()).game, v = view(g, [], today()); return { v, worn: held(lookOf(g), poses(lookOf(g))), race: g.race, still: !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches } }
 
 // The widget's own drawings, apart from the game's. They arrive on their own, after the rest of the app.
 const loadScene = () => import('./scene.js')

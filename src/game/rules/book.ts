@@ -8,6 +8,7 @@ import { markAt } from './deeds'
 import type { Facts } from './layers'
 import { vowsKept, VOWS } from './chapters'
 import { FORTRESSES } from './march'
+import { OATHS } from './oath'
 import { PETS } from './pets'
 import { knows, SPELLS } from './spells'
 import { TUNING as T } from './tuning'
@@ -28,6 +29,7 @@ const found = (g: Game, v: Pick<View, 'owned' | 'relics' | 'best' | 'trades'>): 
   { id: 'stones', name: tr('Stones@book'), icon: 'geode', title: tr('Heart of Stone@title'), pages: STONES.map(x => ({ id: x.attr, name: x.name, icon: `stone-${x.attr}`, has: !!g.dig?.stones[x.attr] })) },
   { id: 'finds', name: tr('Keepsakes'), icon: 'find-mine-0', title: tr('Lucky Hand@title'), pages: TRADES.flatMap(t => t.finds.map((name, i) => ({ id: `${t.id}-${i}`, name, icon: `find-${t.id}-${i}`, has: (v.trades.find(x => x.id === t.id)?.found ?? 0) > i }))) },
   { id: 'pets', name: tr('Pets'), icon: 'layer-pets', title: tr('Beast Friend@title'), pages: PETS.map(p => { const has = !!g.pets?.own[p.id]; return { id: p.id, name: has || !p.secret ? p.name : tr('Secret pet'), icon: has || !p.secret ? `pet-${p.id}` : 'layer-pets', has } }) },
+  { id: 'oath', name: tr('Oath Weapons'), icon: 'oa-blade-3', title: tr('Keeper of the Oath@title'), pages: OATHS.map(x => ({ id: x.id, name: x.name, icon: `oa-${x.id}-3`, has: !!g.oath?.done[x.id] })) },
   { id: 'march', name: tr('Fortresses'), icon: 'layer-march', title: tr('Breaker of Walls@title'), pages: FORTRESSES.map((x, i) => ({ id: x.id, name: x.trophy, icon: `trophy-${x.id}`, has: (g.march?.fort ?? 0) > i })) },
   { id: 'vows', name: tr('Vows'), icon: 'of-tome', title: tr('Kept Word@title'), pages: VOWS.map(x => ({ id: x.id, name: x.name, icon: x.icon, has: vowsKept(g).has(x.id) })) }
 ]

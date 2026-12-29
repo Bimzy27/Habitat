@@ -1,4 +1,4 @@
-import type { ItemSlot, Worn } from './types'
+import type { ItemSlot, Look, Worn } from './types'
 import { ITEM, RARITIES, REALMS } from './items'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
@@ -35,12 +35,14 @@ export function weakAt(wave: number): StanceId {
 }
 export const by = (m: By, wave: number) => typeof m === 'number' ? m : m[weakAt(wave)]
 
+/** The painting of the Oath Weapon he holds in a stance, if there is one: oa-blade-3. */
+const sworn = (w: Look, i: number, form = '[1-3]') => { const m = w.oath?.match(new RegExp(`${['blade', 'bow', 'staff'][i]}-${form}`)); return m ? `oa-${m[0]}` : undefined }
 /** The stance to show someone in who is not fighting: the one with the finest weapon. */
-export const poses = (worn: Worn): StanceId => [...STANCES].sort((a, b) => fine(worn[b.arm]) - fine(worn[a.arm]))[0].id
+export const poses = (worn: Look): StanceId => STANCES.find((_, i) => sworn(worn, i, '3'))?.id ?? [...STANCES].sort((a, b) => fine(worn[b.arm]) - fine(worn[a.arm]))[0].id
 const fine = (id?: string) => RARITIES.indexOf(ITEM[id ?? '']?.rarity)
 
 /** What he has in his hands in one stance: its weapon as the weapon, and the other hand only if it is free. Everything that draws him gets this. */
-export function held(worn: Worn, s: StanceId): Worn {
-  const { ranged: _r, magic: _m, off, ...rest } = worn, weapon = worn[STANCE[s].arm]
-  return { ...rest, ...(weapon ? { weapon } : { weapon: undefined }), ...(off && !ITEM[weapon ?? '']?.two && { off }) }
+export function held(worn: Look, s: StanceId): Worn {
+  const { ranged: _r, magic: _m, off, oath: _o, ...rest } = worn, real = worn[STANCE[s].arm], weapon = sworn(worn, STANCES.indexOf(STANCE[s])) ?? real
+  return { ...rest, ...(weapon ? { weapon } : { weapon: undefined }), ...(off && !ITEM[real ?? '']?.two && { off }) }
 }

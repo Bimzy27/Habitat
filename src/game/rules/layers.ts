@@ -113,7 +113,9 @@ export function fitting(f: Facts): (worn: Game['worn']) => number {
 }
 /** The strongest outfit from what he has found, over all three stances. Tries what he wears now, and each set he has begun, and improves it piece by piece. */
 export function strongest(f: Facts): Game['worn'] {
-  const score = fitting(f), have = [...f.owned].map(id => ITEM[id]), offs = have.filter(i => i.slot === 'off'), begun = [...new Set(have.flatMap(i => i.realm ?? []))].filter(r => have.filter(i => i.realm === r).length > 3)
+  // The search comes back to the same outfits again and again, so each one is only measured once.
+  const fit = fitting(f), known = new Map<string, number>(), score = (w: Game['worn']) => { const k = POSITIONS.map(p => w[p] ?? '').join(); let n = known.get(k); if (n === undefined) known.set(k, n = fit(w)); return n }
+  const have = [...f.owned].map(id => ITEM[id]), offs = have.filter(i => i.slot === 'off'), begun = [...new Set(have.flatMap(i => i.realm ?? []))].filter(r => have.filter(i => i.realm === r).length > 3)
   const from = [f.g.worn, ...begun.map(r => have.filter(i => i.realm === r).reduce((g, i) => wear(g, i.id), f.g).worn).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)]
   let best = f.g.worn, top = score(best)
   for (let worn of from) {

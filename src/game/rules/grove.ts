@@ -1,4 +1,5 @@
 import type { Game, Grove, Tree } from './types'
+import { keepsTrees } from './oath'
 import { type Crew, earn, levelOf } from './trades'
 import { mixedBy } from './jewels'
 import { gift } from './tree'
@@ -39,12 +40,12 @@ const put = (g: Game, i: number, t: Tree | null, more: Partial<Grove> = {}): Gam
 export const plant = (f: Crew, i: number, k: WoodId): Game => !f.g.grove || i < 0 || i >= plotsOf(f) || f.g.grove.trees[i] || !canPlant(f, k) ? f.g : put(f.g, i, { k, at: f.effort })
 export function fell(f: Crew, i: number): Game {
   const { g } = f, t = treeView(f, i); if (!t || !isRipe(t)) return g
-  return put({ ...g, trades: earn(f, 'wood', Math.floor(t.rings) * T.grove.ring, t.hours) }, i, null, { heart: g.grove!.heart + t.heart, felled: g.grove!.felled + 1 })
+  return put({ ...g, trades: earn(f, 'wood', Math.floor(t.rings) * T.grove.ring, t.hours) }, i, null, { heart: g.grove!.heart + t.heart, felled: g.grove!.felled + 1, ...(t.age === 'ancient' && { old: (g.grove!.old ?? 0) + 1 }) })
 }
 /** Fells what is ripe, and plants what takes longest wherever there is room, never two of a kind side by side if it can be helped. */
 export function tend(f: Crew): Game {
   if (!f.g.grove) return f.g
-  let g = f.g; for (let i = 0; i < g.grove!.trees.length; i++) g = fell({ ...f, g }, i)
+  let g = f.g; for (let i = 0; i < g.grove!.trees.length; i++) if (!keepsTrees(g) || treeView({ ...f, g }, i)?.age === 'ancient') g = fell({ ...f, g }, i)
   const now = { ...f, g }, able = WOODS.filter(w => canPlant(now, w.id)).reverse()
   for (let i = 0; i < plotsOf(now); i++) if (!g.grove!.trees[i]) g = plant({ ...f, g }, i, (able.find(w => w.id !== g.grove!.trees[i - 1]?.k && w.id !== g.grove!.trees[i + 1]?.k) ?? able[0]).id)
   return g

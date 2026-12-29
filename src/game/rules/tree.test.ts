@@ -42,11 +42,12 @@ describe('what nodes do', () => {
   it('no node makes anything worse', () => {
     const v = see(g); for (const n of NODES) { const w = see(own(n.id)); expect(w.power, n.id).toBeGreaterThanOrEqual(v.power); expect(w.power, n.id).toBeLessThan(v.power * 1.75); expect(w.surge, n.id).toBeGreaterThanOrEqual(v.surge); expect(w.rate, n.id).toBeGreaterThanOrEqual(v.rate); expect(w.secs, n.id).toBeLessThanOrEqual(v.secs); expect(w.bossPower, n.id).toBeGreaterThanOrEqual(v.bossPower); expect(w.rewards).toEqual(v.rewards); expect(w.level).toBe(v.level) }
   })
-  it('changes something for every single node', () => {
+  // One test for each branch: every node looks for the best outfit anew, which takes a while on a slow machine.
+  it.each([...new Set(NODES.map(n => n.id.split('-')[0]))])('changes something for every single node of %s', branch => {
     // A hero with something of everything, halfway through his feast day, so that each node finds what it works on.
     const now = T0 + HOUR, m = maxed(hero(900, 30, { climb: 3, race: 'orc', chapters: [{ c: 0, f: 9, d: 20, v: [] }, { c: 1, f: 9, d: 20, v: [] }] }), D, now), rich: Game = { ...m, feast: 'roast', talents: {}, tree: [], tops: [900, 900], gold: 5000, worn: { ...m.worn, ring1: 'jade', body: 'bark', head: 'antler' }, run: { wave: 900, part: 0 } }
     const all = (x: Game, w = 900) => { const y = { ...x, run: { wave: w, part: 0 } }, v = see(y), more = { ...y, days: { ...y.days, [D]: { e: 0, p: 0 } } }; return JSON.stringify([v.power, v.bossPower, v.secs, v.surge, v.rate, v.away, v.points, v.ascend, v.sheet, startWave(y), trainCost(5, y), studyHours(3, y), toolCost(3, y), forgeCost({ slot: 'weapon' }, 9, y), oreCost({ slot: 'weapon' }, 9, y), paceOf(y), v.trades.map(t => t.rate), ascend(y, D).train, see(more).surge, bank(y, y.at + HOUR).game.gold]) }
-    const base = all(rich); for (const n of NODES) { if (['hoard-t', 'hoard-i', 'craft-m', 'storm-i'].includes(n.id)) continue /* chests, runs and the push of a full day have tests of their own */; expect(all({ ...rich, tree: [n.id] }), n.id).not.toBe(base) }
+    const base = all(rich); for (const n of NODES.filter(n => n.id.split('-')[0] === branch)) { if (['hoard-t', 'hoard-i', 'craft-m', 'storm-i'].includes(n.id)) continue /* chests, runs and the push of a full day have tests of their own */; expect(all({ ...rich, tree: [n.id] }), n.id).not.toBe(base) }
   }, 30_000)
   it('a full day pushes on at once with the crown, and chests hold more gold with deep coffers', () => {
     const at = (tree: string[], part: number) => { const x = { ...g, tree, tops: [], days: { ...g.days, [D]: { e: 0, p: 0, b: 0 } }, run: { wave: 11, part: 0 }, at: T0 }; return settle(x, d => d === D ? [{ id: 'a', name: 'a', kind: 'focus', part, extra: false }] : [], D, T0).run.wave }

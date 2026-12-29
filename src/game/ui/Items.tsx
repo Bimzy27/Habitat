@@ -1,4 +1,5 @@
 import { useState, type ButtonHTMLAttributes } from 'react'
+import { lookOf } from '../rules/oath'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { Beside, useHover } from '../../components/Hint'
@@ -94,6 +95,6 @@ export function BagList({ s, g, v }: { s: State; g: Game; v: View }) {
 export function PaperDoll({ s, g, v, stance, cheer, picked, onPick }: { s: State; g: Game; v: View; stance: StanceId; cheer: number; picked?: Slot | null; onPick?: (k: Slot) => void }) {
   const [pos, setPos] = useState<Slot | null>(null)
   const cell = (k: Slot) => { const i = ITEM[g.worn[k] ?? ''], busy = k === 'off' && bothBusy(g.worn), st = STANCES.find(x => x.arm === k); return <ItemButton g={g} item={i} pos={k} v={v} key={k} aria-pressed={onPick && picked === k} className={i ? 'has' : ''} style={{ ['--r' as string]: i ? RARITY[i.rarity].color : undefined }} onClick={() => (onPick ?? setPos)(k)} aria-label={`${SLOTS[k]}: ${i ? `${i.name}, ${RARITY[i.rarity].name}` : tr('empty')}${busy ? `, ${tr('both hands are on the weapon')}` : ''}`}><ItemIcon id={i?.id ?? GHOST[itemSlot(k)]} size={40} hidden={!i || busy} />{st && <span className="badge"><ItemIcon id={`stance-${st.id}`} size={20} /></span>}</ItemButton> }
-  return <><div className="doll"><div className="col">{DOLL.left.map(cell)}</div><Portrait className="big-hero" worn={g.worn} stance={stance} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={cheer} shot={[1.4, -12, -58]} /><div className="col">{DOLL.right.map(cell)}</div><div className="low">{DOLL.low.map(cell)}</div></div>
+  return <><div className="doll"><div className="col">{DOLL.left.map(cell)}</div><Portrait className="big-hero" worn={lookOf(g)} stance={stance} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={cheer} shot={[1.4, -12, -58]} /><div className="col">{DOLL.right.map(cell)}</div><div className="low">{DOLL.low.map(cell)}</div></div>
     {pos && <SlotSheet s={s} g={g} pos={pos} v={v} onClose={() => setPos(null)} />}</>
 }

@@ -33,6 +33,8 @@ import { Thanked, Torch } from './Patron'
 import { BagList, Fits, PaperDoll } from './Items'
 import { Dungeons } from './Dungeons'
 import { LongMarch } from './March'
+import { OathPage } from './Oath'
+import { lookOf } from '../rules/oath'
 import { RanksScreen } from './Ranks'
 import { Daily, Store } from './Store'
 import { Pets } from './Pets'
@@ -80,7 +82,7 @@ export function HowItWorks({ s, v, onClose }: { s: State; v: View; onClose: () =
     <div className="yours">{mine.map(h => <span key={h.id}><HabitIcon name={h.icon} size={44} /></span>)}</div><ArrowDown className="teal" />
     <div className="box teal">{[[<HabitIcon name="star" size={46} />, tr('Levels')], [<ChevronsRight size={46} strokeWidth={3} />, tr('Waves')], [<Chest grade="chest" size={50} />, tr('Chests')]].map(([a, n]) => <span key={String(n)}>{a}<b>{n}</b></span>)}</div><ArrowDown className="gold" />
     <div className="box gold">{[['layer-gear', tr('Gear')], ['ascension', tr('Ascension')], ['layer-trades', tr('Professions')]].map(([a, n]) => <span key={a}><ItemIcon id={a} size={46} /><b>{n}</b></span>)}</div><ArrowDown />
-    <div className="end"><Portrait worn={s.game.worn} race={s.game.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} /><div><h3>{tr('Your hero fights on, day and night')}</h3><small>{tr('Up to {n} h while you are away', { n: v.away })}</small></div></div>
+    <div className="end"><Portrait worn={lookOf(s.game)} race={s.game.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} /><div><h3>{tr('Your hero fights on, day and night')}</h3><small>{tr('Up to {n} h while you are away', { n: v.away })}</small></div></div>
   </div></Sheet>
 }
 
@@ -172,6 +174,7 @@ export const FEATURES: Feature[] = [
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g, v, go }) => <Daily s={s} g={g} v={v} go={go} /> },
   { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', opens: 'dungeons', brings: () => [{ art: <HabitIcon name="tab-today" size={44} />, big: tr('A longer streak'), small: tr('opens harder doors that pay more') }, { art: <Chest grade="raid" size={48} />, big: tr('On Monday'), small: tr('a chest for everyone who fought') }], badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },
   { id: 'march', name: tr('The Long March'), icon: 'layer-march', group: 'explore', days: TUNING.march.opens, brings: () => [{ art: <ItemIcon id="layer-march" size={46} />, big: tr('Seven fortresses'), small: tr('A full day of habits is one step') }, { art: <ItemIcon id="trophy-thorn" size={46} />, big: tr('A trophy from each'), small: tr('yours for good') }], badge: (_, v) => v.steps ? num(v.steps) : '', Page: ({ s, g, v }) => <LongMarch s={s} g={g} v={v} /> },
+  { id: 'oath', name: tr('Oath Weapon'), icon: 'oa-blade-3', group: 'explore', days: TUNING.oath.opens, brings: () => [{ art: <ItemIcon id="oa-blade-3" size={46} />, big: tr('Your own weapon'), small: tr('forged in six steps') }, { art: <ItemIcon id="oa-staff-3" size={46} />, big: tr('It grows'), small: tr('in your hand, for all to see') }], Page: ({ s, g, v, go }) => <OathPage s={s} g={g} v={v} go={id => go(id as Parameters<Go>[0])} /> },
   { id: 'pets', name: tr('Pets'), icon: 'layer-pets', group: 'explore', badge: (_, v) => v.pets.some(p => p.fresh) ? tr('New@found') : `${v.pets.filter(p => p.found).length}/${v.pets.length}`, Page: ({ s, g, v }) => <Pets s={s} g={g} v={v} /> },
   { id: 'journey', name: tr('Journey'), icon: 'realm', group: 'explore', Page: Journey },
   { id: 'relics', name: tr('Relics'), icon: 'relic-heart', group: 'explore', opens: 'relics', brings: () => [{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id="relic-heart" size={46} />, big: RELICS[0].name, small: RELICS[0].effect(1) }], Page: Relics },

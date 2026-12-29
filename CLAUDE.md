@@ -99,7 +99,7 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - The live bots keep what they earned under older rules, so the checks and the pace in the report come from the same bots played again from day one by the rules of today.
   - A new progression system needs a bot that uses it and a check in `report.ts`.
 - `src/lib/sound.ts` everything that is heard. `sfx('coin')` plays a sound, `ui/Music.tsx` picks the track. Rules to keep:
-  - Habits stay calm: no music there and no clatter from the fight, only what is worth a sound (a habit done, its spell, a level, a boss that falls: `BIG`).
+  - Habits stay calm: no music there and no clatter from the fight, only what is worth a sound (a habit done, a level, a boss that falls: `BIG`). The owner found more than that obnoxious: finishing any habit is the same one quiet note, never one per habit, and nothing of the fight on top.
   - The fight never waits for sound. `ring(name)` in `art/fight.js` notes what happened, `show.js` sends the names along with a picture, the page plays them.
   - A new sound: a line in `tools/sound.py`, its name in `NAMES`, then `sfx`. Fetch it ahead with `soon` when its page opens, or a slow phone leaves it out. Several takes (`hit-1`, `hit-2`) are picked by chance. A button taps by itself, so give it a sound only if it does something special (`spark` on `PixelButton` is the anvil). A new realm needs a track and a roar.
   - The recordings are made with Layer (music Lyria 3 Pro, the rest Sonilo), cut and levelled for a phone's speaker by `tools/sound.py`. The raw ones are in the project's files, `sound/raw`. MP3, because every WebView plays it.

@@ -65,8 +65,8 @@ export function Stage({ s, onPower, tip }: { s: State; onPower?: () => void; tip
   // Habits finished since we last looked. A level gained by them is announced right after.
   const done = deeds.filter(d => d.done).map(d => d.id).join()
   useEffect(() => {
-    const had = readSeen(), fresh = deeds.filter(d => d.done && !had.includes(d.id)); saveSeen(done ? done.split(',') : []); if (fresh.length) surge.current = true
-    for (const d of fresh) { const label = tr('{what} +{n} XP', { what: d.name, n: d.xp }); if (still || !seen.current) { toast(label); sfx('spell-' + d.kind) } else fight.current?.moment('cast', d.kind, label) }
+    const had = readSeen(), fresh = deeds.filter(d => d.done && !had.includes(d.id)); saveSeen(done ? done.split(',') : []); if (fresh.length) { surge.current = true; sfx('done') /* one soft sound, whatever the habit */ }
+    for (const d of fresh) { const label = tr('{what} +{n} XP', { what: d.name, n: d.xp }); if (still || !seen.current) { toast(label) } else fight.current?.moment('cast', d.kind, label) }
   }, [done])
   useEffect(() => { if (v.level > level.current) { const text = tr('Level {n}', { n: v.level }); say(text, 'levelup', text); if (TUNING.tokens.some(l => l > level.current && l <= v.level)) toast(tr('You earned a change token')); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
 

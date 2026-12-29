@@ -72,7 +72,6 @@ class Fx extends Painted {
 
   // ---- big moments
   spell(h, label) {
-    this.ring?.('spell-' + h)
     const c = KIND[h] || KIND.focus, x = this.hx; this.shout(label, c); this.aura = { t: 0, life: 1.5, c }; this.flash = Math.max(this.flash, .22); this.zoom = Math.max(this.zoom, 1); this.shake = Math.max(this.shake, 7)
     this.p({ k: 'circle', x, y: GY + 2, c: c[2], s: 62, life: 1.5, vr: 1.6 }); this.p({ k: 'beam', x, y: GY, c: c[2], s: 30, life: .9 }); this.p({ k: 'rays', x, y: GY - 48, c: c[1], s: 190, life: .7, rot: $r(TAU), vr: .9, n: 12 }); this.p({ k: 'glow', x, y: GY - 44, c: c[2], s: 200, life: .6 })
     for (let i = 0; i < 3; i++) this.p({ k: 'ring', x, y: GY - 40, c: c[2], s: 10 + i * 12, life: .45 + i * .14, wait: i * .07 }); this.many(34, () => { const a = $r(TAU), v = $r(180, 900); return { k: 'twinkle', x, y: GY - 44, c: Math.random() < .65 ? c[2] : '#ffffff', vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 120, d: 4, s: $r(7, 20), life: $r(.5, 1.2), rot: $r(-.4, .4), vr: $r(-2, 2) } })

@@ -95,6 +95,9 @@ export const TUNING = {
   pets: { effort: 50, start: 3, max: 10, next: (level: number) => 10 + 10 * level, treat: 5, love: { full: 4, active: 4, bosses: 0.5, runs: 2, work: 0.25, falls: 2 }, beside: 2, boarDays: 7, tortoiseDays: 30, ravenFalls: 4,
     surge: 0.02, gold: 0.03, away: 1, haul: 0.05, work: 0.02, boss: 0.02 },
 
+  // The Book of Deeds: the share of it that is filled, in percent, and the bonus that brings for good. They add up.
+  marks: [[10, { gold: 0.1 }], [25, { all: 0.03 }], [50, { work: 0.15 }], [100, { all: 0.1 }]] as [number, { gold?: number; all?: number; work?: number }][],
+
   tokens: [10, 20, 30, 45, 60, 80, 100], // the levels that bring a change token. Only habits raise the level, so only habits earn one.
   // The store. Gems come from the daily chest and from bosses, and buy shields and pauses. Nothing here may ever touch Power, chests or the leaderboard.
   // big: every so many daily chests, one holds more. hold: how many can be bought ahead. Earned ones have no limit.

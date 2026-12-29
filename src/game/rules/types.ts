@@ -15,6 +15,7 @@ import type { PetId, PetView } from './pets'
  *   dungeon.ts  streak + effort     ->  runs, goods   doors that ask for a streak, and what a run does to the boss both sides race for
  *   pets.ts     deeds + effort ->  pets, treats  each found by one deed, each pushing along something that is there already. Never Power
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
+ *   deeds.ts    how full the book is   ->  Mods          a bonus for good at each mark, and a seal beside the name
  *   tree.ts     feathers               ->  nodes         what feathers buy, and what each node changes elsewhere
  *   waves.ts    Power + time               ->  waves, gold   knows nothing about where Power came from
  *   game.ts     ties them together         ->  View, rewards and what the person can do
@@ -92,6 +93,7 @@ export interface Game {
   heirs?: Record<string, number> // what feathers bought before there was a tree. No longer read, so those feathers are free again
   kept?: string[] // systems he had opened before the waves for them moved
   byname?: string // the title from the Book of Deeds he wears
+  deeds?: number // the highest mark the Book of Deeds has reached, in percent (deeds.ts). New pages never take it away
   train: Record<string, number>
   study: Record<string, number>
   talents: Record<string, number>

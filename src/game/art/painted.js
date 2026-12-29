@@ -14,7 +14,8 @@ const URLS = import.meta.glob('../../assets/pieces/*.webp', { eager: true, query
 // ---------------------------------------------------------------- the pieces themselves
 const ROOM = 14e6 // bytes of pictures to keep ready in each thread. What was used longest ago goes first.
 const got = new Map(), coming = new Map(); let bytes = 0
-const size = c => c.width * c.height * 4, picture = n => { const c = got.get(n); if (c) { got.delete(n); got.set(n, c) } return c }
+const size = c => c.width * c.height * 4
+export const picture = n => { const c = got.get(n); if (c) { got.delete(n); got.set(n, c) } return c }
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
 /** A painting that need() has brought, or nothing. */
 export const painting = picture

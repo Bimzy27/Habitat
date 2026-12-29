@@ -3,6 +3,7 @@ import { REALMS } from './realms.js'
 import { ART } from './gear.js'
 import { FIGURE } from './heroes.js'
 import { heroPieces, need } from './painted.js'
+import { Pal } from './pets.js'
 import { Fight } from './fight.js'
 import { Show } from './show.js'
 import { REEL } from './reel.js'
@@ -21,4 +22,4 @@ const stand = (cv, { realm = 0, tier = 1, worn, race, shot = [1.62, -22, -72] })
   const f = new Fight(cv, { fixed: 1, app: true, realm, tier, gear: worn, race, shot }); f.E = []; f.P = []; f.word = null; const w = f.way; f.c.sw = w === 'bow' ? .35 : w === 'staff' ? -1.32 : -2.3; f.c.re = w === 'bow' ? 16 : w === 'staff' ? 15 : 9; f.t = 2; for (let i = 0; i < 60; i++) f.idle(1 / 60); f.blink = 2; f.draw(); return f
 }
 const palette = REALMS.map(r => ({ dark: r.body, panel: r.body2, rim: r.rim, hot: r.blade[2] }))
-export { ART, Fight, REEL, Show, dress, drawItem, palette, stand }
+export { ART, Fight, Pal, REEL, Show, dress, drawItem, palette, stand }

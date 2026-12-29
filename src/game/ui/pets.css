@@ -1,6 +1,6 @@
 /* Pets: one up close on its oval of shadow, the six of them below. */
 .pet { justify-items: center; text-align: center; gap: 10px; } .pet p { margin: 0; } .pet .den, .meeting .den { position: relative; display: grid; place-items: center; min-height: 172px; } .pet .den .item { position: relative; animation: arrive .3s ease-out both; }
-.pet .ground { position: absolute; left: 14%; right: 14%; bottom: 8px; height: 22px; border-radius: 50%; background: #0b0814; }
+.alive { position: relative; display: block; } .alive canvas { position: absolute; pointer-events: none; }
 .unknown { display: grid; place-items: center; font-family: var(--pix); line-height: 1; color: rgb(255 255 255 / .22); }
 .pet .who { display: grid; gap: 5px; } .pet .who h3, .itemview.meeting h3 { margin: 0; font: 400 1.75rem/1 var(--pix); text-shadow: 0 3px 0 #0b0814; } .pet .who small { font: 400 1.0625rem/1 var(--pix); color: #ffd45c; opacity: 1; }
 .pet .line, .meeting p { font-size: 1rem; } .pet .helps { display: grid; gap: 4px; } .pet .helps b { font: 400 1.25rem/1.1 var(--pix); color: #5fe87a; } .pet .helps small, .pet .grow small { font-size: .9375rem; }

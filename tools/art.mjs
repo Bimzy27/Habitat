@@ -1,4 +1,4 @@
-/* Pictures of the drawings, in about ten seconds:  npm run art -- heroes | progress | styles | worn | held | items | foes | fights | skills | realms | tokens | trades | chests | duel   (saved in shots/) */
+/* Pictures of the drawings, in about ten seconds:  npm run art -- heroes | progress | styles | worn | held | items | foes | fights | skills | realms | tokens | trades | chests | duel | pets   (saved in shots/) */
 import { writeFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
 const save = arg('save'), shows = process.argv.slice(2).filter(x => !x.startsWith('--') && x !== save), url = await serve('dev'), b = await browser(); let bad = 0

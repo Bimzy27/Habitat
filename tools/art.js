@@ -4,9 +4,10 @@ import { Fight } from '/src/game/art/fight.js'
 import { Duel } from '/src/game/art/duel.js'
 import { Poser } from '/src/game/art/poses.js'
 import PIECES from '/src/game/art/pieces.json'
-import { duelPieces, grip, heroPieces, lairPieces, LOW, foePieces, need, sideOf } from '/src/game/art/painted.js'
+import { duelPieces, grip, heroPieces, lairPieces, LOW, foePieces, need, petPieces, sideOf } from '/src/game/art/painted.js'
 import { FIGURE } from '/src/game/art/heroes.js'
 import { drawItem } from '/src/game/art/index.js'
+import { moves, Pal } from '/src/game/art/pets.js'
 import { sight } from '/src/game/art/scenes.js'
 import { SKILLS, use } from '/src/game/art/skills.js'
 import { SPELLS } from '/src/game/art/spells.js'
@@ -88,6 +89,14 @@ const SHOWS = {
       await layers(grade); const { requestAnimationFrame: raf } = window; window.requestAnimationFrame = () => 0; const cv = document.createElement('canvas'), t = new Trove(cv, false); window.requestAnimationFrame = raf
       t.place(245, 520, 122, 440, 180); t.drop(grade); await layers(grade); let at = 0; const to = s => { for (; at < s; at += 1 / 60) t.move(1 / 60); t.draw(); const c = mk(245, 520); c.getContext('2d').drawImage(cv, 0, 0, 245, 520) }
       to(.3); to(.7); t.charge(C.slice(0, rank + 1)); const full = (rank + 1) * .34; to(.7 + full * .5); to(.7 + full); t.burst(C[rank], rank); for (const s of [.1, .25, .5, 2.5]) to(.7 + full + s); t.stop()
+    }
+  },
+  /** Every pet on its page: a line at rest, with a blink at the end, then a line for each thing it does. */
+  pets: async () => {
+    document.body.style.background = '#1d3557'; const c = document.createElement('canvas'); c.width = c.height = 328
+    for (const id of ['raven', 'boar', 'tortoise', 'mimic', 'mole', 'phoenix']) for (const [name, s] of [['', 2], ...moves(id)]) {
+      const f = new Pal(id); await f.ready(); await need(petPieces(id)); f.t = 0; f.blink = name ? 99 : 1.68; f.wait = 99; if (name) f.start(name); let at = 0
+      for (const u of [.12, .28, .42, .58, .72, .86]) { for (; at < s * u; at += 1 / 60) f.step(1 / 60); f.draw(c); mk(328, 328).getContext('2d').drawImage(c, 0, 0) } f.dispose()
     }
   },
   /** The empty realms. `npm run art -- realms --save all` makes the stills in src/assets/realms, shown until the fight has started. */

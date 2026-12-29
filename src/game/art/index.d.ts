@@ -31,6 +31,17 @@ export class Fight {
   on(wave: number, part: number, boss: boolean): void
   talk(line: string, wait?: number): void
 }
+/** A pet that lives: it breathes, blinks, and does something of its own now and then. calm: less often, for the small ones. */
+export class Pal {
+  constructor(id: string, o?: { calm?: boolean })
+  /** Resolves once its painting is there. */
+  ready(): Promise<void>
+  step(dt: number): void
+  /** view: how many hundredths of its picture fit across the canvas. More than 100 leaves room to jump. */
+  draw(cv: HTMLCanvasElement, view?: number): void
+  cheer(): void
+  dispose(): void
+}
 export const ART: Record<string, { slot: string; x?: string | null }>
 /** Resolves once it is drawn. */
 export function drawItem(cv: HTMLCanvasElement, id: string): Promise<void>

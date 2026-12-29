@@ -49,7 +49,7 @@ export function ItemButton({ g, item, pos, v, ...rest }: { g: Game; item?: Item;
 const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { weapon: [1.75, -24, -46], head: [3, -4, -62], body: [3, -2, -38], back: [2.2, -14, -44], shoulder: [3, -2, -44], legs: [3.2, 0, -20], feet: [3.4, 0, -14], waist: [3.4, 0, -30], hands: [3, 0, -32], wrist: [3, 0, -36], off: [2.4, 8, -40] }
 
 export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; item: Item; pos: Slot; v: View; onClose: () => void }) {
-  const has = v.owned.has(item.id), at = slotsFor(item).find(k => g.worn[k] === item.id), n = forgeOf(g, item.id), cost = forgeCost(item, n), ore = oreCost(item, n), dug = stock(g, 'mine'), art = useArt(), need = levelFor('forge', n), wait = need !== null && v.level < need, show = wear(g, item.id, pos)
+  const has = v.owned.has(item.id), at = slotsFor(item).find(k => g.worn[k] === item.id), n = forgeOf(g, item.id), cost = forgeCost(item, n, g), ore = oreCost(item, n, g), dug = stock(g, 'mine'), art = useArt(), need = levelFor('forge', n), wait = need !== null && v.level < need, show = wear(g, item.id, pos)
   const foot = has && <div className="game prow" style={tint(art, v.realm)}>
     {!(at && STARTER[at] === item.id) && <PixelButton main onClick={() => { equip(x => at ? takeOff(x, at) : wear(x, item.id, pos)); onClose() }}>{at ? tr('Take off') : tr('Equip')}</PixelButton>}
     <PixelButton spark disabled={need === null || wait || g.gold < cost || dug < ore} onClick={() => play(x => upgrade(x, item.id))}>{need === null ? tr('Fully upgraded') : <>{tr('Upgrade to +{n}', { n: n + 1 })}<Price n={cost} />{ore > 0 && <Price n={ore} icon="mat-ore" />}</>}</PixelButton>

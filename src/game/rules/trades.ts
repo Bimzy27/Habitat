@@ -49,7 +49,7 @@ type Knows = { g: Game; level: number; best: number; feast: boolean }
 /** What the rules of a single profession need to know. effort: all of it, from the first day on. */
 export type Crew = Knows & { effort: number }
 /** Hours of work done in an hour. */
-export const speedOf = ({ g, level, feast }: Knows, id: TradeId) => (1 + (g.tools[id] ?? 0) * T.trades.tool) * (1 + (g.halls.shed ?? 0) * T.halls.work) * workBy(g) * workFor({ g, level }) * (feast && isOpen(g, 'fish') && served(g, 'pie') ? 1 + dish('work', g.dishes.pie ?? 0) : 1) * (focusOf(g) === id ? T.trades.focus : 1)
+export const speedOf = ({ g, level, feast }: Knows, id: TradeId) => (1 + (g.tools[id] ?? 0) * T.trades.tool) * (1 + (g.halls.shed ?? 0) * T.halls.work * (1 + gift(g, 'keep'))) * workBy(g) * workFor({ g, level }) * (feast && isOpen(g, 'fish') && served(g, 'pie') ? 1 + dish('work', g.dishes.pie ?? 0) * (1 + gift(g, 'cook')) : 1) * (focusOf(g) === id ? T.trades.focus : 1)
 export const focusOf = (g: Game): TradeId => TRADE[g.focus as TradeId]?.id ?? 'mine'
 export const dishOf = (g: Game) => DISHES.some(d => d.id === g.feast) ? g.feast : 'stew'
 /** Whether a dish is on the table. One is, unless a vow brings them all. */
@@ -82,11 +82,11 @@ export const store = (g: Game, m: Mats | undefined, by = 1): Game['trades'] => {
 export const stock = (g: Game, id: TradeId) => Math.floor(g.trades[id]?.s ?? 0)
 
 // ---- what goods and gold buy
-export const toolCost = (n: number) => Math.round(T.trades.toolGold * T.trades.toolGrows ** n / 5) * 5
+export const toolCost = (n: number, g: Pick<Game, 'tree'> = {}) => Math.round(T.trades.toolGold * T.trades.toolGrows ** n * (1 - gift(g, 'tools')) / 5) * 5
 export const hallCost = (n: number) => Math.round(T.halls.cost * T.halls.grows ** n)
 export const dishCost = (n: number) => Math.round(T.dishes.cost[0] * T.dishes.cost[1] ** n)
 /** cap: the highest level his own level allows. */
-export function sharpen(g: Game, id: TradeId, cap: number): Game { const n = g.tools[id] ?? 0, cost = toolCost(n); return n >= cap || g.gold < cost ? g : { ...g, gold: g.gold - cost, tools: { ...g.tools, [id]: n + 1 } } }
+export function sharpen(g: Game, id: TradeId, cap: number): Game { const n = g.tools[id] ?? 0, cost = toolCost(n, g); return n >= cap || g.gold < cost ? g : { ...g, gold: g.gold - cost, tools: { ...g.tools, [id]: n + 1 } } }
 export function raise(g: Game, id: string, cap: number): Game { const n = g.halls[id] ?? 0, cost = hallCost(n); return n >= cap || stock(g, 'wood') < cost || !HALLS.some(h => h.id === id) ? g : { ...g, trades: store(g, { wood: cost }, -1), halls: { ...g.halls, [id]: n + 1 } } }
 export function season(g: Game, id: string, cap: number): Game { const n = g.dishes[id] ?? 0, cost = dishCost(n); return n >= cap || stock(g, 'fish') < cost || !DISHES.some(d => d.id === id) ? g : { ...g, trades: store(g, { fish: cost }, -1), dishes: { ...g.dishes, [id]: n + 1 } } }
 export const spotName = (t: Trade, spot: number) => `${t.spots[spot]}, ${REALMS[spot].name}`

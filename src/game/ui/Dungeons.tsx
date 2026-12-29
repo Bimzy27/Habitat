@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import type { State } from '../../lib/types'
 import type { Go } from '../../App'
@@ -9,7 +9,7 @@ import { useAccount } from '../../lib/cloud'
 import { clearRaid, loadRaid, runsOf, useRaid } from '../../lib/raid'
 import { useBoard } from '../../lib/ranks'
 import { Ask, Gives } from '../../components/Hint'
-import { burst, flash, isStill, party, punch } from '../../components/juice'
+import { burst, isStill, party, punch } from '../../components/juice'
 import { HabitIcon, onBack } from '../../components/ui'
 import { gather } from '../rules/layers'
 import { fighter } from '../rules/game'
@@ -20,7 +20,8 @@ import { standing } from '../rules/standing'
 import { TRADES } from '../rules/trades'
 import { TUNING } from '../rules/tuning'
 import type { View } from '../rules/types'
-import { Bar, Chest, Coin, Count, ItemIcon, PixelButton, Portrait, realmStill, span } from './bits'
+import { Bar, Chest, Coin, Count, ItemIcon, PixelButton, realmStill, span } from './bits'
+import { Arena, type Hit } from './Arena'
 import { Crest } from './Nameplate'
 import { foe } from './Road'
 import { NamePicker } from './Ranks'
@@ -90,32 +91,31 @@ const Loot = ({ haul }: { haul: Haul }) => <span className="haul">{haul.gold > 0
 
 /** One run over the whole screen: a choice in each room, then the boss. The key is only used when the last choice is made, and what was won is safe before the first blow. */
 function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: Door; streak: number; week: string; onClose: () => void }) {
-  const box = useRef<HTMLDialogElement>(null), boss = useRef<HTMLDivElement>(null), me = useRef<HTMLDivElement>(null), close = useRef(onClose), [picks, setPicks] = useState<BoonId[]>([]), [end, setEnd] = useState<{ score: number; damage: number; blows: number[]; haul: Haul; bar: Life | null } | null>(null), [at, setAt] = useState(0); close.current = onClose
-  const r = useRaid(), own = raceOf(s.game.race).side, rooms = useRef(roomsOf(s.game, door)), realm = raidRealm(week), blows = blowsOf(blowsAt(door, v.power), picks), full = blowsOf(D.blows[1], ['flurry', 'finish']), room = picks.length, done = !!end && at >= end.blows.length
-  useLayoutEffect(() => { soon('found-1', 'crit', 'thump', 'slam', 'victory', 'roar-' + realm); const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current()) }, [])
+  const box = useRef<HTMLDialogElement>(null), pit = useRef<HTMLDivElement>(null), close = useRef(onClose), [picks, setPicks] = useState<BoonId[]>([]), [end, setEnd] = useState<{ score: number; damage: number; blows: number[]; haul: Haul; bar: Life | null } | null>(null), [at, setAt] = useState(0), [over, setOver] = useState(false), [turn, setTurn] = useState(0), [top, setTop] = useState(0); close.current = onClose
+  const r = useRaid(), own = raceOf(s.game.race).side, rooms = useRef(roomsOf(s.game, door)), realm = raidRealm(week), blows = blowsOf(blowsAt(door, v.power), picks), full = blowsOf(D.blows[1], ['flurry', 'finish']), room = picks.length, done = !!end && over
+  useLayoutEffect(() => { soon('found-1', 'swing', 'hit', 'thump', 'crit', 'parry', 'slam', 'land', 'bow', 'block', 'bolt', 'fell', 'victory', 'roar-' + realm); const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current()) }, [])
   const take = (all: BoonId[], el?: Element) => {
     if (end || room >= ROOMS) return
     if (el) { sfx('found-1'); punch(el); burst(el, { n: 16, reach: 80, ring: true }) } setPicks(all); if (all.length < ROOMS) return
     // Read before the runner hands this run in, so his own blows are still to come.
     const bar = r.raid?.week === week && r.raid.named ? r.raid.sides[own] : null; let out: ReturnType<typeof enter> = null
     play(g => { out = enter(gather(g, today()), fighter(v, streak), door, all, Date.now()); return out?.g ?? g }); const won = out as ReturnType<typeof enter>
-    if (!won) return onClose(); setAt(isStill() ? won.blows.length : 0); setEnd({ ...won, bar })
+    if (!won) return onClose(); setAt(isStill() ? won.blows.length : 0); setOver(isStill()); setEnd({ ...won, bar })
   }
   const sum = end ? end.blows.reduce((a, b) => a + b, 0) : 1, hit = (i: number) => end ? Math.max(1, Math.round(end.damage * end.blows[i] / sum)) : 0
-  useEffect(() => {
-    if (!end || done) { if (done) { sfx('victory'); if (!isStill()) party(box.current) } return }
-    const h = setTimeout(() => {
-      const top = end.blows[at] >= Math.max(...end.blows) * .99; if (!isStill()) { me.current?.animate([{ transform: 'none' }, { transform: 'translateX(46px) rotate(5deg)', offset: .35 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); boss.current?.animate([{ transform: 'none' }, { transform: `translateX(${top ? 26 : 13}px) rotate(${top ? 7 : 3}deg)`, offset: .4 }, { transform: 'none' }], { duration: 320, delay: 90, easing: 'ease-out' }) }
-      sfx(top ? 'crit' : 'thump', { wait: .12 }); if (top) sfx('slam', { wait: .16 }); flash(boss.current, top ? 520 : 300); burst(boss.current, { n: top ? 22 : 9, reach: top ? 130 : 70, size: top ? 20 : 14, ring: top }); setAt(at + 1)
-    }, at ? 430 : 850); return () => clearTimeout(h)
-  }, [end, at, done])
-  const fighting = !!end && !done; useEffect(() => { if (fighting) { sfx('roar-' + realm); return borrow('boss') } }, [fighting])
+  // What the fight shows of each blow (Arena.tsx). It tells when one has landed, and the health of the boss follows.
+  const hits = useMemo<Hit[] | null>(() => end && end.blows.map((b, i) => ({ text: num(hit(i)), top: b >= Math.max(...end.blows) * .99 })), [end])
+  useEffect(() => { if (done) { sfx('victory'); if (!isStill()) party(box.current) } }, [done])
+  // The picture keeps its size, or every pose would have to be painted again. Afterwards it slides up, and its sky goes behind the health of the boss.
+  useLayoutEffect(() => { const p = pit.current, a = box.current?.querySelector<HTMLElement>('.bout'); if (!p || !a) return; const fit = () => setTop(p.offsetTop + p.offsetHeight - a.offsetHeight), eye = new ResizeObserver(fit); fit(); eye.observe(p); eye.observe(a); eye.observe(box.current!); return () => eye.disconnect() }, [end, done])
+  const fighting = !!end && !done; useEffect(() => { if (fighting) return borrow('boss') }, [fighting])
   const dealt = end ? done ? end.damage : end.blows.slice(0, at).reduce((a, _, i) => a + hit(i), 0) : 0, max = end?.bar?.health ?? (end ? Math.round(end.damage / Math.max(1, end.score) * 100) : 1), start = end?.bar ? life(end.bar).left : max, left = start - dealt > 0 ? start - dealt : end?.bar ? ((start - dealt) % max + max) % max || max : 0
-  const again = () => { rooms.current = roomsOf(get().game, door); setPicks([]); setEnd(null); setAt(0) }
+  const again = () => { rooms.current = roomsOf(get().game, door); setPicks([]); setEnd(null); setAt(0); setOver(false); setTurn(turn + 1) }
   const card = (b: BoonId): ReactNode => <button key={b} className="offer" onClick={e => take([...picks, b], e.currentTarget)}><ItemIcon id={BOON[b].icon} size={74} /><b>{BOON[b].name}</b><small>{BOON[b].says}</small></button>
   return <dialog ref={box} className={`game delve ${end ? done ? 'is-over' : 'is-fight' : 'is-choose'}`} aria-label={door.name} onCancel={e => { e.preventDefault(); onClose() }}>
     <img className="far" src={realmStill(end ? realm : door.realm)} alt="" />
     <div className="in">
+      <Arena key={turn} s={s} v={v} realm={realm} label={raidBoss(week)} hits={hits} over={over} at={at} top={top} onHit={n => setAt(a => Math.max(a, n))} onOver={() => { setAt(end?.blows.length ?? 0); setOver(true) }} />
       <header><div><h2>{end ? raidBoss(week) : door.name}</h2>{!end && <p>{tr('Room {n} of {max}', { n: Math.min(ROOMS, room + 1), max: ROOMS })}</p>}</div><button className="icon-btn" onClick={onClose} aria-label={tr('Close')}><X size={22} /></button></header>
       {!end ? <>
         <ol className="rooms" aria-hidden>{Array.from({ length: ROOMS + 1 }, (_, i) => <li key={i} className={i < room ? 'done' : i === room ? 'here' : ''}>{i < room ? <ItemIcon id={BOON[picks[i]].icon} size={30} /> : i === ROOMS ? <img src={foe(realm)} alt="" /> : <b>{i + 1}</b>}</li>)}</ol>
@@ -124,8 +124,8 @@ function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: D
         <footer><PixelButton onClick={() => take([...picks, ...plainPicks(s.game, door).slice(room)])}>{tr('Choose for me')}</PixelButton></footer>
       </> : <>
         <div className="bosslife"><Bar kind="boss" value={left} max={max} label={tr('Health of the boss')} /><p>{end.bar && <Crest side={own} size={22} />}<b>{num(left)}</b>{end.bar && <small>{SIDES[own].name}</small>}</p></div>
-        <div className="pit"><div className="champ" ref={me}><Portrait worn={s.game.worn} race={s.game.race} realm={realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={done ? 1 : 0} /></div><div className="fiend" ref={boss}><img src={foe(realm, !done && at % 2 === 1)} alt={raidBoss(week)} /></div>{!done && at > 0 && <b className={'dealt' + (end.blows[at - 1] >= Math.max(...end.blows) * .99 ? ' big' : '')} key={at}>{num(hit(at - 1))}</b>}</div>
-        {!done ? <><div className="tally"><Blade list={end.blows} now={at} /></div><button className="tap" aria-label={tr('Skip the fight')} onClick={() => setAt(end.blows.length)} /></> : <div className="outcome" aria-live="polite">
+        <div className="pit" ref={pit} />
+        {!done ? <><div className="tally"><Blade list={end.blows} now={at} /></div><button className="tap" aria-label={tr('Skip the fight')} onClick={() => { setAt(end.blows.length); setOver(true) }} /></> : <div className="outcome" aria-live="polite">
           <strong><Count from={0} to={end.damage} /></strong><p>{tr('damage to the boss')}</p>
           <div className="gauged"><Bar kind="xp" value={end.score} max={100} label={tr('Against a perfect run')} /><small>{tr('{p} of a perfect run', { p: pct(end.score / 100) })}</small></div>
           <Loot haul={end.haul} />

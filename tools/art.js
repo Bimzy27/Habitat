@@ -1,9 +1,10 @@
 /* The page behind `npm run art`. Draws straight from the source, so a changed drawing can be seen without playing up to it. */
 import '@fontsource/lilita-one'
 import { Fight } from '/src/game/art/fight.js'
+import { Duel } from '/src/game/art/duel.js'
 import { Poser } from '/src/game/art/poses.js'
 import PIECES from '/src/game/art/pieces.json'
-import { grip, heroPieces, lairPieces, LOW, foePieces, need, petPieces, sideOf } from '/src/game/art/painted.js'
+import { duelPieces, grip, heroPieces, lairPieces, LOW, foePieces, need, petPieces, sideOf } from '/src/game/art/painted.js'
 import { FIGURE } from '/src/game/art/heroes.js'
 import { drawItem } from '/src/game/art/index.js'
 import { moves, Pal } from '/src/game/art/pets.js'
@@ -108,9 +109,20 @@ const SHOWS = {
     for (const [i, id] of Object.keys(SPELLS).entries()) { const stance = Object.keys(L)[Math.floor(i / 6)]; if (of && of !== stance) continue; for (const [stars, at] of [[0, .12], [0, .3], [0, .5], [5, .3], [5, .55]]) { const r = i % 7, race = RACES[i % 6], gear = { ...SET(r), weapon: L[stance], off: undefined }, c = mk(360, 300); await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: r, gear, race, might: 200, moves: ['Woodcutter'] })
       f.weak = stance; f.E = []; f.spawn(f.hx + 110); for (let k = 0; k < 20; k++) f.step(1 / 60); f.E.forEach(e => e.hp = 99); use(f, { id, name: '', stars }, f.E[0]); const foe = f.E[0].x; f.P.filter(p => p.k === 'skill').forEach(p => { p.x = p.x > f.hx + 60 ? foe : p.x }); for (let k = 0; k < at * 60; k++) f.step(1 / 60); f.word = null; f.card = 0; f.draw() } }
   },
+  /** The fight at the end of a dungeon, moment by moment. `duel` is the whole of it, `duel-<act>` one act (clash, rise, leap, lock, spin, dash, arrows, comet, finale), `duel-bosses` each boss in the same few moments. */
+  duel: async act => {
+    const film = async (i, act, at, w, h) => {
+      const race = RACES[i % 6], base = SET(i), by = t => ({ ...base, weapon: t, off: undefined }), kits = { melee: { gear: base }, ranged: { gear: by('bo-long') }, magic: { gear: by('st-moon') } }; await sight(i); await need([...Object.values(kits).flatMap(k => heroPieces(hero(race), k.gear)), ...duelPieces(i)])
+      const cv = document.createElement('canvas'), f = new Duel(cv, { calm: true, realm: i, race, tier: 2, might: 200, kits, room: { w, h, d: 1 } }), text = '12,480', seen = []; f.onsay = s => seen.push(s); if (act) { f.going = true; f.list = []; f.follow = () => {}; f[act]({ i: 0, text, top: act === 'lock' }) } else f.begin(Array.from({ length: 6 }, (_, i) => ({ text, top: i === 3 })))
+      let n = 0; for (const s of at) { for (; n < s * 60; n++) { f.step(1 / 60); if (f.atk || f.since < .4 || n % 4 === 0) f.draw() } f.draw(); const c = mk(w, h), g = c.getContext('2d'); g.drawImage(cv, 0, 0, w, h); g.fillStyle = '#fff'; g.font = '12px sans-serif'; g.fillText(s.toFixed(2), 5, 13) } console.log(act, seen.join(', ')); f.dispose()
+    }
+    const row = (from, to, n) => Array.from({ length: n }, (_, i) => from + (to - from) * i / (n - 1))
+    if (act === 'bosses') for (let i = 0; i < 7; i++) await film(i, 'clash', [.2, .3, .38, .44, .6], 390, 330); else if (act) await film(+new URLSearchParams(location.search).get('n') || 4, act, row(.05, { finale: 3.4, comet: 1.3, spin: 1.2, arrows: 1.3, lock: 1.2 }[act] || .95, act === 'finale' ? 40 : 25), 390, 330); else await film(4, null, row(.1, 9, 60), 390, 330)
+  },
   /** Every realm in the middle of a fight, then its boss. */
   fights: async () => { for (let r = 0; r < 7; r++) { await battle(RACES[r % 6], { ...SET(r), ...arms[r % arms.length] }, r, false); await battle(RACES[(r + 3) % 6], arms[(r + 2) % arms.length], r, true) } }
 }
 await document.fonts.load('20px "Lilita One"')
+for (const s of ['bosses', 'clash', 'rise', 'leap', 'lock', 'spin', 'dash', 'arrows', 'comet', 'finale']) SHOWS['duel-' + s] = () => SHOWS.duel(s)
 for (const s of ['melee', 'ranged', 'magic']) SHOWS['spells-' + s] = () => SHOWS.spells(s)
 await SHOWS[new URLSearchParams(location.search).get('show') || 'heroes'](); document.title = 'ready'

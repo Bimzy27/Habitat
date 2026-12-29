@@ -1,9 +1,9 @@
-/* Pictures of the drawings, in about ten seconds:  npm run art -- heroes | progress | styles | worn | held | items | foes | fights | skills | realms | tokens | trades | chests | pets   (saved in shots/) */
+/* Pictures of the drawings, in about ten seconds:  npm run art -- heroes | progress | styles | worn | held | items | foes | fights | skills | realms | tokens | trades | chests | duel | pets   (saved in shots/) */
 import { writeFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
 const save = arg('save'), shows = process.argv.slice(2).filter(x => !x.startsWith('--') && x !== save), url = await serve('dev'), b = await browser(); let bad = 0
 for (const s of shows.length ? shows : ['heroes', 'styles', 'items', 'fights']) {
-  const p = await b.newPage({ viewport: { width: s === 'fights' ? 1510 : s === 'styles' ? 1010 : 2010, height: 800 } }); p.on('pageerror', e => { bad++; console.error(s, e.stack) })
+  const p = await b.newPage({ viewport: { width: s === 'fights' ? 1510 : s === 'styles' ? 1010 : 2010, height: 800 } }); p.on('console', m => m.type() !== 'debug' && !/vite/.test(m.text()) && console.log(m.text())); p.on('pageerror', e => { bad++; console.error(s, e.stack) })
   await p.goto(`${url}tools/art.html?show=${s}`); await p.waitForFunction(() => document.title === 'ready', null, { timeout: 60000 }).catch(() => bad++); await p.screenshot({ path: `shots/art-${s}.png`, fullPage: true }); console.log(`shots/art-${s}.png`); const dir = { tokens: 'icons', realms: 'realms' }[s]; if (dir && save) for (const k of save === 'all' ? await p.$$eval('canvas[id]', l => l.map(c => c.id)) : [save]) { writeFileSync(`src/assets/${dir}/${k}.webp`, Buffer.from(await p.evaluate(k => document.getElementById(k).toDataURL('image/webp', +k >= 0 ? .8 : .92).split(',')[1], k), 'base64')); console.log(`src/assets/${dir}/${k}.webp`) } await p.close()
 }
 await b.close(); stop(bad ? 1 : 0)

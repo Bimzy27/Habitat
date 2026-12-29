@@ -92,15 +92,15 @@ describe('layers', () => {
     const v = view({ ...at(710, { feathers: 40, tree: ['fury-a', 'fury-b', 'fury-c', 'fury-s'], train: { might: 2 }, study: { blade: 1 } }), days: { [D]: { e: 100, p: 0, k: { focus: 100 } } } }, [], D)
 expect(v.layers.filter(l => !l.open || l.mult < .99)).toEqual([]); expect(v.layers.find(l => l.id === 'feathers')!.mult).toBeGreaterThan(1.1); expect(v.power).toBeGreaterThan(view(at(710), [], D).power)
   })
-  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 51, 151, 201, 231, 401, 551].map(open)).toEqual([7, 8, 9, 10, 11, 12, 13]); expect(LAYERS).toHaveLength(13) })
+  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 31, 51, 151, 231, 401, 551].map(open)).toEqual([7, 8, 9, 10, 11, 12, 13]); expect(LAYERS).toHaveLength(13) })
   it('ties upgrades to his level, which only habits raise', () => {
     const rich = trainAll({ ...game(), gold: 1e12 }), cap = capOf(rich, 'train'); expect(Object.values(rich.train)).toEqual([cap, cap, cap, cap]); expect(train(rich, 'might')).toBe(rich)
     const g = { ...rich, days: { [D]: { e: 100, p: 0 } } }; expect(train(g, 'might').train.might).toBe(cap + 1)
   })
   it('sets out again with feathers and keeps everything but the wave and training', () => {
-    const g: Game = { ...at(750, { train: { might: 3 }, study: { blade: 2 }, forge: { knight: 1 } }), days: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [addDays(D, i), { e: 100, p: 0 }])) }, d = addDays(D, 19), n = view(g, [], d).ascend; expect(n).toBe(66)
-    const a = ascend(g, d), v = view(a, [], d); expect(a.run).toEqual({ wave: 1, part: 0 }); expect(a.train).toEqual({}); expect([a.feathers, a.study, a.forge, v.best, v.level, v.ascend]).toEqual([66, g.study, g.forge, 750, view(g, [], d).level, 0])
-    expect(v.rewards.filter(r => r.grade === 'boss')).toHaveLength(14); expect(ascend(at(50), D).climb).toBe(0)
+    const g: Game = { ...at(750, { train: { might: 3 }, study: { blade: 2 }, forge: { knight: 1 } }), days: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [addDays(D, i), { e: 100, p: 0 }])) }, d = addDays(D, 19), n = view(g, [], d).ascend; expect(n).toBe(78)
+    const a = ascend(g, d), v = view(a, [], d); expect(a.run).toEqual({ wave: 1, part: 0 }); expect(a.train).toEqual({}); expect([a.feathers, a.study, a.forge, v.best, v.level, v.ascend]).toEqual([78, g.study, g.forge, 750, view(g, [], d).level, 0])
+    expect(v.rewards.filter(r => r.grade === 'boss')).toHaveLength(14); expect(ascend(at(30), D).climb).toBe(0)
   })
 })
 describe('two devices', () => {

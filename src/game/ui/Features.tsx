@@ -3,6 +3,7 @@ import { ArrowDown, ChevronsRight } from 'lucide-react'
 import type { State } from '../../lib/types'
 import type { Go } from '../../App'
 import { today } from '../../lib/dates'
+import { useDesk } from '../../lib/desk'
 import { useBoard } from '../../lib/ranks'
 import { Ask, Gives, Hint } from '../../components/Hint'
 import { burst, punch } from '../../components/juice'
@@ -10,23 +11,23 @@ import { Back, HabitIcon, Sheet } from '../../components/ui'
 import { capOf, levelFor, study, studyCost, studyHours, train, trainAll, trainCost, trying, upgradeAll, wearBest } from '../rules/game'
 import { habitBoost } from '../rules/layers'
 import { bookOf, bynameOf } from '../rules/book'
-import { isFull, lesson, type Opens, sworn } from '../rules/chapters'
-import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, RARITIES, REALMS, RELICS, slotsFor, TOPICS, TRACKS } from '../rules/items'
+import { lesson, type Opens, sworn, timeToGo } from '../rules/chapters'
+import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, REALMS, RELICS, SLOTS, TOPICS, TRACKS } from '../rules/items'
 import { gemsOf } from '../rules/purse'
 import { raceOf, STYLES } from '../rules/races'
 import { STAT } from '../rules/stats'
 import { TRADES } from '../rules/trades'
 import { canLearn, forget, inPath, learn, learnAll, PATHS, ROW, spent, TALENT } from '../rules/talents'
 import { TUNING } from '../rules/tuning'
-import type { Game, Item, Kind, View } from '../rules/types'
+import type { Game, Kind, Slot, View } from '../rules/types'
 import { Reshape } from './Allegiance'
-import { Bar, Chest, Coin, Count, Gem, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RARITY, RealmArt, span, tint } from './bits'
+import { Bar, Chest, Coin, Count, Gem, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RealmArt, span, tint } from './bits'
 import { Crest } from './Nameplate'
 import { Book } from './Book'
 import { Seal } from './Seal'
 import { Character } from './Character'
 import { Feathers } from './Feathers'
-import { ItemSheet, PaperDoll } from './Items'
+import { BagList, Fits, PaperDoll } from './Items'
 import { Dungeons } from './Dungeons'
 import { RanksScreen } from './Ranks'
 import { Daily, Store } from './Store'
@@ -80,29 +81,28 @@ export function HowItWorks({ s, v, onClose }: { s: State; v: View; onClose: () =
 
 // ---- one page for each feature
 
+const bagName = (v: View) => tr('Bag, {n} of {max}', { n: [...v.owned].filter(id => ITEM[id]).length, max: ITEMS.length })
 function Bag({ s, g, v, onClose }: PageProps & { onClose: () => void }) {
-  const [item, setItem] = useState<Item | null>(null), art = useArt(), have = [...v.owned].map(id => ITEM[id]).filter(Boolean).sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity)), on = new Set(Object.values(g.worn))
-  return <Sheet title={tr('Bag, {n} of {max}', { n: have.length, max: ITEMS.length })} onClose={onClose}><div className="game itemview" style={tint(art, v.realm)}>
-    <ul className="bag">{have.map(i => <li key={i.id}><button className={on.has(i.id) ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={52} />{i.name}<small>{on.has(i.id) ? tr('Worn') : RARITY[i.rarity].name}</small></button></li>)}</ul>
-    {item && <ItemSheet s={s} g={g} item={item} pos={slotsFor(item)[0]} v={v} onClose={() => setItem(null)} />}
-  </div></Sheet>
+  const art = useArt()
+  return <Sheet title={bagName(v)} onClose={onClose}><div className="game itemview" style={tint(art, v.realm)}><BagList s={s} g={g} v={v} /></div></Sheet>
 }
 const ARMS: Record<string, string> = { heavy: 'ax-wood', shield: 'of-kite', swift: 'da-shiv', bow: 'bo-short', staff: 'st-oak' }
 /** The five ways to fight, and what to hold for each. */
 const Ways = ({ now }: { now: string }) => <ul className="ways">{STYLES.map(x => <li key={x.id} className={x.id === now ? 'on' : ''} aria-current={x.id === now || undefined}><ItemIcon id={ARMS[x.id]} size={38} /><span><b>{x.name}</b><small>{x.arms}</small></span></li>)}</ul>
 function Gear({ s, g, v, go }: PageProps) {
-  const [shown, setShown] = useState(true), [bag, setBag] = useState(false), race = raceOf(g.race), name = useBoard().me?.name, best = wearBest(g, today()), by = best === g ? 0 : trying(g, today())(best.worn) - v.power
+  const desk = useDesk(), [pos, setPos] = useState<Slot | null>(null), [shown, setShown] = useState(true), [bag, setBag] = useState(false), race = raceOf(g.race), name = useBoard().me?.name, best = wearBest(g, today()), by = best === g ? 0 : trying(g, today())(best.worn) - v.power
   // He celebrates what the person chose, or a new level, not the small steps the fight makes by itself.
   const joy = `${g.acted}/${v.level}`, cheer = useRef({ joy, n: 0, power: v.power }); if (cheer.current.joy !== joy) cheer.current = { joy, power: v.power, n: cheer.current.n + (v.power > cheer.current.power ? 1 : 0) }; else cheer.current.power = v.power
   return <>
     <div className={'plate ' + race.side}><Crest side={race.side} size={44} /><b><Seal at={g.deeds ?? 0} size={24} />{name ? `${name}, ` : ''}{race.name} {v.style.name}{bynameOf(g) && <small>{bynameOf(g)}</small>}</b><Ask say={tr('What decides how you fight')} title={tr('Your gear decides how you fight')} tip={<Ways now={v.style.id} />} /><Reshape s={s} className="pbtn" /></div>
     <section className="sheet-hero">
-      <PaperDoll s={s} g={g} v={v} cheer={cheer.current.n} />
+      <PaperDoll s={s} g={g} v={v} cheer={cheer.current.n} {...(desk && { picked: pos, onPick: (k: Slot) => setPos(pos === k ? null : k) })} />
       <Might power={v.power} onSeen={setShown}><Ask say={tr('What makes your power')} title={tr('Where power comes from')} tip={<PowerTip v={v} />} /></Might>
       <Rank worn={g.worn} title={g.title} />
       {v.sets.map(x => <div className="setrow" key={x.name}><b>{tr('{name} set', { name: x.name })}</b><em>+{pct(x.bonus)}</em><Pips n={x.worn} of={10} label={tr('{n} of {max} worn', { n: x.worn, max: 10 })} /></div>)}
-      <div className="prow two">{best !== g && <PixelButton main spark onClick={() => equip(x => wearBest(x, today()))}>{tr('Wear strongest')}{by > 0 ? ` +${by.toLocaleString(locale)}` : ''}</PixelButton>}{best === g && upgradeAll(g) !== g && <PixelButton main spark onClick={() => play(upgradeAll)}>{tr('Upgrade all')}</PixelButton>}<PixelButton onClick={() => setBag(true)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton></div>
+      <div className="prow two">{best !== g && <PixelButton main spark onClick={() => equip(x => wearBest(x, today()))}>{tr('Wear strongest')}{by > 0 ? ` +${by.toLocaleString(locale)}` : ''}</PixelButton>}{best === g && upgradeAll(g) !== g && <PixelButton main spark onClick={() => play(upgradeAll)}>{tr('Upgrade all')}</PixelButton>}{!desk && <PixelButton onClick={() => setBag(true)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton>}</div>
     </section>
+    {desk && <section className="panel satchel"><header><h3>{pos ? SLOTS[pos] : bagName(v)}</h3>{pos && <PixelButton onClick={() => setPos(null)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton>}</header>{pos ? <Fits key={pos} s={s} g={g} pos={pos} v={v} /> : <BagList s={s} g={g} v={v} />}</section>}
     <PowerPop power={v.power} hidden={shown} />
     {bag && <Bag s={s} g={g} v={v} now={0} go={go} onClose={() => setBag(false)} />}
   </>
@@ -158,8 +158,8 @@ export const FEATURES: Feature[] = [
   { id: 'gear', name: tr('Gear'), icon: 'layer-gear', group: 'upgrade', Page: Gear },
   { id: 'talents', name: tr('Talents'), icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
   { id: 'train', name: tr('Trainer'), icon: 'layer-train', group: 'upgrade', Page: Train },
+  { id: 'feathers', name: tr('Feathers'), icon: 'layer-feathers', group: 'upgrade', opens: 'feathers', brings: () => [{ art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Set out again'), small: tr('to earn feathers') }, { art: <ItemIcon id="skill-fury" size={46} />, big: tr('A skill tree'), small: tr('feathers buy new skills') }], badge: (g, v) => v.ascend && timeToGo(g, v.told) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'trades', name: tr('Professions'), icon: 'layer-trades', group: 'upgrade', opens: 'mine', brings: () => TRADES.map(t => ({ art: <ItemIcon id={`tool-${t.id}`} size={46} />, big: t.name, small: tr('Wave {n}', { n: t.opens }) })), badge: (_, v) => newFinds(v) ? tr('New@found') : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },
-  { id: 'feathers', name: tr('Feathers'), icon: 'layer-feathers', group: 'upgrade', opens: 'feathers', brings: () => [{ art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Set out again'), small: tr('to earn feathers') }, { art: <ItemIcon id="skill-fury" size={46} />, big: tr('A skill tree'), small: tr('feathers buy new skills') }], badge: (_, v) => v.ascend && isFull({ d: v.told }) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', brings: () => TOPICS.slice(0, 3).map(t => ({ art: <ItemIcon id={TRADE[t.id]} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g, v, go }) => <Daily s={s} g={g} v={v} go={go} /> },
   { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', opens: 'dungeons', brings: () => [{ art: <HabitIcon name="tab-today" size={44} />, big: tr('A longer streak'), small: tr('opens harder doors that pay more') }, { art: <Chest grade="raid" size={48} />, big: tr('On Monday'), small: tr('a chest for everyone who fought') }], badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },

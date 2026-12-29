@@ -3,7 +3,7 @@ import { addDays, keyOf, midnight, range, weekday, weekStart } from '../lib/date
 import { blank } from '../lib/store'
 import { change, on } from '../lib/streaks'
 import { ascend, bank, become, begin, blankGame, delve, open, settle, view, wearBest } from '../game/rules/game'
-import { isFull, offers, vowsAtOnce } from '../game/rules/chapters'
+import { timeToGo, offers, vowsAtOnce } from '../game/rules/chapters'
 import { gather } from '../game/rules/layers'
 import { growAll } from '../game/rules/tree'
 import { openAll, spend } from '../game/rules/lab'
@@ -99,7 +99,7 @@ function visit(b: Bot, s: State, now: number): State {
   if (b.climbs) {
     const v = view(g, [], day); g = growAll(g)
     // A different vow each time, so every one of them gets played.
-    if (isFull({ d: v.told }) && v.ascend) { const e = v.full * TUNING.fullDay, l = offers(g, e, g.climb + 1).map(x => x.id), n = Math.floor(luck(b.id, g.climb, 'vow') * l.length); g = growAll(ascend(g, day, b.vows ?? [...l.slice(n), ...l.slice(0, n)].slice(0, vowsAtOnce(e)))) }
+    if (timeToGo(g, v.told) && v.ascend) { const e = v.full * TUNING.fullDay, l = offers(g, e, g.climb + 1).map(x => x.id), n = Math.floor(luck(b.id, g.climb, 'vow') * l.length); g = growAll(ascend(g, day, b.vows ?? [...l.slice(n), ...l.slice(0, n)].slice(0, vowsAtOnce(e)))) }
   }
   return { ...s, game: { ...g, acted: now } }
 }

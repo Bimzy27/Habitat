@@ -17,7 +17,7 @@ import { delveAll, firstDelve, type Hero as Fighter, joinDelve, keysOf, raidChes
 import { canSet, type Setting } from './jewels'
 import { awayBy, feedAll, joinPets, palOf, petsOf, treatsOf } from './pets'
 import { bossesBefore, fallsBefore, fight, health, isBoss, lasts, mustHave, place } from './waves'
-import { allowed, alone, feathersBy, isFull, isOpen, keptOf, LATER, lesson, paceOf, startWave } from './chapters'
+import { allowed, alone, feathersBy, isFull, isOpen, timeToGo, keptOf, LATER, lesson, paceOf, startWave } from './chapters'
 import { canGrow, gift, joinTree } from './tree'
 import { tr } from '../../lib/words'
 export { forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
@@ -200,7 +200,7 @@ const craftsOf = (f: Facts): Record<TradeId, number> => ({ mine: strikesOf(f), w
 function readyOf(g: Game, f: Facts, ascend: number): Record<string, boolean> {
   return {
     gear: !sameOutfit(bestOutfit(f), g.worn) || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
-    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), dungeons: keysOf(f) > 0, pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), feathers: isFull({ d: (f.effort - g.from) / T.fullDay }) && ascend > 0 || canGrow(g)
+    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), dungeons: keysOf(f) > 0, pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), feathers: timeToGo(g, (f.effort - g.from) / T.fullDay) && ascend > 0 || canGrow(g)
   }
 }
 /** Where he stands with the next boss. What it takes is told in his everyday Power, so the two numbers can be held side by side: power against bosses makes the boss's smaller. */
@@ -214,7 +214,7 @@ export function seen(g: Game, day: DateKey) { if (!isBoss(g.run.wave)) return g.
 export const retry = (g: Game): Game => g.run.down ? { ...g, run: { wave: g.run.wave, part: g.run.part } } : g
 export function view(g: Game, streaks: Streak[], today: DateKey): View {
   const f = gather(g, today), p = powerOf(f), { power, boss, sheet } = p, gear = gearOf(g, f.owned, f.level, 1), { wave, part } = g.run, next = Math.ceil(wave / T.wave.perFall), tier = T.swordDays.filter(n => f.active >= n).length
-  const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor(told * (T.feathers.each + (wave / T.feathers.per) ** T.feathers.steep) * feathersBy(g)) : 0, full = f.effort / T.fullDay, layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...(isOpen(g, 'dungeons') ? [] : [{ id: 'dungeons', name: tr('Dungeons'), opens: T.opens.dungeons }])].sort((a, b) => a.opens - b.opens)[0], later = LATER.find(l => full < l.at), pets = petsOf(f), pal = palOf(g)
+  const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor((g.climb ? 0 : T.feathers.first) + told * (T.feathers.each + (wave / T.feathers.per) ** T.feathers.steep) * feathersBy(g)) : 0, full = f.effort / T.fullDay, layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...(isOpen(g, 'dungeons') ? [] : [{ id: 'dungeons', name: tr('Dungeons'), opens: T.opens.dungeons }])].sort((a, b) => a.opens - b.opens)[0], later = LATER.find(l => full < l.at), pets = petsOf(f), pal = palOf(g)
   return {
     level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(boss), layers, sheet, gear: Math.round(gear.points), sets: gear.sets, style: styleWorn(g.worn), points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.held.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
     wave, part, best: f.best, ...standing(g, power, boss), secs: lasts(wave, power, boss, paceOf(g)) / alone(g, today), realm: realmAt(next), lap: Math.floor((next - 1) / (PER * REALMS.length)), foe: bossAt(next),

@@ -9,6 +9,8 @@ import { scheduleReminders } from './lib/reminders'
 import { checkForUpdate, type Update } from './lib/update'
 import { today } from './lib/dates'
 import { Token } from './components/tokens'
+import { Side } from './components/Side'
+import { freeKeys, isDesk, tickNth, useDesk } from './lib/desk'
 import { closeTopSheet, toast, Toasts } from './components/ui'
 import { Home } from './screens/Home'
 import { Log } from './screens/Log'
@@ -37,19 +39,23 @@ import { tr } from './lib/words'
 import { shown } from './lib/flags'
 import { scene, setSound } from './lib/sound'
 import { Music } from './game/ui/Music'
+import './desk.css'
 
 /** Habits is real life, Game is what it feeds, and the Store is the game's shop, hidden for now (lib/flags.ts). Whatever comes next is a tile on one of the two sides. */
 const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'train', 'trades', 'study', 'feathers', 'dungeons', 'pets', 'daily', 'store', 'journey', 'relics', 'book', 'ranks', 'stats'] as const
 const STORE = shown('store')
-type Tab = (typeof HABITS)[number] | (typeof GAME)[number]
+export type Tab = (typeof HABITS)[number] | (typeof GAME)[number]
 const inGame = (t: Tab) => (GAME as readonly string[]).includes(t)
 /** given: a photo already taken or words already spoken, from the home screen widget. */
 export type Given = { photo?: string; text?: string }
 export type Go = (t: Tab, start?: string, given?: Given) => void
 
+/** On a desktop the browser's own back and forward go through the pages, and loading again stays where one was. The address stays the same, because signing in reads it. */
+const kept = (): Tab => { const t = history.state?.tab; return !isAndroid && isDesk() && [...HABITS, ...GAME].includes(t) && (t !== 'store' || STORE) ? t : 'home' }
+
 export function App() {
-  const s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>({ tab: 'home', n: 0 }), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [log, setLog] = useState(false), [skip, setSkip] = useState(false), create = s.onboarded && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
-  const go: Go = (tab, start, given) => { setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
+  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [log, setLog] = useState(false), [skip, setSkip] = useState(false), create = s.onboarded && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
+  const go: Go = (tab, start, given) => { if (!isAndroid && isDesk() && history.state?.tab !== tab) history.pushState({ tab }, ''); setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
   const wish = (w: Wish) => { if (w.what === 'photo') go('food', 'photo', { photo: w.with || undefined }); else if (w.what === 'voice') go('food', 'voice', { text: w.with || undefined }); else if (w.what === 'workout') go('body', 'workout'); else go(w.what === 'food' ? 'food' : 'home') }
   useEffect(() => {
     setSaveErrorHandler(() => toast(tr('This device would not save your last change. Free up some space and try again.')))
@@ -64,6 +70,17 @@ export function App() {
     const l = Native.addListener('backButton', () => { if (closeTopSheet()) return; if (at.tab !== 'home') go(game && at.tab !== 'hero' ? 'hero' : 'home'); else Native.exitApp() })
     return () => { l.then(x => x.remove()) }
   }, [at.tab])
+  useEffect(() => {
+    if (isAndroid) return
+    const step = () => { if (isDesk()) { setLog(false); setAt(a => ({ tab: kept(), n: a.n + 1 })) } }; addEventListener('popstate', step); return () => removeEventListener('popstate', step)
+  }, [])
+  // Keys, on a desktop: both sides, writing something down, and a number for each habit of today.
+  const live = s.onboarded && !create
+  useEffect(() => {
+    if (!desk || !live) return
+    const key = (e: KeyboardEvent) => { if (!freeKeys(e)) return; const k = e.key.toLowerCase(); if (k === 'h') go('home'); else if (k === 'g') go('hero'); else if (k === 'l') setLog(true); else if (at.tab === 'home' && /^[1-9]$/.test(k)) tickNth(+k - 1); else return; e.preventDefault() }
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key)
+  }, [desk, live, at.tab])
   useEffect(() => { if (LAB) return; const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
   useEffect(() => { const r = document.documentElement; if (s.settings.theme === 'auto') delete r.dataset.theme; else r.dataset.theme = s.settings.theme
     // The game is dark in either theme, so the two sides can never be mixed up.
@@ -86,12 +103,12 @@ export function App() {
   if (create) return <><Safe quiet onBad={() => setSkip(true)}><CreateHero s={s} /></Safe><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`
   return <div className="app" key={day}>
-    <nav className={STORE ? 'four' : undefined} aria-label={tr('Main')}><img className="brand" src="./logo.png" alt="Streakbound" />
+    {desk ? <Side s={s} at={at.tab} game={game} go={go} onLog={() => setLog(true)} /> : <nav className={STORE ? 'four' : undefined} aria-label={tr('Main')}><img className="brand" src="./logo.png" alt="Streakbound" />
       <button className="side" aria-current={!game && at.tab !== 'settings' ? 'page' : undefined} onClick={() => go('home')}><Token name="tab-habits" />{tr('Habits')}</button>
       <button className="plus" aria-label={tr('Log@add something')} onClick={() => setLog(true)}><Plus size={30} strokeWidth={2.8} /></button>
       <button className="side" aria-current={game && at.tab !== 'store' ? 'page' : undefined} onClick={() => go('hero')}><Token name="tab-hero" />{tr('Game')}<Safe quiet><GameDot s={s} /></Safe></button>
       {STORE && <button className="side" aria-current={at.tab === 'store' ? 'page' : undefined} onClick={() => go('store')}><Token name="tab-store" />{tr('Store@shop')}</button>}
-      <button className="side only-wide" aria-current={at.tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}><Token name="tab-settings" />{tr('Settings')}</button></nav>
+      <button className="side only-wide" aria-current={at.tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}><Token name="tab-settings" />{tr('Settings')}</button></nav>}
     <main>
       {up && !game && <div className="update"><span>{tr('Streakbound {v} is ready.', { v: up.version })}</span><button className="btn small solid" onClick={() => openUrl(up.url)}>{tr('Download')}</button><button className="link" onClick={() => setUp(null)}>{tr('Later')}</button></div>}
       {at.tab === 'home' && <Home s={s} go={go} />}

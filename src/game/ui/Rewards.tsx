@@ -17,6 +17,7 @@ import { equip, play, useArt, useToday } from './useGame'
 import './trades.css'
 import { locale, tr, tx } from '../../lib/words'
 import { sfx, soon } from '../../lib/sound'
+import { hasMouse } from '../../lib/desk'
 
 /** Ore, timber and fish that came with the gold, the most first. */
 const matsIn = (from: Loot[]) => TRADES.map(t => ({ t, n: Math.round(from.reduce((a, l) => a + (l.mats?.[t.id] ?? 0), 0)) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
@@ -94,7 +95,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
         {one && <ul className="single" key={`${turn.i}/${at}`}>{card(one, 168, 0)}</ul>}
         {phase === 'done' && <ul className={finds.length > 6 ? 'many calm' : finds.length > 1 ? 'many' : 'one'}>{[...finds].reverse().map((f, i) => card(f, size, i))}</ul>}
       </div>
-      <div className="nook" ref={nook}>{phase === 'wait' && turn.i === 0 && <b>{tr('Tap to open')}</b>}{one && stars.length > 1 && <span className="togo" aria-hidden>{stars.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</span>}</div>
+      <div className="nook" ref={nook}>{phase === 'wait' && turn.i === 0 && <b>{hasMouse() ? tr('Click to open') : tr('Tap to open')}</b>}{one && stars.length > 1 && <span className="togo" aria-hidden>{stars.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</span>}</div>
       {phase === 'done' && <footer>
         {items.length > 0 && <div className="wearer"><Portrait worn={s.game.worn} race={s.game.race} realm={realm} tier={v.tier} shot={[1.9, -12, -52]} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={on ? turn.i + 1 : 0} /><div><p>{tx('Power {n}', { n: <Count key="n" to={power} bump /> })}</p><Rank worn={s.game.worn} title={s.game.title} /></div></div>}
         {gold > 0 && <p className="gold"><Coin size={20} /><span>{tx('+{n} gold', { n: <Count key={turn.i} from={0} to={gold} /> })}</span></p>}

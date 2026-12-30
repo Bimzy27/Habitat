@@ -11,8 +11,10 @@ import { Back, HabitIcon, Sheet } from '../../components/ui'
 import { capOf, levelFor, study, studyCost, studyHours, train, trainAll, trainCost, trying, upgradeAll, wearBest } from '../rules/game'
 import { habitBoost } from '../rules/layers'
 import { bookOf, bynameOf } from '../rules/book'
-import { lesson, type Opens, sworn, timeToGo } from '../rules/chapters'
-import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, REALMS, RELICS, SLOTS, TOPICS, TRACKS } from '../rules/items'
+import { type Opens, sworn, timeToGo } from '../rules/chapters'
+import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, REALMS, RELICS, SLOTS, TOPICS } from '../rules/items'
+import { type Drill, learned, teaches, TRACKS } from '../rules/drills'
+import { says as gives } from '../rules/tree'
 import { gemsOf } from '../rules/purse'
 import { raceOf } from '../rules/races'
 import { STAT } from '../rules/stats'
@@ -27,6 +29,7 @@ import { Crest } from './Nameplate'
 import { Book } from './Book'
 import { Seal } from './Seal'
 import { Character } from './Character'
+import { Locked } from './Camp'
 import { Card, Progress } from './Me'
 import { Feathers } from './Feathers'
 import { Ascended, Rose } from './Ascended'
@@ -127,12 +130,13 @@ function Talents({ g, v }: PageProps) {
 }
 /** Habits raise the level, the level raises the limit. Said with two pictures. */
 const Cap = ({ art, from, to }: { art: string; from: string; to: string }) => <p className="cap"><span className="teal"><HabitIcon name={art} size={24} />{from}</span><ChevronsRight size={20} /><span>{to}</span></p>
-const BOOK: Record<string, string> = { might: 'runeblade', speed: 'fe-road', vigour: 'relic-heart', focus: 'of-tome', calm: 'of-lamp' }
+/** What the trainer teaches, and below it what he will teach later, each with its wave. */
 function Train({ g, v }: PageProps) {
-  const cap = capOf(g, 'train')
+  const cap = capOf(g, 'train'), later = TRACKS.filter(t => !teaches(g, t)), says = (t: Drill, n: number) => t.attrs ? `+${pct(n)} ${list(t.attrs.map(a => STAT[a]))}` : gives(t.gives!, n)
   return <><Cap art="star" from={tr('Level {n}', { n: v.level })} to={tr('Lessons to {n}', { n: cap })} />
-    <ul className="rows">{TRACKS.map(t => { const n = g.train[t.id] ?? 0; return <li key={t.id}><ItemIcon id={BOOK[t.id] ?? 'layer-train'} size={42} /><div className="wide"><b>{t.name}</b><small>+{pct(n * lesson(g))} {list(t.attrs.map(a => STAT[a]))}</small><div className="barnum"><Bar kind="xp" value={n} max={cap} label={tr('{n} of {max} lessons', { n, max: cap })} /><small>{n}/{cap}</small></div></div><Buy g={g} cost={trainCost(n, g)} wait={sworn(g, 'hand') ? tr('No trainer') : n >= cap ? tr('Lv {n}', { n: levelFor('train', n)! }) : null} onClick={() => play(x => train(x, t.id))}>{null}</Buy></li> })}</ul>
-    {v.ready.train && <div className="prow"><PixelButton main spark onClick={() => play(trainAll)}>{tr('Spend all on training')}</PixelButton></div>}</>
+    {v.ready.train && <div className="prow"><PixelButton main spark onClick={() => play(trainAll)}>{tr('Spend all on training')}</PixelButton></div>}
+    <ul className="rows">{TRACKS.filter(t => teaches(g, t)).map(t => { const n = g.train[t.id] ?? 0; return <li key={t.id}><ItemIcon id={t.icon} size={42} /><div className="wide"><b>{t.name}</b><small>{n ? says(t, learned(g, t)) : tr('Next: {what}', { what: says(t, t.each) })}</small><div className="barnum"><Bar kind="xp" value={n} max={cap} label={tr('{n} of {max} lessons', { n, max: cap })} /><small>{n}/{cap}</small></div></div><Buy g={g} cost={trainCost(n, g, t.id)} wait={sworn(g, 'hand') ? tr('No trainer') : n >= cap ? tr('Lv {n}', { n: levelFor('train', n)! }) : null} onClick={() => play(x => train(x, t.id))}>{null}</Buy></li> })}</ul>
+    {later.length > 0 && <section className="later"><h2><ItemIcon id="lock" size={28} />{tr('Still to come')}</h2><div className="gtiles">{later.map(t => <Locked key={t.id} v={v} what={{ name: t.name, wave: t.opens }} brings={() => [{ art: <ItemIcon id={t.icon} size={46} />, big: tr('Each lesson'), small: says(t, t.each) }]} className="shut"><span className="behind"><ItemIcon id={t.icon} size={54} /><ItemIcon id="lock" size={28} /></span><b>{t.name}</b><small>{tr('Wave {n}', { n: t.opens })}</small></Locked>)}</div></section>}</>
 }
 function SpellPage({ g, v }: PageProps) { const [at, setAt] = useState<StanceId>(v.stance); return <Spells g={g} v={v} at={at} onPick={setAt} /> }
 function Relics({ v }: PageProps) {
@@ -173,7 +177,7 @@ export const FEATURES: Feature[] = [
   { id: 'gear', name: tr('Gear'), icon: 'layer-gear', group: 'upgrade', Page: Gear },
   { id: 'talents', name: tr('Talents'), icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
   { id: 'spells', name: tr('Spells'), icon: 'spell-star', group: 'upgrade', opens: 'spells', brings: () => [{ art: <ItemIcon id="spell-quake" size={46} />, big: tr('Weapons teach spells'), small: tr('one each, and you keep it') }, { art: <ItemIcon id="scroll" size={46} />, big: tr('Scrolls'), small: tr('raise them, star by star') }], badge: (_, v) => v.scrolls ? num(v.scrolls) : '', Page: SpellPage },
-  { id: 'train', name: tr('Trainer'), icon: 'layer-train', group: 'upgrade', Page: Train },
+  { id: 'train', name: tr('Trainer'), icon: 'layer-train', group: 'upgrade', badge: g => `${TRACKS.filter(t => teaches(g, t)).length}/${TRACKS.length}`, Page: Train },
   { id: 'feathers', name: tr('Ascension'), icon: 'ascension', group: 'upgrade', opens: 'feathers', brings: () => [{ art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Ascend'), small: tr('to earn feathers') }, { art: <ItemIcon id="skill-fury" size={46} />, big: tr('A skill tree'), small: tr('feathers buy new skills') }], badge: (g, v) => v.ascend && timeToGo(g, v.told) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'trades', name: tr('Professions'), icon: 'layer-trades', group: 'upgrade', opens: 'mine', brings: () => TRADES.map(t => ({ art: <ItemIcon id={`tool-${t.id}`} size={46} />, big: t.name, small: tr('Wave {n}', { n: t.opens }) })), badge: (_, v) => newFinds(v) ? tr('New@found') : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },
   { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', brings: () => TOPICS.slice(0, 3).map(t => ({ art: <ItemIcon id={TRADE[t.id]} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },

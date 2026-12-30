@@ -63,8 +63,6 @@ export const told = (g: Game) => Math.max(0, g.climb - (g.chapters ?? []).filter
 /** How fast he fights when no habit pushes him. */
 export const alone = (g: Game, day: string) => (sworn(g, 'dawn') ? V.dawn.alone : 1) * (1 + ((g.days[day]?.e ?? 0) >= T.fullDay ? gift(g, 'storm') : 0))
 export const workBy = (g: Game) => (sworn(g, 'craft') ? V.craft.work : 1) * (1 + gift(g, 'work')) * (1 + marked(g, 'work'))
-/** What a lesson with the trainer is worth. */
-export const lesson = (g: Game) => sworn(g, 'hand') ? 0 : T.train.each * (sworn(g, 'table') ? V.table.train : 1)
 export const feathersBy = (g: Game) => (sworn(g, 'hand') ? V.hand.feathers : 1) * (1 + gift(g, 'plume'))
 /** Where the next chapter begins. Never past what he has beaten, so no boss is skipped. */
 export const startWave = (g: Game) => Math.max(1, Math.floor(bestOf(g) * Math.min(.9, gift(g, 'way') + gift(g, 'further'))))

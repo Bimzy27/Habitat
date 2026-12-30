@@ -1,0 +1,49 @@
+name: iOS trial
+# A trial, not a release: does the app build for an iPhone and run on a simulated one? Nothing is signed or published.
+on:
+  push:
+    branches: [claude/project-thread-jl4fu1]
+permissions: { contents: read }
+jobs:
+  trial:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm i --no-save @capacitor/ios@^9.2.1
+      - run: npm run build
+      - name: Add the iOS project
+        run: |
+          npx cap add ios
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c 'Add :NSCameraUsageDescription string Trial' -c 'Add :NSMicrophoneUsageDescription string Trial' -c 'Add :NSSpeechRecognitionUsageDescription string Trial' $P
+          cp tools/ios-trial.js ios/App/App/public/ && sed -i '' 's#<head>#<head><script src="./ios-trial.js"></script>#' ios/App/App/public/index.html
+          xcodebuild -version; xcrun simctl list devices available | head -40
+      - name: Build it for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build | grep -E 'error|warning: .*deprecat|BUILD|Compiling' | tail -40
+      - name: Build it for a real iPhone, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath dr CODE_SIGNING_ALLOWED=NO build | grep -E 'error|BUILD' | tail -20
+          du -sh dr/Build/Products/Release-iphoneos/App.app; find dr/Build/Products/Release-iphoneos/App.app -name PrivacyInfo.xcprivacy
+      - name: Run it
+        run: |
+          mkdir shots
+          ID=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|contains("iOS"))|.value[]|select(.name|test("^iPhone"))][-1].udid')
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch --console-pty $ID com.bimzy27.streakbound > console.log 2>&1 &
+          for i in $(seq 1 14); do sleep 12; xcrun simctl io $ID screenshot --type=jpeg shots/$(printf %02d $i).jpg; done
+          grep -aE 'TRIAL|rror' console.log | cut -c1-600 | head -60
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-trial
+          if-no-files-found: ignore
+          path: |
+            shots
+            console.log

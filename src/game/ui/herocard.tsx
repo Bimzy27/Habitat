@@ -63,6 +63,7 @@ export async function heroCard(art: Art, p: Player, { named, realm }: { named: b
   const x = 40, y = 1056, w = W - 80, h = 166; g.fillStyle = fade(g, m.trim, 0, y, 0, y + h); g.fill(plate(p.side, x, y, w, h)); g.fillStyle = fade(g, m.fill, x, y, x + w, y + 40); g.fill(plate(p.side, x + 7, y + 7, w - 14, h - 14))
   const cx = x + 112, cy = y + h / 2, r = 58; g.save(); g.beginPath(); if (p.side === 'dawn') g.arc(cx, cy, r, 0, Math.PI * 2); else { const c = 16; for (const [i, j] of [[-r + c, -r], [r - c, -r], [r, -r + c], [r, r - c], [r - c, r], [-r + c, r], [-r, r - c], [-r, -r + c]]) g.lineTo(cx + i, cy + j); g.closePath() }
   g.fillStyle = m.disc; g.fill(); g.lineWidth = 12; g.strokeStyle = m.frame; g.stroke(); g.clip(); g.drawImage(face, cx - r, cy - r, r * 2, r * 2); g.restore()
+  if (p.worn.sigil) { const c = document.createElement('canvas'); c.width = c.height = 76; await art.drawItem(c, `sigil-${p.worn.sigil}`); g.drawImage(c, cx + 8, cy + 8) }
   const tx = cx + r + 28, right = x + w - 178, name = named ? p.name : calling(p), n = write(g, name, tx, y + 74, { px: 62, max: right - tx - (seal ? 70 : 0), fill: '#fff', edge: 10 }); if (seal) g.drawImage(seal, tx + n + 14, y + 24, 56, 56)
   const about = named ? calling(p) : side.name, k = write(g, about, tx, y + 126, { px: 36, max: right - tx - 190, fill: '#fff', font: TEXT }); g.drawImage(bolt, tx + k + 24, y + 95, 38, 38); write(g, short(p.power), tx + k + 66, y + 126, { px: 36, max: right - tx - k - 66, fill: '#ffd45c', font: TEXT })
   g.drawImage(crest, x + w - 172, y + 12, 142, 142)

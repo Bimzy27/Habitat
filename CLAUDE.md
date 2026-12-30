@@ -42,6 +42,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Dungeons and the raid | `npm run smoke -- --walk dungeons`, the boss fight also `npm run art -- duel` | `shots/dungeon*.png`, `art-duel*.png`. It uses a pretend account service |
 | The Long March (`rules/march.ts`, `ui/March.tsx`) | `npm run smoke -- --walk march --narrow --big`, and `--wide` | `shots/march-*.png` |
 | Rivals (`rules/rivals.ts`, `ui/Rivals.tsx`) | `npm run smoke -- --walk rivals --narrow --big`, and `--wide`. All twelve and a few moments of their duels: `npm run art -- rivals` | `shots/rivals-*.png`, `art-rivals.png` |
+| The weekly challenge (`rules/weekly.ts`, `ui/Weekly.tsx`) | `npm run smoke -- --walk weekly --narrow --big`, and `--wide`. Its sigils: `npm run art -- sigils` | `shots/weekly-*.png`, `art-sigils.png` |
 | The Oath Weapon (`rules/oath.ts`, `ui/Oath.tsx`) | `npm run smoke -- --walk oath --narrow --big`, and `--wide`. Its paintings in the hand: `npm run art -- oaths` | `shots/oath-*.png`, `art-oaths.png` |
 | The store, shields and pauses | `npm run smoke -- --walk store` | `shots/store*.png` |
 | Supporter packs (`rules/patron.ts`, `ui/Patron.tsx`) | `npm run smoke -- --walk packs` | `shots/packs-*.png` |
@@ -49,6 +50,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Bosses: the fight, falling, the chain above it | `npm run smoke -- --walk boss --narrow --big` | `shots/boss-*.png` |
 | Stances, weapon slots, weaknesses, spells | `npm run smoke -- --walk stances --narrow --big`, `npm run art -- spells` | `shots/stance-*.png`, `art-spells*.png` |
 | Pets | `npm run smoke -- --walk pets --narrow --big` | `shots/pet*.png`, each of them in the fight. For how they live on their page `npm run art -- pets` |
+| Asking for a rating (`lib/rating.ts`) | `npm run smoke -- --walk android --play`, and once without `--play` | nothing if green. Google's own card only shows in a copy installed from Google Play |
 | Sound and music (`lib/sound.ts`) | `npm run smoke -- --walk sound` | it checks what plays where, not whether it is nice: only ears can |
 | `lib/faults.ts`, error reports | `npm run smoke -- --walk faults` | it catches the reports before they leave |
 | Leaderboard, profiles, account, the page Character (`ui/Me.tsx`) | `npm run smoke -- --walk ranks` | it uses a pretend account service |
@@ -122,6 +124,7 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - To hide the bots from the leaderboard: `update private.switches set on_now = false where name = 'show_bots'`. To remove them for good, switch the workflow off, then `delete from auth.users where id in (select user_id from private.bots)`. Do one of these before real players arrive.
   - The live bots keep what they earned under older rules, so the checks and the pace in the report come from the same bots played again from day one by the rules of today.
   - A new progression system needs a bot that uses it and a check in `report.ts`.
+- `src/lib/rating.ts` asks for a rating with Google Play's own card (`RatingPlugin.java`), only in the version from Google Play and only after the chest of a boss, from three full days on, three times at most with 120 days between. Google's rules: no question of our own before the card (such as "do you like it?"), no button that opens it, nothing given for a rating.
 - `src/lib/sound.ts` everything that is heard. `sfx('coin')` plays a sound, `ui/Music.tsx` picks the track. Rules to keep:
   - Habits stay calm: no music there and no clatter from the fight, only what is worth a sound (a habit done, a level, a boss that falls: `BIG`). The owner found more than that obnoxious: finishing any habit is the same one quiet note, never one per habit, and nothing of the fight on top.
   - The fight never waits for sound. `ring(name)` in `art/fight.js` notes what happened, `show.js` sends the names along with a picture, the page plays them.
@@ -229,6 +232,12 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
     - Weeks are worked out from `days`. Saved are only `seen` (the Monday of the last week fought), wins and rivals beaten.
     - The fight is `Arena` with `rival`: `art/champion.js` puts the eight poses of a boss together from the pieces of a hero, so a new rival needs an outfit in `KITS` and a name and a line in `WHO`, but no painting.
     - What they say teases about promises, never about a body, food or rest. The raw sheet and its script are in the project's files, `rivals/raw`.
+  - `rules/weekly.ts` (`ui/Weekly.tsx`) the weekly challenge, picked by the owner: twelve themes, a new one every Monday, the same for everybody, each with a sigil for the nameplate. Rules to keep:
+    - Only for show: never Power, gold or goods (tested). A second win turns the sigil gold.
+    - How much a goal asks follows from the person's own last three weeks (`usual`), five days at most. Never ask for more habits, less food or more training than usual. A missed week costs nothing.
+    - Goals are read from `days`, `loot` and dungeon runs. Saved are only the weeks won, what is worn and what was looked at. `noteWeek` writes a win down and looks two weeks back, because phone data comes in late.
+    - Themes follow from the date and `FIRST`. The order decides the week, so add new ones to the end, each with a drawing in `art/sigils.js`, plain and gold.
+    - The leaderboard gets it as `worn.sigil`, and `readSigil` cleans what comes back.
   - `rules/trades.ts` what the professions share. All three work at once, also while the app is closed, and `focus` only makes one twice as fast. A full day of habits is worth `TUNING.trades.habit` hours of work at once and `TUNING.trades.play` more in what it gives to do there, and a skill stops a few levels past the hero's, so habits lead here too. Each has one use: ore hardens gear, timber builds the stronghold, fish improve the feast, which counts from the first habit of the day. Keepsakes are found by level and are never lost. Pictures are in `art/trades.js` (`npm run art -- trades`), the screen is `ui/Trades.tsx`. The layer `study` is called Workshop in the app and keeps its id.
   - Items are few on purpose, agreed with the owner: a chest holds one find at most, always better than what that slot has, and the bots' check "Gear is not a chore" keeps it near one or two a day. Upgrades belong to the slot, not the item (`forgeOf` in `gear.ts` also reads the old ones), so a new find never costs work. New progress goes into a layer, not into more loot.
   - `rules/purse.ts` gems and streak tokens (`ui/Store.tsx`). The store is not open yet (`TUNING.shop`): nothing can be bought, streaks earn every token, and the daily chest is on Today when it is ready and under Game, Daily chest. It holds gems, streak shields (one for each week in a row, save a missed day or start the skill tree over) and streak pauses (hold every streak for three days). Rules to keep, the owner's first one is that it is never pay to win:

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { noteDeed } from '../rules/oath'
+import { noteWeek, THEMES } from '../rules/weekly'
 import type { State } from '../../lib/types'
 import { get, set } from '../../lib/store'
 import { today } from '../../lib/dates'
@@ -70,6 +71,8 @@ export function Keeper({ s }: { s: State }) {
   }, [s, day, beat])
   // A deed for the Oath Weapon is written down, because dungeon runs are forgotten after some weeks.
   useEffect(() => { if (noteDeed(s.game) === s.game) return; const h = setTimeout(() => { set(y => ({ ...y, game: noteDeed(y.game) })); toast(tr('Your deed for the Oath Weapon is done')) }, 700); return () => clearTimeout(h) }, [s.game])
+  // The weekly challenge is won the moment its goal is reached. Looked for again on a new day, because phone data can come in late.
+  useEffect(() => { if (noteWeek(s.game, day) === s.game) return; const h = setTimeout(() => { const x = get(), n = noteWeek(x.game, day), had = x.game.weekly?.won, won = n.weekly && THEMES.find(t => (n.weekly!.won[t.id]?.length ?? 0) > (had?.[t.id]?.length ?? 0)); set(y => ({ ...y, game: noteWeek(y.game, day) })); if (won) { toast(tr('Weekly challenge won: {name}', { name: won.name })); sfx('found-3') } }, 800); return () => clearTimeout(h) }, [s.game, day])
   // The same for a mark in the Book of Deeds. Its bonus counts from here on, so the fight up to now is banked first.
   useEffect(() => {
     if (!s.onboarded || !s.game.start || (s.game.deeds ?? 0) >= MARKS[MARKS.length - 1].at) return

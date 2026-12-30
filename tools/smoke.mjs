@@ -97,10 +97,12 @@ async function fighting(when) {
   if (arg('still')) return
   const grab = () => page.evaluate(() => { const c = document.querySelector('.stage canvas'), t = document.createElement('canvas'); t.width = 40; t.height = 30; const g = t.getContext('2d'); g.drawImage(c, 0, 0, 40, 30); return [...g.getImageData(0, 0, 40, 30).data] }), x = await grab(); await pause(500); const y = await grab(); check(x.filter((v, i) => Math.abs(v - y[i]) > 24).length >= 20, `The fight does not move ${when}`)
 }
+/** Whether the hero stands in the middle of the picture: the lowest thing drawn is the shadow under the feet. */
+const centred = () => page.evaluate(() => { const c = document.querySelector('.maker .big-hero'), t = document.createElement('canvas'), W = t.width = c.width, H = t.height = c.height, g = t.getContext('2d'); g.drawImage(c, 0, 0); const d = g.getImageData(0, 0, W, H).data; for (let y = H - 1; y >= 0; y--) { const on = []; for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) on.push(x); if (on.length > 9) return Math.abs((on[0] + on.at(-1)) / 2 - W / 2) < W * .02 } return false })
 /** Creates the hero, which everyone without one has to do before anything else. */
 const create = async (side, people, as) => {
   await page.getByRole('heading', { name: 'Create your hero' }).waitFor(); check(!await page.getByRole('radiogroup', { name: 'First weapon' }).count(), 'Creating a hero asks how to fight'); if (as) { await pause(1200); await look(as, true) }
-  const pick = name => page.getByRole('radio', { name }).click(); await pick(new RegExp(side)); await pick(people); if (as) { await pause(900); await look(`${as}-${people.toLowerCase().replace(' ', '')}`) }
+  const pick = name => page.getByRole('radio', { name }).click(); await pick(new RegExp(side)); await pick(people); if (as) { await pause(900); await look(`${as}-${people.toLowerCase().replace(' ', '')}`); check(await centred(), 'The hero does not stand in the middle while being created') }
   await button(/^Create an? /).click(); await pause(400); if (as) await look(`${as}-sure`); await button(/^Fight as an? /).click(); await page.locator('.app').waitFor()
 }
 /** The first visit up to the hero. Nothing is chosen for anyone, so the three habits most walks need are picked from the ideas here. */

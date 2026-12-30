@@ -37,6 +37,8 @@ import { LongMarch } from './March'
 import { OathPage } from './Oath'
 import { lookOf } from '../rules/oath'
 import { Rivals } from './Rivals'
+import { Weekly } from './Weekly'
+import { weeklyOf } from '../rules/weekly'
 import { RanksScreen } from './Ranks'
 import { Daily, Store } from './Store'
 import { Pets } from './Pets'
@@ -178,6 +180,7 @@ export const FEATURES: Feature[] = [
   { id: 'trades', name: tr('Professions'), icon: 'layer-trades', group: 'upgrade', opens: 'mine', brings: () => TRADES.map(t => ({ art: <ItemIcon id={`tool-${t.id}`} size={46} />, big: t.name, small: tr('Wave {n}', { n: t.opens }) })), badge: (_, v) => newFinds(v) ? tr('New@found') : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },
   { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', brings: () => TOPICS.slice(0, 3).map(t => ({ art: <ItemIcon id={TRADE[t.id]} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g, v, go }) => <Daily s={s} g={g} v={v} go={go} /> },
+  { id: 'weekly', name: tr('Weekly challenge'), icon: 'sigil', group: 'explore', days: TUNING.weekly.opens, brings: () => [{ art: <HabitIcon name="tab-today" size={46} />, big: tr('A new challenge every Monday'), small: tr('it asks no more than you usually do') }, { art: <ItemIcon id="sigil-wolf" size={46} />, big: tr('A sigil for your nameplate'), small: tr('yours for good') }], badge: g => { const w = weeklyOf(g, today()); return `${w.n}/${w.need}` }, Page: ({ s, g, v, go }) => <Weekly s={s} g={g} v={v} go={go} /> },
   { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', opens: 'dungeons', brings: () => [{ art: <HabitIcon name="tab-today" size={44} />, big: tr('A longer streak'), small: tr('opens harder doors that pay more') }, { art: <Chest grade="raid" size={48} />, big: tr('On Monday'), small: tr('a chest for everyone who fought') }], badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },
   { id: 'march', name: tr('The Long March'), icon: 'layer-march', group: 'explore', days: TUNING.march.opens, brings: () => [{ art: <ItemIcon id="layer-march" size={46} />, big: tr('Seven fortresses'), small: tr('A full day of habits is one step') }, { art: <ItemIcon id="trophy-thorn" size={46} />, big: tr('A trophy from each'), small: tr('yours for good') }], badge: (_, v) => v.steps ? num(v.steps) : '', Page: ({ s, g, v }) => <LongMarch s={s} g={g} v={v} /> },
   { id: 'oath', name: tr('Oath Weapon'), icon: 'oa-blade-3', group: 'explore', days: TUNING.oath.opens, brings: () => [{ art: <ItemIcon id="oa-blade-3" size={46} />, big: tr('Your own weapon'), small: tr('forged in six steps') }, { art: <ItemIcon id="oa-staff-3" size={46} />, big: tr('It grows'), small: tr('in your hand, for all to see') }], Page: ({ s, g, v, go }) => <OathPage s={s} g={g} v={v} go={id => go(id as Parameters<Go>[0])} /> },

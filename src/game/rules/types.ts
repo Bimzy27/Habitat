@@ -16,6 +16,7 @@ import type { PetId, PetView } from './pets'
  *   dungeon.ts  streak + effort     ->  runs, goods   doors that ask for a streak, and what a run does to the boss both sides race for
  *   pets.ts     deeds + effort ->  pets, treats  each found by one deed, each pushing along something that is there already. Never Power
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
+ *   weekly.ts   days + rewards     ->  sigils        a theme each week, won with habits, for the nameplate. Only for show
  *   patron.ts   packs bought           ->  tiers         an optional thank you for supporting the app: small bonuses for what is there already. Never Power
  *   deeds.ts    how full the book is   ->  Mods          a bonus for good at each mark, and a seal beside the name
  *   stances.ts  wave -> stance    melee, ranged or magic: what a wave is weak to, and which of the three weapons is in his hands
@@ -43,8 +44,8 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 /** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Each stance has a weapon of its own: weapon is the one for melee. */
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
-/** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in oath.ts). Never saved with the outfit. */
-export type Look = Worn & { oath?: string }
+/** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in oath.ts). sigil: the one on his nameplate (weekly.ts), which only the leaderboard gets. Never saved with the outfit. */
+export type Look = Worn & { oath?: string; sigil?: string }
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 /** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */
@@ -75,6 +76,8 @@ export interface March { from: number; spent: number; fort: number; way: number[
 export interface Oath { kind: string; step: number; from: number; base: number; at: number; met?: 1; hide?: 1; done: Partial<Record<'blade' | 'bow' | 'staff', { name: number; at: number }>> }
 /** Rivals. seen: the Monday of the last week whose duel was fought or that came before, beat: rivals beaten, wins: against the one he faces now, won: when each was beaten. */
 export interface Rivals { seen: DateKey; beat: number; wins: number; won?: number[] }
+/** The weekly challenge. from: the Monday of the first one, won: the Mondays of the weeks each sigil was won in, wear: the one on his nameplate, empty once it was taken off, seen: how many wins he has looked at, shut: the last week for dungeon runs in which there were no dungeons yet. */
+export interface Weekly { from: DateKey; won: Record<string, DateKey[]>; wear?: string; seen?: number; shut?: DateKey }
 /** Pets. from: the effort from which treats are counted, pal: who walks beside him, own: when each was found, how much of what it loves had been done by then, its treats, and whether he has seen it. */
 export interface Pets { from: number; pal: string; own: Record<string, { at: number; n: number; fed: number; met?: 1 }> }
 /** part: 0 to 1 through this wave. At a boss it is what habits have wounded it by, which stays. f: seconds into the fight with the boss, or since it threw him back. down: it did, and he fights in the waves before it until he is strong enough. */
@@ -119,6 +122,7 @@ export interface Game {
   march: March | null // the Long March
   oath: Oath | null // the Oath Weapon
   rivals: Rivals | null // the champions of the other side
+  weekly: Weekly | null // the weekly challenge and its sigils
   pets: Pets | null // empty until the first one is found
   focus: string; feast: string // the profession that works harder, and the dish on the table. Empty for the first one
   rules?: number // which rules dressed him last

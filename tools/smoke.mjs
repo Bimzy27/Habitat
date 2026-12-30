@@ -12,6 +12,7 @@
      npm run smoke -- --walk chapters  ascending, vows, the skill tree, the Book of Deeds and the report on coming back, in the test lab
      npm run smoke -- --walk march   the Long March: the map, a stop, a siege and a fortress that falls, in the test lab
      npm run smoke -- --walk oath    the Oath Weapon: choosing one, its steps, its name and how the hero holds it, in the test lab
+     npm run smoke -- --walk weekly  the weekly challenge: the goal, the sigil it brings, and wearing it, in the test lab
      npm run smoke -- --walk rivals  the rivals: a duel that waits, the fight, the third win and its trophy, in the test lab
      npm run smoke -- --walk pets    goals and riddles, meeting a new pet, treats, and each pet in the fight, in the test lab
      npm run smoke -- --walk google  signing in with Google on the web and on a pretend phone, with a pretend account service
@@ -338,6 +339,15 @@ const WALKS = {
     await page.getByRole('checkbox', { name: 'Show it in your hands' }).uncheck(); await pause(300); await page.getByRole('checkbox', { name: 'Show it in your hands' }).check(); for (let i = 0; i < 2; i++) { await tools('Step ready'); await button('Forge').click(); await pause(500) } await pause(1200); await look('oath-fourth', true)
     await tools('Last step'); await look('oath-last', true); await button('Wake it').click(); await page.getByRole('dialog').waitFor(); await pause(500); await look('oath-name'); await page.getByRole('radio', { name: 'Stormvow' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Wake it' }).click(); await page.locator('.born').waitFor(); await pause(1600); await look('oath-born'); await button('Carry on').click(); await pause(900); check(await page.locator('.rack').getByText('Stormvow').count() === 1, 'It does not keep its name'); await look('oath-next', true)
     await tools('All three'); check(await page.locator('.rack li').count() === 3 && !await page.locator('.smithy').count(), 'There is still something to forge'); await look('oath-all', true); await button('Back').click(); await pause(4000); await look('oath-fight')
+  },
+  /** The weekly challenge: this week's goal, winning it, wearing its sigil, the rack with all of them, in the test lab. */
+  async weekly() {
+    const lab = page.getByRole('dialog', { name: 'Test lab' }), tools = async (...names) => { await button('Test lab').click(); await lab.getByRole('radio', { name: 'Hero' }).click(); for (const n of names) { await lab.getByRole('button', { name: n, exact: true }).first().click(); await pause(150) } await close(); await pause(900) }, plate = page.locator('.sigils .np'), rack = page.locator('.sigil-rack button')
+    await page.goto(url + '?debug'); await lab.waitFor(); await Promise.all([page.waitForEvent('load', { timeout: 30000 }), button('Load Second realm').click()]); await button('Test lab').waitFor(); await pause(600); await tab('Game'); await letter(); await pause(700)
+    await page.locator('.gtiles').getByRole('button', { name: /^Weekly challenge/ }).click(); await page.locator('.prize-of').waitFor(); await pause(1200); await look('weekly-first', true); await hint('How the weekly challenge works', 'weekly-how')
+    await tools('Win this week'); check(await page.locator('.prize-of.won').count() === 1, 'The week does not count as won'); await look('weekly-won', true)
+    await tools('All sigils'); check(await page.locator('.sigil-rack .has').count() === await rack.count(), 'Not every sigil is there'); await rack.last().click(); await button('Wear it').click(); await pause(500); check(/Sigil: The Oak/.test(await plate.getAttribute('aria-label')), 'The chosen sigil is not on the nameplate'); await look('weekly-all', true); await button('Take off').click(); await button('Wear it').waitFor()
+    if (process.argv.includes('--wide')) { await page.setViewportSize({ width: 1024, height: 700 }); await pause(500); await look('weekly-1024') }
   },
   /** Rivals: locked, the first one, a duel that waits, the third win with its trophy, all six, in the test lab. */
   async rivals() {

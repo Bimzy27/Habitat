@@ -23,7 +23,7 @@ import './me.css'
 
 type Props = { s: State; g: Game; v: View; go: Go }
 /** Who he is right now, in the shape the leaderboard shows. Place and name come from there, the rest is read here, so it is never a minute old. */
-function useMe(s: State, v: View): { p: Player; named: boolean; known: boolean } {
+export function useMe(s: State, v: View): { p: Player; named: boolean; known: boolean } {
   const b = useBoard(), was = useMemo(() => standing(s, today(), Date.now()), [s]), me = b.me
   return { named: !!me, known: b.at !== null, p: { ...was, level: v.level, power: v.power, wave: v.wave, name: me?.name ?? tr('Your hero'), side: raceOf(s.game.race).side, renown: renownOf(v.power, was.streak), place: me?.listed === false ? null : me?.place ?? null, joined: me?.joined ?? '', me: true, listed: me?.listed } }
 }
@@ -45,7 +45,7 @@ export function Card({ s, v, go }: Props) {
 
 type Fact = { id: string; art: ReactNode; name: string; value: string; to: Tab }
 /** Pages of the Book of Deeds that say how far he is, and where each of them is at home. */
-const FROM: [string, Tab][] = [['bosses', 'journey'], ['items', 'gear'], ['spells', 'spells'], ['relics', 'relics'], ['pets', 'pets'], ['march', 'march'], ['rivals', 'rivals']]
+const FROM: [string, Tab][] = [['bosses', 'journey'], ['items', 'gear'], ['spells', 'spells'], ['relics', 'relics'], ['pets', 'pets'], ['march', 'march'], ['rivals', 'rivals'], ['weekly', 'weekly']]
 /** How far he has come, one line for each thing that grows. A tap leads to its page. What is still locked is left out. */
 export function Progress({ s, g, v, go, tip }: Props & { tip: ReactNode }) {
   const { p } = useMe(s, v), book = bookOf(g, v), item = (id: string) => <ItemIcon id={id} size={34} />, token = (id: string) => <HabitIcon name={id} size={34} />

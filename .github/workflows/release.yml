@@ -153,8 +153,10 @@ jobs:
         run: |
           npm run build && npx cap sync android
           (cd android && ./gradlew --no-daemon :app:bundleRelease)
-          mkdir -p out && cp android/app/build/outputs/bundle/release/app-release.aab out/Streakbound-google-play.aab && ls -l out
-          if unzip -p out/Streakbound-google-play.aab base/manifest/AndroidManifest.xml | grep -aq 'permission.health'; then echo 'The Google Play bundle still asks for health data'; exit 1; fi
+          # The version is in the name, so several downloads can be told apart.
+          AAB=out/Streakbound-google-play-$APP_VERSION.aab
+          mkdir -p out && cp android/app/build/outputs/bundle/release/app-release.aab "$AAB" && ls -l out
+          if unzip -p "$AAB" base/manifest/AndroidManifest.xml | grep -aq 'permission.health'; then echo 'The Google Play bundle still asks for health data'; exit 1; fi
       - uses: actions/upload-artifact@v4
         with: { name: bundle, path: out/ }
 
@@ -214,7 +216,7 @@ jobs:
           if [ -n "$NEWEST" ] && [ "$(printf '%s\n%s\n' "$NEWEST" "$TAG" | sort -V | tail -1)" != "$TAG" ]; then echo "$NEWEST is already out and contains this."; exit 0; fi
           LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
           { echo "**On your phone:** tap \`Streakbound.apk\` below to download it, then open it to install or update."; echo; git log ${LAST:+$LAST..}HEAD --no-merges --format='- %s'; } > notes.md
-          gh release create "$TAG" --latest Streakbound.apk Streakbound-google-play.aab shots/old-fight.png shots/old-darkelf.png shots/widget.png --target "$GITHUB_SHA" --title "Streakbound ${TAG#v}" --notes-file notes.md
+          gh release create "$TAG" --latest Streakbound.apk "Streakbound-google-play-${TAG#v}.aab" shots/old-fight.png shots/old-darkelf.png shots/widget.png --target "$GITHUB_SHA" --title "Streakbound ${TAG#v}" --notes-file notes.md
 
   pages:
     needs: [web, screens]

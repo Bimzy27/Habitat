@@ -16,11 +16,23 @@ runs:
       run: |
         HOST=$([ "$TEST" = yes ] && echo test.streakbound.com || echo streakbound.com); echo "host=$HOST" >> "$GITHUB_OUTPUT"
         if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::warning title=$HOST not updated::The secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are missing"; exit 0; fi
+        # wrangler asks for the last deployment first, and for a Worker that was never there Cloudflare answers "No access", so the first deploy fails. An empty one has to be there before.
+        API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts"
+        ask() { curl -sS -m 60 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"; }
+        works() { jq -e .success "$1" > /dev/null || { echo "::error title=Cloudflare said no::$2: $(jq -r '[.errors[]? | "\(.message) (\(.code))"] | join(", ")' "$1")"; exit 1; }; }
+        ask "$API" > "$RUNNER_TEMP/workers.json"; works "$RUNNER_TEMP/workers.json" "The key cannot see the Workers of this account"
+        there() {
+          jq -e --arg n "$1" 'any(.result[]; .id == $n)' "$RUNNER_TEMP/workers.json" > /dev/null && return
+          echo 'export default { fetch: () => new Response("Streakbound is on its way", { status: 503 }) }' > "$RUNNER_TEMP/first.mjs"
+          ask -X PUT "$API/$1" -F 'metadata={"main_module":"first.mjs","compatibility_date":"2026-12-01"};type=application/json' -F "first.mjs=@$RUNNER_TEMP/first.mjs;type=application/javascript+module" > "$RUNNER_TEMP/first.json"
+          works "$RUNNER_TEMP/first.json" "The Worker $1 could not be made"; echo "Made the Worker $1"
+        }
         cp .github/site/_headers dist/_headers; echo "$VERSION" > dist/version.txt
         if [ "$TEST" = yes ]; then
           cat .github/site/_headers.test >> dist/_headers
-          npx --yes wrangler@4.177.0 deploy --config .github/site/test.jsonc
+          there streakbound-test; npx --yes wrangler@4.177.0 deploy --config .github/site/test.jsonc
         else
+          there streakbound; there streakbound-www
           npx --yes wrangler@4.177.0 deploy --config .github/site/wrangler.jsonc
           npx --yes wrangler@4.177.0 deploy --config .github/site/www.jsonc
         fi

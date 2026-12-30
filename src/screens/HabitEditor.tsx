@@ -8,13 +8,15 @@ import { HEALTH } from '../lib/update'
 import { allowReminders } from '../lib/reminders'
 import { syncAll } from '../lib/sync'
 import { TOKENS } from '../components/tokens'
+import { Late, TimeIt } from '../components/TimeIt'
+import { timed } from '../lib/timer'
 import { Consent, useAppAccess } from '../components/Consent'
 import { Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
 import { locale, num, tr } from '../lib/words'
 
 const often = (x: Schedule) => x.type === 'daily' ? tr('Every day') : x.type === 'weekly' ? tr('{n} time a week|{n} times a week', { n: x.times }) : x.days.length === 7 ? tr('Every day') : x.days.map(d => DAY_NAMES[d]).join(', ')
 /** What a habit asks for, in a few words: how often, and how much if it is counted. */
-export const describe = (h: Habit) => often(h.schedule) + (h.target > 1 ? ` · ${num(h.target)} ${h.unit ?? ''}`.trimEnd() : '')
+export const describe = (h: Habit) => often(h.schedule) + (timed(h) ? ` · ${tr('{n} min timer', { n: num(h.target) })}` : h.target > 1 ? ` · ${num(h.target)} ${h.unit ?? ''}`.trimEnd() : '')
 /** What ticks a habit apart from the person, or nothing. */
 export const linkOf = (h: Habit) => h.source.kind === 'app' ? h.source.watch ? tr('Shows your time in {app}', { app: h.source.appName }) : tr('Ticks itself after {n} min in {app}', { n: h.source.minMinutes, app: h.source.appName }) : h.source.kind === 'workout' ? tr('Ticks itself from workouts') : h.source.kind === 'steps' ? tr('Counts your steps') : h.source.kind === 'food' ? tr('Ticks itself when you log food') : ''
 
@@ -48,10 +50,11 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
   const up = (p: Partial<Habit>) => setH(x => ({ ...x, ...p }))
   useEffect(() => { if (!habit.name) name.current?.focus() }, [])
   useEffect(() => { if (isAndroid && h.source.kind === 'app' && !apps.length) AppUsage.listApps().then(r => setApps(r.apps)).catch(() => {}) }, [h.source.kind])
-  const sch = h.schedule, src = h.source, steps = src.kind === 'steps', units = [tr('minutes'), tr('pages'), tr('glasses')]
+  const sch = h.schedule, src = h.source, steps = src.kind === 'steps', time = count && timed(h), units = [tr('minutes'), tr('pages'), tr('glasses')]
   const setSource = (kind: Source['kind']) => {
     const source: Source = kind === 'app' ? { kind, packageName: '', appName: '', minMinutes: 5 } : kind === 'workout' ? { kind, group: 'gym' } : { kind } as Source
-    up({ source, ...(kind === 'steps' ? { target: h.target > 100 ? h.target : 8000, unit: tr('steps') } : steps ? { target: 1, unit: undefined } : {}) })
+    // What is linked ticks itself, so there is nothing to time.
+    up({ source, timer: kind === 'manual' ? h.timer : undefined, ...(kind === 'steps' ? { target: h.target > 100 ? h.target : 8000, unit: tr('steps') } : steps ? { target: 1, unit: undefined } : {}) })
     if (kind === 'steps' || steps) setCount(kind === 'steps')
   }
   const save = async () => {
@@ -79,12 +82,17 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
       {sch.type === 'days' && <div className="days">{DAY_NAMES.map((d, i) => <button key={d} aria-pressed={sch.days.includes(i)} onClick={() => up({ schedule: { type: 'days', days: sch.days.includes(i) ? sch.days.filter(x => x !== i) : [...sch.days, i].sort() } })}>{d}</button>)}</div>}
       {sch.type === 'weekly' && <Pick label={tr('Times a week')} value={sch.times} options={[1, 2, 3, 4, 5, 6].map(v => ({ v, label: String(v) }))} onChange={times => up({ schedule: { type: 'weekly', times } })} />}
     </Row>
-    <Row Icon={Target} name={tr('How much')} now={count ? `${num(h.target)} ${h.unit ?? ''}`.trimEnd() : tr('Just tick it')} {...row('much')}>
-      {!steps && <Pick label={tr('How much')} value={count ? 'count' : 'tick'} options={[{ v: 'tick', label: tr('Just tick it') }, { v: 'count', label: tr('Count it') }]} onChange={v => { setCount(v === 'count'); if (v === 'count' && h.target === 1) up({ target: 10, unit: h.unit ?? units[0] }) }} />}
-      {count && <div className="amount"><Num label={tr('Amount for a full day')} value={h.target} min={1} onChange={n => up({ target: n ?? 1 })} /><input aria-label={tr('Unit')} value={h.unit ?? ''} maxLength={12} placeholder={tr('Unit')} disabled={steps} onChange={e => up({ unit: e.target.value || undefined })} /></div>}
-      {count && !steps && <div className="chips">{units.filter(u => u !== h.unit).map(u => <button type="button" key={u} onClick={() => up({ unit: u })}>{u}</button>)}</div>}
+    <Row Icon={Target} name={tr('How much')} now={time ? tr('{n} min timer', { n: num(h.target) }) : count ? `${num(h.target)} ${h.unit ?? ''}`.trimEnd() : tr('Just tick it')} {...row('much')}>
+      {!steps && <Pick label={tr('How much')} value={time ? 'time' : count ? 'count' : 'tick'} options={[{ v: 'tick', label: tr('Just tick it') }, { v: 'count', label: tr('Count it') }, ...(src.kind === 'manual' ? [{ v: 'time', label: tr('Time it') }] : [])]} onChange={v => {
+        setCount(v !== 'tick')
+        if (v === 'time') up({ timer: true, target: h.target > 1 && h.unit === units[0] ? Math.round(h.target) : 30, unit: units[0] })
+        else up({ timer: undefined, ...(v === 'count' && h.target === 1 ? { target: 10, unit: h.unit ?? units[0] } : {}) })
+      }} />}
+      {time && <TimeIt minutes={h.target} onChange={target => up({ target })} />}
+      {count && !time && <div className="amount"><Num label={tr('Amount for a full day')} value={h.target} min={1} onChange={n => up({ target: n ?? 1 })} /><input aria-label={tr('Unit')} value={h.unit ?? ''} maxLength={12} placeholder={tr('Unit')} disabled={steps} onChange={e => up({ unit: e.target.value || undefined })} /></div>}
+      {count && !steps && !time && <div className="chips">{units.filter(u => u !== h.unit).map(u => <button type="button" key={u} onClick={() => up({ unit: u })}>{u}</button>)}</div>}
     </Row>
-    {(isAndroid || h.reminder) && <Row Icon={Bell} name={tr('Reminder')} now={h.reminder ? clock(h.reminder) : tr('Off')} {...row('remind')}><input type="time" aria-label={tr('Reminder')} value={h.reminder ?? ''} disabled={!isAndroid} onChange={e => up({ reminder: e.target.value || undefined })} /></Row>}
+    {(isAndroid || h.reminder) && <Row Icon={Bell} name={tr('Reminder')} now={h.reminder ? clock(h.reminder) : tr('Off')} {...row('remind')}><input type="time" aria-label={tr('Reminder')} value={h.reminder ?? ''} disabled={!isAndroid} onChange={e => up({ reminder: e.target.value || undefined })} />{h.reminder && <Late />}</Row>}
     <Row Icon={Link2} name={tr('Connect it')} now={src.kind === 'app' && !src.packageName ? tr('Choose an app') : linkOf(h) || tr('You tick it yourself')} {...row('link')}>
       <Field label={tr('Connect to')} hint={src.kind === 'app' ? tr('Android shows how long the app was open, not what you did in it.') : src.kind === 'workout' ? HEALTH ? tr('Uses workouts you log here or share through Health Connect.') : tr('Uses workouts you log here.') : steps ? tr('Uses the steps your phone shares through Health Connect.') : !isAndroid ? tr('Linking another app needs the Android app.') : undefined}>
         <select value={src.kind} onChange={e => setSource(e.target.value as Source['kind'])}>

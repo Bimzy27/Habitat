@@ -9,6 +9,7 @@ import { scheduleReminders } from './lib/reminders'
 import { checkForUpdate, type Update } from './lib/update'
 import { today } from './lib/dates'
 import { Token } from './components/tokens'
+import { TimeKeeper } from './components/Timer'
 import { Side } from './components/Side'
 import { freeKeys, isDesk, tickNth, useDesk } from './lib/desk'
 import { closeTopSheet, toast, Toasts } from './components/ui'
@@ -128,6 +129,7 @@ export function App() {
       {at.tab === 'body' && <Body key={k} s={s} go={go} start={at.start} />}
       {at.tab === 'settings' && <Settings s={s} onBack={() => go('home')} />}
     </main>
+    <TimeKeeper s={s} />
     <Safe><Keeper s={s} /></Safe>
     {game && <Safe quiet><Music s={s} craft={at.tab === 'trades'} /></Safe>}
     <Safe quiet><Return s={s} quiet={!!at.given || !!at.start || log} /></Safe>

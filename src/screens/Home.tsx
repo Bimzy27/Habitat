@@ -3,6 +3,7 @@ import { Pencil, Plus } from 'lucide-react'
 import type { State } from '../lib/types'
 import { fmt, lastDays, today } from '../lib/dates'
 import { isDone, isDue, streak } from '../lib/streaks'
+import { timed } from '../lib/timer'
 import { latestWeight, plan, sum } from '../lib/nutrition'
 import { HabitRow } from '../components/HabitRow'
 import { Glyph } from '../components/Glyph'
@@ -35,7 +36,7 @@ function Tiles({ s, go }: { s: State; go: Go }) {
 export function Home({ s, go }: { s: State; go: Go }) {
   const t = today(), { deeds } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => isDue(h, t)), done = due.filter(h => isDone(s, h, t)).length
   // Until something was ever written down, the first habit says how it is finished.
-  const first = done || Object.values(s.logs).some(l => Object.keys(l).length) ? undefined : due.find(h => h.source.kind === 'manual')?.id
+  const first = done || Object.values(s.logs).some(l => Object.keys(l).length) ? undefined : due.find(h => h.source.kind === 'manual' && !timed(h))?.id
   useParty(due.length > 0 && done === due.length, t)
   return <>
     <header className="top">

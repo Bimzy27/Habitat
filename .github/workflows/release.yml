@@ -236,3 +236,21 @@ jobs:
         with: { path: dist }
       - id: d
         uses: actions/deploy-pages@v4
+
+  # The website under its own name. The one on GitHub Pages above goes out as well for now.
+  site:
+    needs: [web, screens]
+    concurrency: { group: site, cancel-in-progress: false } # half a publish would be worse than a late one
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: web, path: dist }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: bash tools/press.sh
+      - uses: ./.github/actions/site
+        with: { token: '${{ secrets.CLOUDFLARE_API_TOKEN }}', account: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', version: '${{ needs.web.outputs.version }}' }

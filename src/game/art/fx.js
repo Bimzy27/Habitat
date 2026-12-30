@@ -1,5 +1,5 @@
 import { TAU, H, GY, ZOOM, TOP, $r, mix, clamp, EASE } from './util.js'
-import { oval, poly } from './brush.js'
+import { form, oval, poly } from './brush.js'
 import { Painted } from './painted.js'
 import { ART } from './gear.js'
 import { drawSkill } from './skills.js'
@@ -12,12 +12,18 @@ const KIND = { // what each kind of habit looks like when it fires: [core, light
   water: ['#ffffff', '#dcfaff', '#4fd8ff', '#1a7fe8'], rest: ['#ffffff', '#efe6ff', '#b99aff', '#6a48e0'], focus: ['#ffffff', '#ffe2fa', '#ff74d8', '#a52be0']
 }
 const GOLD = ['#ffffff', '#fff6c8', '#ffd24a', '#f0921a'], PARTY = ['#ffd24a', '#ff6b8a', '#5de2ff', '#7df29a', '#c79bff', '#ffffff']
-const SPRITES = {}
+const SPRITES = {}, UNIT = { dot: 46, coin: 36, shard: 44, leaf: 27 }
 const rgba = (c, a) => `rgba(${[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join()},${a})`
 const sprite = (kind, c) => SPRITES[kind + c] ||= (() => {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), N = 96, m = N / 2; cv.width = cv.height = N; g.translate(m, m)
   const glow = (r, a) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, rgba(c, a)); q.addColorStop(.35, rgba(c, a * .45)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(-m, -m, N, N) }
+  const round = (x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill() }
   if (kind === 'glow') glow(m, .8)
+  // Small solid things. As shapes each of them is worked out anew in every picture, as stamps they cost next to nothing. UNIT is how many of their pixels are one of their own size.
+  else if (kind === 'dot') round(0, 0, UNIT.dot, c)
+  else if (kind === 'coin') { const s = UNIT.coin; round(0, 0, s * 1.24, '#7a430a'); round(0, 0, s, '#ffb92e'); round(-s * .1, -s * .14, s * .7, '#ffe27a'); round(-s * .36, -s * .4, s * .2, '#ffffff') }
+  else if (kind === 'shard') { const s = UNIT.shard; g.fillStyle = c; g.fill(poly([[-s, s * .4], [s * .2, -s], [s, s * .5]], s * .11)); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill(poly([[-s * .4, 0], [s * .2, -s], [s * .3, 0]], s * .06)) }
+  else if (kind === 'leaf') { const s = UNIT.leaf; g.fillStyle = c; g.fill(form([[-s * 1.7, 0, 1], [0, -s * .8], [s * 1.7, 0, 1], [0, s * .8]])) }
   else { glow(m * .6, .42); const star = (R, w, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, b = a + Math.PI / 4; i ? g.lineTo(Math.cos(a) * R, Math.sin(a) * R) : g.moveTo(R, 0); g.quadraticCurveTo(Math.cos(b) * w * .4, Math.sin(b) * w * .4, Math.cos(a + Math.PI / 2) * R, Math.sin(a + Math.PI / 2) * R) } g.fill() }; star(m * .98, m * .24, c); star(m * .5, m * .1, '#ffffff'); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, m * .09, 0, TAU); g.fill() }
   return cv
 })()
@@ -85,6 +91,8 @@ class Fx extends Painted {
 
   // ---- drawing. Returns true when it knew the particle.
   stamp(kind, c, x, y, s, rot = 0) { const g = this.g; g.save(); g.translate(x, y); if (rot) g.rotate(rot); if (kind === 'glow') g.globalCompositeOperation = 'lighter'; g.drawImage(sprite(kind, c), -s / 2, -s / 2, s, s); g.restore() }
+  /** One of the small solid things (UNIT), s its size. Squeezed to w of its width, turned by rot. */
+  chip(kind, c, x, y, s, rot = 0, w = 1) { const g = this.g, d = 96 / UNIT[kind] * s; if (!rot && w === 1) return void g.drawImage(sprite(kind, c), x - d / 2, y - d / 2, d, d); g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(w, 1); g.drawImage(sprite(kind, c), -d / 2, -d / 2, d, d); g.restore() }
   spark(p) {
     const g = this.g, u = p.t / p.life, f = 1 - u, a = g.globalAlpha; if (this.emit) return ['twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc'].includes(p.k)
     switch (p.k) {
@@ -96,10 +104,10 @@ class Fx extends Painted {
       case 'rays': { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.globalCompositeOperation = 'lighter'; const R = p.s * EASE.s(clamp(u * 2 + .1)), q = g.createRadialGradient(0, 0, 0, 0, 0, R); q.addColorStop(0, rgba(p.c, .4 * f)); q.addColorStop(.55, rgba(p.c, .24 * f)); q.addColorStop(1, rgba(p.c, 0)); g.fillStyle = q; g.beginPath(); for (let i = 0; i < p.n; i++) { const b = i / p.n * TAU, w = .1 + .07 * Math.sin(i * 2.7 + p.t * 5), l = R * (.72 + .28 * Math.sin(i * 4.1)); g.moveTo(0, 0); g.lineTo(Math.cos(b - w) * l, Math.sin(b - w) * l); g.lineTo(Math.cos(b + w) * l, Math.sin(b + w) * l); g.closePath() } g.fill(); g.restore(); break }
       case 'beam': { const w = p.s * Math.sin(Math.PI * clamp(.12 + u * .88)) ** .6; g.save(); g.globalCompositeOperation = 'lighter'; for (const [k, b, c] of [[1.7, .2, p.c], [1, .36, p.c], [.34, .5, '#ffffff']]) { const q = g.createLinearGradient(p.x - w * k, 0, p.x + w * k, 0); q.addColorStop(0, rgba(c, 0)); q.addColorStop(.5, rgba(c, b * f)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(p.x - w * k, TOP - 40, w * k * 2, GY + 44 - TOP) } g.restore(); break }
       case 'circle': { const R = p.s * EASE.s(clamp(u * 3)), z = clamp(f * 3); g.save(); g.translate(p.x, p.y); g.scale(1, .26); g.rotate(p.rot); g.globalCompositeOperation = 'lighter'; g.globalAlpha = z; g.strokeStyle = p.c; for (const [r, w] of [[1, 3.4], [.84, 1.4], [.5, 2]]) { g.lineWidth = w; g.stroke(oval(0, 0, R * r)) } g.lineWidth = 2; for (const o of [0, Math.PI / 3]) { g.beginPath(); for (let i = 0; i < 3; i++) { const b = o + i / 3 * TAU; i ? g.lineTo(Math.cos(b) * R * .84, Math.sin(b) * R * .84) : g.moveTo(Math.cos(b) * R * .84, Math.sin(b) * R * .84) } g.closePath(); g.stroke() } g.fillStyle = '#ffffff'; for (let i = 0; i < 12; i++) { const b = i / 12 * TAU; g.fill(oval(Math.cos(b) * R * .92, Math.sin(b) * R * .92, 2.4)) } g.restore(); break }
-      case 'coin': { const w = Math.abs(Math.cos(p.t * 9 + p.rot)), s = p.s; g.save(); g.translate(p.x, p.y); g.scale(Math.max(.16, w), 1); g.fillStyle = '#7a430a'; g.fill(oval(0, 0, s + 1.3)); g.fillStyle = '#ffb92e'; g.fill(oval(0, 0, s)); g.fillStyle = '#ffe27a'; g.fill(oval(-s * .1, -s * .14, s * .7)); g.fillStyle = '#ffffff'; g.fill(oval(-s * .36, -s * .4, s * .2)); g.restore(); break }
-      case 'shard': g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.globalAlpha = clamp(f * 3); g.fillStyle = p.c; g.fill(poly([[-p.s, p.s * .4], [p.s * .2, -p.s], [p.s, p.s * .5]], .6)); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill(poly([[-p.s * .4, 0], [p.s * .2, -p.s], [p.s * .3, 0]], .3)); g.restore(); break
+      case 'coin': this.chip('coin', '', p.x, p.y, p.s, 0, Math.max(.16, Math.abs(Math.cos(p.t * 9 + p.rot)))); break
+      case 'shard': g.globalAlpha = clamp(f * 3); this.chip('shard', p.c, p.x, p.y, p.s, p.rot); break
       case 'confetti': g.save(); g.translate(p.x + Math.sin(p.t * 3 + p.s * 9) * 9, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.t * 8 + p.s * 5)); g.globalAlpha = clamp(f * 3); g.fillStyle = p.c; g.fillRect(-p.s * .5, -p.s, p.s, p.s * 2); g.restore(); break
-      case 'puff': g.globalAlpha = f * .8; g.fillStyle = '#ffffff'; g.fill(oval(p.x, p.y, p.s * (.7 + EASE.o(u) * .9) * (1 - u * .35))); break
+      case 'puff': g.globalAlpha = f * .8; this.chip('dot', '#ffffff', p.x, p.y, p.s * (.7 + EASE.o(u) * .9) * (1 - u * .35)); break
       default: return false
     } g.globalAlpha = a; return true
   }

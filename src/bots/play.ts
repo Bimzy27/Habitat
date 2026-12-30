@@ -12,6 +12,7 @@ import { discover } from '../game/rules/pets'
 import { buy, credit, dailyChests, lead, rescue, tokensOf, useShields } from '../game/rules/purse'
 import { TUNING } from '../game/rules/tuning'
 import { noteDeed } from '../game/rules/oath'
+import { noteWeek } from '../game/rules/weekly'
 import { deedsOn, streaksOf } from '../game/rules/signals'
 import { dayLine, type DayLine } from '../game/rules/dayline'
 import { type Bot, LAUNCH } from './people'
@@ -102,7 +103,7 @@ function visit(b: Bot, s: State, now: number): State {
     // A different vow each time, so every one of them gets played.
     if (timeToGo(g, v.told) && v.ascend) { const e = v.full * TUNING.fullDay, l = offers(g, e, g.climb + 1).map(x => x.id), n = Math.floor(luck(b.id, g.climb, 'vow') * l.length); g = growAll(ascend(g, day, b.vows ?? [...l.slice(n), ...l.slice(0, n)].slice(0, vowsAtOnce(e)))) }
   }
-  return { ...s, game: { ...g, acted: now } }
+  return { ...s, game: { ...noteWeek(g, day), acted: now } }
 }
 /** Plays everything that has happened since the last visit. Returns a line for each day with a visit. */
 export function catchUp(b: Bot, s: State, now: number, app = ''): { s: State; lines: DayLine[]; visits: number } {

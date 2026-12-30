@@ -109,6 +109,8 @@ export const TUNING = {
   // blows, walls, stronger, strongest: the fight for the fortress. gold, goods: hours that a stop is worth, captainLoot times that for a captain, fortress: hours for taking one.
   // The Oath Weapon: six steps of so many full days, with gold for that many hours and one deed each. score: what a dungeon run has to reach for the fourth.
   oath: { opens: 35, weeks: [8, 12], days: 5, gold: 24, score: 80 },
+  // The weekly challenge (weekly.ts). opens: full days of habits. A goal is what the last three weeks usually held, at least `least`, and at most `most` days, `row` in a row, `daily` chests or `runs`. back: how many weeks later one is still counted.
+  weekly: { opens: 3, least: 2, most: 5, row: 3, daily: 4, runs: 3, back: 2 },
   // Rivals: a duel every Sunday, won with `less` full days fewer than usual, between least and most. wins: how many beat a rival. won and beaten: hours of gold and goods.
   rivals: { opens: 52, weeks: [12, 18], less: 1, least: 1, most: 5, wins: 3, won: 18, beaten: 48 },
   march: { opens: 21, weeks: [5, 7], start: 1, rows: 12, captain: 2, captains: 5, blows: 3, walls: 10, stronger: 0.04, strongest: 6, gold: 6, goods: 18, captainLoot: 2.5, fortress: 36 },

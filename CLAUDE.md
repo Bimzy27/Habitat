@@ -47,6 +47,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Bosses: the fight, falling, the chain above it | `npm run smoke -- --walk boss --narrow --big` | `shots/boss-*.png` |
 | Stances, weapon slots, weaknesses, spells | `npm run smoke -- --walk stances --narrow --big`, `npm run art -- spells` | `shots/stance-*.png`, `art-spells*.png` |
 | Pets | `npm run smoke -- --walk pets --narrow --big` | `shots/pet*.png`, each of them in the fight. For how they live on their page `npm run art -- pets` |
+| Asking for a rating (`lib/rating.ts`) | `npm run smoke -- --walk android --play`, and once without `--play` | nothing if green. Google's own card only shows in a copy installed from Google Play |
 | Sound and music (`lib/sound.ts`) | `npm run smoke -- --walk sound` | it checks what plays where, not whether it is nice: only ears can |
 | `lib/faults.ts`, error reports | `npm run smoke -- --walk faults` | it catches the reports before they leave |
 | Leaderboard, profiles, account, the page Character (`ui/Me.tsx`) | `npm run smoke -- --walk ranks` | it uses a pretend account service |
@@ -118,6 +119,7 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - To hide the bots from the leaderboard: `update private.switches set on_now = false where name = 'show_bots'`. To remove them for good, switch the workflow off, then `delete from auth.users where id in (select user_id from private.bots)`. Do one of these before real players arrive.
   - The live bots keep what they earned under older rules, so the checks and the pace in the report come from the same bots played again from day one by the rules of today.
   - A new progression system needs a bot that uses it and a check in `report.ts`.
+- `src/lib/rating.ts` asks for a rating with Google Play's own card (`RatingPlugin.java`), only in the version from Google Play and only after the chest of a boss, from three full days on, three times at most with 120 days between. Google's rules: no question of our own before the card (such as "do you like it?"), no button that opens it, nothing given for a rating.
 - `src/lib/sound.ts` everything that is heard. `sfx('coin')` plays a sound, `ui/Music.tsx` picks the track. Rules to keep:
   - Habits stay calm: no music there and no clatter from the fight, only what is worth a sound (a habit done, a level, a boss that falls: `BIG`). The owner found more than that obnoxious: finishing any habit is the same one quiet note, never one per habit, and nothing of the fight on top.
   - The fight never waits for sound. `ring(name)` in `art/fight.js` notes what happened, `show.js` sends the names along with a picture, the page plays them.

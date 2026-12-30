@@ -525,6 +525,11 @@ const WALKS = {
     // Nothing is read from the phone before the person has agreed to it.
     await tab('Habits'); await button('Settings').click(); for (const [n, title, as] of [['Turn on', 'Read app usage?', 'consent-usage'], ...(arg('play') ? [] : [['Connect', 'Read health data?', 'consent-health']])]) { await button(n).click(); await page.getByRole('heading', { name: title }).waitFor(); await pause(400); await look(as); await button('Not now').click() }
     const store = !!arg('play'), there = async t => await page.getByText(t).count() > 0; for (const t of ['Test lab', 'All releases', /Restricted setting/, 'Health Connect']) check(await there(t) !== store, store ? `The Google Play version shows "${t}"` : `"${t}" is missing`)
+    // A rating is asked for after the chest of a boss, never of a new player, once in a long while, and only in the version from Google Play.
+    if (arg('still')) return
+    const rated = () => page.evaluate(() => W.rated || 0), loot = async n => { await button(n).click(); await unseal(); await close(); await page.locator('.trove').waitFor({ state: 'detached' }); await pause(1800) }
+    await button('Back').click(); await loot(/^Open \d+ chests?/); check(await rated() === 0, 'A new player is asked for a rating'); await oldSave(); await page.goto(url); await create('Unbroken', 'Human'); await pause(1500)
+    await loot(/^Open \d+ chests/); check(await rated() === (store ? 1 : 0), store ? 'Nobody was asked for a rating after a boss fell' : 'A version from outside Google Play asks for a rating there'); await loot(/^Open \d+ chests/); check(await rated() === (store ? 1 : 0), 'The next chest asks for a rating again')
   }
 }
 try { await WALKS[walk]() } catch (e) { bad.push(String(e.message).split('\n').slice(0, 4).join(' ')); await page.screenshot({ path: 'shots/failed.png' }) }

@@ -3,6 +3,7 @@ import { keyOf, midnight } from '../../lib/dates'
 import { view } from './game'
 import { ITEM, ITEMS, STARTER } from './items'
 import { build, finishWork, give, LAST, maxed, openAll, playDays, PROFILES, take, toLevel, toMastery, toRelic, toWave } from './lab'
+import { toTell } from './patron'
 import { deedsOn, streaksOf } from './signals'
 import { TUNING } from './tuning'
 import { settle } from './game'
@@ -18,6 +19,7 @@ describe('profiles', () => {
   })
   it('show gear in the lead after a month, without dwarfing everything else', () => { const l = view(made.back.s.game, [], day('back')).layers.filter(x => x.id !== 'level'), gear = l.find(x => x.id === 'gear')!.mult; expect(gear).toBeGreaterThan(4); expect(gear).toBeLessThan(12); expect(gear / Math.max(...l.filter(x => x.id !== 'gear').map(x => x.mult))).toBeLessThan(6) })
   it('end close to today, with a character and a new day to play', () => { for (const p of PROFILES) if (p.id !== 'boot') { const m = made[p.id]; expect(Math.abs(m.now - NOW) / 864e5, `${p.id}: change "about" in PROFILES`).toBeLessThan(6); expect(m.s.game.race).toBe('orc'); expect(deedsOn(m.s, day(p.id)).every(d => !d.part), p.id).toBe(true) } })
+  it('bring the letter about supporter packs a full week in, whatever day of the week it is', () => { for (const p of PROFILES.filter(p => ['study', 'ascend'].includes(p.id))) for (let i = 0; i < 7; i++) { const m = build(p, midnight('2026-12-27').getTime() + (i * 24 + 9) * 3600_000), d = keyOf(new Date(m.now)); expect(toTell(m.s.game, d), `${p.id} ${d}`).toBe(true) } }, 30_000)
   it('are not changed by opening them', () => { for (const p of PROFILES) if (p.id !== 'boot') { const { s, now } = made[p.id]; expect(settle(s.game, d => deedsOn(s, d), day(p.id), now), p.id).toBe(s.game) } })
 })
 describe('cheats', () => {

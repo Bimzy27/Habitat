@@ -5,12 +5,18 @@ import { REALMS } from './realms.js'
    different speeds, and faded towards the sky the further away they are. The ground, its small growth and the sun are drawn here. No outlines,
    so the characters in front always stand out. Nothing is loaded until sight() asks for it; until then there is a plain sky. */
 const URLS = import.meta.glob('../../assets/scenery/*.webp', { eager: true, query: '?url', import: 'default' }), SEEN = new Map()
+/** The rows of a sheet that hold something, in its own pixels: where they begin and how many. Read from a small copy. */
+const filled = c => {
+  const t = document.createElement('canvas'), g = t.getContext('2d', { willReadFrequently: true }), n = 80, w = 240; t.width = w; t.height = n; g.drawImage(c, 0, 0, w, n); const d = g.getImageData(0, 0, w, n).data; let a = 0, b = n; const bare = y => { for (let i = y * w * 4 + 3; i < (y + 1) * w * 4; i += 4) if (d[i] > 0) return false; return true }
+  while (a < n - 1 && bare(a)) a++; while (b > a + 1 && bare(b - 1)) b--; const y = Math.max(0, Math.floor((a - 1) / n * c.height)); t.width = t.height = 0; return [y, Math.min(c.height, Math.ceil((b + 1) / n * c.height)) - y]
+}
 const fetched = async n => { const r = await fetch(new URL(URLS[`../../assets/scenery/${n}.webp`], import.meta.url)); if (!r.ok) throw Error(n + ' ' + r.status); return createImageBitmap(await r.blob()) }
 /** Gets the paintings of a realm. Two realms are kept: the one he is in and the one he goes to. */
 const sight = i => {
   const id = REALMS[i].id, was = SEEN.get(id); if (was) { SEEN.delete(id); SEEN.set(id, was); return was.done }
-  const o = {}; SEEN.set(id, o); o.done = Promise.all(['sky', 'bits', 0, 1, 2, 3].map(n => fetched(`${i}-${n}`))).then(([sky, bits, ...layers]) => {
-    for (const c of layers) { c.y = 0; c.h = HZ + 6 } Object.assign(o, { sky, bits, layers }); for (const [k, v] of SEEN) { if (SEEN.size <= 2) break; if (!v.sky) continue; SEEN.delete(k); for (const c of [v.sky, v.bits, ...v.layers]) c.close(); for (const [n, S] of SCENES) if (S.id === k) { drop(S); SCENES.delete(n) } }
+  const o = {}; SEEN.set(id, o); o.done = Promise.all(['sky', 'bits', 0, 1, 2, 3].map(n => fetched(`${i}-${n}`))).then(async ([sky, bits, ...sheets]) => {
+    // The far strips are a third empty sky. Cut off, they take less memory and less work in every picture.
+    const layers = await Promise.all(sheets.map(async c => { const [y, h] = filled(c), o = await createImageBitmap(c, 0, y, c.width, h), k = (HZ + 6) / c.height; o.y = y * k; o.h = h * k; c.close(); return o })); Object.assign(o, { sky, bits, layers }); for (const [k, v] of SEEN) { if (SEEN.size <= 2) break; if (!v.sky) continue; SEEN.delete(k); for (const c of [v.sky, v.bits, ...v.layers]) c.close(); for (const [n, S] of SCENES) if (S.id === k) { drop(S); SCENES.delete(n) } }
   }).catch(e => { SEEN.delete(id); throw e }); return o.done
 }
 const TW = 960, SCENES = new Map()
@@ -20,8 +26,7 @@ const SPEED = { layers: [.015, .045, .1, .21], floor: [.36, ZOOM, .92], front: 1
 const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), tint = (a, b, t) => { const x = hx(a), y = hx(b); return '#' + x.map((v, i) => Math.max(0, Math.min(255, Math.round(v + (y[i] - v) * t))).toString(16).padStart(2, '0')).join('') }
 // Most of a layer is empty sky, and empty pixels cost as much to move as painted ones. Cuts a sheet down to the rows that hold something.
 const trim = (c, s, soft) => {
-  const t = document.createElement('canvas'), g = t.getContext('2d', { willReadFrequently: true }), n = 80, w = 240; t.width = w; t.height = n; g.drawImage(c, 0, 0, w, n); const d = g.getImageData(0, 0, w, n).data; let a = 0, b = n; const bare = y => { for (let i = y * w * 4 + 3; i < (y + 1) * w * 4; i += 4) if (d[i] > 0) return false; return true }
-  while (a < n - 1 && bare(a)) a++; while (b > a + 1 && bare(b - 1)) b--; const y = Math.max(0, Math.floor((a - 1) / n * c.height)), h = Math.min(c.height, Math.ceil((b + 1) / n * c.height)) - y, o = document.createElement('canvas'); o.width = c.width; o.height = h; o.getContext('2d', soft).drawImage(c, 0, -y); o.y = y / s; o.h = h / s; c.width = c.height = 0; return o
+  const [y, h] = filled(c), o = document.createElement('canvas'); o.width = c.width; o.height = h; o.getContext('2d', soft).drawImage(c, 0, -y); o.y = y / s; o.h = h / s; c.width = c.height = 0; return o
 }
 const drop = S => { for (const c of [S.sun, S.glow, S.front, ...S.floor, ...S.own]) if (c) c.width = c.height = 0 }
 // soft: for whoever draws without the graphics chip. Anything that lives there has to be fetched back, which waits for the live fight each time.

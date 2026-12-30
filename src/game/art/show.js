@@ -10,7 +10,7 @@ const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, kits, realm, pet
    messages and never asked anything back, so it works the same in a thread of its own (show-worker.js) as on the page. */
 const WATCHED = new Set(), watch = (show, on) => { if (on) WATCHED.add(show); else WATCHED.delete(show); REEL.hush(!WATCHED.size) }
 // What this phone can keep up with, learned by the fights before. Without it every change of page would begin with seconds of stutter until the next one found out again. Forgotten after a while, in case the phone was only busy.
-let learnt = { at: -1e9 }; const known = () => performance.now() - learnt.at < 600_000 ? { ...(learnt.lite && { lite: true }), ...(learnt.maxDpr && { maxDpr: learnt.maxDpr }) } : {}
+let learnt = { at: -1e9 }; const known = () => performance.now() - learnt.at < 600_000 ? { ...(learnt.lite && { lite: true }), ...(learnt.maxDpr && { maxDpr: learnt.maxDpr }), ...(learnt.steady && { steady: true }) } : {}
 const learn = o => { learnt = { ...(performance.now() - learnt.at < 600_000 && learnt), ...o, at: performance.now() } }
 export class Show {
   /** look: who fights and where, in the words of Fight. size: { w, h, d } in screen units and pixels per unit. */
@@ -30,7 +30,7 @@ export class Show {
   see(on) { this.seen = on; if (!this.over) watch(this, on); this.told?.('note', on ? 'fight on screen' : 'fight rests') }
   stop() { this.over = true; watch(this, false); clearInterval(this.guard); cancelAnimationFrame(this.id); this.f.dispose() }
   run() {
-    const f = this.f; let last = performance.now(), wait = 0, busy = 0, seen = [], calm = 0, second = false; const rest = 30, from0 = last; let since = last
+    const f = this.f; let last = performance.now(), wait = 0, busy = 0, seen = [], calm = 0, second = false; const rest = 30, brisk = 13, from0 = last; let ran = 0, missed = 0, cost = 9, quick = false; /* running at full speed: pictures, how many came late, and what one costs lately */ let since = last
     // What the last pictures cost, for whoever wants to know why it stood still (lib/freezes.ts). told() hears of every long wait, and now and then how it goes.
     const log = { n: 0, slow: 0, worst: 0, cost: 0, sum: 0, at: last, step: 0, draw: 0, did: '' }, state = () => `${f.cv.width}x${f.cv.height}${f.lite ? ' lite' : ''}, realm ${f.realm}, ${f.E.length} foes, ${f.P.length} sparks, pictures ${(REEL.bytes / 1e6).toFixed(0)}+${(REEL.packed / 1e6).toFixed(0)} MB, ${REEL.coming.size} unpacking, ${REEL.asked.size + REEL.busy.size} ordered, painter ${!!REEL.painter}`
     // On some Android phones a thread is never told again to draw the next picture, while everything else in it goes on. Then the fight would stand still for good, so the page hears of it.
@@ -42,13 +42,15 @@ export class Show {
       if (this.fit && (f.fits(this.fit.now) || t > this.fit.till)) { Object.assign(f, this.fit.now); if (f.kits) Object.assign(f, f.suit(f.kits)); this.fit = null }
       // A boss gets to fall before the scenery changes.
       if (this.next !== f.realm && !f.wipe && !(f.won > .2)) f.go(this.next)
-      // Half speed drawing while nothing special happens saves battery. A big moment gets every picture the screen can show, up to 90 a second: on a screen with 120 every second one is plenty.
-      const gap = t - last; if (busy <= 0 && !(f.going && !f.over) && gap < rest || gap < 10) return
+      // Half speed drawing while he stands and strikes saves battery. While he runs the whole world slides past, and there half speed can be seen: that gets about 60 a second
+      // on a phone that keeps up (steady: this one does not). A big moment gets every picture the screen can show, up to 90 a second: on a screen with 120 every second one is plenty.
+      const gap = t - last, runs = !f.steady && !f.lite && f.pace > .5 && cost < 7; if (busy <= 0 && !(f.going && !f.over) && gap < (runs ? brisk : rest) || gap < 10) return
+      if (runs && quick) { ran++; if (gap > 27) missed++; if (ran >= 240) { if (missed > ran * .15) { f.steady = true; learn({ steady: true }); this.told?.('note', 'back to half speed, too slow', performance.timeOrigin + t) } ran = missed = 0 } } quick = runs
       REEL.gaps.push(gap); if (REEL.gaps.length > 5000) { REEL.gaps = []; REEL.held = [] } // for the speed walk
       last = t; wait -= gap / 1000; busy -= gap / 1000; const from = performance.now(), set = f.set; f.step(Math.min(1 / 20, gap / 1000)); if (f.heard.length) { this.told?.('heard', f.heard.join(' ')); f.heard = [] } const mid = performance.now(); f.draw(); const end = performance.now()
       // The wait before this picture belongs to the one before it: long to draw, or drawn quickly and then held up by the phone.
       if (gap > 90) { log.slow++; this.told?.('note', `fight stood still ${Math.round(gap)} ms, the picture before took ${log.step.toFixed(0)}+${log.draw.toFixed(0)} ms${log.did}, page to thread ${Math.round(from - t)} ms (${state()})`, performance.timeOrigin + t) }
-      log.step = mid - from; log.draw = end - mid; log.did = f.set !== set ? ', new scenery' : ''; log.n++; log.sum += gap; log.cost += end - from; log.worst = Math.max(log.worst, gap)
+      log.step = mid - from; log.draw = end - mid; log.did = f.set !== set ? ', new scenery' : ''; log.n++; log.sum += gap; log.cost += end - from; cost += (end - from - cost) * .05; log.worst = Math.max(log.worst, gap)
       if (end - from > 60) this.told?.('note', `a picture took ${log.step.toFixed(0)}+${log.draw.toFixed(0)} ms to draw${log.did} (${state()})`, performance.timeOrigin + from)
       if (t - log.at > 5000) { log.at = t; this.told?.('tally', `${log.n} pictures, ${(log.sum / log.n).toFixed(0)} ms apart, ${(log.cost / log.n).toFixed(1)} ms each, longest wait ${log.worst.toFixed(0)} ms, ${log.slow} over 90 ms (${state()})`) }
       // Judged by many frames at once, so one slow moment changes nothing. The first seconds do not count, because everything is still being made.

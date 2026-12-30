@@ -7,6 +7,8 @@ import { Pal } from './pets.js'
 import { Fight } from './fight.js'
 import { Show } from './show.js'
 import { REEL } from './reel.js'
+import { GY, HZ } from './util.js'
+import { drop, paintScene, sight, TW } from './scenes.js'
 
 let shared = null
 const ITEMS = import.meta.glob('../../assets/items/*.webp', { eager: true, query: '?url', import: 'default' })
@@ -21,5 +23,12 @@ const dress = (race, worn) => need(heroPieces(FIGURE[race] || 'wanderer', worn))
 const stand = (cv, { realm = 0, tier = 1, worn, race, shot = [1.62, -22, -72] }) => {
   const f = new Fight(cv, { fixed: 1, app: true, realm, tier, gear: worn, race, shot }); f.E = []; f.P = []; f.word = null; const w = f.way; f.c.sw = w === 'bow' ? .35 : f.holdAt; f.c.re = w === 'bow' ? 16 : w === 'staff' ? 15 : 9; f.t = 2; for (let i = 0; i < 60; i++) f.idle(1 / 60); f.blink = 2; f.draw(); return f
 }
+/** The scenery of a realm as a still, over the whole canvas. s: how large, feet: how far down the ground is on which somebody can stand. Painted at less than its full size and given back at once, because a phone has no room for more. */
+const backdrop = async (cv, realm, { s, feet }) => {
+  await sight(realm); const R = REALMS[realm], S = paintScene(R, Math.min(s, 1.6), true), g = cv.getContext('2d'), W = cv.width / s, over = (c, x, y, h) => { for (; x < W; x += TW) g.drawImage(c, x, y, TW + .6, h) }
+  g.save(); g.imageSmoothingQuality = 'high'; g.translate(0, feet - GY * s); g.scale(s, s); over(S.sky, 0, -10 - Math.max(0, feet / s - GY), HZ + 18 + Math.max(0, feet / s - GY))
+  if (R.sun) { const [k, y, r] = R.sun; g.drawImage(S.glow, W * k - r * 5, y - r * 5, r * 10, r * 10); g.drawImage(S.sun, W * k - S.D / 2, y - S.D / 2, S.D, S.D) }
+  for (const c of [...S.layers, ...S.floor]) over(c, -90, c.y, c.h); g.restore(); drop(S)
+}
 const palette = REALMS.map(r => ({ dark: r.body, panel: r.body2, rim: r.rim, hot: r.blade[2] }))
-export { ART, Fight, Pal, REEL, Show, dress, drawItem, palette, stand }
+export { ART, backdrop, Fight, Pal, REEL, Show, dress, drawItem, palette, stand }

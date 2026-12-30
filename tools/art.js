@@ -60,6 +60,15 @@ const SHOWS = {
     const of = s => ITEMS.filter(i => i.slot === s).map(i => i.id), dagger = { weapon: 'da-shiv' }
     for (const s of ['head', 'off', 'back', 'body', 'shoulder', 'hands', 'legs', 'feet', 'waist', 'neck', 'wrist']) for (const h of of(s)) for (const r of RACES) await close(r, { ...dagger, [s]: h })
   },
+  /** Everything that is worn, on the smallest and the biggest, running and striking: where boots, gloves, plates and capes would come loose from the limb under them. Fails when a cape does not stream out behind. */
+  moving: async () => {
+    const CAPES = ['traveller', 'royal', 'leaf', 'manta', 'icicle', 'flame'], with0 = { weapon: 'knight', body: 'squire', legs: 'le-wool', feet: 'fe-shoes' }, draw = async (race, gear, job, c) => { const g = c.getContext('2d', { willReadFrequently: true }), f = new Poser(); await need(heroPieces(hero(race), gear)); Object.assign(f, { hero: hero(race), gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f.g = g; f[job.pose](job); const p = f.pose(); g.setTransform(1.35, 0, 0, 1.35, 78, 150); g.translate(-p.x, -262); f.man(p); return g.getImageData(0, 0, c.width, c.height).data }
+    for (const s of ['back', 'feet', 'hands', 'legs', 'shoulder', 'wrist', 'body', 'waist', 'head', 'off']) for (const { id } of ITEMS.filter(i => i.slot === s)) for (const r of ['goblin', 'orc']) for (const j of [{ pose: 'breath', u: .2 }, { pose: 'steps', u: .1 }, { pose: 'steps', u: .4 }, { pose: 'move', n: 'chop', t: .3 }, { pose: 'move', n: 'chop', t: .44 }]) {
+      const gear = { ...with0, ...(s === 'off' && { weapon: 'da-shiv' }), [s]: id }, on = await draw(r, gear, j, mk(160, 165)); if (!CAPES.includes(id)) continue
+      const off = await draw(r, with0, j, Object.assign(document.createElement('canvas'), { width: 160, height: 165 })); let back = 0, front = 0; for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) + Math.abs(on[i + 3] - off[i + 3]) > 60) i / 4 % 160 < 78 ? back++ : front++
+      if (back < 900 || front > back * .12) throw Error(`${id} does not stream out behind the ${r}: ${back} of it behind, ${front} in front`)
+    }
+  },
   /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle, or when anything longer than a dagger is not held upright in front of him. */
   held: async () => {
     const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); if (job.pose !== 'move' && !LOW.has(gear.weapon) && !/^(oa-)?bo/.test(gear.weapon) && (p.dy > -.8 || p.dx < .1 || p.hand[0] < p.hd[0] || !p.guard)) throw Error(gear.weapon + ' is not held upright in front of him, clear of his face'); g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }

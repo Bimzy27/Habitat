@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { raceOf, SIDES, type RaceId, type Side } from '../rules/races'
+import { STARTER } from '../rules/items'
+import { RACES, raceOf, SIDES, type RaceId, type Side } from '../rules/races'
 import type { Player } from '../rules/standing'
 import type { Sort } from '../../lib/ranks'
 import { sigilName } from '../rules/weekly'
 import { ItemIcon } from './bits'
 import { Seal, sealSays } from './Seal'
-import { type Art, useArt } from './useGame'
+import { type Art, loadArt, useArt } from './useGame'
 import { locale, spell, tr } from '../../lib/words'
 
 const FILES = import.meta.glob<string>('../../assets/factions/*.webp', { eager: true, import: 'default', query: '?url' }), file = (name: string) => FILES[`../../assets/factions/${name}.webp`]
@@ -27,6 +28,8 @@ async function draw(art: Art, race: RaceId) {
   const c = document.createElement('canvas'); c.width = c.height = PX; c.getContext('2d')!.drawImage(big, 0, 0, PX, PX); f.dispose(); big.width = big.height = 0; return c
 }
 const faceOf = (art: Art, race: RaceId) => { let p = faces.get(race); if (!p) { p = draw(art, race); p.catch(() => faces.delete(race)); faces.set(race, p) } return p }
+/** Gets everything ready that creating a hero shows first: him in rags, then the head of each people, one at a time so that nothing stutters. */
+export async function warm() { const art = await loadArt(); await art.dress(RACES[0].id, STARTER); for (const r of RACES) await faceOf(art, r.id) }
 export function Face({ race, size = 44 }: { race: RaceId; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null), art = useArt()
   useEffect(() => { const c = ref.current; if (!c || !art) return; let over = false; faceOf(art, race).then(p => { if (over) return; c.width = c.height = PX; c.getContext('2d')!.drawImage(p, 0, 0) }, () => {}); return () => { over = true } }, [art, race])

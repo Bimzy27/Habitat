@@ -1,0 +1,26 @@
+name: Note where a release is live
+
+# Google Play and the App Store do not tell us how far a version is, so whoever uploads one, or sees it approved, writes it down here. The Hub shows it.
+on:
+  workflow_dispatch:
+    inputs:
+      place: { description: Where, type: choice, options: [play, play-testing, appstore, testflight, web, apk], required: true }
+      version: { description: 'The version, such as 1.43.400', required: true }
+      status: { description: 'review: sent in. rollout: some people have it. live: everybody can get it. rejected or halted: it did not go on', type: choice, options: [review, rollout, live, rejected, halted], required: true }
+      share: { description: 'Only for rollout: percent of people who have it', default: '' }
+      at: { description: 'When, such as 2026-12-30T12:27Z. Empty for now', default: '' }
+
+run-name: '${{ inputs.place }}: ${{ inputs.version }} ${{ inputs.status }}'
+permissions:
+  contents: write
+
+jobs:
+  note:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - env: { GH_TOKEN: '${{ github.token }}', PLACE: '${{ inputs.place }}', VERSION: '${{ inputs.version }}', STATUS: '${{ inputs.status }}', SHARE: '${{ inputs.share }}', AT: '${{ inputs.at }}' }
+        run: bash tools/live.sh note "$PLACE" "${VERSION#v}" "$STATUS" "$SHARE" "$AT"

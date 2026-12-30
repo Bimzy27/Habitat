@@ -6,6 +6,8 @@ import { setLog } from '../lib/store'
 import { today, weekStart } from '../lib/dates'
 import { AppUsage, isAndroid } from '../lib/native'
 import { HabitIcon, toast } from './ui'
+import { TimerButton, useSeconds } from './Timer'
+import { isRunning, leftOf, timed } from '../lib/timer'
 import { Gives, Hint } from './Hint'
 import { Chest } from '../game/ui/bits'
 import type { Worth } from '../game/ui/useGame'
@@ -32,7 +34,8 @@ export function HabitRow({ s, h: habit, d, plain, gives, first }: { s: State; h:
   // However it was finished, by hand, by a counter or by another app, the ring bursts. Only after the fact, so ticking is never slowed.
   const tick = useRef<HTMLButtonElement>(null), was = useRef({ done, d })
   useEffect(() => { if (done && !was.current.done && was.current.d === d) { sfx('done'); const c = `var(--s-${h.color})`; burst(tick.current, { colors: [c, '#ffd45c', c, '#fff3c0'], n: 18, reach: 44, ring: true, ms: 780, size: 23 }); punch(tick.current?.querySelector('.token') ?? null, 1.42, 520) } else if (!done && was.current.done && was.current.d === d) sfx('undone'); was.current = { done, d } }, [done, d])
-  const step = stepOf(h)
+  const step = stepOf(h), clock = timed(h) && d === today() && (!done || isRunning(s, h.id)), had = clock ? h.target - leftOf(s, habit) / 60_000 : v
+  useSeconds(clock && isRunning(s, h.id))
   const wk = h.schedule.type === 'weekly' ? tr('{k} of {n} this week', { k: weekCount(s, h, weekStart(d)), n: h.schedule.times }) : ''
   // Time in a linked app shows whether it ticks the habit or not.
   const mins = h.source.kind === 'app' ? Math.floor(s.appUsage[h.source.packageName]?.[d] ?? 0) : 0
@@ -40,15 +43,15 @@ export function HabitRow({ s, h: habit, d, plain, gives, first }: { s: State; h:
   return (
     <li className={'habit' + (done ? ' done' : first ? ' first' : '')} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
       <button ref={tick} className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, habit, d)}>
-        {count && !done && <svg className="ring" viewBox="0 0 52 52" aria-hidden><circle cx="26" cy="26" r="24.5" pathLength="100" strokeDasharray={`${Math.min(100, (v / h.target) * 100)} 100`} /></svg>}
+        {(count || clock) && !done && <svg className="ring" viewBox="0 0 52 52" aria-hidden><circle cx="26" cy="26" r="24.5" pathLength="100" strokeDasharray={`${Math.min(100, (had / h.target) * 100)} 100`} /></svg>}
         <HabitIcon name={h.icon} size={36} />
         {done && <span className="badge"><Check size={13} strokeWidth={4} /></span>}
       </button>
       <div className="habit-t"><strong>{h.name}</strong>{sub.length > 0 && <small>{sub.map(x => <span key={x}>{x}</span>)}</small>}</div>
-      {count ? (
+      {clock ? <TimerButton s={s} h={habit} /> : count ? (
         <div className="stepper">
           <button aria-label={tr('Less, {name}', { name: h.name })} disabled={v <= 0} onClick={() => setLog(d, h.id, Math.max(0, v - step))}><Minus size={16} /></button>
-          <span aria-live="polite"><b>{v.toLocaleString(locale)}</b>/{h.target.toLocaleString(locale)}{plain && h.unit ? ` ${h.unit}` : ''}</span>
+          <span aria-live="polite"><b>{(h.timer ? Math.floor(v) : v).toLocaleString(locale)}</b>/{h.target.toLocaleString(locale)}{plain && h.unit ? ` ${h.unit}` : ''}</span>
           <button aria-label={tr('More, {name}', { name: h.name })} onClick={() => { sfx('logged'); setLog(d, h.id, v + step) }}><Plus size={16} /></button>
         </div>
       ) : h.source.kind === 'app' && isAndroid && !done && d === today() ? <button className="btn small" onClick={() => openApp(h)}>{tr('Open {app}', { app: h.source.appName })}<ExternalLink size={14} /></button> : null}

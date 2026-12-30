@@ -16,7 +16,7 @@ export const WIDGETS: Record<string, string> = {
 export const blank = (): State => ({
   version: 1, onboarded: false,
   profile: { sex: null, age: null, heightCm: null, activity: 1.375, goalKg: null, pace: 0.5, manualTarget: null },
-  habits: [], logs: {}, foods: [], scans: [], weights: [], workouts: [], daily: {}, appUsage: {},
+  habits: [], logs: {}, timers: {}, foods: [], scans: [], weights: [], workouts: [], daily: {}, appUsage: {},
   widgets: Object.keys(WIDGETS).map(id => ({ id, on: true })), game: blankGame(),
   settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', motion: true, sound: SOUND, lastBackup: null, lastSync: null }
 })
@@ -100,7 +100,9 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 export const setLog = (d: DateKey, id: string, v: number | null) => set(s => {
   const day = { ...s.logs[d] }
   if (v === null) delete day[id]; else day[id] = v
-  return { ...s, logs: { ...s.logs, [d]: day } }
+  // Whoever writes the day down by hand is done with its timer.
+  const { [id]: t, ...timers } = s.timers
+  return { ...s, logs: { ...s.logs, [d]: day }, ...(t?.d === d ? { timers } : {}) }
 })
 export const saveHabit = (h: Habit) => set(s => change(s, h))
 /** Takes a habit and everything ticked for it away. What it earned in the game stays. */
@@ -121,7 +123,7 @@ export const TEMPLATES: T[] = [
   { name: tr('Meditate'), icon: 'calm', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: tr('Journal'), icon: 'pen', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: tr('Take vitamins'), icon: 'pill', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
-  { name: tr('Practise music'), icon: 'music', schedule: { type: 'daily' }, target: 20, unit: tr('minutes'), source: { kind: 'manual' } },
+  { name: tr('Practise music'), icon: 'music', schedule: { type: 'daily' }, target: 20, unit: tr('minutes'), timer: true, source: { kind: 'manual' } },
   { name: tr('Time outside'), icon: 'sun', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: tr('Bike ride'), icon: 'bike', schedule: { type: 'weekly', times: 2 }, target: 1, source: { kind: 'manual' } },
   { name: tr('Draw'), icon: 'brush', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'manual' } },
@@ -129,9 +131,9 @@ export const TEMPLATES: T[] = [
   { name: tr('Eat vegetables'), icon: 'leaf', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: tr('Cook at home'), icon: 'food', schedule: { type: 'weekly', times: 4 }, target: 1, source: { kind: 'manual' } },
   { name: tr('No phone in bed'), icon: 'moon', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
-  { name: tr('Learn a language'), icon: 'code', schedule: { type: 'daily' }, target: 15, unit: tr('minutes'), source: { kind: 'manual' } },
-  { name: tr('Study'), icon: 'book', schedule: { type: 'days', days: [0, 1, 2, 3, 4] }, target: 30, unit: tr('minutes'), source: { kind: 'manual' } },
-  { name: tr('Tidy up'), icon: 'star', schedule: { type: 'daily' }, target: 10, unit: tr('minutes'), source: { kind: 'manual' } },
+  { name: tr('Learn a language'), icon: 'code', schedule: { type: 'daily' }, target: 15, unit: tr('minutes'), timer: true, source: { kind: 'manual' } },
+  { name: tr('Study'), icon: 'book', schedule: { type: 'days', days: [0, 1, 2, 3, 4] }, target: 30, unit: tr('minutes'), timer: true, source: { kind: 'manual' } },
+  { name: tr('Tidy up'), icon: 'star', schedule: { type: 'daily' }, target: 10, unit: tr('minutes'), timer: true, source: { kind: 'manual' } },
   { name: tr('Call someone'), icon: 'heart', schedule: { type: 'weekly', times: 1 }, target: 1, source: { kind: 'manual' } },
   { name: tr('Plan the day'), icon: 'pen', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } }
 ]
@@ -154,7 +156,7 @@ export const fromTemplate = (t: T, color: number): Habit => ({ ...t, id: uid(), 
 export function exportJson() {
   const s = get()
   // API keys stay on this device.
-  return JSON.stringify({ app: 'streakbound', exported: new Date().toISOString(), state: { ...s, settings: { ...s.settings, claudeKey: '', geminiKey: '' } } })
+  return JSON.stringify({ app: 'streakbound', exported: new Date().toISOString(), state: { ...s, timers: {}, settings: { ...s.settings, claudeKey: '', geminiKey: '' } } })
 }
 export function importJson(text: string) {
   const j = JSON.parse(text)

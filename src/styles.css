@@ -71,6 +71,8 @@ nav .plus { flex: none; display: grid; place-items: center; transition: transfor
 .habit-t { flex: 1 1 96px; min-width: 0; } .habit-t strong { display: block; font-weight: 600; overflow-wrap: anywhere; } .habit-t small { display: flex; flex-wrap: wrap; gap: 0 12px; }
 .stepper { display: flex; align-items: center; gap: 4px; font-size: .8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; } .stepper b { color: var(--ink); font-size: 1rem; }
 .stepper button { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 11px; corner-shape: bevel; border: 2px solid var(--rim); background: var(--surface); color: var(--ink); } .sheet .stepper button { background: var(--sunk); }
+/* A timer: the time left, and teal while it runs. Digits of one width, so nothing moves from second to second. */
+.clock { min-width: 86px; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 11px; corner-shape: bevel; border: 2px solid var(--rim); background: var(--surface); color: var(--ink); font: 600 1rem/1 var(--head); font-variant-numeric: tabular-nums; } .clock.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* streak calendar */
 .cal { background: var(--deep); color: var(--deep-ink); border-radius: 26px; padding: 16px 12px 14px; }

@@ -21,12 +21,15 @@ export interface Habit {
   schedule: Schedule
   target: number // 1 for a simple tick
   unit?: string
+  timer?: boolean // the target is minutes, and a timer counts them (lib/timer.ts)
   source: Source
   reminder?: string // HH:MM
   created: DateKey
   archived?: boolean
   past?: (Rules & { to: DateKey })[] // earlier rules, oldest first, each up to and including a day. Read through on() in streaks.ts
 }
+/** since: when it was started. held: paused after midnight, still for the day before. */
+export interface Timer { d: DateKey; since?: number; held?: number }
 export type Meal = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snacks'
 export interface FoodItem { name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number }
 export interface FoodEntry extends FoodItem {
@@ -96,6 +99,7 @@ export interface State {
   profile: Profile
   habits: Habit[]
   logs: Record<DateKey, Record<string, number>> // hand-entered values, which win over synced ones
+  timers: Record<string, Timer> // running ones by habit. They stay on this device, only the minutes sync
   foods: FoodEntry[]
   scans: Scan[]
   weights: Weight[]

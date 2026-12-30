@@ -3,5 +3,6 @@
 <resources>
     <string name="widget_about">你的英雄、習慣，以及用照片或語音記錄飲食。</string>
     <string name="widget_start">開啟 Streakbound 開始</string>
+    <string name="widget_food">記錄飲食</string>
     <string name="widget_ask">你吃了什麼？</string>
 </resources>

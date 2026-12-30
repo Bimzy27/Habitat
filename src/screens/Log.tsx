@@ -14,7 +14,7 @@ import { locale, tr } from '../lib/words'
 export function Log({ s, go, onClose }: { s: State; go: Go; onClose: () => void }) {
   const t = today(), open = s.habits.filter(h => !h.archived && isDue(h, t) && !isDone(s, h, t)), to: Go = (...x) => { onClose(); go(...x) }
   return <Sheet title={tr('Log')} onClose={onClose}>
-    <div className="log"><h3>{tr('Food@diary')}</h3><div className={'addbar' + (AI ? '' : ' three')}>
+    <div className="log"><h3 className="ask-food"><HabitIcon name="food" size={30} />{tr('What did you eat?')}</h3><div className={'addbar' + (AI ? '' : ' three')}>
       {AI && <button className="main" onClick={() => to('food', 'photo')}><Glyph name="photo" size={34} />{tr('Photo')}</button>}
       <button onClick={() => to('food', 'voice')}><Glyph name="speak" size={29} />{tr('Speak')}</button>
       <button onClick={() => to('food', 'text')}><Glyph name="type" size={29} />{tr('Type')}</button>

@@ -155,7 +155,7 @@ public class StreakWidget extends AppWidgetProvider {
         int per = perRow(w), rows = rows(w, h, s.habits.size()), slots = rows * per - 2, n = s.habits.size(), shown = n > slots ? slots - 1 : n;
         List<String> out = new ArrayList<>();
         out.add(String.join("|", String.valueOf(Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, 0)), String.valueOf(updated(c)), w + "x" + h, rows + "", screen(c).densityDpi + "",
-            WidgetStore.prefs(c).getString("sheet", ""), s.wave % 10 == 0 ? "boss" : "", s.dark + "", s.ai + "", s.locale.toLanguageTag()));
+            WidgetStore.prefs(c).getString("sheet", ""), s.wave % 10 == 0 ? "boss" : "", s.dark + "", s.ai + "", s.locale.toLanguageTag(), foodWord(c, s)));
         out.add(s.level + "|" + s.wave + "|" + s.part + "|" + s.streak);
         out.add(String.valueOf(note(c, s)));
         for (int i = 0; i < CELLS.length; i++) {
@@ -218,8 +218,16 @@ public class StreakWidget extends AppWidgetProvider {
             v.setViewVisibility(R.id.row1, rows > 1 ? View.VISIBLE : View.GONE);
             food(c, v, R.id.photo, s.say("photo", "Log food with a photo"), s.ai ? "camera" : "photo");
             food(c, v, R.id.voice, s.say("voice", "Log food by voice"), "listen");
+            // Never wider than two of the narrowest buttons, so it fits however many habits stand beside it.
+            b.picture(R.id.food_word, art.word(foodWord(c, s), (Math.min(106, w - 18) - 12) * dp));
             fight(c, b, s.wave % 10 == 0, wide, Math.round(sceneHigh(h, rows) * dp));
         }
+        // With few habits every button gets more room. The food plate keeps its width and stands in the middle of its own.
+        int beside = 0;
+        for (int i = 0; i < FIRST; i++) if (!now.get(i + 3).isEmpty()) beside++;
+        float room = (w - 12) * 2f / (2 + beside);
+        int side = Math.round(Math.max(3, (room - 120) / 2) * dp), edge = Math.round(3 * dp);
+        v.setViewPadding(R.id.food, side, edge, side, edge);
         boolean numbers = all || !old.get(1).equals(now.get(1)), waiting = all || !old.get(2).equals(now.get(2));
         if (numbers) b.picture(R.id.hud, art.hud(wide, s.level, s.wave, s.say("wave", "Wave {n}", s.wave), s.part, s.streak));
         if (numbers || waiting) v.setContentDescription(R.id.scene, "Streakbound, " + s.say("level", "Level {n}", s.level) + ", " + s.say("wave", "Wave {n}", s.wave) + (s.streak > 0 ? ", " + s.say("streak", "Streak {n}", s.streak) : "") + (note(c, s) == null ? "" : ". " + note(c, s)));
@@ -248,6 +256,11 @@ public class StreakWidget extends AppWidgetProvider {
 
     private static String note(Context c, WidgetState s) {
         return s.ready ? s.note() : c.getString(R.string.widget_start);
+    }
+
+    /** What stands under the camera and the microphone. In the phone's language until the app was opened and has sent its own. */
+    private static String foodWord(Context c, WidgetState s) {
+        return s.say("food", c.getString(R.string.widget_food));
     }
 
     private static void habit(Context c, Built b, int id, WidgetArt art, WidgetState s, WidgetState.Habit h, String burst, int cell) {

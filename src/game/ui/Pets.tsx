@@ -24,6 +24,8 @@ const ROOM = 1.5, P = TUNING.pets, facts = (g: Game) => gather(g, today())
 /** A pet nobody has found yet: its shadow when it says what it wants, nothing but a mark when it is a secret. */
 const Face = ({ p, size, joy, calm }: { p: PetView; size: number; joy?: number; calm?: boolean }) => p.found ? <Alive id={p.pet.id} size={size} joy={joy} calm={calm} /> : !p.pet.secret ? <ItemIcon id={`pet-${p.pet.id}`} size={size} hidden /> : <span className="unknown" style={{ width: size, height: size, fontSize: size * .6 }} aria-hidden>?</span>
 
+/** What each small pet on the page costs to draw, in milliseconds. Together they may take a third of the page's time, so a slow phone still scrolls. */
+const COSTS = new Map<object, number>(), rest = () => { let sum = 0; for (const c of COSTS.values()) sum += c; return sum * 3 }
 /** A pet that was found, alive: it breathes, blinks, sniffs about, and now and then it cannot hold still. A tap or a treat (joy) sets it off.
  *  The canvas is larger than the room it takes, so there is space to jump. With less motion it only stands there. */
 function Alive({ id, size, joy = 0, calm }: { id: PetId; size: number; joy?: number; calm?: boolean }) {
@@ -34,10 +36,10 @@ function Alive({ id, size, joy = 0, calm }: { id: PetId; size: number; joy?: num
     // On a device that finds the drawing hard work, it is shown less often instead of holding up the page.
     const paint = () => p.draw(c, ROOM * 100)
     const size = new ResizeObserver(() => { const n = Math.round(c.clientWidth * Math.min(2.5, devicePixelRatio || 1)); if (over || !n || c.width === n) return; c.width = c.height = n; paint() })
-    const tick = (t: number) => { frame = requestAnimationFrame(tick); if (!seen || document.hidden || t - last < Math.max(beat, cost * 7)) return; p.step(Math.min(.15, (t - last) / 1000)); last = t; const a = performance.now(); paint(); cost += (Math.min(40, performance.now() - a) - cost) * .1 }
-    const sight = new IntersectionObserver(l => { seen = l[l.length - 1].isIntersecting })
+    const tick = (t: number) => { frame = requestAnimationFrame(tick); if (!seen || document.hidden || t - last < Math.max(beat, cost * 7, calm ? rest() : 0)) return; p.step(Math.min(.15, (t - last) / 1000)); last = t; const a = performance.now(); paint(); cost += (Math.min(40, performance.now() - a) - cost) * .1; if (calm) COSTS.set(p, cost) }
+    const sight = new IntersectionObserver(l => { seen = l[l.length - 1].isIntersecting; if (!seen) COSTS.delete(p) })
     p.ready().then(() => { if (over) return; pal.current = p; size.observe(c); if (!still) { sight.observe(c); frame = requestAnimationFrame(tick) } }, e => console.warn(e))
-    return () => { over = true; pal.current = null; cancelAnimationFrame(frame); size.disconnect(); sight.disconnect(); p.dispose(); c.width = c.height = 0 }
+    return () => { over = true; COSTS.delete(p); pal.current = null; cancelAnimationFrame(frame); size.disconnect(); sight.disconnect(); p.dispose(); c.width = c.height = 0 }
   }, [art, id, calm])
   useEffect(() => { if (joy !== was.current) pal.current?.cheer(); was.current = joy }, [joy])
   return <span className="item alive" style={{ width: size, height: size }} onClick={calm ? undefined : () => pal.current?.cheer()} aria-hidden><canvas ref={ref} style={{ inset: `${(1 - ROOM) * 50}%`, width: `${ROOM * 100}%`, height: `${ROOM * 100}%` }} /></span>

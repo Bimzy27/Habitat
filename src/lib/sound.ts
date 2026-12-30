@@ -53,7 +53,7 @@ export function soon(...names: string[]) { if (ctx && vol.on) for (const n of na
 export interface How { rate?: number; vol?: number; /** seconds from now */ wait?: number }
 /** Plays a sound once. */
 export function sfx(name: string, { rate = 1, vol: v = 1, wait = 0 }: How = {}) {
-  own = performance.now(); if (!ready()) return; const now = performance.now() + wait * 1000; if (now - (last.get(name) ?? -1e9) < (GAP[name] ?? 40)) return; last.set(name, now)
+  own = performance.now(); if (dozing && ctx && vol.on && !document.hidden) { rest(); ctx.resume().then(() => { if (performance.now() - asked < 500) sfx(name, { rate, vol: v, wait }) }, () => {}); const asked = own; return } if (!ready()) return; const now = performance.now() + wait * 1000; if (now - (last.get(name) ?? -1e9) < (GAP[name] ?? 40)) return; last.set(name, now)
   const list = takes(name); if (!list.length) return; let i = Math.floor(Math.random() * list.length); if (list.length > 1 && i === lately.get(name)) i = (i + 1) % list.length; lately.set(name, i)
   const u = list[i], b = bufs.get(u), due = ctx!.currentTime + wait
   if (b) ring(name, b, rate, v, due); else load(u).then(x => { const late = ctx!.currentTime - due; if (x && ready() && late < .35) ring(name, x, rate, v, Math.max(due, ctx!.currentTime)); else seen.late++ })
@@ -61,12 +61,12 @@ export function sfx(name: string, { rate = 1, vol: v = 1, wait = 0 }: How = {}) 
 function ring(name: string, b: AudioBuffer, rate: number, v: number, when: number) {
   const proud = PROUD[name]; if (live >= MOST && !proud) return
   const s = ctx!.createBufferSource(), g = ctx!.createGain(); s.buffer = b; s.playbackRate.value = rate * (proud || name.startsWith('found') || name === 'done' ? 1 : .95 + Math.random() * .1); g.gain.value = v; s.connect(g).connect(UI.test(name) ? bus.ui : bus.fx)
-  live++; s.onended = () => { live--; g.disconnect() }; s.start(when); seen.played[name] = (seen.played[name] ?? 0) + 1
+  live++; s.onended = () => { live--; g.disconnect(); if (!live) nap() }; s.start(when); seen.played[name] = (seen.played[name] ?? 0) + 1
   if (proud) { const m = duck.gain; m.cancelScheduledValues(when); m.setTargetAtTime(.3, when, .08); m.setTargetAtTime(1, when + proud, .6) }
 }
 /** What happened in the fight, a few names in one text. It comes from its thread, once a picture at most. */
 export function fought(names: string) {
-  if (!ready()) return
+  if (!ready() && !dozing) return
   for (const n of names.split(' ')) if (BIG.test(n)) sfx(n, { vol: side === 'game' ? 1 : .45 }); else if (side === 'game' && live < 9) sfx(n, { vol: n === 'coin' ? .5 : .6 })
 }
 
@@ -86,7 +86,7 @@ async function tune() {
   s.connect(g).connect(duck); s.start(n, LEAD + off); playing = { t, s, g, from: n - off }
 }
 /** Which side of the app is on screen, and its music. */
-export function scene(where: typeof side, t: Track | null) { side = where; track = t; if (!ctx) return; void tune(); if (side === 'game') void stock(FIGHT) }
+export function scene(where: typeof side, t: Track | null) { side = where; track = t; if (!ctx) return; if (dozing) rest(); else nap(); void tune(); if (side === 'game') void stock(FIGHT) }
 
 let lent: Track | null = null
 /** Another track for as long as something covers the page, such as the boss of a dungeon. Give the result back to an effect. */
@@ -95,7 +95,7 @@ export function borrow(t: Track) { lent = t; void tune(); return () => { lent = 
 // ---- on and off
 function level() { if (!ctx) return; const n = ctx.currentTime; for (const k of ['music', 'fx', 'ui'] as const) bus[k].gain.setTargetAtTime(curve(vol[k]) * (k === 'music' ? .8 : 1), n, .03); master.gain.setTargetAtTime(vol.on ? 1 : 0, n, .03) }
 /** Awake only while there is something to hear: not in the background, and not when sound is off. */
-function rest() { if (!ctx) return; if (document.hidden || !vol.on) { if (ctx.state === 'running') void ctx.suspend() } else if (ctx.state !== 'running') ctx.resume().catch(() => {}) }
+function rest() { if (!ctx) return; dozing = false; nap(); if (document.hidden || !vol.on) { if (ctx.state === 'running') void ctx.suspend() } else if (ctx.state !== 'running') ctx.resume().catch(() => {}) }
 function begin() {
   if (ctx || !vol.on || typeof AudioContext === 'undefined') return
   // On an iPhone this plays along with other music and keeps quiet when the phone is muted.
@@ -108,6 +108,10 @@ function begin() {
 }
 /** Takes over what was chosen in Settings. */
 export function setSound(x: Sound) { const was = vol; vol = x; if (x.on && touched) begin(); level(); if (x.on !== was.on || (x.music > 0) !== (was.music > 0)) void tune(); if (x.on) rest(); else setTimeout(rest, 200) }
+
+/** Beside the habits there is seldom anything to hear, and an open line to the speaker costs battery all the time. So it closes after a few quiet seconds, and the next touch or sound opens it. */
+let dozing = false, bed: ReturnType<typeof setTimeout> | undefined
+function nap() { clearTimeout(bed); bed = setTimeout(() => { if (ctx?.state === 'running' && side === 'habits' && !playing && !live && !lent) { dozing = true; void ctx.suspend() } }, 5000) }
 
 let own = -1e9 // when a sound was last asked for
 /** Listens for the first touch, and gives every button its tap. */

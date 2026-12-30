@@ -59,6 +59,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | `android/`, Capacitor | open a pull request | the `phone` job |
 | `.argent`, or a screen its tests go through (the first visit, a first habit, the chests, a page's tile) | `npx @swmansion/argent e2e check <file>` for the spelling, then a pull request | the `Argent review` run. It tests releases that are out, so a changed screen needs steps for the old and the new one (`when`) |
 
+- What stands still has to cost nothing, for battery and old phones: no CSS animation runs without end on a page people stay on (glints come in bursts, `useGlints`), a number that changes every second climbs slowly (`Count`), the painter rests while no fight is seen (`REEL.hush`), and the speaker closes beside quiet habits (`nap` in `sound.ts`). The `speed` and `sound` walks check it. What a phone could not keep up with is remembered for ten minutes (`learnt` in `show.js`).
 - A walk fails on script errors, missing screens, anything off the edge of the phone, cut-off button text and a fight that stands still. It cannot tell ugly from good, so look at the pictures too, a few at a time.
 - When a fault gets past the checks, add it to a walk or a test in the same change.
 - Every tool takes its own free port, so several can run at once. They need Chrome: set `CHROME` to its path if it is not found. Without any, `npm test && npm run build` and a pull request cover the same ground.

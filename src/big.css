@@ -11,7 +11,7 @@ html[data-big] {
   .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); } .two { grid-template-columns: minmax(0, 1fr); }
   .habit-form .days { grid-template-columns: repeat(4, minmax(0, 1fr)); } 
   .cal-names span { font-size: calc(1.1rem / var(--big)); }
-  .pop .tag { min-height: 0; } .gives { grid-auto-flow: row; }
+  .pop .tag { min-height: 0; } .gives { flex-direction: column; }
   /* The first page: what the app is about has to stand above its button, so the picture steps aside and the name stays. */
   .hello .key img:not(:first-child) { display: none; } .hello .key img:first-child { width: 56%; margin-bottom: 0; } .welcome.hello { gap: 10px; } .hello h1 { font-size: calc(1.6875rem * 1.4 / var(--big)); }
   /* The game */

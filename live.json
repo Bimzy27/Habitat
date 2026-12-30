@@ -5,6 +5,13 @@
     "version": "1.43.400",
     "at": "2026-12-30T13:14:53.645Z"
    }
+  },
+  "play": {
+   "next": {
+    "version": "1.43.400",
+    "status": "review",
+    "at": "2026-12-30T12:27:00.000Z"
+   }
   }
  },
  "log": [
@@ -14,6 +21,13 @@
    "place": "play-testing",
    "version": "1.43.400",
    "status": "live"
+  },
+  {
+   "at": "2026-12-30T12:27:00.000Z",
+   "kind": "note",
+   "place": "play",
+   "version": "1.43.400",
+   "status": "review"
   }
  ]
 }

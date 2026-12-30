@@ -1,7 +1,7 @@
 import type { DateKey } from '../../lib/types'
 import { addDays, keyOf, range } from '../../lib/dates'
 import type { Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
-import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, TOPICS, TRACKS, WEIGHT } from './items'
+import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, TOPICS, WEIGHT } from './items'
 import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
 import { bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf } from './gear'
 import type { RaceId } from './races'
@@ -22,8 +22,9 @@ import { canMarch, firstMarch, joinMarch, marchOpens, stepsOf } from './march'
 import { canSet, type Setting } from './jewels'
 import { awayBy, feedAll, joinPets, palOf, petsOf, treatsOf } from './pets'
 import { bossesBefore, fallsBefore, fight, health, isBoss, lasts, mustHave, place } from './waves'
-import { allowed, alone, feathersBy, isFull, isOpen, timeToGo, keptOf, LATER, lesson, paceOf, startWave } from './chapters'
+import { allowed, alone, feathersBy, isFull, isOpen, timeToGo, keptOf, LATER, paceOf, startWave } from './chapters'
 import { canGrow, gift, joinTree } from './tree'
+import { strict, teaches, TRACK, TRACKS } from './drills'
 import { tr } from '../../lib/words'
 export { forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
 
@@ -141,7 +142,8 @@ export const levelFor = (what: keyof typeof T.cap, n: number) => { for (let l = 
 /** An upgrade costs the same whatever is in the slot. A small slot is cheaper. */
 export const forgeCost = (i: Pick<Item, 'slot'>, forge: number, g: Pick<Game, 'tree'> = {}) => Math.max(5, Math.round(T.forge.gold * WEIGHT[i.slot] * T.forge.goldGrows ** forge * (1 - gift(g, 'forge')) / 5) * 5)
 export const oreCost = (i: Pick<Item, 'slot'>, forge: number, g: Pick<Game, 'tree'> = {}) => forge < T.forge.oreFrom ? 0 : Math.round((1 - gift(g, 'thrift')) * T.forge.ore * WEIGHT[i.slot] * T.forge.oreGrows ** (forge - T.forge.oreFrom))
-export const trainCost = (n: number, g: Pick<Game, 'tree'> = {}) => Math.round(T.train.cost * T.train.grows ** n * (1 - gift(g, 'haggle')))
+/** id: which of the trainer's drills. The later one opens, the more it costs. */
+export const trainCost = (n: number, g: Pick<Game, 'tree'> = {}, id = 'might') => Math.round(T.train.cost * TRACK[id].price * T.train.grows ** n * (1 - gift(g, 'haggle')))
 export const studyCost = (n: number) => Math.round(T.study.gold * T.study.grows ** n / 5) * 5
 export const studyHours = (n: number, g: Pick<Game, 'tree'> = {}) => T.study.hours[Math.min(n, T.study.hours.length - 1)] * (1 - gift(g, 'scholar'))
 
@@ -286,10 +288,10 @@ export const fighter = (v: Pick<View, 'power' | 'rate'>, streak: number): Fighte
 /** Uses every key in a plain way. */
 export const delve = (g: Game, streak: number, today: DateKey, now: number): Game => delveAll(gather(g, today), fighter(view(g, [], today), streak), now)
 export { dishCost, hallCost, toolCost }
-export function train(g: Game, id: string): Game { const n = g.train[id] ?? 0, cost = trainCost(n, g); return !lesson(g) || n >= capOf(g, 'train') || g.gold < cost ? g : { ...g, gold: g.gold - cost, train: { ...g.train, [id]: n + 1 } } }
-/** Spends gold on whichever track is cheapest, as long as there is any. */
+export function train(g: Game, id: string): Game { const n = g.train[id] ?? 0, cost = trainCost(n, g, id); return !strict(g) || !teaches(g, TRACK[id]) || n >= capOf(g, 'train') || g.gold < cost ? g : { ...g, gold: g.gold - cost, train: { ...g.train, [id]: n + 1 } } }
+/** Spends gold on whichever drill is cheapest, as long as there is any. */
 export function trainAll(g: Game): Game {
-  for (let i = 0; i < 400; i++) { const t = [...TRACKS].sort((a, b) => (g.train[a.id] ?? 0) - (g.train[b.id] ?? 0))[0], n = train(g, t.id); if (n === g) break; g = n }
+  for (let i = 0; i < 2000; i++) { const cost = (id: string) => trainCost(g.train[id] ?? 0, g, id), t = TRACKS.filter(t => train(g, t.id) !== g).sort((a, b) => cost(a.id) - cost(b.id))[0]; if (!t) break; g = train(g, t.id) }
   return g
 }
 export function study(g: Game, id: string, now: number): Game {

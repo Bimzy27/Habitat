@@ -7,7 +7,7 @@ description: Makes the 2 to 3 minute playthrough video of Streakbound (a new pla
 
 One command films the real app while a script plays it, with sound, and writes the steps beside it. It takes about 5 minutes.
 
-1. Decide which version. For a release candidate or "the current version", take the newest release: `gh api repos/bimzy27/habitat/releases/latest --jq .tag_name`. For work that is not out yet, film the branch.
+1. Decide which version. For a release candidate or "the current version", take the newest build: `gh api 'repos/bimzy27/habitat/releases?per_page=1' --jq '.[0].tag_name'`. For work that is not out yet, film the branch.
 2. Start from the newest `main` (`git fetch origin main`), because the script lives there, and run `npm ci` if `node_modules` is missing. Then, in the foreground with a timeout of 10 minutes:
 
    ```

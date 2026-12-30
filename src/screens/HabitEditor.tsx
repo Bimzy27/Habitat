@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, Palette, Plus } from 'lucide-react'
+import { Bell, ChevronDown, Link2, Palette, Plus, Repeat, Target, type LucideIcon } from 'lucide-react'
 import type { Habit, Schedule, Source, State } from '../lib/types'
 import { DAY_NAMES, today } from '../lib/dates'
 import { AREAS, dropHabit, fromTemplate, get, hasLike, likely, nextColor, saveHabit, set, uid } from '../lib/store'
@@ -10,7 +10,7 @@ import { syncAll } from '../lib/sync'
 import { TOKENS } from '../components/tokens'
 import { Consent, useAppAccess } from '../components/Consent'
 import { Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
-import { num, tr } from '../lib/words'
+import { locale, num, tr } from '../lib/words'
 
 const often = (x: Schedule) => x.type === 'daily' ? tr('Every day') : x.type === 'weekly' ? tr('{n} time a week|{n} times a week', { n: x.times }) : x.days.length === 7 ? tr('Every day') : x.days.map(d => DAY_NAMES[d]).join(', ')
 /** What a habit asks for, in a few words: how often, and how much if it is counted. */
@@ -31,14 +31,20 @@ export function Ideas({ s, onPick }: { s: State; onPick: (h: Habit) => void }) {
   </section>
 }
 
-/** A part of the editor most people never need. It says what is set without being opened. */
-const Fold = ({ name, now, open, onOpen, children }: { name: string; now: string; open: boolean; onOpen: (o: boolean) => void; children: ReactNode }) => <div className={'fold' + (open ? ' open' : '')}>
-  <button type="button" aria-expanded={open} onClick={() => onOpen(!open)}><span><b>{name}</b><small>{now}</small></span><ChevronDown size={20} /></button>{open && <div>{children}</div>}</div>
+/** One line of the editor: a question and its answer, which open to be changed. A habit is ready with nothing but a name, so none is open at first. */
+const Row = ({ Icon, name, now, open, onOpen, children }: { Icon: LucideIcon; name: string; now: string; open: boolean; onOpen: () => void; children: ReactNode }) => {
+  const box = useRef<HTMLDivElement>(null)
+  // The row above closes when this one opens, which moves everything: what was asked for stays in sight.
+  useEffect(() => { if (open) box.current?.scrollIntoView({ block: 'nearest' }) }, [open])
+  return <div className={'fold' + (open ? ' open' : '')} ref={box}><button type="button" aria-expanded={open} onClick={onOpen}><Icon size={20} aria-hidden /><span><b>{name}</b> <small>{now}</small></span><ChevronDown size={20} aria-hidden /></button>{open && <div>{children}</div>}</div>
+}
+/** A reminder the way the person reads a clock. */
+const clock = (at: string) => { const [h, m] = at.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }) }
 
 export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onClose: () => void }) {
   const [h, setH] = useState(habit), [apps, setApps] = useState<PhoneApp[]>([]), isNew = !s.habits.some(x => x.id === habit.id)
   const [sure, setSure] = useState(false), access = useAppAccess(), [ask, setAsk] = useState(false)
-  const [look, setLook] = useState(false), [link, setLink] = useState(false), [count, setCount] = useState(habit.target > 1 || !!habit.unit), chose = useRef(!isNew), name = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState<'' | 'look' | 'often' | 'much' | 'remind' | 'link'>(''), row = (x: typeof open) => ({ open: open === x, onOpen: () => setOpen(open === x ? '' : x) }), look = open === 'look', [count, setCount] = useState(habit.target > 1 || !!habit.unit), chose = useRef(!isNew), name = useRef<HTMLInputElement>(null)
   const up = (p: Partial<Habit>) => setH(x => ({ ...x, ...p }))
   useEffect(() => { if (!habit.name) name.current?.focus() }, [])
   useEffect(() => { if (isAndroid && h.source.kind === 'app' && !apps.length) AppUsage.listApps().then(r => setApps(r.apps)).catch(() => {}) }, [h.source.kind])
@@ -51,34 +57,35 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
   const save = async () => {
     const called = h.name.trim()
     if (!called) { name.current?.focus(); return toast(tr('Give the habit a name first.')) }
-    if (sch.type === 'days' && !sch.days.length) return toast(tr('Pick at least one day.'))
-    if (src.kind === 'app' && !src.packageName) { setLink(true); return toast(tr('Choose the app to link, or tick the habit yourself.')) }
+    if (sch.type === 'days' && !sch.days.length) { setOpen('often'); return toast(tr('Pick at least one day.')) }
+    if (src.kind === 'app' && !src.packageName) { setOpen('link'); return toast(tr('Choose the app to link, or tick the habit yourself.')) }
     if (h.reminder && !(await allowReminders())) toast(tr('Reminders need notification access. You can allow it in the settings of your phone.'))
     saveHabit({ ...h, name: called, ...(count ? { target: h.target || 1, unit: h.unit?.trim() || undefined } : { target: 1, unit: undefined }) }); syncAll(); onClose()
   }
   const drop = () => { const { habits, logs } = get(); dropHabit(h.id); onClose(); toast(tr('{what} deleted', { what: habit.name }), () => set(x => ({ ...x, habits, logs }))) }
   return <Sheet title={isNew ? tr('New habit') : tr('Edit habit')} onClose={onClose} foot={<button className="btn solid full" onClick={save}>{isNew ? tr('Add habit') : tr('Save habit')}</button>}><div className="habit-form">
     <div className="called" style={{ ['--c' as string]: `var(--s-${h.color})` }}>
-      <button type="button" className="blob" aria-label={tr('Change the look')} aria-expanded={look} onClick={() => setLook(!look)}><HabitIcon name={h.icon} size={46} /><i><Palette size={14} /></i></button>
+      <button type="button" className="blob" aria-label={tr('Change the look')} aria-expanded={look} onClick={row('look').onOpen}><HabitIcon name={h.icon} size={46} /><i><Palette size={14} /></i></button>
       <Field label={tr('Name')}><input ref={name} value={h.name} maxLength={40} onChange={e => up({ name: e.target.value, ...(chose.current ? {} : { icon: likely(e.target.value) ?? habit.icon }) })} placeholder={tr('Such as Practise guitar')} /></Field>
     </div>
     {look && <div className="field looks">
       <div className="swatches" role="radiogroup" aria-label={tr('Colour')}>{[1, 2, 3, 4, 5, 6, 7, 8].map(c => <button key={c} role="radio" aria-checked={h.color === c} aria-label={tr('Colour {n}', { n: c })} style={{ background: `var(--s-${c})` }} onClick={() => up({ color: c })} />)}</div>
       <div className="icons" role="radiogroup" aria-label={tr('Icon')}>{Object.entries(TOKENS).map(([i, c]) => <button key={i} role="radio" aria-checked={h.icon === i} aria-label={c} onClick={() => { chose.current = true; up({ icon: i }) }}><HabitIcon name={i} size={38} /></button>)}</div>
     </div>}
-    <div className="field"><span>{tr('How often')}</span>
+    <div className="folds">
+    <Row Icon={Repeat} name={tr('How often')} now={often(sch) || tr('Set days')} {...row('often')}>
       <Pick label={tr('How often')} value={sch.type} options={[{ v: 'daily', label: tr('Every day') }, { v: 'days', label: tr('Set days') }, { v: 'weekly', label: tr('Times a week') }]}
         onChange={v => up({ schedule: v === 'daily' ? { type: 'daily' } : v === 'days' ? { type: 'days', days: [0, 1, 2, 3, 4] } : { type: 'weekly', times: 3 } })} />
       {sch.type === 'days' && <div className="days">{DAY_NAMES.map((d, i) => <button key={d} aria-pressed={sch.days.includes(i)} onClick={() => up({ schedule: { type: 'days', days: sch.days.includes(i) ? sch.days.filter(x => x !== i) : [...sch.days, i].sort() } })}>{d}</button>)}</div>}
       {sch.type === 'weekly' && <Pick label={tr('Times a week')} value={sch.times} options={[1, 2, 3, 4, 5, 6].map(v => ({ v, label: String(v) }))} onChange={times => up({ schedule: { type: 'weekly', times } })} />}
-    </div>
-    <div className="field"><span>{tr('How much')}</span>
+    </Row>
+    <Row Icon={Target} name={tr('How much')} now={count ? `${num(h.target)} ${h.unit ?? ''}`.trimEnd() : tr('Just tick it')} {...row('much')}>
       {!steps && <Pick label={tr('How much')} value={count ? 'count' : 'tick'} options={[{ v: 'tick', label: tr('Just tick it') }, { v: 'count', label: tr('Count it') }]} onChange={v => { setCount(v === 'count'); if (v === 'count' && h.target === 1) up({ target: 10, unit: h.unit ?? units[0] }) }} />}
       {count && <div className="amount"><Num label={tr('Amount for a full day')} value={h.target} min={1} onChange={n => up({ target: n ?? 1 })} /><input aria-label={tr('Unit')} value={h.unit ?? ''} maxLength={12} placeholder={tr('Unit')} disabled={steps} onChange={e => up({ unit: e.target.value || undefined })} /></div>}
       {count && !steps && <div className="chips">{units.filter(u => u !== h.unit).map(u => <button type="button" key={u} onClick={() => up({ unit: u })}>{u}</button>)}</div>}
-    </div>
-    {(isPhone || h.reminder) && <Field label={tr('Reminder')}><input type="time" value={h.reminder ?? ''} disabled={!isPhone} onChange={e => up({ reminder: e.target.value || undefined })} /></Field>}
-    <Fold name={tr('Connect it (optional)')} now={src.kind === 'app' && !src.packageName ? tr('Choose an app') : linkOf(h) || tr('Not connected, you tick it yourself')} open={link} onOpen={setLink}>
+    </Row>
+    {(isPhone || h.reminder) && <Row Icon={Bell} name={tr('Reminder')} now={h.reminder ? clock(h.reminder) : tr('Off')} {...row('remind')}><input type="time" aria-label={tr('Reminder')} value={h.reminder ?? ''} disabled={!isPhone} onChange={e => up({ reminder: e.target.value || undefined })} /></Row>}
+    <Row Icon={Link2} name={tr('Connect it')} now={src.kind === 'app' && !src.packageName ? tr('Choose an app') : linkOf(h) || tr('You tick it yourself')} {...row('link')}>
       <Field label={tr('Connect to')} hint={src.kind === 'app' ? isIOS ? tr('Your phone counts the minutes. Sign in with the same account there and here to see them.') : tr('Android shows how long the app was open, not what you did in it.') : src.kind === 'workout' ? HEALTH ? tr('Uses workouts you log here or share through Health Connect.') : tr('Uses workouts you log here.') : isIOS ? undefined : steps ? tr('Uses the steps your phone shares through Health Connect.') : !isAndroid ? tr('Linking another app needs the Android app.') : undefined}>
         <select value={src.kind} onChange={e => setSource(e.target.value as Source['kind'])}>
           <option value="manual">{tr('To nothing, I tick it myself')}</option>{(isAndroid || habit.source.kind === 'app') && <option value="app">{tr('To another app on my phone')}</option>}<option value="workout">{tr('To my workouts')}</option>{(HEALTH || steps) && <option value="steps">{tr('To my steps')}</option>}<option value="food">{tr('To my food log')}</option>
@@ -93,7 +100,8 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
         {isAndroid && !access && <div className="callout"><p>{tr('Android has to allow Streakbound to see how long apps are open.')}</p><button className="btn small" onClick={() => setAsk(true)}>{tr('Allow it')}</button></div>}
       </>}
       {src.kind === 'workout' && <Pick label={tr('Workout kind')} value={src.group} options={[{ v: 'gym', label: tr('Gym') }, { v: 'stretch', label: tr('Stretch') }, { v: 'cardio', label: tr('Cardio') }, { v: 'any', label: tr('Any') }]} onChange={group => up({ source: { ...src, group } })} />}
-    </Fold>
+    </Row>
+    </div>
     {ask && <Consent what="apps" onNo={() => setAsk(false)} onYes={() => { setAsk(false); AppUsage.openAccessSettings().catch(() => toast(tr('Open Android settings and look for usage access.'))) }} />}
     {!isNew && <div className="danger-zone">
       <button className="btn small" onClick={() => { saveHabit({ ...habit, archived: !habit.archived }); onClose() }}>{habit.archived ? tr('Bring back') : tr('Archive habit')}</button>

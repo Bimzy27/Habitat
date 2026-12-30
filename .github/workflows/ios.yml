@@ -2,14 +2,14 @@ name: iPhone
 
 # The iPhone app. A pull request that touches it is built and opened on a simulated iPhone, without signing anything. It is not one of the checks that hold
 # up a merge, because GitHub's Macs can take a while to come free: look at it before merging a change to ios/.
-# Started by hand with "upload", it signs a release that is out and sends it to TestFlight. From there it only goes to the App Store by hand.
+# Started by hand with "upload", it signs a build that is out and sends it to TestFlight. From there it only goes to the App Store by hand.
 on:
   pull_request:
     paths: ['ios/**', 'capacitor.config.json', 'package-lock.json', 'src/lib/native.ts', 'src/lib/safe.ts', 'src/lib/apple.ts', 'src/lib/speech.ts', 'src/lib/reminders.ts', 'src/lib/share.ts', 'src/lib/rating.ts', 'tools/look-iphone.js', '.github/workflows/ios.yml']
   workflow_dispatch:
     inputs:
       upload: { description: 'Send it to TestFlight', type: boolean, default: false }
-      tag: { description: 'A release that is out, empty for the newest', default: '' }
+      tag: { description: 'A build that is out, empty for the newest', default: '' }
 
 concurrency:
   group: ios-${{ github.ref }}-${{ inputs.upload }}
@@ -69,7 +69,7 @@ jobs:
           [ "$HAVE" = true ] || { echo '::error title=Setup steps left::Add the secrets ASC_KEY, ASC_KEY_ID, ASC_ISSUER_ID and APPLE_TEAM_ID (README, iPhone).'; exit 1; }
       - id: v
         run: |
-          T=${TAG:-$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)}; [[ $T =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$T is not a release"; exit 1; }
+          T=${TAG:-$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" --jq '.[0].tag_name')}; [[ $T =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$T is not a build"; exit 1; }
           echo "tag=$T" >> "$GITHUB_OUTPUT"; echo "version=${T#v}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
         with: { ref: 'refs/tags/${{ steps.v.outputs.tag }}' }

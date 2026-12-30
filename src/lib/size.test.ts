@@ -1,0 +1,17 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, it } from 'vitest'
+
+const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(f => f.isDirectory() ? files(join(d, f.name)) : [join(d, f.name)])
+
+it('stays a small download: what the phone app carries in pictures and sound', () => {
+  const all = files('src/assets').filter(f => !/music-\w+\.mp3$/.test(f)).map(f => ({ f, size: statSync(f).size })), sum = all.reduce((n, x) => n + x.size, 0) / 1e6
+  // 12.5 MB today. Past this, first look whether something new was saved too large: paintings are WebP at quality 75, alpha 70.
+  expect(sum).toBeLessThan(14)
+  expect(all.filter(x => x.f.endsWith('.webp') && x.size > 70e3).map(x => x.f)).toEqual([])
+})
+
+it('keeps the texts of every language the Android side speaks', () => {
+  const kept = [...readFileSync('android/app/build.gradle', 'utf8').match(/localeFilters \+= \[(.*)\]/)![1].matchAll(/'([^']+)'/g)].map(m => m[1])
+  for (const d of readdirSync('android/app/src/main/res')) { const l = d.match(/^values-(b\+.+|[a-z]{2}(-r[A-Z]{2})?)$/)?.[1]; if (l) expect(kept, l).toContain(l) }
+})

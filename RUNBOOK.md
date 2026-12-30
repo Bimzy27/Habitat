@@ -14,8 +14,8 @@ Look here first when a release is bad, something is down, data is lost or a key 
 
 ## A bad release
 
-1. **Go back.** On GitHub: Actions, [Undo a release](https://github.com/Bimzy27/Streakbound/actions/workflows/undo.yml), Run workflow. Without a tag it takes the release before the newest. After about two minutes the website is back on that one, and it is the download on offer again, so nobody new gets the bad one. It refuses a release that stores data in an older way (`FORMAT` in `src/lib/engine.ts`): then go straight to step 2.
-2. **Mend it on `main`.** `git revert <commit>` or a real fix, as a pull request. The next push to `main` releases whatever `main` holds, so without this step the fault comes straight back. Phones that already have the bad version only get well with this newer one: Android never goes back to an older version.
+1. **Go back.** On GitHub: Actions, [Undo a release](https://github.com/Bimzy27/Streakbound/actions/workflows/undo.yml), Run workflow. Without a tag it takes the release before the one that is live. After about two minutes streakbound.com is back on that one, and it is the download on offer again, so nobody new gets the bad one. It refuses a release that stores data in an older way (`FORMAT` in `src/lib/engine.ts`): then go straight to step 2.
+2. **Mend it on `main`.** `git revert <commit>` or a real fix, as a pull request. The next release is cut from what `main` holds, so without this step the fault comes back with it. Try the test build, then [cut it](https://github.com/Bimzy27/Streakbound/actions/workflows/cut.yml). Phones that already have the bad version only get well with this newer one: Android never goes back to an older version.
 3. **Google Play is separate.** Halt the rollout under Release, Production in Play Console if it is not at 100% yet. A version that is out for everybody cannot be called back, only replaced: upload the bundle of the mended release.
 4. A test or a walk that would have caught it goes in with the fix.
 
@@ -23,7 +23,7 @@ Which version, phone and line: the [errors dashboard](https://glowingmuffin898.g
 
 ## The website is down
 
-Phones with the app keep working. Look at [githubstatus.com](https://www.githubstatus.com), then at the last run on `main`. If GitHub is fine, Undo a release puts the page up again.
+Phones with the app keep working. streakbound.com lies on Cloudflare: look at [cloudflarestatus.com](https://www.cloudflarestatus.com), then at the last run that put it there. If Cloudflare is fine, Undo a release puts the page up again. If the name itself no longer works, look in the Cloudflare dashboard under Domain Registration whether it was renewed. The old address, bimzy27.github.io/Streakbound/, only forwards.
 
 ## The server is down
 
@@ -57,6 +57,7 @@ In the same SQL editor: `select * from cron.job_run_details order by start_time 
 - **The App Store Connect key** (`ASC_KEY`) can upload apps and change the account at Apple. Revoke it in App Store Connect under Users and Access, Integrations, then make a new one and replace the three `ASC_` secrets.
 - **The database password or `service_role` key:** Supabase, Project Settings. The app uses neither. Grafana has a login of its own, `grafana_reader`.
 - **The publishable key and the web client id** are public on purpose.
+- **The Cloudflare key** (`CLOUDFLARE_API_TOKEN`) can replace the website. Delete it in Cloudflare under Manage account, Account API tokens, make a new one with "Edit Cloudflare Workers" and save that in GitHub under the same name.
 - **An account (GitHub, Google, Supabase, Grafana):** change the password, sign out everywhere, check the two-step sign-in.
 
 ## The protection of `main`
@@ -65,4 +66,4 @@ In the same SQL editor: `select * from cron.job_run_details order by start_time 
 
 ## Practice
 
-Run Undo a release once with the newest tag every few months: it puts up what is there already, so nobody notices, and it shows that the button still works.
+Run Undo a release once with the tag that is live every few months: it puts up what is there already, so nobody notices, and it shows that the button still works.

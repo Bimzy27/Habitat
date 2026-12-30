@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<!-- What stands at bimzy27.github.io/Streakbound/ since the website moved to streakbound.com. A browser keeps saves apart for each address, so this
+     packs up the save it finds and sends it along behind the #, which never reaches a server. src/lib/arrive.ts takes it in. Nothing is deleted here. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Streakbound</title>
+<meta name="description" content="Streakbound has moved to streakbound.com.">
+<meta name="referrer" content="origin">
+<link rel="canonical" href="https://streakbound.com/">
+<meta property="og:title" content="Streakbound: your habits power your hero">
+<meta property="og:description" content="Keep your habits and your hero fights on. Free to play.">
+<meta property="og:url" content="https://streakbound.com/">
+<meta property="og:image" content="https://bimzy27.github.io/Streakbound/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c1733">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; box-sizing: border-box; background: #0c1733; color: #fff; font: 18px/1.5 system-ui, sans-serif; text-align: center }
+img { max-width: 80vw; height: auto } h1 { font-size: 24px; margin: 8px 0 0 } p { margin: 0; max-width: 32ch }
+a { display: inline-block; margin-top: 12px; padding: 14px 28px; background: #ffd45c; color: #0c1733; font-weight: 700; text-decoration: none }
+</style>
+</head>
+<body>
+<img src="./logo.png" alt="Streakbound" width="300" height="136">
+<h1 id="h">Streakbound has moved</h1>
+<p id="p">Your hero comes along to streakbound.com.</p>
+<a id="b" href="https://streakbound.com/">Continue</a>
+<script>
+const TO = 'https://streakbound.com/', $ = id => document.getElementById(id)
+const SAY = {
+  de: ['Streakbound ist umgezogen', 'Dein Held kommt mit zu streakbound.com.', 'Weiter'],
+  es: ['Streakbound se ha mudado', 'Tu héroe se viene contigo a streakbound.com.', 'Continuar'],
+  fr: ['Streakbound a déménagé', 'Ton héros te suit sur streakbound.com.', 'Continuer'],
+  hi: ['Streakbound का पता बदल गया है', 'आपका हीरो streakbound.com पर साथ आ रहा है।', 'जारी रखें'],
+  id: ['Streakbound sudah pindah', 'Pahlawanmu ikut ke streakbound.com.', 'Lanjutkan'],
+  it: ['Streakbound ha cambiato indirizzo', 'Il tuo eroe viene con te su streakbound.com.', 'Continua'],
+  ja: ['Streakbound は引っ越しました', 'ヒーローも streakbound.com へ一緒に移ります。', '続ける'],
+  ko: ['Streakbound가 이사했어요', '영웅도 streakbound.com으로 함께 가요.', '계속'],
+  pl: ['Streakbound ma nowy adres', 'Twój bohater idzie z tobą na streakbound.com.', 'Dalej'],
+  pt: ['Streakbound mudou de endereço', 'Seu herói vai junto para streakbound.com.', 'Continuar'],
+  ru: ['Streakbound переехал', 'Твой герой отправляется с тобой на streakbound.com.', 'Продолжить'],
+  tr: ['Streakbound taşındı', 'Kahramanın da seninle streakbound.com adresine geliyor.', 'Devam et'],
+  vi: ['Streakbound đã chuyển nhà', 'Anh hùng của bạn cùng sang streakbound.com.', 'Tiếp tục'],
+  zh: ['Streakbound 已搬家', '你的英雄会一起前往 streakbound.com。', '继续'],
+  'zh-tw': ['Streakbound 已搬家', '你的英雄會一起前往 streakbound.com。', '繼續']
+}
+const note = k => { try { return localStorage.getItem(k) } catch { return null } }
+const lang = (note('streakbound-lang') || navigator.language || 'en').toLowerCase(), say = SAY[/^zh-(tw|hk|mo|hant)/.test(lang) ? 'zh-tw' : lang.split('-')[0]]
+if (say) { document.documentElement.lang = lang; ['h', 'p', 'b'].forEach((id, i) => $(id).textContent = say[i]) }
+
+/** What the database of this name holds. It must not come into being just by looking. */
+const peek = name => new Promise(ok => {
+  try {
+    const r = indexedDB.open(name, 1)
+    r.onupgradeneeded = () => r.transaction.abort()
+    r.onerror = () => ok(null)
+    r.onsuccess = () => { try { const d = r.result, t = d.transaction('kv'), o = t.objectStore('kv'), s = o.get('state'), m = o.get('meta'); t.oncomplete = () => { d.close(); ok(s.result?.onboarded ? { s: s.result, m: m.result ?? null } : null) }; t.onerror = () => ok(null) } catch { ok(null) } }
+  } catch { ok(null) }
+})
+const text = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
+async function pack({ s, m }) {
+  // API keys never travel in an address. The old name of the app still stands before some notes.
+  const notes = {}; for (const k of Object.keys(localStorage)) { const n = k.replace(/^habitat/, 'streakbound'); if (n.startsWith('streakbound') && !/-lab|-moved|-google/.test(n)) notes[n] = localStorage.getItem(k) }
+  const raw = new TextEncoder().encode(JSON.stringify({ s: { ...s, settings: { ...s.settings, claudeKey: '', geminiKey: '' } }, m, notes }))
+  if (typeof CompressionStream === 'undefined') return '#move=p.' + text(raw)
+  return '#move=z.' + text(new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()))
+}
+(async () => {
+  // The copy of the game this browser kept for days without a connection would only hide this page.
+  navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {})
+  const again = location.search === '?again', q = again ? '' : location.search
+  // Somebody comes back from Google or from an emailed link, or wants one certain page: straight through.
+  if (location.hash || q) return location.replace(TO + q + location.hash)
+  const save = await peek('streakbound') ?? await peek('habitat')
+  if (!save) return location.replace(TO)
+  let to = TO + '#moved'
+  if (again || !note('streakbound-moved')) {
+    try { to = TO + await pack(save) } catch { /* a browser that cannot pack it gets the backup below */ to = '' }
+    if (!to || to.length > 1.9e6) { // longer than some browsers take
+      $('p').textContent = 'Your save is too big to come along by itself. Download it here, then open streakbound.com and restore it under Settings, Backup.'
+      Object.assign($('b'), { textContent: 'Download my save', download: 'streakbound-backup.json', href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'streakbound', state: { ...save.s, settings: { ...save.s.settings, claudeKey: '', geminiKey: '' } } })], { type: 'application/json' })) })
+      return
+    }
+    try { localStorage.setItem('streakbound-moved', '1') } catch { /* then it is sent again */ }
+  }
+  $('b').href = to
+  setTimeout(() => location.replace(to), 1200)
+})()
+</script>
+</body>
+</html>

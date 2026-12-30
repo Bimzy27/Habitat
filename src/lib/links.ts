@@ -3,7 +3,7 @@ import { WEB_APP } from './cloudConfig'
 import { isPhone } from './native'
 import { VERSION } from './update'
 
-/** Where new players find the game: on the pictures people share, and in the message beside them. When the website gets an address of its own, change it here. */
+/** Where new players find the game: on the pictures people share, and in the message beside them. */
 export const SITE = WEB_APP
 
 export const openUrl = (url: string) => isPhone ? Browser.open({ url }) : window.open(url, '_blank', 'noopener')

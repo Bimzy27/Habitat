@@ -25,6 +25,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Google's libraries bring their texts in about 85 languages. Only those the app speaks go in (LANGS in src/lib/words.ts, a test compares them).
+    androidResources {
+        localeFilters += ['en', 'de', 'es', 'es-rUS', 'fr', 'hi', 'in', 'it', 'ja', 'ko', 'pl', 'pt', 'pt-rBR', 'pt-rPT', 'ru', 'tr', 'vi', 'zh', 'zh-rCN', 'zh-rTW', 'b+zh+Hant']
+    }
     // The version for Google Play leaves Health Connect out for now, like HEALTH in src/lib/update.ts. This manifest takes away what the plugin asks for.
     if (System.getenv("STORE") == "play") sourceSets { release { manifest.srcFile 'src/play/AndroidManifest.xml' } }
     // The key lives in GitHub secrets. Updates only install over the old app when the key is the same.

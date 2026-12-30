@@ -12,6 +12,8 @@ html[data-big] {
   .habit-form .days { grid-template-columns: repeat(4, minmax(0, 1fr)); } 
   .cal-names span { font-size: calc(1.1rem / var(--big)); }
   .pop .tag { min-height: 0; } .gives { grid-auto-flow: row; }
+  /* The first page: what the app is about has to stand above its button, so the picture steps aside and the name stays. */
+  .hello .key img:not(:first-child) { display: none; } .hello .key img:first-child { width: 56%; margin-bottom: 0; } .welcome.hello { gap: 10px; } .hello h1 { font-size: calc(1.6875rem * 1.4 / var(--big)); }
   /* The game */
   .fed { grid-template-columns: minmax(0, 1fr); } .fed span { height: auto; min-height: 28px; }
   .might strong { font-size: min(2.8rem, calc((100vw - 190px) / var(--n, 9) / .52 / var(--big))); }
@@ -31,5 +33,5 @@ html[data-big] {
   /* What a chest held scrolls together with what to do with it, or there is no room left for either. */
   .trove .many { grid-template-columns: minmax(0, 1fr); } .trove.at-done .in { overflow: hidden auto; } .trove.at-done .show { flex: none; overflow: visible; }
   /* Names on the leaderboard are read whole, with the score below. */
-  .np .in { grid-template-columns: 30px 48px minmax(0, 1fr); } .np .score { grid-column: 3; display: flex; align-items: center; gap: 8px; } .who2 strong { white-space: normal; overflow-wrap: anywhere; }
+  .np .in { grid-template-columns: 30px 48px minmax(0, 1fr); } .np .score { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } .who2 strong { white-space: normal; overflow-wrap: anywhere; }
 }

@@ -35,6 +35,8 @@ main { max-width: 1240px; margin: 0 auto; padding: calc(var(--top) + 18px) 16px 
 nav { position: fixed; z-index: 5; inset: auto 0 0; display: flex; }
 .app > nav { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); align-items: center; gap: 6px; } .app > nav.four { grid-template-columns: minmax(0, 1.6fr) 72px minmax(0, 1fr) minmax(0, 1fr); }
 nav .side { position: relative; flex: 1; min-width: 0; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 400 1rem/1 'Lilita One', var(--head); }
+/* Only two or three words in a belt that cannot grow: they become larger with the phone's text as far as the longest of them fits. */
+@media (max-width: 999px) { .app > nav .side { font-size: min(1rem, calc(1.25rem / var(--big, 1))); } .app > nav.four .side { font-size: min(1rem, calc(1.02rem / var(--big, 1))); } }
 nav .plus { flex: none; display: grid; place-items: center; transition: transform .22s cubic-bezier(.3, 1.8, .5, 1); } nav .plus:active { transform: scale(.92); }
 .ping { position: absolute; top: 7px; right: 7px; width: 12px; height: 12px; border-radius: 50%; background: #f5a300; } nav .ping { top: 5px; right: calc(50% - 32px); }
 .glyph { --g: color-mix(in srgb, var(--tint, var(--s-3)) 30%, transparent); } nav .token { width: 34px; height: 34px; opacity: .75; filter: saturate(.6); } nav [aria-current] .token { opacity: 1; filter: none; } .top { --tint: var(--s-1); }

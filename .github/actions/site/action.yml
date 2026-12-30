@@ -1,0 +1,28 @@
+name: Put dist on streakbound.com
+description: Publishes dist/ on Cloudflare and looks whether it arrived. Does nothing, with a warning, while the key is missing.
+inputs:
+  token: { description: 'CLOUDFLARE_API_TOKEN, may only edit Workers', default: '' }
+  account: { description: CLOUDFLARE_ACCOUNT_ID, default: '' }
+  version: { description: The version that is going out, required: true }
+outputs:
+  out: { description: yes when streakbound.com shows this version, value: '${{ steps.look.outputs.out }}' }
+runs:
+  using: composite
+  steps:
+    - id: put
+      shell: bash
+      env: { CLOUDFLARE_API_TOKEN: '${{ inputs.token }}', CLOUDFLARE_ACCOUNT_ID: '${{ inputs.account }}', VERSION: '${{ inputs.version }}', WRANGLER_SEND_METRICS: 'false' }
+      run: |
+        if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo '::warning title=streakbound.com not updated::The secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are missing'; exit 0; fi
+        cp .github/site/_headers dist/_headers; echo "$VERSION" > dist/version.txt
+        npx --yes wrangler@4.177.0 deploy --config .github/site/wrangler.jsonc
+        npx --yes wrangler@4.177.0 deploy --config .github/site/www.jsonc
+        echo "done=yes" >> "$GITHUB_OUTPUT"
+    - id: look
+      if: steps.put.outputs.done == 'yes'
+      shell: bash
+      env: { VERSION: '${{ inputs.version }}' }
+      run: |
+        # The very first time the certificate can take some minutes.
+        for i in $(seq 40); do [ "$(curl -fsS -m 10 https://streakbound.com/version.txt || true)" = "$VERSION" ] && { echo "streakbound.com shows $VERSION"; echo "out=yes" >> "$GITHUB_OUTPUT"; exit 0; }; sleep 10; done
+        echo "::error::streakbound.com does not show $VERSION"; exit 1

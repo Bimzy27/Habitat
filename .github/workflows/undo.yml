@@ -36,9 +36,11 @@ jobs:
         with: { node-version: 24 }
       - run: npm ci && APP_VERSION=${TAG#v} npm run build
       # The press kit is always the newest one: links to it are out there.
-      - run: git checkout -q origin/main -- press tools/press.sh && bash tools/press.sh
+      - run: git checkout -q origin/main -- press tools/press.sh .github/site .github/actions/site && bash tools/press.sh
       - run: gh release edit "$TAG" --latest
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
       - id: d
         uses: actions/deploy-pages@v4
+      - uses: ./.github/actions/site
+        with: { token: '${{ secrets.CLOUDFLARE_API_TOKEN }}', account: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', version: '${{ env.TAG }}' }

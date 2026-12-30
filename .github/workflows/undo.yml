@@ -35,6 +35,8 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - run: npm ci && APP_VERSION=${TAG#v} npm run build
+      # The press kit is always the newest one: links to it are out there.
+      - run: git checkout -q origin/main -- press tools/press.sh && bash tools/press.sh
       - run: gh release edit "$TAG" --latest
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }

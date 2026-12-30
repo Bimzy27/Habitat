@@ -11,16 +11,18 @@
 .ideas .areas { display: flex; flex-wrap: wrap; gap: 6px; } .areas button { min-height: 40px; padding: 0 13px; border-radius: var(--cut-s); corner-shape: bevel; background: var(--surface); font-size: .9375rem; font-weight: 500; } .areas [aria-checked='true'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .ideas .from { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(9.6em, 40%)), 1fr)); gap: 8px; } .from button { min-height: 56px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 600; line-height: 1.15; background: var(--surface); border: 2.5px solid var(--rim); border-radius: var(--cut); corner-shape: bevel; } .from span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .from svg { color: var(--ink-2); }
 
-.sheet-body:has(> .habit-form) { container-type: inline-size; } .habit-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
+.habit-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
 .called { display: flex; align-items: flex-end; gap: 18px; } .called .field { flex: 1; min-width: 0; } .called .blob { position: relative; width: 62px; height: 62px; border: 2px solid var(--c); border-radius: 16px; } .called .blob i { position: absolute; right: -7px; bottom: -7px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; color: var(--on-accent); background: var(--accent); }
 .looks { gap: 12px; padding: 14px; border-radius: 16px; background: var(--sunk); } .looks .icons button { background: var(--surface); } .looks .icons [aria-checked='true'] { background: var(--sun, #ffd45c); } .looks .swatches [aria-checked='true'] { box-shadow: 0 0 0 3px var(--sunk), 0 0 0 6px var(--ink); }
 .amount { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; } .habit-form .chips { margin-top: 0; }
-.fold { border: 2px solid var(--rim); border-radius: 16px; } .fold > button { width: 100%; min-height: 58px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; } .fold > button span { min-width: 0; display: grid; gap: 2px; } .fold b { font-size: .9375rem; font-weight: 600; } .fold > button svg { color: var(--ink-2); transition: transform .18s; } .fold.open > button svg { transform: rotate(180deg); } .fold > div { padding: 6px 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+/* Four questions on one card, each a line with its answer. */
+.folds { border: 2px solid var(--rim); border-radius: 16px; overflow: hidden; } .fold + .fold { border-top: 2px solid var(--rim); } .fold.open { background: var(--sunk); }
+.fold > button { width: 100%; min-height: 56px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; text-align: left; } .fold > button svg { flex: none; color: var(--ink-2); } .fold > button > svg:last-child { transition: transform .18s; } .fold.open > button > svg:last-child { transform: rotate(180deg); }
+.fold > button span { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; } .fold b { flex: 1 0 auto; max-width: 100%; font-weight: 600; } .fold small { min-width: 0; font-size: .9375rem; overflow-wrap: anywhere; }
+.fold > div { padding: 2px 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } .sheet .fold > div :is(.pick button, .days button, .chips button):not([aria-checked='true'], [aria-pressed='true']) { background: var(--surface); }
 
 .habit-form .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } .habit-form .days button { min-width: 0; }
 
-/* A wide sheet puts how often beside how much. */
-@container (min-width: 620px) { .habit-form { grid-template-columns: 1fr 1fr; gap: 20px 24px; } .habit-form > :is(.called, .looks, .fold, .danger-zone) { grid-column: 1 / -1; } }
 /* A window instead of a phone: the picture beside the words, what was made beside the ideas. */
 @media (min-width: 1000px) {
   .welcome.hello { max-width: 1120px; grid-template-columns: 1.35fr 1fr; gap: 48px; align-items: center; } .hello h1 { font-size: 2.6rem; } .hello p { font-size: 1.125rem; } .hello .link { justify-self: start; } .hello .btn.solid { position: static; min-height: 54px; }

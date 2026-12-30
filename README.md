@@ -44,12 +44,14 @@ Most apps have no public API, which is why Streakbound uses screen time for link
 ## Releases
 
 
-Every push to `main` is tested, walked through in a browser, signed and published as a release, and tried on a simulated Android phone. The app tells you when a new one is out.
+Every push to `main` is tested, walked through in a browser, signed, tried on a simulated Android phone and published as a test build: a [pre-release](https://github.com/Bimzy27/Streakbound/releases) and https://test.streakbound.com/. Players do not get those.
+
+A release is cut from one of them with [Cut a release](https://github.com/Bimzy27/Streakbound/actions/workflows/cut.yml). The same files then go to https://streakbound.com/ and become the latest download, and the app tells you when a new one is out. The bundle for Google Play is uploaded by hand. `live.json` on the branch `releases` says which version is live where.
 
 One-time setup in the repo settings:
 
 1. **Secrets and variables, Actions:** add `SIGNING_PASSWORD`, 20 or more random characters. Keep a copy. The first run uses it to create `android/signing.p12`. Android only installs an update when it is signed with the same key, so do not delete that file or change the password.
-2. **Pages:** set Source to **GitHub Actions** to publish the web version.
+2. In the same place, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` publish the web version on Cloudflare.
 
 ## Accounts
 

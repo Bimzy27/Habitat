@@ -1,0 +1,44 @@
+name: Put a release live
+
+# The one place that changes what players get. Only cut.yml and undo.yml call it.
+on:
+  workflow_call:
+    inputs:
+      tag: { type: string, required: true }
+      kind: { type: string, required: true } # cut or undo
+
+permissions:
+  contents: write
+
+jobs:
+  out:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: { group: live } # one at a time, and never stopped halfway
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ inputs.tag }}', KIND: '${{ inputs.kind }}' }
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - name: Take the web version of that build
+        run: |
+          gh release download "$TAG" --pattern 'Streakbound-web-*.tar.gz' --output web.tar.gz || { echo "::error::$TAG was built before releases were cut, so it has no web version to put up"; exit 1; }
+          mkdir dist && tar -xzf web.tar.gz -C dist && [ -f dist/index.html ]
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+      - run: bash tools/press.sh # always the newest press kit: links to it are out there
+      - id: site
+        uses: ./.github/actions/site
+        with: { token: '${{ secrets.CLOUDFLARE_API_TOKEN }}', account: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', version: '${{ env.VERSION }}' }
+      # The website first: when it does not work out, nobody has got anything yet.
+      - if: steps.site.outputs.out != 'yes'
+        run: echo "::error::streakbound.com could not be updated, so nothing went out"; exit 1
+      - name: The download, and the update button in the Android app from GitHub
+        run: |
+          if [ "$KIND" = cut ]; then
+            LAST=$(gh release list --limit 200 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' | grep -vxF "$TAG" | sort -Vr | head -1)
+            { echo "**On your phone:** tap \`Streakbound.apk\` below to download it, then open it to install or update."; echo; git log ${LAST:+"$LAST..$TAG"} --no-merges --format='- %s'; } > notes.md
+            gh release edit "$TAG" --prerelease=false --latest --title "Streakbound $VERSION" --notes-file notes.md
+          else gh release edit "$TAG" --latest; fi
+      - name: Write it down for the Hub
+        run: bash tools/live.sh "$KIND" web "$VERSION" live && bash tools/live.sh "$KIND" apk "$VERSION" live

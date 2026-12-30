@@ -1,0 +1,46 @@
+name: Cut a release
+
+# Gives one of the test builds to everybody: streakbound.com, and the download and update button of the Android app from GitHub. Nothing is built again, so what goes
+# out is what was tested. Google Play and the App Store take their file by hand afterwards ('Note where a release is live' writes down how far they are).
+# Started by hand (Actions, Cut a release, Run workflow), and only when the owner says so. The skill cut-release has the steps before and after.
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'The test build to give to everybody, such as v1.44.420. Empty for the newest', default: '' }
+      anyway: { description: 'Also when a check of that build failed', type: boolean, default: false }
+
+run-name: Cut ${{ inputs.tag || 'the newest build' }}
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { tag: '${{ steps.pick.outputs.tag }}' }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ inputs.tag }}', ANYWAY: '${{ inputs.anyway }}' }
+    steps:
+      - id: pick
+        name: Find the build and look at its checks
+        run: |
+          gh release list --limit 200 --exclude-drafts --json tagName,isLatest > all.json
+          TAG=${TAG:-$(jq -r '.[].tagName' all.json | sort -Vr | head -1)}; [[ $TAG = v* ]] || TAG=v$TAG
+          jq -e --arg t "$TAG" 'any(.tagName == $t)' all.json > /dev/null || { echo "::error::There is no build called $TAG"; exit 1; }
+          LIVE=$(jq -r '.[] | select(.isLatest).tagName' all.json)
+          [ "$(printf '%s\n%s\n' "$LIVE" "$TAG" | sort -V | tail -1)" = "$TAG" ] || { echo "::error::$TAG is older than $LIVE, which people have. To go back, run Undo a release"; exit 1; }
+          SHA=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
+          RUN=$(gh api "repos/$GH_REPO/actions/workflows/release.yml/runs?head_sha=$SHA&event=push" --jq '.workflow_runs[0].id // empty')
+          if [ -n "$RUN" ]; then
+            gh api "repos/$GH_REPO/actions/runs/$RUN/jobs?per_page=100" --jq '.jobs[] | select(.name != "test-site") | [.conclusion // "running", .name] | @tsv' > jobs
+            BAD=$(grep -E '^(failure|timed_out|running)' jobs || true)
+            if [ -n "$BAD" ]; then echo "$BAD"; [ "$ANYWAY" = true ] || { echo "::error title=$TAG has checks that are not green::$(echo "$BAD" | tr '\t\n' ' ,')"; exit 1; }; fi
+            # A newer push stops the walk on a simulated phone of the build before it.
+            grep -q '^cancelled' jobs && echo "::warning::Not finished for $TAG, because a newer build came in between: $(grep '^cancelled' jobs | cut -f2 | paste -sd, -)"
+          else echo "::warning::No run found for $TAG, so its checks were not looked at"; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"; echo "Cutting $TAG, people have $LIVE until now" | tee -a "$GITHUB_STEP_SUMMARY"
+  live:
+    needs: pick
+    uses: ./.github/workflows/live.yml
+    with: { tag: '${{ needs.pick.outputs.tag }}', kind: cut }
+    secrets: inherit

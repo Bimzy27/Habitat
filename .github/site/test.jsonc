@@ -1,0 +1,10 @@
+// The newest state of main, for trying things out: test.streakbound.com. Saves are its own, because a browser keeps every address apart.
+{
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "streakbound-test",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "test.streakbound.com", "custom_domain": true }],
+  "assets": { "directory": "../../dist" }
+}

@@ -1,7 +1,8 @@
-name: Build and release
+name: Build and test
 
-# Every push to main becomes a release. Pull requests are only tested.
-# Tests and the browser walks hold up every release. Whatever does not need the other runs at the same time on a computer of its own: the walks
+# Every push to main becomes a test build: a pre-release on GitHub, and test.streakbound.com. No player gets it. Cut a release (cut.yml) takes one of
+# these builds as it is and gives it to everybody. Pull requests are only tested.
+# Tests and the browser walks hold up every build. Whatever does not need the other runs at the same time on a computer of its own: the walks
 # in four parts, the APK, the bundle for Google Play and the versions for the test on a phone.
 # A pull request builds for Android only when something changed that the Android build can see. The walk on a simulated Android phone takes the longest, so it holds up only the
 # releases that touch Android code. For the others it runs alongside, and a failure still turns the run red.
@@ -206,6 +207,8 @@ jobs:
       - uses: actions/download-artifact@v5
         with: { name: bundle }
       - uses: actions/download-artifact@v5
+        with: { name: web, path: dist }
+      - uses: actions/download-artifact@v5
         with: { pattern: screens-*, merge-multiple: true, path: shots }
       - env:
           GH_TOKEN: ${{ github.token }}
@@ -215,24 +218,26 @@ jobs:
           NEWEST=$(git ls-remote --tags origin 'v*' | sed 's#.*/##' | sort -V | tail -1)
           if [ -n "$NEWEST" ] && [ "$(printf '%s\n%s\n' "$NEWEST" "$TAG" | sort -V | tail -1)" != "$TAG" ]; then echo "$NEWEST is already out and contains this."; exit 0; fi
           LAST=$(git describe --tags --abbrev=0 2>/dev/null || true)
-          { echo "**On your phone:** tap \`Streakbound.apk\` below to download it, then open it to install or update."; echo; git log ${LAST:+$LAST..}HEAD --no-merges --format='- %s'; } > notes.md
-          gh release create "$TAG" --latest Streakbound.apk "Streakbound-google-play-${TAG#v}.aab" shots/old-fight.png shots/old-darkelf.png shots/widget.png --target "$GITHUB_SHA" --title "Streakbound ${TAG#v}" --notes-file notes.md
+          { echo "**A test build.** Players do not get it until it is cut as a release."; echo; git log ${LAST:+$LAST..}HEAD --no-merges --format='- %s'; } > notes.md
+          # The web version is kept too, so that a release is cut from exactly what was tested.
+          tar -czf "Streakbound-web-${TAG#v}.tar.gz" -C dist .
+          # Never --latest: that is what the app on people's phones asks for.
+          gh release create "$TAG" --prerelease --latest=false Streakbound.apk "Streakbound-google-play-${TAG#v}.aab" "Streakbound-web-${TAG#v}.tar.gz" shots/old-fight.png shots/old-darkelf.png shots/widget.png --target "$GITHUB_SHA" --title "Streakbound ${TAG#v} (test build)" --notes-file notes.md
 
-  pages:
+  # test.streakbound.com always shows the newest state of main. The phone app does not depend on it, so a problem there never blocks a build.
+  test-site:
     needs: [web, screens]
-    concurrency: { group: pages, cancel-in-progress: true }
+    concurrency: { group: test-site, cancel-in-progress: false } # half a publish would be worse than a late one
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    # The phone app does not depend on the website, so a Pages problem never blocks a release.
     continue-on-error: true
     runs-on: ubuntu-latest
-    permissions: { pages: write, id-token: write }
-    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with: { name: web, path: dist }
-      - run: bash tools/press.sh # the press kit is only on the website, so the phone app stays small
-      - uses: actions/upload-pages-artifact@v4
-        with: { path: dist }
-      - id: d
-        uses: actions/deploy-pages@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: bash tools/press.sh
+      - uses: ./.github/actions/site
+        with: { test: 'yes', token: '${{ secrets.CLOUDFLARE_API_TOKEN }}', account: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', version: '${{ needs.web.outputs.version }}' }

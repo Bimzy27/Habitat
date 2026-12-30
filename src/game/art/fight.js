@@ -29,6 +29,7 @@ const ORDER = ['melee', 'ranged', 'magic'] // the order in which weaknesses take
 const GRAND = 1.3 // bosses tower over him
 const GRANDEUR = new WeakMap(), DRESS = new WeakMap() // what he wears, as a word for his pictures
 
+const DIM = new Set(['amb', 'ash', 'dust', 'twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc']) // sparks that add nothing to the glow, as in spark() and bit()
 class Fight extends Fx {
   constructor(cv, o = {}) {
     super(); if (o.race) o.hero = FIGURE[o.race] || 'wanderer'; Object.assign(this, { cv, realm: 0, hero: 'wanderer', gear: {}, tier: 1, journey: true, app: false, might: 100, moves: null, next: null }, o); this.g = cv.getContext('2d', { alpha: !!o.shot }); this.t = this.cam = this.stop = this.shake = this.flash = this.slow = this.run = this.pace = this.zoom = this.hits = this.hitT = 0; this.wave = -1
@@ -305,7 +306,7 @@ class Fight extends Fx {
     for (const [th, c, t, al] of [[.5, B[3], 0, .4], [.4, B[2], .06, .75], [.24, B[1], .16, .9], [.12, B[0], .28, 1]]) { g.globalAlpha = al * (this.emit ? .7 : 1); g.fillStyle = c; g.fill(C(th, a.fly ? 0 : clamp(tail + t, 0, .96))) } g.restore()
   }
   bit(p) {
-    if (p.wait > 0) return; if (this.spark(p)) return; const g = this.g, R = this.R, B = this.fx, u = p.t / p.life, f = 1 - u, E = this.emit; if (E && ['ash', 'dust'].includes(p.k)) return; g.save(); g.translate(p.x, p.y); const dot = (r, c) => { g.fillStyle = c; g.fill(oval(0, 0, r)) }
+    if (p.wait > 0) return; if (this.spark(p)) return; const g = this.g, R = this.R, B = this.fx, u = p.t / p.life, f = 1 - u, E = this.emit; if (E && ['ash', 'dust'].includes(p.k)) return; g.save(); g.translate(p.x, p.y); const dot = (r, c) => this.chip('dot', c, 0, 0, r)
     switch (p.k) {
       case 'dot': g.globalAlpha = f; dot(p.s * .8, B[2]); break
       case 'flare': { const s = p.s * (.95 - u * .4) * (E ? .6 : 1); g.rotate(p.rot); const star = (r, q, n) => poly(Array.from({ length: n * 2 }, (_, i) => { const a = i / n * Math.PI, d = i % 2 ? r * q : r * (i % 4 ? .8 : 1.15); return [Math.cos(a) * d, Math.sin(a) * d] }), .5); g.globalAlpha = .8; g.fillStyle = B[2]; g.fill(star(s * 1.25, .3, 6)); g.globalAlpha = 1; g.fillStyle = B[0]; g.fill(star(s, .34, 6)); break }
@@ -323,7 +324,10 @@ class Fight extends Fx {
   }
   /** A slim bar over a monster that has been hurt. */
   plate(e) { if (e.boss || e.hp >= e.max || e.hp <= 0) return; const g = this.g, w = 44, x = e.x - w / 2, y = GY - e.z - (FOE[e.k].h * 2 + 28) * e.s; g.fillStyle = 'rgba(12,8,20,.85)'; g.fillRect(x - 2, y - 2, w + 4, 10); g.fillStyle = '#e23b4a'; g.fillRect(x, y, w * clamp(e.hp / e.max), 6); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, y, w * clamp(e.hp / e.max), 2) }
-  motes() { const g = this.g, B = this.R.blade; for (const p of this.P) if (p.k === 'amb') { const u = p.t / p.life, a = Math.sin(Math.PI * clamp(u * 1.02)); g.save(); g.translate(p.x, p.y); g.fillStyle = { leaf: '#dcee8a', drop: '#c8fbff', sand: '#ffdca0', spore: '#ff9cf0', snow: '#ffffff', ember: B[2], star: '#fff3c8' }[p.a]; g.globalAlpha = a * (p.a === 'sand' ? .35 : .85); if (p.a === 'sand') g.fillRect(0, 0, p.s, .9); else if (p.a === 'leaf') { g.rotate(p.rot); g.fill(form([[-p.s * 1.7, 0, 1], [0, -p.s * .8], [p.s * 1.7, 0, 1], [0, p.s * .8]])) } else g.fill(oval(0, 0, p.s * (p.a === 'star' ? .7 : .9))); g.restore() } }
+  motes() {
+    const g = this.g, was = g.globalAlpha, c = { leaf: '#dcee8a', drop: '#c8fbff', sand: '#ffdca0', spore: '#ff9cf0', snow: '#ffffff', ember: this.R.blade[2], star: '#fff3c8' }[this.R.amb]; g.fillStyle = c
+    for (const p of this.P) if (p.k === 'amb') { const a = Math.sin(Math.PI * clamp(p.t / p.life * 1.02)); g.globalAlpha = a * (p.a === 'sand' ? .35 : .85); if (p.a === 'sand') g.fillRect(p.x, p.y, p.s, .9); else if (p.a === 'leaf') this.chip('leaf', c, p.x, p.y, p.s, p.rot); else this.chip('dot', c, p.x, p.y, p.s * (p.a === 'star' ? .7 : .9)) } g.globalAlpha = was
+  }
   tile(c, par) { const g = this.g, o = ((this.cam * par % TW) + TW) % TW; for (let x = -o - (o < 30 ? TW : 0); x < this.V + 30; x += TW) g.drawImage(c, x, c.y, TW + .6, c.h) }
   // While he stands and fights the scenery does not move, so it is painted once and reused.
   back() {
@@ -337,19 +341,23 @@ class Fight extends Fx {
     if (o.S !== S || o.k !== k || o.W !== W) { o.S = S; o.k = k; o.W = W; o.c ||= document.createElement('canvas'); o.c.width = Math.ceil((W + m * 2) * k); o.c.height = Math.ceil((HZ + 6 + m) * k); const q = o.c.getContext('2d', { alpha: false }); q.setTransform(k, 0, 0, k, m * k, m * k); for (let x = -30; x < W + 30; x += TW) q.drawImage(S.sky, x, -10, TW + .6, HZ + 18); if (this.R.sun) { const x = W * this.R.sun[0], y = this.R.sun[1], r = this.R.sun[2]; q.drawImage(S.glow, x - r * 5, y - r * 5, r * 10, r * 10); q.drawImage(S.sun, x - S.D / 2, y - S.D / 2, S.D, S.D) } }
     g.drawImage(o.c, -m, -m, o.c.width / k, o.c.height / k); S.layers.forEach((c, i) => this.tile(c, SPEED.layers[i])); S.floor.forEach((c, i) => this.tile(c, SPEED.floor[i]))
   }
+  /** The scenery is painted about as large as it is shown, so there is nothing to smooth. Only on a small stage is it shrunk enough to need it. */
+  get plain() { return this.u > 1.1 ? 'low' : 'medium' }
+  /** Whether anything gives off light right now. Often nothing does, and then the glow over the whole picture can be left out. */
+  get lit() { return !!(this.arcs.length || this.shots.length || this.dead.length || this.trail.length > 7 || this.P.some(p => !DIM.has(p.k))) }
   /** From the view's units to the fighters'. The ground stays where it is. */
   near() { this.g.translate(0, GY * (1 - ZOOM)); this.g.scale(ZOOM, ZOOM) }
   scene(emit) {
     const g = this.g, p = this.pose(); this.emit = emit; g.save()
     if (!emit) {
-      this.back(); if (this.slow > 0 || this.ult) { g.fillStyle = 'rgba(5,3,10,.4)'; g.fillRect(-30, -20, this.V + 60, H + 40) }
+      g.imageSmoothingQuality = this.plain; this.back(); g.imageSmoothingQuality = 'medium'; if (this.slow > 0 || this.ult) { g.fillStyle = 'rgba(5,3,10,.4)'; g.fillRect(-30, -20, this.V + 60, H + 40) }
       this.near();
       this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); const d = this.pet && this.dog; if (d?.s) this.shadow(d.X, (WINGED.has(d.id) ? 15 : 27) * d.s * (1 - (WINGED.has(d.id) ? 0 : d.z) / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); this.motes()
       for (const e of [...this.E].sort((a, b) => FOE[b.k].r * b.s - FOE[a.k].r * a.s)) this.foe(e); for (const e of this.E) this.plate(e)
       for (const o of this.ghosts) { g.globalAlpha = .45 * (1 - o.t / .2); g.drawImage(o.c, o.x, o.y, o.w, o.h) } g.globalAlpha = 1
       for (const a of this.arcs) if (a.f < 1) this.arc(a); const pal = () => this.companion(d.id, { x: d.X, z: d.z, at: d.at, still: d.still, bite: d.bite, s: d.s }); if (d?.s && !d.far) pal(); this.glory(this.grand(), this.c.jy); this.figure(p); if (d?.s && d.far) pal()
       for (const o of this.dead) this.corpse(o); this.ribbon(); if (this.look(p).loose) this.outlined(() => this.blade(p)); for (const a of this.arcs) if (a.f === 1) this.arc(a); for (const s of this.shots) this.missile(s); for (const o of this.dead) this.cutGlow(o); for (const q of this.P) if (q.k !== 'amb') this.bit(q)
-      g.restore(); g.save(); this.tile(this.set.front, SPEED.front)
+      g.restore(); g.save(); g.imageSmoothingQuality = this.plain; this.tile(this.set.front, SPEED.front)
     } else {
       this.near(); for (const e of this.E) this.foe(e); for (const o of this.dead) this.cutGlow(o); for (const a of this.arcs) this.arc(a); for (const s of this.shots) this.missile(s); this.ribbon(); if (this.look(p).loose) this.blade(p)
       this.figure(p); for (const q of this.P) if (q.k !== 'amb') this.bit(q)
@@ -374,7 +382,7 @@ class Fight extends Fx {
       m.setTransform(q, 0, 0, q, X, Y); for (const b of this.P) this.bit(b); m.setTransform(1, 0, 0, 1, 0, 0); return
     }
     const zz = 1 + Math.min(.12, this.zoom * .05), zx = this.V * .4, zy = GY - 60, jx = Math.sin(this.t * 91) * this.shake + zx * (1 - zz), jy = Math.cos(this.t * 77) * this.shake * .7 + zy * (1 - zz); m.setTransform(k * zz, 0, 0, k * zz, jx * k, jy * k); this.scene(0)
-    if (!this.lite) bloom((g, s) => { g.setTransform(k * s * zz, 0, 0, k * s * zz, jx * k * s, jy * k * s); this.scene(1) }, R_GLOW[this.tier], .25)
+    if (!this.lite && this.lit) bloom((g, s) => { g.setTransform(k * s * zz, 0, 0, k * s * zz, jx * k * s, jy * k * s); this.scene(1) }, R_GLOW[this.tier], .25)
     m.setTransform(k, 0, 0, k, 0, 0); { const q = m.createLinearGradient(0, GY, 0, H); q.addColorStop(0, 'rgba(6,3,12,0)'); q.addColorStop(1, 'rgba(6,3,12,.6)'); m.fillStyle = q; m.fillRect(0, GY, this.V, H - GY); const v = m.createLinearGradient(0, 0, 0, 90); v.addColorStop(0, 'rgba(6,3,12,.34)'); v.addColorStop(1, 'rgba(6,3,12,0)'); m.fillStyle = v; m.fillRect(0, 0, this.V, 90) }
     this.hud(m); m.setTransform(1, 0, 0, 1, 0, 0); this.begun = true
   }

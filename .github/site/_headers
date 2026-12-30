@@ -1,0 +1,7 @@
+# The name of these files changes with what is in them, so nobody has to ask twice.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# The Hub looks here which version is out.
+/version.txt
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-store

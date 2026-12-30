@@ -1,0 +1,10 @@
+// The website, streakbound.com: only files, no code, so visits cost nothing. `.github/actions/site` puts dist/ here with every release.
+{
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "streakbound",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false, // one address only, or saves and sign-ins would end up under several
+  "preview_urls": false,
+  "routes": [{ "pattern": "streakbound.com", "custom_domain": true }],
+  "assets": { "directory": "../../dist" }
+}

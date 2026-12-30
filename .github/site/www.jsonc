@@ -1,0 +1,10 @@
+// Sends www.streakbound.com to streakbound.com: a browser keeps the saves of the two apart.
+{
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "streakbound-www",
+  "main": "www.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "www.streakbound.com", "custom_domain": true }]
+}

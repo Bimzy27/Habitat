@@ -37,12 +37,13 @@ export function Portrait({ worn: all, stance, race, realm, tier, shot, motion, l
   if (had.current !== cheer) { had.current = cheer; joy.current = true }
   useEffect(() => {
     const c = ref.current; if (!c || !art) return
-    let over = false; const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches; let f: ReturnType<Art['stand']> | null = null, id = 0, last = 0, busy = 0
+    let over = false; const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches; let f: ReturnType<Art['stand']> | null = null, id = 0, last = 0, busy = 0, seen = true
     // A sheet has no size until it has opened, so wait for one.
     const size = new ResizeObserver(() => { if (over) return; const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f?.dispose(); f = art.stand(c, { worn, race, realm, tier, shot }) }); art.dress(race, worn).then(() => { if (!over) size.observe(c) }, e => console.warn(e))
     if (still) return () => { over = true; size.disconnect(); f?.dispose() }
-    const tick = (t: number) => { id = requestAnimationFrame(tick); if (!f || t - last < (busy > 0 ? 16 : 45) || document.hidden) return; if (joy.current) { joy.current = false; f.cheer(); busy = 1.6 } busy -= (t - last) / 1000; f.idle(Math.min(.08, (t - last) / 1000)); last = t; f.draw() }
-    id = requestAnimationFrame(tick); return () => { over = true; cancelAnimationFrame(id); size.disconnect(); f?.dispose() }
+    const sight = new IntersectionObserver(l => { seen = l[l.length - 1].isIntersecting }); sight.observe(c)
+    const tick = (t: number) => { id = requestAnimationFrame(tick); if (!f || t - last < (busy > 0 ? 16 : 45) || document.hidden || !seen) return; if (joy.current) { joy.current = false; f.cheer(); busy = 1.6 } busy -= (t - last) / 1000; f.idle(Math.min(.08, (t - last) / 1000)); last = t; f.draw() }
+    id = requestAnimationFrame(tick); return () => { over = true; cancelAnimationFrame(id); size.disconnect(); sight.disconnect(); f?.dispose() }
   }, [art, JSON.stringify(worn), race, realm, tier, motion, shot?.join()])
   return <canvas ref={ref} className={className} role="img" aria-label={label} />
 }
@@ -70,11 +71,13 @@ export function Rank({ worn, title }: Pick<Game, 'worn' | 'title'>) {
 }
 export const PixelButton = ({ children, onClick, main, disabled, label, spark }: { children: ReactNode; onClick: () => void; main?: boolean; disabled?: boolean; label?: string; spark?: boolean }) => <button aria-label={label} className={'pbtn' + (main ? ' main' : '')} onClick={e => { punch(e.currentTarget); if (spark) { sfx('forge'); burst(e.currentTarget, { n: 14, reach: 62 }) } onClick() }} disabled={disabled}>{children}</button>
 
-/** A number that runs up to its new value, so a jump is seen. With bump it also hops when it jumps by a good deal. */
+/** A number that runs up to its new value, so a jump is seen. With bump it also hops when it jumps by a good deal, and climbs calmly while it only trickles in:
+ *  gold comes in every second, and every step lays out the page again. */
 export function Count({ to, from, bump }: { to: number; from?: number; bump?: boolean }) {
-  const [n, setN] = useState(() => from !== undefined && !isStill() ? from : to), ref = useRef<HTMLElement>(null), was = useRef(to)
-  useEffect(() => { const by = to - was.current; was.current = to; if (bump && by >= 5 && by > to * .015) { punch(ref.current, 1.32, 460); flash(ref.current) } }, [to, bump])
-  useEffect(() => { if (n === to) return; if (to < n || isStill()) return setN(to); const h = setTimeout(() => setN(Math.min(to, n + Math.max(1, Math.ceil((to - n) / 7)))), 45); return () => clearTimeout(h) }, [n, to])
+  const [n, setN] = useState(() => from !== undefined && !isStill() ? from : to), ref = useRef<HTMLElement>(null), was = useRef(to), goal = useRef({ to, at: 0 }), slow = useRef(false)
+  if (goal.current.to !== to) { const by = to - goal.current.to, now = performance.now(); slow.current = !!bump && by <= to * (now - goal.current.at < 3000 ? .2 : .015); goal.current = { to, at: now } }
+  useEffect(() => { const by = to - was.current; was.current = to; if (bump && !slow.current && by >= 5 && by > to * .015) { punch(ref.current, 1.32, 460); flash(ref.current) } }, [to, bump])
+  useEffect(() => { if (n === to) return; if (to < n || isStill()) return setN(to); const h = setTimeout(() => setN(Math.min(to, n + Math.max(1, Math.ceil((to - n) / (slow.current ? 3 : 7))))), slow.current ? 260 : 45); return () => clearTimeout(h) }, [n, to])
   return <em ref={ref} className="count">{n.toLocaleString(locale)}</em>
 }
 /** Shows what a choice was worth, wherever on the page it was made: "+217 power" rising over the new total. */

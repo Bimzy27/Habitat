@@ -21,6 +21,7 @@ Post the steps below as a checklist and keep it up to date. Start step 4 before 
 - The release has both `Streakbound.apk` and `Streakbound-google-play.aab`.
 - The newest bot report (`README.md` on the branch `bots`): every check that says LOOK.
 - `git diff <last>..<tag> -- public/privacypolicy.html supabase/migrations android/app/src/main/AndroidManifest.xml`: if what the app reads, stores or sends has changed, the Data safety form in Play Console has to change before the upload. If there is no approved candidate yet, the form has to be compared with the whole privacy policy.
+- The age rating answers in Play Console still hold. Look through the new talents, items, effects and words since the last approved candidate for blood, gambling, alcohol, chat or sharing with others. Something new there means a new questionnaire before the upload, or taking it out, and that is the owner's choice.
 
 ## 3. Playthrough video
 

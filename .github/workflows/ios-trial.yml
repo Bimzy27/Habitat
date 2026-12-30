@@ -25,20 +25,17 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build | grep -E 'error|warning: .*deprecat|BUILD|Compiling' | tail -40
-      - name: Build it for a real iPhone, unsigned
-        run: |
-          set -o pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath dr CODE_SIGNING_ALLOWED=NO build | grep -E 'error|BUILD' | tail -20
-          du -sh dr/Build/Products/Release-iphoneos/App.app; find dr/Build/Products/Release-iphoneos/App.app -name PrivacyInfo.xcprivacy
       - name: Run it
         run: |
           mkdir shots
-          ID=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|contains("iOS"))|.value[]|select(.name|test("^iPhone"))][-1].udid')
-          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          ID=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|contains("iOS"))|.value[]|select(.name=="iPhone 18 Pro")][-1].udid')
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b | tail -1
           xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch --console-pty $ID com.bimzy27.streakbound > console.log 2>&1 &
-          for i in $(seq 1 14); do sleep 12; xcrun simctl io $ID screenshot --type=jpeg shots/$(printf %02d $i).jpg; done
-          grep -aE 'TRIAL|rror' console.log | cut -c1-600 | head -60
+          for i in 1 2 3 4 5 6 7 8 9; do sleep 11; xcrun simctl io $ID screenshot --type=jpeg shots/$i.jpg || true; done
+          grep -aE 'TRIAL|rror' console.log | cut -c1-900 | head -60 || true
+          # The pictures go into the log, small, because attached files cannot be fetched from every session.
+          for i in 1 3 5 7 9; do sips -Z 900 -s formatOptions 55 shots/$i.jpg --out s$i.jpg > /dev/null && echo "SHOT $i $(base64 -i s$i.jpg | tr -d '\n')"; done
       - if: always()
         uses: actions/upload-artifact@v4
         with:

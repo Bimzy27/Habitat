@@ -14,8 +14,8 @@ Look here first when a release is bad, something is down, data is lost or a key 
 
 ## A bad release
 
-1. **Go back.** On GitHub: Actions, [Undo a release](https://github.com/Bimzy27/Streakbound/actions/workflows/undo.yml), Run workflow. Without a tag it takes the release before the newest. After about two minutes the website is back on that one, and it is the download on offer again, so nobody new gets the bad one. It refuses a release that stores data in an older way (`FORMAT` in `src/lib/engine.ts`): then go straight to step 2.
-2. **Mend it on `main`.** `git revert <commit>` or a real fix, as a pull request. The next push to `main` releases whatever `main` holds, so without this step the fault comes straight back. Phones that already have the bad version only get well with this newer one: Android never goes back to an older version.
+1. **Go back.** On GitHub: Actions, [Undo a release](https://github.com/Bimzy27/Streakbound/actions/workflows/undo.yml), Run workflow. Without a tag it takes the release before the one that is live. After about two minutes streakbound.com is back on that one, and it is the download on offer again, so nobody new gets the bad one. It refuses a release that stores data in an older way (`FORMAT` in `src/lib/engine.ts`): then go straight to step 2.
+2. **Mend it on `main`.** `git revert <commit>` or a real fix, as a pull request. The next release is cut from what `main` holds, so without this step the fault comes back with it. Try the test build, then [cut it](https://github.com/Bimzy27/Streakbound/actions/workflows/cut.yml). Phones that already have the bad version only get well with this newer one: Android never goes back to an older version.
 3. **Google Play is separate.** Halt the rollout under Release, Production in Play Console if it is not at 100% yet. A version that is out for everybody cannot be called back, only replaced: upload the bundle of the mended release.
 4. A test or a walk that would have caught it goes in with the fix.
 
@@ -65,4 +65,4 @@ In the same SQL editor: `select * from cron.job_run_details order by start_time 
 
 ## Practice
 
-Run Undo a release once with the newest tag every few months: it puts up what is there already, so nobody notices, and it shows that the button still works.
+Run Undo a release once with the tag that is live every few months: it puts up what is there already, so nobody notices, and it shows that the button still works.

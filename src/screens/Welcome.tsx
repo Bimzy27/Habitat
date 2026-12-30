@@ -14,12 +14,15 @@ import { Elsewhere } from '../components/Elsewhere'
 import { inside } from '../lib/inside'
 import { LanguagePick } from '../components/Language'
 import { locale, tr } from '../lib/words'
+import { warm } from '../game/ui/Nameplate'
 
 /** The first visit: hello, the person's own habits, and a calorie target only for those who want to log food. Nothing is ever picked for them. */
 export function Welcome({ s }: { s: State }) {
   const have = s.habits.filter(h => !h.archived), [step, setStep] = useState<'hello' | 'habits' | 'target'>(have.length ? 'habits' : 'hello')
   const finish = () => set(x => ({ ...x, onboarded: true })), to = (x: typeof step) => { setStep(x); scrollTo(0, 0) }, back = () => to(step === 'target' ? 'habits' : 'hello')
   useEffect(() => step === 'hello' ? undefined : onBack(back), [step])
+  // While habits are chosen, the pictures of the next page are fetched, or creating a hero would begin with an empty frame.
+  useEffect(() => { if (step === 'hello') return; const t = setTimeout(() => warm().catch(() => {}), 600); return () => clearTimeout(t) }, [step === 'hello'])
   if (step === 'hello') return <Hello onNext={() => to('habits')} />
   if (step === 'target') return <Target s={s} onBack={back} onNext={finish} />
   return <Choose s={s} have={have} onBack={back} onNext={() => have.some(h => h.source.kind === 'food') ? to('target') : finish()} />

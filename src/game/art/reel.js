@@ -7,7 +7,7 @@ const ROOM = 14e6, SHELF = 36e6 // bytes for pictures ready to show, and for pac
 const PAD = 5, LIGHT = .25 // room round a cut-out for curves that swing out a little, and how coarse its light is
 
 export class Reel {
-  constructor(room = ROOM, shelf = SHELF) { this.room = room; this.shelf = shelf; this.bytes = this.packed = 0; this.all = new Map(); this.film = new Map(); this.coming = new Map(); this.free = []; this.made = this.here = this.shown = this.late = 0; this.painter = null; this.asked = new Map(); this.busy = new Map(); this.held = []; this.gaps = [] }
+  constructor(room = ROOM, shelf = SHELF) { this.room = room; this.shelf = shelf; this.bytes = this.packed = 0; this.all = new Map(); this.film = new Map(); this.coming = new Map(); this.free = []; this.made = this.here = this.shown = this.late = 0; this.painter = null; this.asked = new Map(); this.busy = new Map(); this.held = []; this.gaps = []; this.quiet = false }
   /** The picture for this pose if it is ready. false: it is being unpacked, so show the one before for a moment. undefined: it has to be drawn. soon: the poses that follow. */
   get(key, soon = []) {
     const s = this.all.get(key), f = this.film.get(key); if (f) { this.film.delete(key); this.film.set(key, f) } for (const k of [key, ...soon]) this.ready(k)
@@ -32,9 +32,11 @@ export class Reel {
   ask(job, rank) { const { key } = job, b = this.busy.get(key); if (b) { b.rank = Math.max(b.rank, rank); return } const o = this.asked.get(key); if (o) { if (o.rank >= rank && !rank) return; this.asked.delete(key) } this.asked.set(key, { job, rank: Math.max(rank, o?.rank || 0) }); this.next() }
   /** Takes back everything that was only ordered in advance, because he or the realm changed. */
   forget() { for (const [k, o] of this.asked) if (!o.rank) this.asked.delete(k) }
+  /** Nobody looks at a fight (another page, or the app is in the background), so the painter rests too. What was ordered waits. */
+  hush(on) { this.quiet = on; if (!on) this.next() }
   // The most urgent goes first. Among urgent ones the newest, because the older poses are already over. Two at a time, so an urgent one never waits long.
   // Drawing in advance takes it easy: one at a time, with a rest as long as the work, and three times as long for what is not needed soon (later), so it never uses up a small phone.
-  next() { while (this.painter && this.busy.size < 2 && this.asked.size) { let best = null; for (const [k, o] of this.asked) if (!best || o.rank > best[1].rank || o.rank && o.rank === best[1].rank) best = [k, o]; const [k, o] = best; if (!o.rank && (this.rest || this.busy.size)) return; this.asked.delete(k); if (this.has(k)) continue; this.busy.set(k, o); this.painter.postMessage(o.job) } }
+  next() { while (this.painter && !this.quiet && this.busy.size < 2 && this.asked.size) { let best = null; for (const [k, o] of this.asked) if (!best || o.rank > best[1].rank || o.rank && o.rank === best[1].rank) best = [k, o]; const [k, o] = best; if (!o.rank && (this.rest || this.busy.size)) return; this.asked.delete(k); if (this.has(k)) continue; this.busy.set(k, o); this.painter.postMessage(o.job) } }
   unpack(key, f) {
     if (this.coming.has(key)) return; const mine = {}; this.coming.set(key, mine)
     Promise.all([createImageBitmap(f.c), f.l && createImageBitmap(f.l)]).then(([c, l]) => { if (this.coming.get(key) !== mine) { c.close(); l?.close(); return } this.coming.delete(key); this.keep(key, { ...f.at, c, l }) }, () => { if (this.coming.get(key) === mine) { this.coming.delete(key); this.film.delete(key) } })

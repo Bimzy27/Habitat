@@ -28,6 +28,14 @@ export function burst(el: Element | null, { colors = ['#ffd45c', '#fff6d0', '#5f
     p.animate([{ transform: at(0, .5, 0), opacity: 1 }, { transform: at(.72, 1.2, t * .7), opacity: 1, offset: .4 }, { transform: at(1, 0, t, 10), opacity: .9 }], { duration: ms * r(.75, 1), easing: 'cubic-bezier(.12, .75, .3, 1)', fill: 'both' })
   }
 }
+/** Lets the light run over bars, main buttons and the dots that call for attention: all at once, then a pause in which the screen can rest. */
+export function useGlints() {
+  useEffect(() => {
+    const root = document.documentElement; let off: ReturnType<typeof setTimeout> | undefined
+    const h = setInterval(() => { if (document.hidden || isStill()) return; root.dataset.glint = ''; off = setTimeout(() => { delete root.dataset.glint }, 2000) }, 5000)
+    return () => { clearInterval(h); clearTimeout(off); delete root.dataset.glint }
+  }, [])
+}
 /** A quick squash and bounce. */
 export const punch = (el: Element | null, to = 1.14, ms = 380) => { if (el && !isStill()) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.93)', offset: .16 }, { transform: `scale(${to})`, offset: .46 }, { transform: 'scale(.98)', offset: .74 }, { transform: 'scale(1)' }], { duration: ms, easing: 'ease-out' }) }
 export const flash = (el: Element | null, ms = 620) => { if (el && !isStill()) el.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(2.3) saturate(1.2)', offset: .2 }, { filter: 'brightness(1)' }], { duration: ms, easing: 'ease-out' }) }

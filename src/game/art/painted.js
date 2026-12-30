@@ -72,6 +72,10 @@ const art = id => T[id] ? id : '', armed = gear => T['w-' + gear.weapon] ? gear.
     Everything longer stands upright in front of him (FRONT), beside his face and never over it. LEAN: the widest ones lean a little further away. */
 export const LOW = new Set(['da-shiv', 'da-viper'])
 const REAR = [-2.93, -13, 23], FRONT = [-1.2, 32, 24], LEAN = { anchor: -1.05, 'ax-doom': -1.05 }
+/** How far the near shoulder comes forward with a long reach. More, and the arm leaves the sleeve of what he wears and grows out of his chest. */
+const TURN = 3
+/** Where a cape is tied, from the nape. */
+const CAPE = [0, 1]
 export const grip = id => STAFF(id) ? .42 : TWO(id) ? .15 : .11
 /** The skeleton of each people, made once. */
 const RIGS = {}, rigOf = me => RIGS[me.n] ||= new Rig(build(T, { who: { ...me, chests: CHESTS, helms: HATS, packs: PACKS, heads: ['head', 'bald', 'flat', 'ear'].map(k => me.n + '-' + k).filter(k => T[k]) }, weapons: Object.fromEntries(names(/^w-/).map(k => { const { ends, bow } = T[k]; if (bow) return [k, { a: bow[0], b: bow[1], at: 0, l: 1 }]; const [a, b] = ends; return [k, { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]), at: grip(k.slice(2)) }] })) }), image)
@@ -134,14 +138,16 @@ export class Painted extends Figure {
   /** Where the shoulders are, and how far he can reach. A long reach turns the chest into it: the near shoulder comes forward and the far one goes back. Only then the arm gets a little longer, never much. */
   reachOut(p) {
     const go = f => clamp((f[0] - p.hip[0]) / 16, -1, 1) * this.pace * (this.atk ? 0 : 1); p.t1 = go(p.f1); p.t2 = go(p.f2); const n = Math.sin(p.lean), q = Math.cos(p.lean), S = (u, v) => [p.sh[0] + q * u - n * v, p.sh[1] + n * u + q * v], from = S(-7, 3), x = p.hand[0] - from[0], y = p.hand[1] - from[1], far = clamp((Math.hypot(x, y) - 22) / 20), k = far * far * (3 - 2 * far) * clamp(x / 20)
-    p.sn = [-7 - p.t1 * 2 + 8 * k, 3 - 2 * k * clamp(-y / 30)]; p.sf = [7 - p.t2 * 2 - 4 * k, 3]; const o = S(...p.sn), X = p.hand[0] - o[0], Y = p.hand[1] - o[1], d = Math.hypot(X, Y) || 1, m = clamp(d, 13, p.high ? 48 : 34); p.hand = [o[0] + X / d * m, o[1] + Y / d * m]; return p
+    p.sn = [-7 - p.t1 * 2 + TURN * k, 3 - 2 * k * clamp(-y / 30)]; p.sf = [7 - p.t2 * 2 - 4 * k, 3]; const o = S(...p.sn), X = p.hand[0] - o[0], Y = p.hand[1] - o[1], d = Math.hypot(X, Y) || 1, m = clamp(d, 13, p.high ? 48 : 37); p.hand = [o[0] + X / d * m, o[1] + Y / d * m]; return p
   }
-  /** A cape: its picture cut into strips that follow the cloth. */
+  /** A cape streams out behind him, always: less when he stands, more when he runs. It is painted blowing to the left, and cut into strips that follow the cloth. */
   cape(p) {
-    const n = this.gear.back, t = T[n], i = t && !PACKS.includes(n) && picture(n); if (!i || this.sil || this.emit) return; const g = this.g, C = this.cloak, N = 14, h = i.height / N, w = t.h / N, wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), far = C[C.length - 1], mid = C[C.length >> 1], q0 = clamp(wrap(Math.atan2(mid.y - C[0].y, mid.x - C[0].x) - Math.PI / 2), -.5, 1.7), q1 = q0 + clamp(wrap(Math.atan2(far.y - mid.y, far.x - mid.x) - Math.PI / 2 - q0), -.5, .5)
-    // One smooth bend from the neck to the hem: following every point of the cloth would fold the picture over itself.
-    const top = this.spot(p, p.neck); let x = top[0] - 7, y = top[1] - 3
-    for (let j = 0; j < N; j++) { const q = mix(q0, q1, j / N), H = Math.min(h * 1.5, i.height - j * h); g.save(); g.translate(x, y); g.rotate(q); if (this.mark) this.reach({ cx: 0, cy: 0, w: t.w, h: t.w }, 0); g.drawImage(i, 0, j * h, i.width, H, t.x, 0, t.w, w * H / h); g.restore(); x -= Math.sin(q) * w; y += Math.cos(q) * w }
+    const n = this.gear.back, t = T[n], i = t && !PACKS.includes(n) && picture(n); if (!i || this.sil || this.emit) return; const g = this.g, C = this.cloak, N = 14, z = this.Z.rig.z || 1, wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), far = C[C.length - 1], mid = C[C.length >> 1]
+    // How far the cloth has swung back from hanging down, at the neck and at the hem. It never hangs all the way down, or it would vanish behind him.
+    const q0 = clamp(wrap(Math.atan2(mid.y - C[0].y, mid.x - C[0].x) - Math.PI / 2), .62, 1.5), q1 = q0 + clamp(wrap(Math.atan2(far.y - mid.y, far.x - mid.x) - Math.PI / 2 - q0), -.3, .4), wave = this.run * TAU + (1 - this.pace) * this.t * 2.1
+    // One smooth bend from the neck to the hem, with a ripple that grows toward the hem: following every point of the cloth would fold the picture over itself.
+    const top = this.spot(p, p.neck), all = -t.x, w = all / N, px = i.width / t.w, end = t.w - all; g.save(); g.translate(top[0] + CAPE[0] * z, top[1] + CAPE[1] * z); g.scale(z, z); let x = 0, y = 0
+    for (let j = 0; j < N; j++) { const u = j / N, q = mix(q0, q1, u) - Math.PI / 2 + .3 + Math.sin(u * 5 - wave) * .13 * u, from = j ? 0 : end, to = Math.min(w * 1.5, all - j * w); g.save(); g.translate(x, y); g.rotate(q); if (this.mark) this.reach({ cx: 0, cy: 0, w: t.w, h: t.w }, 0); g.drawImage(i, (all - j * w - to) * px, 0, (to + from) * px, i.height, -to, t.y, to + from, t.h); g.restore(); x -= Math.cos(q) * w; y -= Math.sin(q) * w } g.restore()
   }
   /** Where the weapon's bone goes: its grip in the fist, its length along the pose. */
   arms(p) {
@@ -156,7 +162,7 @@ export class Painted extends Figure {
     const { t1, t2, sn, sf } = p, W = this.arms(p), loose = W.s.loose, id = armed(G), two = way === 'blade' && TWO(id), off = T['w-' + G.off] || T[G.off] ? G.off : '', held = off && this.worn('off')?.held, shield = held === 'shield', knife = held === 'blade', wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), aim = Math.atan2(p.dy, p.dx), order = [...ORDER]
     // ---- body and legs
     const tilt = p.lean * .9; R.set('hip', p.hip[0], p.hip[1]); R.set('torso', 0, 0, tilt); const sp = this.Z.rig.sp, c = Math.cos(-tilt), s = Math.sin(-tilt), into = ([x, y]) => { x -= p.hip[0]; y -= p.hip[1]; return [c * x - s * y, s * x + c * y] }
-    for (const [side, f, o, t] of [['near', p.f1, -1, t1], ['far', p.f2, 1, t2]]) { const L = T[me.n + '-leg'], h = L.y + L.h - L.ankle - 3, wide = mix(4.6, 3, this.pace); R.set('hipjoint-' + side, o * wide + t * 1.6, (o > 0 ? -.4 : 0) + t * .6); R.set('ankle-' + side, f[0] - 2 + Math.sin(f[2]) * h, f[1] - Math.cos(f[2]) * h, f[2]); const b = art(G.feet); const lg = G.legs && art('leg-' + G.legs.slice(3)); R.wear('leg-' + side, lg && b ? '' : me.n + '-leg' + (b ? '-shin' : lg ? '-foot' : '')); R.wear('boot-' + side, b); R.wear('greave-' + side, lg) }
+    for (const [side, f, o, t] of [['near', p.f1, -1, t1], ['far', p.f2, 1, t2]]) { const L = T[me.n + '-leg'], h = L.y + L.h - L.ankle - 3, wide = mix(4.6, 3, this.pace); R.set('hipjoint-' + side, o * wide + t * 1.6, (o > 0 ? -.4 : 0) + t * .6); R.set('ankle-' + side, f[0] - 2 + Math.sin(f[2]) * h, f[1] - Math.cos(f[2]) * h, f[2]); const b = art(G.feet); const lg = G.legs && art('leg-' + G.legs.slice(3)); R.wear('leg-' + side, lg && b ? '' : me.n + '-leg' + (b ? '-shin' : lg ? '-foot' : '')); R.wear('boot-' + side, b); R.wear('greave-' + side, lg && b ? lg + '-shin' : lg) }
     // ---- arms: a hand turns with what it holds, and the lower arm follows it.
     const tilted = {}, hold = (side, x, y, handle, sh, open) => { const key = side === 'near' ? 'near' : 'far', arm = a => Rig.arm(sh, [x - Math.cos(a) * me.wrist, y - Math.sin(a) * me.wrist]); let a = Math.atan2(y - sh[1], x - sh[0]), flip = 1, grip = 'fist'
       // An empty fist carries on where the lower arm points. Round a handle there are four ways to close it, two across the arm and two along it: the one that bends the wrist least.
@@ -171,14 +177,14 @@ export class Painted extends Figure {
     // ---- what he wears
     const hat = art(G.head), pads = art(G.shoulder), seat = G.legs && art('seat-' + G.legs.slice(3)); R.wear('body', me.n + '-body'); R.wear('seat', seat); R.wear('chest', art(G.body)); R.wear('belt', art(G.waist)); R.wear('neck', art(G.neck)); R.wear('head', `${me.n}-${!hat ? 'head' : OPEN.has(hat) ? 'flat' : 'bald'}`); R.wear('ear', hat && OPEN.has(hat) && hat !== 'visor' ? me.n + '-ear' : ''); R.wear('helm', hat); R.wear('shield', knife ? 'w-' + off : off); R.wear('back', bare || !PACKS.includes(G.back) ? '' : G.back); R.wear('pad-near', pads); R.wear('pad-far', shield ? '' : pads)
     const turned = p.lean * .45 - .04 + this.sway * .4; R.set('head', p.hd[0] + 1, p.hd[1] - (me.up || 0), turned, me.skull || 1, me.skull || 1); R.set('helm', me.hat[0], me.hat[1], 0, me.hat[2], me.hat[3]); { const [x, y] = into(S(0, -1)); R.set('collar', x, y) } // Shoulder plates sit on top of the upper arm and lean with it.
-    for (const [k, [u, v], o] of [['near', sn, -1.5], ['far', sf, 1.5]]) { const q = tilted[k], [x, y] = into(S(u + o, v - 2)), d = q - tilt; R.set('plate-' + k, x + Math.cos(d) * 3.4, y + Math.sin(d) * 3.4, -tilt * .3 - Math.cos(q) * .55) }
-    if (knife) { const k = this.Q.L * .5 / 500; R.set('shield', h2[0], h2[1], point, k, k * (T['w-' + off].edge || 1)) } else R.set('shield', h2[0], h2[1] - (shield ? 0 : 2), held === 'light' || shield ? 0 : -.08)
+    for (const [k, [u, v], o] of [['near', sn, -1.5], ['far', sf, 1.5]]) { const q = tilted[k], [x, y] = into(S(u + o, v - 2)), d = q - tilt, up = k === 'near' ? clamp(-Math.sin(q) * 1.4) : 0; R.set('plate-' + k, x + Math.cos(d) * 3.4 - 3.5 * up, y + Math.sin(d) * 3.4 + 8 * up, -tilt * .3 - Math.cos(q) * .55 - .3 * up) } // Under a raised arm the plate slides down the back of the shoulder, clear of his face.
+    if (knife) { const k = this.Q.L * (off === 'of-claw' ? .32 : .4) / 500; R.set('shield', h2[0], h2[1], point, k, k * (T['w-' + off].edge || 1)) } else R.set('shield', h2[0], h2[1] - (shield ? 0 : 2), held === 'light' || shield ? 0 : -.08)
     // ---- the weapon
     R.wear('weapon', loose ? '' : 'w-' + id); R.set('weapon', W.x, W.y, W.a, W.sx, W.sy); for (const k of ['a', 'b']) R.wear('string-' + k, bow && T['w-' + id].bow[2] ? 'string' : '')
     const tips = T['w-' + id].bow; if (bow && tips[2]) { const [o, to, ...ends] = tips, c = Math.cos(W.a), s = Math.sin(W.a), r = -Math.atan2(to[1] - o[1], to[0] - o[0]), pt = ([x, y]) => { x = (x - o[0]) * W.sx; y = (y - o[1]) * W.sx; const X = Math.cos(r) * x - Math.sin(r) * y, Y = Math.sin(r) * x + Math.cos(r) * y; return [W.x + c * X - s * Y, W.y + s * X + c * Y] }, [u, v] = ends.map(pt), m = p.pl > .05 ? h1 : [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; for (const [k, a] of [['a', u], ['b', v]]) R.set('string-' + k, a[0], a[1], Math.atan2(m[1] - a[1], m[0] - a[0]), Math.hypot(m[0] - a[0], m[1] - a[1]), 1) }
     // ---- which layer is in front, for this pose
     const move = (names, next) => { for (const n of names) order.splice(order.indexOf(n), 1); order.splice(order.indexOf(next), 0, ...names) }
-    if (knife) move(['shield'], 'hand-near'), move(['arm-far', 'cuff-far', 'hand-far'], 'arm-near')
+    if (knife) move(['shield'], 'hand-near'), move(['arm-far', 'cuff-far'], 'arm-near'), move(['hand-far'], 'hand-near') // the fingers close over the handle
     if (bow) { move(['weapon'], 'arm-far'); move(['string-a', 'string-b'], 'leg-near') }
     // The far arm reaches across his chest, with its shoulder plate on top of it.
     else if (both) { move(['arm-far', 'cuff-far', 'pad-far'], 'arm-near'); move(['hand-far'], 'hand-near') } else if (staff) move(['weapon'], 'arm-near')

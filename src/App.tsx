@@ -33,6 +33,7 @@ import { Safe } from './game/ui/bits'
 import { raceOf } from './game/rules/races'
 import { Return } from './game/ui/Return'
 import { PackNews } from './game/ui/Patron'
+import { useGlints } from './components/juice'
 import { Keeper } from './game/ui/useGame'
 import { AccountPrompts } from './screens/Account'
 import { HomeWidget, type Wish } from './widget/HomeWidget'
@@ -55,6 +56,7 @@ export type Go = (t: Tab, start?: string, given?: Given) => void
 const kept = (): Tab => { const t = history.state?.tab; return !isAndroid && isDesk() && [...HABITS, ...GAME].includes(t) && (t !== 'store' || STORE) ? t : 'home' }
 
 export function App() {
+  useGlints()
   const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [log, setLog] = useState(false), [skip, setSkip] = useState(false), create = s.onboarded && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
   const before: Tab = at.start === 'home' ? 'home' : 'hero' // where the way back leads from a page of the game: Today, for whoever came from there
   const go: Go = (tab, start, given) => { if (!isAndroid && isDesk() && history.state?.tab !== tab) history.pushState({ tab }, ''); setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }

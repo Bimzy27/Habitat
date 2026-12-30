@@ -168,7 +168,7 @@ export function playDays(m: Moment, days: number, smart = true, keep = 1): Momen
 /** The last wave of the seven realms, plus one. After it the realms begin again. */
 export const LAST = T.wave.perFall * T.wave.fallsPerRealm * REALMS.length + 1
 /** about: how long it takes, so that the days before it end around now. until: plays on until this is so. */
-export interface Profile { id: string; name: string; says: string; about: number; until?: (v: View) => boolean; keep?: number; smart?: boolean; after?: (m: Moment) => Moment }
+export interface Profile { id: string; name: string; says: string; about: number; until?: (v: View, days: number) => boolean; keep?: number; smart?: boolean; after?: (m: Moment) => Moment }
 const near = (wave: number) => (v: View) => v.wave >= wave, on = (f: (g: Game, day: DateKey, now: number) => Game) => (m: Moment): Moment => ({ ...m, s: { ...m.s, game: f(m.s.game, keyOf(new Date(m.now)), m.now) } })
 /** Two waves before something opens, so the moment itself can be seen. */
 const before = (wave: number): Pick<Profile, 'until' | 'after'> => ({ until: near(wave - 2), after: on(g => toWave(g, wave - 2)) })
@@ -177,12 +177,12 @@ export const PROFILES: Profile[] = [
   { id: 'new', name: 'Day one', says: 'Setup done, first habit still to do', about: 0 },
   { id: 'feathers', name: 'Third boss', says: `Wave ${T.opens.feathers - 2}, Ascension opens next`, about: 1, ...before(T.opens.feathers) },
   { id: 'relics', name: 'First realm boss', says: `Wave ${T.opens.relics - 2}, relics open next`, about: 1, ...before(T.opens.relics) },
-  { id: 'study', name: 'Second realm', says: `Wave ${T.opens.study - 2}, the workshop opens next`, about: 7, until: v => v.wave >= T.opens.study - 2 && v.full >= T.patron.days, after: on(g => ({ ...toWave(g, T.opens.study - 2), study: {}, lab: null })) }, // a full week in, so the letter about supporter packs is due too
+  { id: 'study', name: 'Second realm', says: `Wave ${T.opens.study - 2}, the workshop opens next`, about: 7, until: (v, days) => v.wave >= T.opens.study - 2 && v.full >= T.patron.days && days >= T.patron.days, after: on(g => ({ ...toWave(g, T.opens.study - 2), study: {}, lab: null })) }, // a full week in, so the letter about supporter packs is due too
   { id: 'trades', name: 'All three professions', says: `Wave ${T.opens.fish - 2}, fishing opens next`, about: 12, ...before(T.opens.fish) },
   { id: 'half', name: 'Half the habits', says: '30 days, every other habit done', about: 30, keep: .5 },
   { id: 'hoard', name: 'Nothing opened yet', says: '14 good days, no chest opened, no gold spent', about: 14, smart: false },
   { id: 'back', name: 'Back after a break', says: '30 good days, then 10 days away', about: 40, after: m => playDays(m, 10, false, 0) },
-  { id: 'ascend', name: 'Ready to ascend', says: `A full climb, ${T.feathers.full} days or more`, about: 7, until: v => v.ascend > 0 && v.told >= T.feathers.full },
+  { id: 'ascend', name: 'Ready to ascend', says: `A full climb, ${T.feathers.full} days or more`, about: 7, until: (v, days) => v.ascend > 0 && v.told >= T.feathers.full && days >= T.patron.days },
   { id: 'second', name: 'Ascended once', says: 'Ascended under a vow, then 7 more days', about: 14, until: v => v.ascend > 0 && v.told >= T.feathers.full, after: m => playDays(on((g, d) => growAll(ascend(g, d, offers(g, gather(g, d).effort, g.climb + 1).slice(0, 1).map(x => x.id))))(m), 7) },
   { id: 'end', name: 'Endgame', says: `Wave ${LAST - 2}, last boss of the last realm`, about: 27, ...before(LAST) },
   { id: 'max', name: 'Everything maxed', says: 'Level 60, every item, relic and upgrade', about: 9, after: on(maxed) }
@@ -196,7 +196,7 @@ export function build(p: Profile, now: number, who: { race?: RaceId } = {}): Mom
   // The one place where a profile gets its character.
   const game = begin({ ...blankGame(), race: who.race ?? 'human' }, day, first)
   let m: Moment = { s: { ...b, onboarded: true, habits, game }, now: first }
-  if (p.until) for (let i = 0; i < 400 && !p.until(view(m.s.game, [], keyOf(new Date(m.now)))); i++) m = playDay(m, p.smart, p.keep)
+  if (p.until) for (let i = 0; i < 400 && !p.until(view(m.s.game, [], keyOf(new Date(m.now))), i); i++) m = playDay(m, p.smart, p.keep)
   else if (p.id !== 'new') m = playDays(m, p.id === 'back' ? 30 : p.about, p.smart, p.keep)
   return p.after ? p.after(m) : m
 }

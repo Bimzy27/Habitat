@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import type { Sound } from './types'
 import LOOPS from '../assets/sound/loops.json'
 /**
@@ -8,7 +9,9 @@ import LOOPS from '../assets/sound/loops.json'
  * - A tap on any button is heard by itself. A button with a sound of its own just plays it, and the plain tap stays away.
  */
 const FILES = import.meta.glob<string>('../assets/sound/*.mp3', { eager: true, query: '?url', import: 'default' })
-const url = (n: string) => FILES[`../assets/sound/${n}.mp3`]
+/** The music once more, a third smaller. Only the phone app plays these, and only they are in it (tools/slim.mjs): not every browser knows Opus. */
+const SMALL = import.meta.glob<string>('../assets/sound/music-*.opus', { eager: true, query: '?url', import: 'default' })
+const url = (n: string) => (Capacitor.isNativePlatform() && SMALL[`../assets/sound/${n}.opus`]) || FILES[`../assets/sound/${n}.mp3`]
 /** The recordings of a sound: one, or name-1, name-2 and so on, so that a hundred blows do not sound like one. */
 export const takes = (name: string): string[] => { const one = url(name); if (one) return [one]; const l: string[] = []; for (let i = 1, u; (u = url(`${name}-${i}`)); i++) l.push(u); return l }
 /** The music of each realm, by its number. */
@@ -122,5 +125,5 @@ export function listen() {
     const b = (e.target as Element | null)?.closest?.('button, summary, input[type=checkbox], [role=button], select'); if (!b || (b as HTMLButtonElement).disabled) return; const from = performance.now()
     setTimeout(() => { if (own < from) sfx(b.matches('.pbtn, .btn') ? 'press' : b.matches('nav button, .tiles button, .gtiles button, .back') ? 'page' : 'tap') }, 0)
   }, true)
-  Object.assign(window, { sounds: { get state() { return ctx?.state ?? 'none' }, get track() { return playing?.t ?? null }, get side() { return side }, seen, decode: async () => { const bad: string[] = []; for (const [k, u] of Object.entries(FILES)) { const x = await fetch(u).then(r => r.arrayBuffer()).then(a => new OfflineAudioContext(1, 1, 32000).decodeAudioData(a)).catch(() => null); const t = k.match(/music-(\w+)/)?.[1] as Track | undefined; if (!x || x.duration < .05 || t && x.duration < LEAD + LOOPS[t] + .1) bad.push(k) } return bad }, /** How loud it is right now. */ async loud(secs = 1) { if (!ctx) return 0; const a = ctx.createAnalyser(), d = new Float32Array(2048); master.connect(a); let m = 0; for (const end = performance.now() + secs * 1000; performance.now() < end;) { await new Promise(r => setTimeout(r, 20)); a.getFloatTimeDomainData(d); for (const v of d) m = Math.max(m, Math.abs(v)) } master.disconnect(a); return m } } })
+  Object.assign(window, { sounds: { get state() { return ctx?.state ?? 'none' }, get track() { return playing?.t ?? null }, get side() { return side }, seen, decode: async () => { const bad: string[] = []; for (const [k, u] of Object.entries({ ...FILES, ...SMALL })) { const x = await fetch(u).then(r => r.arrayBuffer()).then(a => new OfflineAudioContext(1, 1, 32000).decodeAudioData(a)).catch(() => null); const t = k.match(/music-(\w+)/)?.[1] as Track | undefined; if (!x || x.duration < .05 || t && x.duration < LEAD + LOOPS[t] + .1) bad.push(k) } return bad }, /** How loud it is right now. */ async loud(secs = 1) { if (!ctx) return 0; const a = ctx.createAnalyser(), d = new Float32Array(2048); master.connect(a); let m = 0; for (const end = performance.now() + secs * 1000; performance.now() < end;) { await new Promise(r => setTimeout(r, 20)); a.getFloatTimeDomainData(d); for (const v of d) m = Math.max(m, Math.abs(v)) } master.disconnect(a); return m } } })
 }

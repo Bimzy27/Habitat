@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { REALMS } from '../game/rules/items'
@@ -17,7 +17,7 @@ describe('sound', () => {
   })
   it('plays another track in every realm, and each knows where it starts over', () => {
     expect(new Set(REALM_MUSIC).size).toBe(REALMS.length)
-    for (const t of Object.keys(LOOPS)) { expect(takes('music-' + t)).toHaveLength(1); expect(LOOPS[t as keyof typeof LOOPS]).toBeGreaterThan(40) }
+    for (const t of Object.keys(LOOPS)) { for (const kind of ['mp3', 'opus']) expect(existsSync(`src/assets/sound/music-${t}.${kind}`), `${t}.${kind}`).toBe(true); expect(takes('music-' + t)).toHaveLength(1); expect(LOOPS[t as keyof typeof LOOPS]).toBeGreaterThan(40) }
   })
   it('gives old saves a sound, and keeps what was chosen', () => {
     expect(migrate({}).settings.sound).toEqual(SOUND)

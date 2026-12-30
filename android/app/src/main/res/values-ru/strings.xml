@@ -3,5 +3,6 @@
 <resources>
     <string name="widget_about">Твой герой, привычки и запись еды фото или голосом.</string>
     <string name="widget_start">Открой Streakbound, чтобы начать</string>
+    <string name="widget_food">Записать еду</string>
     <string name="widget_ask">Что было съедено?</string>
 </resources>

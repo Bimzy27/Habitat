@@ -119,6 +119,23 @@ final class WidgetArt {
         return out;
     }
 
+    /** Dark lettering for a gold button, smaller when a language needs more room. */
+    Bitmap word(String s, float most) {
+        // The game's lettering is Latin only. The phone's own letters stand in for the rest and are too thin for a button.
+        boolean own = s.isEmpty() || Character.UnicodeScript.of(s.codePointAt(0)) == Character.UnicodeScript.LATIN;
+        float size = 14 * dp, w = letters(size).measureText(s);
+        if (w > most) {
+            size *= most / w;
+            w = most;
+        }
+        Bitmap out = blank(w + 2 * dp, 18 * dp);
+        Paint p = letters(size);
+        p.setColor(DARK_GOLD);
+        p.setFakeBoldText(!own);
+        new Canvas(out).drawText(s, dp, 9 * dp + size * .35f, p);
+        return out;
+    }
+
     /** Ten steps to the next boss, the last one red. */
     private void pips(Canvas c, float x, float y, float w, int wave, float part) {
         float gap = 2.5f * dp, unit = (w - 9 * gap) / 10.6f, h = 8 * dp;

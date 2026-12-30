@@ -3,5 +3,6 @@
 <resources>
     <string name="widget_about">Twój bohater, nawyki i zapis jedzenia zdjęciem lub głosem.</string>
     <string name="widget_start">Otwórz Streakbound, by zacząć</string>
+    <string name="widget_food">Zapisz jedzenie</string>
     <string name="widget_ask">Co było na talerzu?</string>
 </resources>

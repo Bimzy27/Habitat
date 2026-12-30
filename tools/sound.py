@@ -19,9 +19,9 @@ rng = np.random.default_rng(7)
 def pcm(f, ch=1):
     x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-ac', str(ch), '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
     return x.reshape(-1, ch) if ch > 1 else x
-def save(x, name, rate, sr=SR):
+def save(x, name, rate, sr=SR, kind='mp3'):
     ch = 1 if x.ndim == 1 else x.shape[1]
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', str(ch), '-ar', str(SR), '-i', '-', '-ar', str(sr), '-c:a', 'libmp3lame', '-b:a', rate, '-map_metadata', '-1', str(OUT / f'{name}.mp3')], input=x.astype(np.float32).tobytes(), check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', str(ch), '-ar', str(SR), '-i', '-', '-ar', str(sr), '-c:a', dict(mp3='libmp3lame', opus='libopus')[kind], '-b:a', rate, '-map_metadata', '-1', str(OUT / f'{name}.{kind}')], input=x.astype(np.float32).tobytes(), check=True)
 def cut(x, kind, hz, n=2): return sosfiltfilt(butter(n, hz, kind, fs=SR, output='sos'), x, axis=0)
 def db(v): return 10 ** (v / 20)
 def loud(x, win=.1):
@@ -158,6 +158,7 @@ def round_(x, length, fade_):
     for i in range(n): idx = (int(i * step) + np.arange(size)) % length; np.add.at(out, idx, x[:size] * w[:, None]) if size <= len(x) else np.add.at(out, idx[:len(x)], x * w[:len(x), None])
     return out
 LEAD = .1
+# Each track is made twice: MP3 for the website, because every browser plays it, and Opus for the phone app, a third smaller (see tools/slim.mjs).
 def music(raw):
     def one(k):
         x = pcm(raw / f'm-{k}.mp3', 2); s, e, n, b = seam(x.mean(1), *BEAT[k]); want = db(-21); y = even(x, want); S, E, X = int(s * SR), int(e * SR), int(b * SR)
@@ -166,7 +167,7 @@ def music(raw):
         if amb:
             a = cut(pcm(amb, 2), 'high', 130); a = a[int(.3 * SR):-int(.2 * SR)]; p = np.sqrt((a ** 2).mean()); a = np.clip(a / p, -4, 4); loop = loop + round_(a, L, 2 * SR) * db(-37 if k == 'tide' else -35)
         loop = cut(loop, 'high', 45, 1); loop = soft(loop * want / np.sqrt((cut(loop, 'high', 150) ** 2).mean()) * db(2))
-        lead, tail = int(LEAD * SR), int(.4 * SR); save(np.concatenate([loop[-lead:], loop, loop[:tail]]), f'music-{k}', '80k', 32000); return k, L / SR, f'{k:8} {60 / b:5.1f} bpm, {n} bars, {s:.2f} to {e:.2f}, {L / SR:.3f} s, {(OUT / f"music-{k}.mp3").stat().st_size // 1024} KB'
+        lead, tail = int(LEAD * SR), int(.4 * SR); whole = np.concatenate([loop[-lead:], loop, loop[:tail]]); save(whole, f'music-{k}', '80k', 32000); save(whole, f'music-{k}', '48k', 48000, 'opus'); return k, L / SR, f'{k:8} {60 / b:5.1f} bpm, {n} bars, {s:.2f} to {e:.2f}, {L / SR:.3f} s, {(OUT / f"music-{k}.mp3").stat().st_size // 1024} KB'
     with ThreadPoolExecutor(4) as p: all_ = list(p.map(one, TRACKS))
     for a in all_: print(a[2])
     (OUT / 'loops.json').write_text('{ ' + ', '.join(f'"{k}": {L:.4f}' for k, L, _ in all_) + ' }\n')

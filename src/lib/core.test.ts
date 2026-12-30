@@ -91,5 +91,5 @@ describe('the name of the app', () => {
   it('opens its own backups, those from before the rename, and nothing else', () => {
     expect([JSON.parse(exportJson()).app, 'habitat', 'other', undefined].map(isOurs)).toEqual([true, true, false, false])
   })
-  it('finds the web version from the name of the repo', () => { expect(WEB_APP).toMatch(/^https:\/\/bimzy27\.github\.io\/[A-Za-z]+\/$/) })
+  it('knows the website', () => { expect(WEB_APP).toBe('https://streakbound.com/') })
 })

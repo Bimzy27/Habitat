@@ -1,7 +1,7 @@
 import { App as Native } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { CLOUD_KEY, CLOUD_URL, GOOGLE_CLIENT, WEB_APP } from './cloudConfig'
+import { CLOUD_KEY, CLOUD_URL, GOOGLE_CLIENT, comeBack } from './cloudConfig'
 import { GoogleAccount, isAndroid } from './native'
 
 /**
@@ -72,7 +72,7 @@ let left = false
 /** True once signed in, false when the person changed their mind or the page is on its way to Google. */
 export async function withGoogle(db: SupabaseClient): Promise<boolean> {
   if (!isAndroid) {
-    const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: WEB_APP, queryParams: { prompt: 'select_account' } } })
+    const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: comeBack(), queryParams: { prompt: 'select_account' } } })
     if (error) throw error
     return false
   }

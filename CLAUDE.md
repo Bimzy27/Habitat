@@ -30,6 +30,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Changed | Run | Then look at |
 |---|---|---|
 | Words, colours, layout | `npm run smoke -- --dev` (add `--narrow`, `--big` for large phone text, `--wide`) | the pictures in `shots/` of the screens you touched |
+| What people with poor sight, a screen reader or a keyboard get: colours of text, labels, roles, `lib/access.ts`, `src/big.css` | `npm run smoke -- --walk <name> --access` (contrast and labels, add `--light` for the light theme) and `--big 200` (the largest text of a phone) | what it lists, and `shots/` at 200% |
 | The desktop layout: `src/desk.css`, `components/Side.tsx`, or a page that got something new | `npm run smoke -- --walk desk --wide` | `shots/desk-*.png` (1440 px) and `desk-1024-*.png` |
 | Anything that opens over the page | `npm run smoke -- --walk menus --narrow --big` (a new sheet gets a line in that walk) | `shots/menu-*.png` |
 | Rules or numbers in `game/rules` | `npm test` (6 s, the `balance` tests play a month) | nothing if green. If a bound moved, say why in the commit |
@@ -131,6 +132,10 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - The recordings are made with Layer (music Lyria 3 Pro, the rest Sonilo), cut and levelled for a phone's speaker by `tools/sound.py`. The raw ones are in the project's files, `sound/raw`. MP3, because every WebView plays it.
 - `src/lib/freezes.ts` the fight report: when the fight or the page stood still and what was going on. It stays on the phone until the person copies it (Settings, About, Copy fight report). Ask for it when somebody's phone stutters, instead of guessing. Never put anything personal in it.
 - Players write to streakbound@gmail.com (`CONTACT` in `src/lib/links.ts`, the pages in `public/`, the store page). Never send them to GitHub issues: those are public.
+- Everyone can use it, asked for by the owner: large text, screen readers, contrast and less motion. `tools/access.mjs` measures text against what is behind it (4.5, or 3 for large letters) and runs axe, and most walks do it in every check. Rules to keep:
+  - Android enlarges every letter by up to 200%, whatever its unit, and nothing else. `lib/access.ts` measures that and sets `data-big` from 145% on, with the factor in `--big`. `src/big.css` is the only place for what changes then: what stood side by side goes below each other. A new row of three or more things with words needs a line there. Never a fixed height around text.
+  - A group where one is chosen is `role="radiogroup"` with `aria-checked`, or tabs with `aria-selected`: arrow keys then work by themselves. A page starts at its `h1`, and when the button in a dialog goes away after a tap, call `toHeading`.
+  - Whatever moves by itself asks `isStill()` or `prefers-reduced-motion`. Colour is never the only sign of something.
 - `src/lib/faults.ts` error reports, with or without an account: what nobody caught, a game screen that stepped aside (`Safe`), a fight that had to move, sync and the widget. They go to Grafana Frontend Observability (app `Streakbound`, id 749), in its Faro format but without its SDK, which would send far more. Rules to keep:
   - Nothing a person typed may be in one. `clean` drops whatever stands in quotes and errors from a server are cut to their code, so never put a name into an error message without quotes. A new field needs a line in the privacy policy and the Data safety form, and the test that lists the fields.
   - Call `fault('where', e)` only for what should not happen: no lost connection, no wrong password. Every new kind of error sends the owner an alert.

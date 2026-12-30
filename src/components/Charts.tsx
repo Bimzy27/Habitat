@@ -70,7 +70,7 @@ function Frame({ title, points, unit, color, target, height = 150, empty, kind }
             </>}
             {at !== null && kind === 'line' && <line className="cross" x1={x(at)} x2={x(at)} y1={T} y2={T + ih} />}
           </svg>
-          {tip && at !== null && <div className="tip" style={{ left: Math.max(56, Math.min(w - 56, x(at))) }}><b>{tip.value === null ? tr('Nothing recorded') : `${f(tip.value)} ${unit}`}</b><span>{tip.label}</span></div>}
+          <div aria-live="polite">{tip && at !== null && <div className="tip" style={{ left: Math.max(56, Math.min(w - 56, x(at))) }}><b>{tip.value === null ? tr('Nothing recorded') : `${f(tip.value)} ${unit}`}</b><span>{tip.label}</span></div>}</div>
         </div>
       )}
     </div>

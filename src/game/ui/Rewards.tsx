@@ -4,6 +4,7 @@ import type { State } from '../../lib/types'
 import { onBack } from '../../components/ui'
 import { Glory, isStill, party } from '../../components/juice'
 import { get } from '../../lib/store'
+import { toHeading } from '../../lib/access'
 import type { Loot, Mats, Reward } from '../rules/types'
 import { open, trying, wear, wearBest } from '../rules/game'
 import { itemLevel } from '../rules/gear'
@@ -82,6 +83,8 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   const next = (n = 1) => { const i = turn.i + turn.n; setTurn({ i, n }); setPhase('wait'); trove.current?.drop(list[i].grade); if (!still) sfx('chest-drop', { wait: DROP / 1000 }); landed.current = performance.now() + DROP; if (still) unseal(i, n); else later(() => unseal(i, n), DROP + 260) }
   // Each find has its moment, longer for the rare ones. A tap goes on to the next.
   useEffect(() => { if (phase !== 'out') return; if (!one) { setPhase('done'); return } const q = show.current!.getBoundingClientRect(), o = box.current!.getBoundingClientRect(), k = rankOfFind(one), h = setTimeout(() => { sfx('gems' in one && k < 4 ? 'gem' : CHIME[k]); trove.current?.pop(q.left - o.left + q.width / 2, q.top - o.top + q.height * .42, colorOfFind(one), k) }, 230); later(() => setAt(at + 1), [1250, 1350, 1600, 2000, 2600][k]); return () => clearTimeout(h) }, [phase, at])
+
+  useEffect(() => { if (phase === 'done') toHeading(box.current) }, [phase])
 
   const before = Object.entries(s.game.loot).flatMap(([k, l]) => now.some(x => x.id === k) ? [] : l.items).filter(id => id in ITEM), top = Math.max(0, ...items.map(shine)), first = top > 0 && !before.some(id => shine(id) >= top) ? RARITIES[top + 1] : null
   const put = (g: State['game']) => many ? wearBest(g, today()) : items.reduce((x, id) => wear(x, id), g), key = (g: State['game']) => JSON.stringify(Object.entries(g.worn).sort()), on = key(put(s.game)) === key(s.game), wears = (id: string) => Object.values(s.game.worn).includes(id)

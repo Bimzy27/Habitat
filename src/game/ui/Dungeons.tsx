@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { toHeading } from '../../lib/access'
 import type { State } from '../../lib/types'
 import type { Go } from '../../App'
 import { get, set } from '../../lib/store'
@@ -105,7 +106,7 @@ function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: D
   const sum = end ? end.blows.reduce((a, b) => a + b, 0) : 1, hit = (i: number) => end ? Math.max(1, Math.round(end.damage * end.blows[i] / sum)) : 0
   // What the fight shows of each blow (Arena.tsx). It tells when one has landed, and the health of the boss follows.
   const hits = useMemo<Hit[] | null>(() => end && end.blows.map((b, i) => ({ text: num(hit(i)), top: b >= Math.max(...end.blows) * .99 })), [end])
-  useEffect(() => { if (done) { sfx('victory'); if (!isStill()) party(box.current) } }, [done])
+  useEffect(() => { if (done) { toHeading(box.current); sfx('victory'); if (!isStill()) party(box.current) } }, [done])
   // The picture keeps its size, or every pose would have to be painted again. Afterwards it slides up, and its sky goes behind the health of the boss.
   useLayoutEffect(() => { const p = pit.current, a = box.current?.querySelector<HTMLElement>('.bout'); if (!p || !a) return; const fit = () => setTop(p.offsetTop + p.offsetHeight - a.offsetHeight), eye = new ResizeObserver(fit); fit(); eye.observe(p); eye.observe(a); eye.observe(box.current!); return () => eye.disconnect() }, [end, done])
   const fighting = !!end && !done; useEffect(() => { if (fighting) return borrow('boss') }, [fighting])

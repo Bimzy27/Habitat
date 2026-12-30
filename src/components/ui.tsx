@@ -50,6 +50,6 @@ export const toast = (m: string, undo?: () => void) => push(m, undo)
 export function Toasts() {
   const [t, setT] = useState<{ m: string; undo?: () => void; id: number } | null>(null)
   push = (m, undo) => setT({ m, undo, id: Date.now() })
-  useEffect(() => { if (!t) return; const h = setTimeout(() => setT(null), t.undo ? 6000 : 3500); return () => clearTimeout(h) }, [t])
+  useEffect(() => { if (!t) return; const h = setTimeout(() => setT(null), t.undo ? 10_000 : 3500); return () => clearTimeout(h) }, [t])
   return <div className="toasts" role="status">{t && <div className="toast" key={t.id}>{t.m}{t.undo && <button onClick={() => { t.undo!(); setT(null) }}>{tr('Undo')}</button>}</div>}</div>
 }

@@ -21,7 +21,7 @@ export function Habits({ s, go, start }: { s: State; go: Go; start?: string }) {
         <span className="blob"><HabitIcon name={h.icon} size={42} /></span>
         <div className="hinfo"><h2>{h.name}</h2><p>{describe(h)}{linkOf(h) && <><br />{linkOf(h)}</>}</p>
           <div className="strip" role="img" aria-label={tr('Done on {k} of the last {n} planned days', { k: hit, n: due.length })}>{lastDays(28).map(d => <i key={d} className={isDone(s, h, d) ? 'on' : ''} />)}</div></div>
-        <dl><div><dt>{tr('Now')}</dt><dd>{k.current}</dd></div><div><dt>{tr('Best')}</dt><dd>{k.best}</dd></div><small>{k.unit === 'week' ? tr('weeks') : tr('days')}</small></dl>
+        <div className="runs"><dl><div><dt>{tr('Now')}</dt><dd>{k.current}</dd></div><div><dt>{tr('Best')}</dt><dd>{k.best}</dd></div></dl><small>{k.unit === 'week' ? tr('weeks') : tr('days')}</small></div>
         <div className="hacts">
           <button className="icon-btn" aria-label={tr('Move {what} up', { what: h.name })} disabled={!i} onClick={() => move(i, -1)}><ArrowUp size={17} /></button>
           <button className="icon-btn" aria-label={tr('Move {what} down', { what: h.name })} disabled={i === live.length - 1} onClick={() => move(i, 1)}><ArrowDown size={17} /></button>

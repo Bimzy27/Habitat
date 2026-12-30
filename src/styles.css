@@ -28,13 +28,15 @@ h2 { font: 600 1.0625rem/1.25 var(--head); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; } button:disabled { opacity: .4; cursor: default; }
 svg { flex: none; }
-:focus-visible { outline: 3px solid var(--s-1); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--s-1); outline-offset: 2px; } :is(h1, h2, main)[tabindex='-1'] { outline: none; } /* only a place to start reading from */
 small { font-size: .8125rem; color: var(--ink-2); }
 
 main { max-width: 1240px; margin: 0 auto; padding: calc(var(--top) + 18px) 16px calc(var(--bottom) + 92px); }
 nav { position: fixed; z-index: 5; inset: auto 0 0; display: flex; }
 .app > nav { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); align-items: center; gap: 6px; } .app > nav.four { grid-template-columns: minmax(0, 1.6fr) 72px minmax(0, 1fr) minmax(0, 1fr); }
 nav .side { position: relative; flex: 1; min-width: 0; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 400 1rem/1 'Lilita One', var(--head); }
+/* Only two or three words in a belt that cannot grow: they become larger with the phone's text as far as the longest of them fits. */
+@media (max-width: 999px) { .app > nav .side { font-size: min(1rem, calc(1.25rem / var(--big, 1))); } .app > nav.four .side { font-size: min(1rem, calc(1.02rem / var(--big, 1))); } }
 nav .plus { flex: none; display: grid; place-items: center; transition: transform .22s cubic-bezier(.3, 1.8, .5, 1); } nav .plus:active { transform: scale(.92); }
 .ping { position: absolute; top: 7px; right: 7px; width: 12px; height: 12px; border-radius: 50%; background: #f5a300; } nav .ping { top: 5px; right: calc(50% - 32px); }
 .glyph { --g: color-mix(in srgb, var(--tint, var(--s-3)) 30%, transparent); } nav .token { width: 34px; height: 34px; opacity: .75; filter: saturate(.6); } nav [aria-current] .token { opacity: 1; filter: none; } .top { --tint: var(--s-1); }
@@ -74,8 +76,8 @@ nav .plus { flex: none; display: grid; place-items: center; transition: transfor
 .cal { background: var(--deep); color: var(--deep-ink); border-radius: 26px; padding: 16px 12px 14px; }
 .cal header { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px 8px; } .cal h2 { font: 400 1.375rem/1.1 'Lilita One', var(--head); letter-spacing: .01em; } .cal header div { display: flex; } .cal .icon-btn { color: var(--deep-ink); }
 .cal-names, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .cal-names span { text-align: center; font-size: .75rem; color: var(--deep-ink-2); }
-.cell { display: flex; flex-direction: column; align-items: stretch; padding: 5px 0 7px; min-height: 48px; border-radius: 8px; } .cell:disabled { opacity: 1; } .cell:disabled .num { opacity: .45; }
-.num { align-self: center; min-width: 24px; line-height: 24px; text-align: center; font-size: .8125rem; font-weight: 500; font-variant-numeric: tabular-nums; } .out .num { opacity: .45; }
+.cell { display: flex; flex-direction: column; align-items: stretch; padding: 5px 0 7px; min-height: 48px; border-radius: 8px; } .cell:disabled { opacity: 1; } .cell:disabled .num { opacity: .7; }
+.num { align-self: center; min-width: 24px; line-height: 24px; text-align: center; font-size: .8125rem; font-weight: 500; font-variant-numeric: tabular-nums; } .out .num { opacity: .7; }
 .now .num { background: #ffd45c; color: #141c3c; border-radius: 12px; font-weight: 700; }
 .lanes { display: grid; gap: 2px; margin-top: 3px; } .out .lanes { opacity: .4; }
 .rib { display: block; height: 5px; position: relative; } .solo .rib { height: 16px; }
@@ -99,7 +101,7 @@ nav .plus { flex: none; display: grid; place-items: center; transition: transfor
 .list { display: grid; gap: 10px; } .hcard { background: var(--surface); border-radius: 18px; padding: 14px; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 6px 12px; align-items: start; }
 .blob { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 24%, var(--surface)); } .hinfo p { color: var(--ink-2); font-size: .875rem; }
 .strip { display: flex; gap: 2px; margin-top: 9px; } .strip i { flex: 1; max-width: 10px; height: 14px; border-radius: 3px; background: var(--grid); } .strip .on { background: var(--c); }
-.hcard dl { display: grid; grid-template-columns: auto auto; gap: 0 14px; text-align: right; } .hcard dt { font-size: .75rem; color: var(--ink-2); } .hcard dd { font: 700 1.375rem/1.1 var(--head); } .hcard dl small { grid-column: 1 / -1; }
+.hcard dl { display: grid; grid-template-columns: auto auto; gap: 0 14px; text-align: right; } .hcard dt { font-size: .75rem; color: var(--ink-2); } .hcard dd { font: 700 1.375rem/1.1 var(--head); } .hcard .runs { text-align: right; }
 .hacts { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin: -4px -6px -6px; }
 .ideas { margin-top: 24px; } .ideas > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
@@ -175,7 +177,7 @@ input[type='number'] { appearance: textfield; } input[type='number']::-webkit-in
 /* The scroll margins only carry the phone's bars to Hint.tsx, in pixels. */
 .pop { scroll-margin: var(--top) 0 var(--bottom); --pix: 'Lilita One', 'Gabarito Variable', sans-serif; position: fixed; margin: 0; width: min(360px, 100vw - 24px); max-height: none; padding: 0; border: 2.5px solid #07070c; overflow: visible; pointer-events: auto; border-radius: var(--cut); corner-shape: bevel; background: #fff; color: #141c3c; font: 400 1rem/1.3 'Figtree Variable', system-ui, sans-serif; text-align: left; text-shadow: none; --surface: #fff; --ink: #141c3c; --ink-2: #4c5781; } .pop[open] { display: block; animation: popin .2s cubic-bezier(.3, 1.5, .5, 1); } .pop:focus-visible { outline: 0; } .pop-in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; max-height: calc(100dvh - var(--top) - var(--bottom) - 24px); overflow-y: auto; border-radius: inherit; } @keyframes popin { from { transform: scale(.9); opacity: 0; } }
 .pop::backdrop { background: rgb(8 12 34 / .55); } .pop::before { content: ''; position: absolute; left: var(--at); top: -11px; width: 20px; height: 20px; margin-left: -12px; background: inherit; border: solid #07070c; border-width: 2.5px 0 0 2.5px; rotate: 45deg; } .pop.up::before { top: auto; bottom: -11px; border-width: 0 2.5px 2.5px 0; } .pop h3 { position: relative; margin: 0; font: 400 1.1875rem/1.1 var(--pix); } .pop small { color: var(--ink-2); opacity: 1; }
-.gives { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; text-align: center; } .gives > div { display: grid; justify-items: center; align-content: start; gap: 3px; } .gives > div > :first-child { height: 46px; object-fit: contain; color: #0a716b; } .gives b { font: 700 1.0625rem/1.15 var(--head); } .gives small { line-height: 1.2; }
+.gives { display: flex; flex-wrap: wrap; gap: 10px 6px; text-align: center; } .gives > div { flex: 1 1 0; min-width: min-content; display: grid; justify-items: center; align-content: start; gap: 3px; } .gives > div > :first-child { height: 46px; object-fit: contain; color: #0a716b; } .gives b { font: 700 1.0625rem/1.15 var(--head); } .gives small { line-height: 1.2; }
 .howto { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .howto li { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 12px; position: relative; } .howto li > span { height: 52px; display: grid; place-items: center; border-radius: var(--cut-s, 6px); corner-shape: bevel; background: #0c1733; } .howto li + li::before { content: ''; position: absolute; left: 20px; top: -10px; border: 6px solid transparent; border-top: 8px solid #0c1733; border-bottom: 0; } .howto b, .howto small { display: block; } .howto b { font: 400 1.0625rem/1.15 var(--pix); } .howto small { margin-top: 3px; line-height: 1.25; font-size: .9375rem; }
 /* How loud: a flat blade that fills up, and an iron diamond to hold it by. */
 .loud { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 64px; font-weight: 600; } .loud b { font-family: Gabarito, sans-serif; color: var(--ink-2); } .loud:has(:disabled) { opacity: .5; }

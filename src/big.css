@@ -1,0 +1,37 @@
+/* For a phone whose text is set to very large, 1.45 times and more. lib/access.ts measures it and sets data-big, with the factor in --big. Nobody else gets any of this.
+   Loaded last. What stood side by side goes one below the other. */
+html[data-big] {
+  /* Pages and sheets */
+  .prow.two { flex-wrap: wrap; } .prow.two .pbtn { flex: 1 1 auto; min-width: 0; max-width: 100%; white-space: normal; }
+  .top h1 { min-width: auto; max-width: calc(100% - 64px); overflow-wrap: break-word; }
+  h1, a, .btn { overflow-wrap: anywhere; } .btn { white-space: normal; line-height: 1.15; padding-block: 6px; }
+  .page, .page > .panel, .page > .sheet-hero { grid-template-columns: minmax(0, 1fr); }
+  .top { flex-wrap: wrap; } .page > .top .purse { margin-left: auto; }
+  .hcard { grid-template-columns: 56px minmax(0, 1fr); } .hcard .runs { grid-column: 1 / -1; text-align: left; } .hcard dl { justify-content: start; text-align: left; }
+  .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); } .two { grid-template-columns: minmax(0, 1fr); }
+  .habit-form .days { grid-template-columns: repeat(4, minmax(0, 1fr)); } 
+  .cal-names span { font-size: calc(1.1rem / var(--big)); }
+  .pop .tag { min-height: 0; } .gives { flex-direction: column; }
+  /* The first page: what the app is about has to stand above its button, so the picture steps aside and the name stays. */
+  .hello .key img:not(:first-child) { display: none; } .hello .key img:first-child { width: 56%; margin-bottom: 0; } .welcome.hello { gap: 10px; } .hello h1 { font-size: calc(1.6875rem * 1.4 / var(--big)); }
+  /* The game */
+  .fed { grid-template-columns: minmax(0, 1fr); } .fed span { height: auto; min-height: 28px; }
+  .might strong { font-size: min(2.8rem, calc((100vw - 190px) / var(--n, 9) / .52 / var(--big))); }
+  .sides { flex-direction: column; } .sides button { flex: none; }
+  .woods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sign > b { font-size: calc(1em / var(--big)); }
+  .slots.trade-tabs, .slots.thirds, .slots.three, .slots.two-tabs, .stances, .stats .five { grid-template-columns: minmax(0, 1fr); } .stats .five button, .stats .five button:nth-child(n + 4) { grid-column: auto; }
+  .stances button { min-height: 54px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .plate { flex-wrap: wrap; } .plate b { flex: 1 1 50%; min-width: 0; } .plate .pbtn { margin-left: auto; }
+  .rank { grid-template-columns: minmax(0, 1fr) auto; } .rank .gbar { grid-row: 2; grid-column: 1 / -1; }
+  .offers, .trade, .flow .box, .flow .end { grid-template-columns: minmax(0, 1fr); } .flow .box { gap: 12px; } .flow .end { justify-items: center; text-align: center; } .offer { min-height: 0; }
+  .marks-got, .app .p-stats .built .rows { grid-template-columns: minmax(0, 1fr); } .mult { grid-template-columns: 26px minmax(0, 1fr) auto; } .mult p > i { grid-row: auto; display: none; } .bosslife small { display: none; }
+  .versus > .hint .warflag { display: none; } .versus > .hint { display: block; } .versus > .hint.maw { text-align: right; }
+  .folk { grid-template-columns: minmax(0, 1fr); } .folk button { display: flex; justify-content: flex-start; align-items: center; gap: 12px; padding-left: 12px; }
+  .finds.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* What a chest held scrolls together with what to do with it, or there is no room left for either. */
+  .trove .many { grid-template-columns: minmax(0, 1fr); } .trove.at-done .in { overflow: hidden auto; } .trove.at-done .show { flex: none; overflow: visible; }
+  /* Names on the leaderboard are read whole, with the score below. */
+  .np .in { grid-template-columns: 30px 48px minmax(0, 1fr); } .np .score { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } .who2 strong { white-space: normal; overflow-wrap: anywhere; }
+}

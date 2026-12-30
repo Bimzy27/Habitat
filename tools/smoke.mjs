@@ -27,9 +27,13 @@
      npm run smoke:all             all of them at once, a few minutes. Every release has to pass this
      npm run smoke -- --wide       on a desktop      --narrow  on a small phone      --still  with reduced motion
      npm run smoke -- --big        with the phone's text set to large (130%). Goes well with --narrow
+     npm run smoke -- --big 200    with the largest text Android offers. The layout for it is src/big.css
+     npm run smoke -- --access     also whether all text stands out enough from what is behind it, and what a screen reader would stumble over
+     npm run smoke -- --light      in the light theme
      npm run smoke -- --dev        straight from the source, without a build */
 import { readFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
+import { reach } from './access.mjs'
 import { BUDGET } from '../src/widget/budget.js'
 
 const wide = arg('wide'), walk = arg('walk') || 'new', url = await serve(arg('play') ? 'play' : arg('dev') ? 'dev' : 'preview'), b = await browser(), page = await b.newPage({ viewport: wide ? { width: 1200, height: 860 } : { width: arg('narrow') ? 360 : 393, height: arg('narrow') ? 640 : 852 }, deviceScaleFactor: wide ? 1 : 2, hasTouch: !wide, isMobile: !wide, serviceWorkers: 'block', reducedMotion: arg('still') ? 'reduce' : 'no-preference' })
@@ -38,10 +42,10 @@ page.on('pageerror', e => bad.push('Script error: ' + e.message)); page.on('cons
 // A phone as the Android app sees it: under a status bar and above the three buttons. WebView makes every text larger by itself when the phone's text is, whatever its unit, and nothing else.
 if (!wide) await page.addInitScript(big => {
   addEventListener('DOMContentLoaded', () => { document.documentElement.style.setProperty('--safe-area-inset-top', '28px'); document.documentElement.style.setProperty('--safe-area-inset-bottom', '48px') })
-  if (big === 1) return
-  const done = new WeakSet(), rules = l => { for (const r of l) { if (r.cssRules?.length) rules(r.cssRules); const f = r.style?.fontSize; if (f && /^[\d.]+(px|rem)$/.test(f) && !done.has(r)) { done.add(r); r.style.fontSize = `calc(${f} * ${big})` } } }, all = () => { for (const s of document.styleSheets) try { rules(s.cssRules) } catch { /* not ours */ } }
-  new MutationObserver(all).observe(document, { childList: true, subtree: true }); addEventListener('load', all, true)
-}, arg('big') ? 1.3 : 1)
+  if (big !== 100) addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: `html { -webkit-text-size-adjust: ${big}% !important }` })))
+}, arg('big') === true ? 130 : +(arg('big') || 100))
+// The light theme, which nobody gets without choosing it.
+if (arg('light')) await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { const r = document.documentElement, on = () => { if (r.dataset.theme !== 'light') r.dataset.theme = 'light' }; new MutationObserver(on).observe(r, { attributeFilter: ['data-theme'] }); on() }))
 // Not every phone knows how to split the words of every language, so nothing may count on it.
 if (arg('lang')) await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '* { hyphens: manual !important }' }))))
 // Every other walk speaks English. This one looks up what a button is called in the language it runs in.
@@ -71,6 +75,7 @@ async function look(name, fullPage = false) {
     const broad = [...root.querySelectorAll('.sheet-body, .pop, .panel, .itemview, .trove, .sheet-in > footer, .sheet-in > header, .card, .wearer, .rows li')].filter(e => e.scrollWidth > e.clientWidth + 1).map(name)
     for (const [e, a, b] of was) e.scrollTo({ top: a, left: b, behavior: 'instant' }); scrollTo({ top: y, behavior: 'instant' }); return [hidden.slice(0, 4), broad.slice(0, 3)]
   })
+  if (arg('access')) { const r = await reach(page); check(!r.out.length, `${name}: a screen reader stumbles over ${r.out.slice(0, 3).join(' | ')}`); check(!r.faint.length, `${name}: too faint to read ${r.faint.slice(0, 4).map(x => `${x.says} (${x.at})`).join(' | ')}`) }
   if (lang === 'xx') {
     // Whatever still has letters once every ⟦…⟧ is taken away never went through the dictionary. What people type, and names of services, may stay as they are.
     const bare = await page.evaluate(() => {
@@ -83,7 +88,7 @@ async function look(name, fullPage = false) {
   }
   check(!await page.getByText('The game hit a problem').count(), `${name}: the game stepped aside`)
   // A phone makes the page wider instead of cutting it off, so everything looks fine from inside: compare with the screen itself.
-  const wider = await page.evaluate(() => document.documentElement.scrollWidth - Math.round(visualViewport.width * visualViewport.scale)); check(wider < 2, `${name}: the page is ${wider} px wider than the screen`)
+  const [wider, by] = await page.evaluate(() => { const w = Math.round(visualViewport.width * visualViewport.scale); return [document.documentElement.scrollWidth - w, [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right + scrollX > w + 2).slice(-3).map(e => `${e.tagName}.${e.className}`).join(', ')] }); check(wider < 2, `${name}: the page is ${wider} px wider than the screen (${by})`)
   check(!hidden.length, `${name}: buttons cut off or covered (${hidden.join(', ')})`); check(!broad.length, `${name}: wider than its panel (${broad.join(', ')})`)
   check(!over.length, `${name}: runs off the screen (${over.join(', ')})`); check(!cut.length, `${name}: text cut off in a button (${cut.join(', ')})`); await page.screenshot({ path: `shots/${name}.png`, fullPage }); log(name)
 }

@@ -5,3 +5,4 @@
 .hint.signs { min-height: 44px; padding: 2px 8px; color: inherit; background: none; font: inherit; } .hint.signs .bonus { font: 400 1rem/1 var(--pix); }
 .trove .signs { font: 400 1.0625rem/1 var(--pix); } .trove .signs em { color: var(--r); } .rows .hint.signs { justify-content: flex-start; padding-left: 0; } .fits .signs, .spells .signs { justify-content: flex-start; }
 .itip .il { display: flex; align-items: center; gap: 7px; min-height: 34px; } .relics .hint.signs { padding: 2px 0; }
+.trove .show .sign > b { text-shadow: none; }

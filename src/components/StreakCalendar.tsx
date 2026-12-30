@@ -29,7 +29,7 @@ export function StreakCalendar({ s, onDay }: { s: State; onDay: (d: DateKey) => 
         {days.map(d => {
           const out = d.slice(0, 7) !== month, done = lanes.filter(r => isDone(s, r.h, d))
           return (
-            <button key={d} className={'cell' + (out ? ' out' : '') + (d === t ? ' now' : '')} disabled={d > t} onClick={() => onDay(d)}
+            <button key={d} className={'cell' + (out ? ' out' : '') + (d === t ? ' now' : '')} aria-current={d === t ? 'date' : undefined} disabled={d > t} onClick={() => onDay(d)}
               aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}. ${done.length ? tr('{habits} done', { habits: done.map(r => r.h.name).join(', ') }) : tr('Nothing done')}`}>
               <span className="num">{+d.slice(8)}</span>
               <span className={'lanes' + (focus ? ' solo' : '')}>

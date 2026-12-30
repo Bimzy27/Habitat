@@ -4,5 +4,6 @@ Newest first. The skill `release-candidate` compares the next candidate with the
 
 | Version | Approved | For |
 |---|---|---|
-| v1.37.333 | 2026-12-29 | the first public release on Google Play |
+| v1.43.400 | 2026-12-30 | the first public release on Google Play |
+| v1.37.333 | 2026-12-29 | the first public release, replaced by v1.43.400 before it was uploaded |
 | v1.36.300 | 2026-12-29 | internal testing on Google Play, before Google's review |

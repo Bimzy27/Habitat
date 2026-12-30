@@ -57,7 +57,7 @@ function fillBare(g: Game, today: DateKey): Game {
 // ---- effort
 /** What each deed is worth today, in effort. */
 export function worth(deeds: Deed[]): Map<string, number> {
-  const core = deeds.filter(d => !d.extra).length, did = deeds.filter(d => d.extra && d.part).length, alone = did ? (T.extraAlone + (did - 1) * T.extraDeed) / did : T.extraAlone
+  const core = deeds.filter(d => !d.extra).length, did = deeds.filter(d => d.extra && d.part).length, first = Math.max(T.extraAlone, Math.min(T.dayCap, Math.round(T.extraWeek / (deeds[0]?.week ?? 7)))), alone = did ? (first + (did - 1) * T.extraDeed) / did : first
   return new Map(deeds.map(d => [d.id, d.extra ? (core || did && !d.part ? T.extraDeed : alone) : T.fullDay / core]))
 }
 export function effortOf(deeds: Deed[]) {

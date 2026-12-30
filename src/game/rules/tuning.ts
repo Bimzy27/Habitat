@@ -7,6 +7,7 @@ export const TUNING = {
   fullDay: 100,
   extraDeed: 25, // each session of a "times a week" habit, up to the weekly goal
   extraAlone: 100, // the first one on a day with nothing else planned: he did what the day asked, so it is a full day. More that day add extraDeed each
+  extraWeek: 500, // the sessions of a week share this when little else is planned, so three gym visits are a good week and not three sevenths of one. Never less than extraAlone each, never more than dayCap
   dayCap: 150,
   backfillDays: 7, // how far back late syncs and forgotten ticks still count
 

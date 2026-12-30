@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "食べたものを入力せずに声で記録できるようにするためです。";
+"NSSpeechRecognitionUsageDescription" = "話した内容を食事の記録用の文字に変換します。音声はAppleに送信されることがあります。";

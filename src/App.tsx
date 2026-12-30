@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { App as Native } from '@capacitor/app'
 import { SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core'
 import { setSaveErrorHandler, useStore } from './lib/store'
-import { isAndroid } from './lib/native'
+import { isAndroid, isPhone } from './lib/native'
 import { syncAll } from './lib/sync'
 import { scheduleReminders } from './lib/reminders'
 import { checkForUpdate, type Update } from './lib/update'
@@ -55,13 +55,13 @@ export type Given = { photo?: string; text?: string }
 export type Go = (t: Tab, start?: string, given?: Given) => void
 
 /** On a desktop the browser's own back and forward go through the pages, and loading again stays where one was. The address stays the same, because signing in reads it. */
-const kept = (): Tab => { const t = history.state?.tab; return !isAndroid && isDesk() && [...HABITS, ...GAME].includes(t) && (t !== 'store' || STORE) ? t : 'home' }
+const kept = (): Tab => { const t = history.state?.tab; return !isPhone && isDesk() && [...HABITS, ...GAME].includes(t) && (t !== 'store' || STORE) ? t : 'home' }
 
 export function App() {
   useGlints()
   const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [log, setLog] = useState(false), [skip, setSkip] = useState(false), create = s.onboarded && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
   const before: Tab = at.start === 'home' ? 'home' : 'hero' // where the way back leads from a page of the game: Today, for whoever came from there
-  const go: Go = (tab, start, given) => { if (!isAndroid && isDesk() && history.state?.tab !== tab) history.pushState({ tab }, ''); setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
+  const go: Go = (tab, start, given) => { if (!isPhone && isDesk() && history.state?.tab !== tab) history.pushState({ tab }, ''); setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
   const wish = (w: Wish) => { if (w.what === 'photo') go('food', 'photo', { photo: w.with || undefined }); else if (w.what === 'voice') go('food', 'voice', { text: w.with || undefined }); else if (w.what === 'workout') go('body', 'workout'); else go(w.what === 'food' ? 'food' : 'home') }
   useEffect(() => {
     setSaveErrorHandler(() => toast(tr('This device would not save your last change. Free up some space and try again.')))
@@ -77,7 +77,7 @@ export function App() {
     return () => { l.then(x => x.remove()) }
   }, [at.tab, before])
   useEffect(() => {
-    if (isAndroid) return
+    if (isPhone) return
     const step = () => { if (isDesk()) { setLog(false); setAt(a => ({ tab: kept(), n: a.n + 1 })) } }; addEventListener('popstate', step); return () => removeEventListener('popstate', step)
   }, [])
   const came = useRef(at); useEffect(() => { if (came.current !== at) { came.current = at; toTitle() } }, [at])
@@ -95,7 +95,7 @@ export function App() {
     // Straps and buckles everywhere wear the colour of the hero's side.
     if (s.game.race) r.dataset.oath = raceOf(s.game.race).side; else delete r.dataset.oath
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(r).getPropertyValue('--page').trim())
-    if (isAndroid) {
+    if (isPhone) {
       const style = light ? SystemBarsStyle.Light : SystemBarsStyle.Dark
       // The belt at the bottom is dark in either theme, so the phone's own buttons on it are always light.
       SystemBars.setStyle({ style, bar: SystemBarType.StatusBar }).catch(() => {}); SystemBars.setStyle({ style: s.onboarded ? SystemBarsStyle.Dark : style, bar: SystemBarType.NavigationBar }).catch(() => {})

@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Pour dire ce que tu as mangé au lieu de l’écrire.";
+"NSSpeechRecognitionUsageDescription" = "Transforme ce que tu dis en texte pour ton journal de repas. Le son peut être envoyé à Apple.";

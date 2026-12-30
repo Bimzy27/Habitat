@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Ne yediğini yazmak yerine söyleyebilmen için.";
+"NSSpeechRecognitionUsageDescription" = "Söylediklerini yemek günlüğün için yazıya çevirir. Ses Apple’a gönderilebilir.";

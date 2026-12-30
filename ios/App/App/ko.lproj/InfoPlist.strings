@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "먹은 음식을 입력하는 대신 말로 기록할 수 있어요.";
+"NSSpeechRecognitionUsageDescription" = "말한 내용을 식단 기록용 글자로 바꿔요. 음성이 Apple로 전송될 수 있어요.";

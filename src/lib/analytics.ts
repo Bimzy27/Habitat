@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { State } from './types'
 import { today } from './dates'
-import { isAndroid } from './native'
+import { isAndroid, isIOS } from './native'
 import { get } from './store'
 import { rpc, useAccount } from './cloud'
 import { VERSION } from './update'
@@ -20,7 +20,7 @@ export function useDayLine(s: State) {
   useEffect(() => {
     if (!user || !s.game.race) return
     const h = setTimeout(async () => {
-      const l = dayLine(get(), today(), Date.now(), VERSION, isAndroid ? 'android' : 'web'), now = `${user} ${JSON.stringify(l)}`; if (!l || now === sent) return
+      const l = dayLine(get(), today(), Date.now(), VERSION, isAndroid ? 'android' : isIOS ? 'ios' : 'web'), now = `${user} ${JSON.stringify(l)}`; if (!l || now === sent) return
       sentAt = Date.now(); try { await rpc('log_days', { days: [l] }); sent = now } catch { /* the next change tries again */ }
     }, Math.max(8000, sentAt + EVERY - Date.now()))
     return () => clearTimeout(h)

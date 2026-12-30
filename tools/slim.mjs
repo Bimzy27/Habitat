@@ -11,3 +11,8 @@ if (process.env.CAPACITOR_PLATFORM_NAME === 'android') {
   let n = 0; for (const f of out) { n += statSync(join(at, f)).size; rmSync(join(at, f)) }
   console.log(`Left ${out.length} files out of the phone app that only the website needs: ${(n / 1e6).toFixed(1)} MB`)
 }
+// iPhones only know Opus since iOS 18.4, so there it is the other way round: the MP3s stay.
+if (process.env.CAPACITOR_PLATFORM_NAME === 'ios') {
+  const at = 'ios/App/App/public', out = ['share.jpg', 'icon-512.png', 'icon-maskable.png', ...readdirSync(join(at, 'assets')).filter(f => /^music-.*\.opus$/.test(f)).map(f => join('assets', f))]
+  for (const f of out) rmSync(join(at, f)); console.log(`Left ${out.length} files out of the iPhone app that it does not need`)
+}

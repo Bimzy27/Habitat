@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core'
+import { isAndroid } from './native'
 import type { Sound } from './types'
 import LOOPS from '../assets/sound/loops.json'
 /**
@@ -9,9 +9,9 @@ import LOOPS from '../assets/sound/loops.json'
  * - A tap on any button is heard by itself. A button with a sound of its own just plays it, and the plain tap stays away.
  */
 const FILES = import.meta.glob<string>('../assets/sound/*.mp3', { eager: true, query: '?url', import: 'default' })
-/** The music once more, a third smaller. Only the phone app plays these, and only they are in it (tools/slim.mjs): not every browser knows Opus. */
+/** The music once more, a third smaller. Only the Android app plays these, and only they are in it (tools/slim.mjs): not every browser knows Opus, and iPhones before iOS 18.4 do not either. */
 const SMALL = import.meta.glob<string>('../assets/sound/music-*.opus', { eager: true, query: '?url', import: 'default' })
-const url = (n: string) => (Capacitor.isNativePlatform() && SMALL[`../assets/sound/${n}.opus`]) || FILES[`../assets/sound/${n}.mp3`]
+const url = (n: string) => (isAndroid && SMALL[`../assets/sound/${n}.opus`]) || FILES[`../assets/sound/${n}.mp3`]
 /** The recordings of a sound: one, or name-1, name-2 and so on, so that a hundred blows do not sound like one. */
 export const takes = (name: string): string[] => { const one = url(name); if (one) return [one]; const l: string[] = []; for (let i = 1, u; (u = url(`${name}-${i}`)); i++) l.push(u); return l }
 /** The music of each realm, by its number. */

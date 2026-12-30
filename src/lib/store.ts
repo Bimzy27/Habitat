@@ -8,6 +8,8 @@ import { LAB, labelled } from './lab'
 import { blankGame, fillGame } from '../game/rules/game'
 import { tr } from './words'
 import { fillSound, SOUND } from './sound'
+import { isIOS } from './native'
+import { readCopy, writeCopy } from './safe'
 
 export const WIDGETS: Record<string, string> = {
   hero: tr('Your hero'), today: tr("Today's habits"), calendar: tr('Streak calendar'), calories: tr('Calories today'), eaten: tr('Calories eaten'),
@@ -55,7 +57,15 @@ export async function flush() {
   clearTimeout(timer)
   if (!dirty) return
   dirty = false
-  try { await write(state, meta); chan?.postMessage(1) } catch (e) { dirty = true; onSaveError(e) }
+  try { await write(state, meta); chan?.postMessage(1); keepCopy() } catch (e) { dirty = true; onSaveError(e) }
+}
+/** The second copy (safe.ts), at most twice a minute, and at once when the app goes out of sight. */
+const EVERY = 30_000
+let copyTimer: ReturnType<typeof setTimeout> | undefined
+function keepCopy() {
+  if (!isIOS || LAB) return
+  const go = () => { clearTimeout(copyTimer); copyTimer = undefined; writeCopy({ ...state, settings: { ...state.settings, claudeKey: '', geminiKey: '' } }, meta).catch(() => {}) }
+  if (document.hidden) go(); else copyTimer ??= setTimeout(go, EVERY)
 }
 export async function load() {
   let raw = await read()
@@ -64,12 +74,13 @@ export async function load() {
     else {
       const old = await oldSave()
       if (old) { raw = old as typeof raw; await write(migrate(raw.s!), raw.m) }
+      else if (isIOS) { const c = await readCopy(); if (c) { raw = { s: c.s as Partial<State>, m: c.m as Meta | null }; await write(migrate(raw.s!), raw.m) } }
     }
   }
   if (raw.s) state = migrate(raw.s)
   meta = raw.m
   navigator.storage?.persist?.().catch(() => {})
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flush() })
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush().then(() => { if (copyTimer) keepCopy() }) })
   addEventListener('pagehide', () => flush())
   if (chan) chan.onmessage = async () => { if (dirty) return; const r = await read(); if (r.s) { state = migrate(r.s); meta = r.m; emit() } }
   emit()

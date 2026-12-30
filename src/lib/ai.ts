@@ -1,6 +1,7 @@
 import type { State } from './types'
 import type { Parsed } from './parseFood'
 import { applyMine, countUse, useNow } from './memory'
+import { AI } from './update'
 import { lang, LANGS, tr } from './words'
 
 export interface Estimate { items: Parsed[]; note: string }
@@ -87,7 +88,7 @@ export function readEstimate(raw: string): Estimate {
   return { items, note: typeof j.note === 'string' ? j.note.slice(0, 240) : '' }
 }
 
-export const aiReady = (s: State) => (s.settings.provider === 'claude' && !!s.settings.claudeKey) || (s.settings.provider === 'gemini' && !!s.settings.geminiKey)
+export const aiReady = (s: State) => AI && ((s.settings.provider === 'claude' && !!s.settings.claudeKey) || (s.settings.provider === 'gemini' && !!s.settings.geminiKey))
 export async function estimate(s: State, input: { text?: string; photo?: Photo }, second = false): Promise<Estimate> {
   const cap = s.settings.aiCap
   if (s.settings.provider === 'claude' && cap !== null && useNow(s).usd >= cap) throw new AiError(tr('You have reached your limit of US${n} this month. You can raise it in Settings.', { n: cap }))

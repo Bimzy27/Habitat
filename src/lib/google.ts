@@ -2,20 +2,21 @@ import { App as Native } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { CLOUD_KEY, CLOUD_URL, GOOGLE_CLIENT, comeBack } from './cloudConfig'
-import { GoogleAccount, isAndroid } from './native'
+import { GoogleAccount, isAndroid, isPhone } from './native'
 
 /**
  * Signing in with a Google account. On the web Google opens in place of the page and comes back to it. On Android the phone offers its own
- * accounts, and where that does not work (no Google services, or a copy signed with a key Google does not know) the browser takes over.
+ * accounts, and where that does not work (no Google services, or a copy signed with a key Google does not know) the browser takes over. An iPhone always uses the browser.
  * Which account someone lands in is up to Supabase: the one that already has this email address, or else a new one.
  */
 const BACK = 'com.bimzy27.streakbound://signed-in', STORE = 'streakbound-google', VERIFIER = `${STORE}-code-verifier`
 
-/** Whether the account service takes Google accounts. The button stays away until it does. */
-export async function googleOn(): Promise<boolean> {
+/** Which accounts the account service takes. The buttons stay away until it does. */
+export async function takes(): Promise<{ google: boolean; apple: boolean }> {
   const r = await fetch(`${CLOUD_URL}/auth/v1/settings`, { headers: { apikey: CLOUD_KEY } })
   if (!r.ok) throw new Error(`The account service answered ${r.status}`)
-  return (await r.json())?.external?.google === true
+  const on = (await r.json())?.external
+  return { google: on?.google === true, apple: on?.apple === true }
 }
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('')
@@ -61,7 +62,7 @@ async function arrived(url: string, db: SupabaseClient, trouble: (e: unknown) =>
 }
 /** Listens for the way back from the browser. Android may have closed the app in the meantime, so the address it was opened with counts too. */
 export function listenForGoogle(db: SupabaseClient, trouble: (e: unknown) => void) {
-  if (!isAndroid) return
+  if (!isPhone) return
   Native.addListener('appUrlOpen', o => { arrived(o.url, db, trouble) })
   Native.getLaunchUrl().then(o => { if (o?.url) arrived(o.url, db, trouble) }).catch(() => {})
   // Closed without choosing an account. This can also come just before the address does, so it waits a moment.
@@ -71,13 +72,13 @@ export function listenForGoogle(db: SupabaseClient, trouble: (e: unknown) => voi
 let left = false
 /** True once signed in, false when the person changed their mind or the page is on its way to Google. */
 export async function withGoogle(db: SupabaseClient): Promise<boolean> {
-  if (!isAndroid) {
+  if (!isPhone) {
     const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: comeBack(), queryParams: { prompt: 'select_account' } } })
     if (error) throw error
     return false
   }
   // Google can report a copy of the app it does not know as cancelled, and then every tap would end in nothing. So a second try uses the browser.
-  if (!GOOGLE_CLIENT || left) return throughBrowser()
+  if (!isAndroid || !GOOGLE_CLIENT || left) return throughBrowser()
   const n = await nonce()
   let token: string
   try { token = (await GoogleAccount.choose({ client: GOOGLE_CLIENT, nonce: n.hashed })).token } catch (e) {

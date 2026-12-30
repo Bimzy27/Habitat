@@ -1,5 +1,6 @@
 import { WEB_APP } from './cloudConfig'
 import { LAB } from './lab'
+import { isIOS } from './native'
 import { PLAY, VERSION } from './update'
 
 /**
@@ -56,12 +57,12 @@ export function report(f: Fault, where: string, ua: string, at: number, app: boo
   const d = deviceOf(ua)
   return {
     meta: { sdk: { name: 'streakbound', version: '1.0.0' } /* the collector insists on one */, app: { name: 'Streakbound', version: VERSION, environment: environmentOf(ua, VERSION) }, session: { id: session }, page: { id: where, url: app ? 'app' : 'web' }, browser: { name: d.browser, version: d.version, os: d.os, mobile: d.mobile } },
-    exceptions: [{ type: f.type, value: f.value, timestamp: new Date(at).toISOString(), ...(f.frames.length ? { stacktrace: { frames: f.frames } } : {}), context: { where, phone: d.phone, from: PLAY ? 'play' : app ? 'github' : 'web' } }]
+    exceptions: [{ type: f.type, value: f.value, timestamp: new Date(at).toISOString(), ...(f.frames.length ? { stacktrace: { frames: f.frames } } : {}), context: { where, phone: d.phone, from: PLAY ? 'play' : isIOS ? 'appstore' : app ? 'github' : 'web' } }]
   }
 }
 
-/** Only the real app reports: the one on a phone, which Capacitor serves as https://localhost, and the one on our own page. */
-const APP = 'https://localhost', real = typeof location !== 'undefined' && !LAB && [APP, new URL(WEB_APP).origin].includes(location.origin)
+/** Only the real app reports: the one on a phone, which Capacitor serves as https://localhost on Android and capacitor://localhost on an iPhone, and the one on our own page. */
+const APP = ['https://localhost', 'capacitor://localhost'], real = typeof location !== 'undefined' && !LAB && [...APP, new URL(WEB_APP).origin].includes(location.origin)
 const kept = (f: () => boolean) => { try { return f() } catch { return false } }
 export const reporting = () => !kept(() => localStorage.getItem(OFF) === '1')
 export const setReporting = (on: boolean) => { if (!on) wait.length = 0; kept(() => { if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, '1'); return true }) }
@@ -80,7 +81,7 @@ export function fault(where: string, e: unknown) {
     if (!real || told.size >= MOST || !reporting()) return
     const f = faultOf(e); if (!f) return
     const key = `${where} ${f.type} ${f.value} ${f.frames[0]?.lineno}:${f.frames[0]?.colno}`; if (told.has(key)) return
-    told.add(key); wait.push(JSON.stringify(report(f, where, navigator.userAgent, Date.now(), location.origin === APP))); void send()
+    told.add(key); wait.push(JSON.stringify(report(f, where, navigator.userAgent, Date.now(), APP.includes(location.origin)))); void send()
   } catch { /* a report is never worth a second fault */ }
 }
 /** Listens for whatever nobody else caught. */

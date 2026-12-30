@@ -1,5 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
-export const isAndroid = Capacitor.getPlatform() === 'android'
+export const isAndroid = Capacitor.getPlatform() === 'android', isIOS = Capacitor.getPlatform() === 'ios'
+/** The app on a phone, as opposed to the web version. */
+export const isPhone = isAndroid || isIOS
 export interface PhoneApp { name: string; packageName: string }
 interface AppUsagePlugin {
   hasAccess(): Promise<{ granted: boolean }>
@@ -12,6 +14,8 @@ interface AppUsagePlugin {
 }
 /** Rejects with the code 'cancelled' when the person closed it, and 'unavailable' when this phone or this copy of the app cannot do it. */
 export const GoogleAccount = registerPlugin<{ choose(o: { client: string; nonce: string }): Promise<{ token: string }> }>('GoogleAccount')
-/** Google Play's card for a rating (rating.ts). It resolves when that is over, whether or not the card was shown. */
+/** The card for a rating from Google Play or the App Store (rating.ts). It resolves when that is over, whether or not the card was shown. */
 export const Rating = registerPlugin<{ ask(): Promise<void> }>('Rating')
+/** Apple's own sheet to sign in, on iPhones only (Shell.swift). The nonce goes in hashed. Rejects with 'cancelled' when the person closed it. */
+export const AppleAccount = registerPlugin<{ choose(o: { nonce: string }): Promise<{ token: string }> }>('AppleAccount')
 export const AppUsage = registerPlugin<AppUsagePlugin>('AppUsage')

@@ -37,6 +37,7 @@ export interface Deed {
   kind: Kind
   part: number // 0 to 1, never more. Going past the goal earns nothing extra.
   extra: boolean // done on a day it was not asked for, such as one of three gym days a week
+  week?: number // on a day with nothing else planned: how much the whole week asks for, in sessions and planned days
 }
 export interface Streak { id: string; name: string; best: number; unit: 'day' | 'week' }
 

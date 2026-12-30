@@ -34,7 +34,9 @@ jobs:
           # Both get the same throwaway key, or one could not update the other. The real one stays out of here.
           keytool -genkeypair -keystore key -alias a -storepass throwaway -keypass throwaway -keyalg RSA -validity 30 -dname CN=test
           for v in new:$TAG old:$FROM; do
-            gh release download "${v#*:}" --pattern Streakbound-google-play.aab --output "${v%%:*}.aab"
+            # Up to 1.43.404 the name had no version in it, and a release may have the same bundle under both names: either will do.
+            gh release download "${v#*:}" --pattern 'Streakbound-google-play*.aab' --dir "aab-${v%%:*}"
+            for f in "aab-${v%%:*}"/*.aab; do mv "$f" "${v%%:*}.aab"; done
             java -jar bundletool.jar build-apks --mode=universal --bundle="${v%%:*}.aab" --output="${v%%:*}.apks" --ks=key --ks-key-alias=a --ks-pass=pass:throwaway --key-pass=pass:throwaway
             unzip -p "${v%%:*}.apks" universal.apk > "apps/${v%%:*}.apk"
           done; ls -l apps

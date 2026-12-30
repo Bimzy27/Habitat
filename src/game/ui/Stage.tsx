@@ -19,6 +19,8 @@ import { Rewards } from './Rewards'
 import { play, useArt, useToday } from './useGame'
 import { start, type Live, type Look, type Moment, type Size, type Wave } from './live'
 import { note } from '../../lib/freezes'
+import { askForRating } from '../../lib/rating'
+import { get } from '../../lib/store'
 import { labelled } from '../../lib/lab'
 import { sfx } from '../../lib/sound'
 import { tr } from '../../lib/words'
@@ -88,6 +90,6 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
       {camp && v.down && <PixelButton onClick={() => play(retry)}>{tr('Fight again')}</PixelButton>}
       {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}</PixelButton>}
     </div>
-    {list && <Rewards s={s} list={list} realm={v.realm} picture={realmStill(v.realm)} onClose={() => setList(null)} />}
+    {list && <Rewards s={s} list={list} realm={v.realm} picture={realmStill(v.realm)} onClose={() => { setList(null); if (list.some(r => r.grade === 'boss' && get().game.loot[r.id])) askForRating(v.full) }} />}
   </div>
 }

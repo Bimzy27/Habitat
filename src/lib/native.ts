@@ -12,4 +12,6 @@ interface AppUsagePlugin {
 }
 /** Rejects with the code 'cancelled' when the person closed it, and 'unavailable' when this phone or this copy of the app cannot do it. */
 export const GoogleAccount = registerPlugin<{ choose(o: { client: string; nonce: string }): Promise<{ token: string }> }>('GoogleAccount')
+/** Google Play's card for a rating (rating.ts). It resolves when that is over, whether or not the card was shown. */
+export const Rating = registerPlugin<{ ask(): Promise<void> }>('Rating')
 export const AppUsage = registerPlugin<AppUsagePlugin>('AppUsage')

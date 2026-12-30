@@ -19,6 +19,8 @@ import { TOKENS } from '/src/game/art/tokens.js'
 import { Trove } from '/src/game/ui/trove.ts'
 import { layers } from '/src/game/ui/chest.ts'
 import { GOODS } from '/src/game/art/trades.js'
+import * as ART from '/src/game/art/index.js'
+import { heroCard } from '/src/game/ui/herocard.tsx'
 import { TALENTS } from '/src/game/art/talents.js'
 import { ITEMS, STARTER } from '/src/game/rules/items.ts'
 
@@ -45,6 +47,12 @@ async function grasp(id) {
 /** The Oath Weapons, which are a look and no items. */
 const OATHS = ['blade', 'bow', 'staff'].flatMap(k => [1, 2, 3].map(n => ({ id: `oa-${k}-${n}` })))
 const SHOWS = {
+  /** The picture a player shares: every people, from rags to legend, with and without a name, a streak, a seal and a place in every realm. */
+  cards: async () => {
+    document.head.append(Object.assign(document.createElement('base'), { href: '/' })) // the logo lies beside the app's own page
+    await document.fonts.load("20px 'Lilita One'"); const p = { level: 1, power: 104, wave: 3, streak: 0, best: 0, renown: 100, place: null, joined: '', me: true, book: 0 }, set = n => { const { weapon, ...w } = SET(n); return w }
+    for (const [race, side, realm, o] of [['human', 'dawn', 0, { name: 'Hero', worn: STARTER }], ['orc', 'maw', 5, { name: 'Bimzy', level: 48, power: 1284000, streak: 128, book: 50, worn: { ...set(5), weapon: 'runeblade', sigil: 'wolf-2' } }], ['elf', 'dawn', 4, { name: 'WWWWWWWWWWWWWWWW', level: 60, power: 98765432, streak: 1000, book: 100, worn: { ...set(4), ranged: 'bo-long', sigil: 'comet' } }], ['ogre', 'maw', 6, { name: 'Morwen_x', level: 31, power: 45210, streak: 7, book: 10, worn: { ...set(6), magic: 'st-moon' } }], ['dwarf', 'dawn', 1, { name: 'Dunna', level: 22, power: 9120, streak: 21, worn: { ...set(1), weapon: 'knight', off: 'of-kite' } }], ['goblin', 'maw', 3, { name: '', level: 9, power: 910, streak: 2, worn: { ...set(3) } }]]) { const c = await heroCard(ART, { ...p, race, side, ...o }, { named: !!o.name && o.name !== 'Hero', realm }); c.style.width = '640px'; document.body.append(c) }
+  },
   /** Every race, bare and in a full set. */
   heroes: async () => { for (const r of RACES) await stand(r, {}); for (const [i, r] of RACES.entries()) await stand(r, SET(i)) },
   /** From the first day to the last: rags, one outfit for each quality, then the last realms. */

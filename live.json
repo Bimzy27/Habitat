@@ -1,0 +1,19 @@
+{
+ "places": {
+  "play-testing": {
+   "now": {
+    "version": "1.43.400",
+    "at": "2026-12-30T13:14:53.645Z"
+   }
+  }
+ },
+ "log": [
+  {
+   "at": "2026-12-30T13:14:53.645Z",
+   "kind": "note",
+   "place": "play-testing",
+   "version": "1.43.400",
+   "status": "live"
+  }
+ ]
+}

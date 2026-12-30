@@ -26,5 +26,6 @@ export async function readCopy(): Promise<Copy | null> {
 export const writeCopy = (s: unknown, m: unknown): Promise<void> => busy = busy.catch(() => {}).then(async () => {
   if (last === null) await readCopy()
   const file = 1 - last!
-  await Filesystem.writeFile({ path: FILES[file], data: JSON.stringify({ at: Date.now(), s, m }), ...WHERE }); last = file
+  // iOS does not make this folder by itself: without `recursive` the first copy, and so every one, fails.
+  await Filesystem.writeFile({ path: FILES[file], data: JSON.stringify({ at: Date.now(), s, m }), recursive: true, ...WHERE }); last = file
 })

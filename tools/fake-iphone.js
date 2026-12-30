@@ -9,7 +9,7 @@
     SpeechRecognition: { available: () => ({ available: true }), requestPermissions: () => ({ speechRecognition: P.deaf ? 'denied' : 'granted' }), removeAllListeners: () => {}, start: o => { P.heard = o; setTimeout(() => { say('SpeechRecognition.partialResults', { matches: ['two eggs on toast'] }); say('SpeechRecognition.listeningState', { status: 'stopped' }) }, 200); return {} }, stop: () => {} },
     LocalNotifications: { getPending: () => ({ notifications: P.booked }), requestPermissions: () => ({ display: P.asks = 'granted' }), checkPermissions: () => ({ display: P.asks || 'prompt' }), schedule: o => { P.booked = o.notifications; return o }, cancel: () => { P.booked = [] } },
     SystemBars: { setStyle: () => {} },
-    Filesystem: { writeFile: o => { if (o.directory === 'CACHE') P.file = o; else localStorage.setItem(KEEP + o.directory + '/' + o.path, o.data); return { uri: 'file:///' + o.path } }, readFile: o => { const data = localStorage.getItem(KEEP + o.directory + '/' + o.path); if (data === null) throw new Error('File does not exist'); return { data } } },
+    Filesystem: { writeFile: o => { if (o.directory === 'CACHE') P.file = o; else if (!o.recursive) throw new Error('Missing parent directory'); else localStorage.setItem(KEEP + o.directory + '/' + o.path, o.data); return { uri: 'file:///' + o.path } }, readFile: o => { const data = localStorage.getItem(KEEP + o.directory + '/' + o.path); if (data === null) throw new Error('File does not exist'); return { data } } },
     Share: { share: o => { P.shared = o; return {} } }
   }
   const say = (k, d) => (L[k] || []).forEach(f => f(d))

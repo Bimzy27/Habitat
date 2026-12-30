@@ -3,6 +3,7 @@ import { addDays, keyOf, weekStart } from '../lib/dates'
 import { isDone, isDue, on, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
 import { bank, seen, view } from '../game/rules/game'
 import { streaksOf } from '../game/rules/signals'
+import { timed } from '../lib/timer'
 import { locale, tr } from '../lib/words'
 
 /** What a tap on a habit does: count it on the spot, start its app, or open the right screen. */
@@ -24,7 +25,8 @@ function actOf(h: Habit, seen: (pkg: string) => boolean): [Act, string] {
     case 'workout': return ['workout', '']
     case 'steps': return ['home', '']
   }
-  return [h.target > 1 ? 'add' : 'tick', '']
+  // A timer is started in the app, where it can be seen running.
+  return [timed(h) ? 'home' : h.target > 1 ? 'add' : 'tick', '']
 }
 
 export function snapshot(s: State, now: number, o: { ai: boolean; dark: number; seen: (pkg: string) => boolean }): Snapshot {
@@ -41,7 +43,7 @@ export function snapshot(s: State, now: number, o: { ai: boolean; dark: number; 
     // A weekly habit that has reached its goal can rest, and one that is not due does not need a button.
     const due = all.filter(h => isDue(h, d) && !(h.schedule.type === 'weekly' && !isDone(s, h, d) && weekCount(s, h, weekStart(d)) >= h.schedule.times))
     // Always in the person's own order. A button that moves after a tap gets the next tap wrong.
-    const habits = due.map((h): WidgetHabit => { const [act, to] = actOf(h, o.seen); return { id: h.id, name: h.name, icon: h.icon, color: COLORS[(h.color - 1) % 8], v: valueOn(s, h, d), goal: h.target, step: stepOf(h), act, to } })
+    const habits = due.map((h): WidgetHabit => { const [act, to] = actOf(h, o.seen); return { id: h.id, name: h.name, icon: h.icon, color: COLORS[(h.color - 1) % 8], v: h.timer ? Math.floor(valueOn(s, h, d)) : valueOn(s, h, d), goal: h.target, step: stepOf(h), act, to } })
     return { d, streak: Math.max(0, ...all.map(h => streak(s, h, d)).filter(k => k.unit === 'day').map(k => k.current)), habits }
   })
   // Android has no words of its own for these, so they come along in the language of the app. `stored` has one sentence for each number of taps.

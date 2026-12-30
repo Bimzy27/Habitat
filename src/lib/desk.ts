@@ -12,6 +12,6 @@ export const freeKeys = (e: KeyboardEvent) => !e.ctrlKey && !e.metaKey && !e.alt
 /** Finishes the habit in this place on Today. One that is counted goes up a step and stops when it is done. */
 export function tickNth(n: number) {
   const row = document.querySelectorAll('.today-page .habits > .habit')[n]; if (!row) return
-  const count = row.querySelector<HTMLButtonElement>('.stepper button:last-child'); if (!count) return row.querySelector<HTMLButtonElement>('.tick')?.click()
+  const count = row.querySelector<HTMLButtonElement>('.stepper button:last-child, .clock'); if (!count) return row.querySelector<HTMLButtonElement>('.tick')?.click()
   if (!row.classList.contains('done')) count.click()
 }

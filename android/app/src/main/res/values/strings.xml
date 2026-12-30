@@ -6,5 +6,6 @@
     <string name="custom_url_scheme">com.bimzy27.streakbound</string>
     <string name="widget_about">Your hero, your habits, and food logging by photo or voice.</string>
     <string name="widget_start">Open Streakbound to start</string>
+    <string name="widget_food">Log food</string>
     <string name="widget_ask">What did you eat?</string>
 </resources>

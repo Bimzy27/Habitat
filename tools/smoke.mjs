@@ -551,7 +551,7 @@ const WALKS = {
     await page.reload(); await page.locator('.stage canvas[data-on]').waitFor(); await pause(2500); await fighting('on a phone that remembers its thread went deaf'); check(page.workers().length === 1, 'The fight tried the deaf thread again, or has no painter')
   },
   async android() {
-    await page.addInitScript({ content: readFileSync('tools/fake-android.js', 'utf8') }); await start(); const snap = () => page.evaluate(() => W.snap); check((await snap())?.days[0].habits.length === 3, 'The widget got no habits')
+    await page.addInitScript({ content: readFileSync('tools/fake-android.js', 'utf8') }); await start(); const snap = () => page.evaluate(() => W.snap); check((await snap())?.days[0].habits.length === 3, 'The widget got no habits'); check((await snap()).words.food === 'Log food', 'The food buttons on the widget do not say what they are for')
     await page.waitForFunction(() => W.scene, null, { timeout: 30000 }); const got = await page.evaluate(() => W.show()); await pause(300); await page.screenshot({ path: 'shots/widget.png' }); await page.evaluate(() => document.getElementById('w').remove())
     log(`widget pictures: ${got.cuts}, ${(got.pixels / 1e6).toFixed(2)} million pixels, ${Math.round(got.bytes / 1024)} KB`); check(got.steps.every(n => n > (arg('still') ? 0 : 5)) && got.inside, 'The widget got no moving pictures, or they do not fit their map')
     for (const [k, most] of Object.entries(BUDGET)) check(got[k] <= most, `The widget is too heavy: ${got[k]} ${k}, at most ${most}`)

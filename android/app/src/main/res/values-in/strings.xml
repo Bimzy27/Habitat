@@ -3,5 +3,6 @@
 <resources>
     <string name="widget_about">Pahlawanmu, kebiasaanmu, dan catatan makan lewat foto atau suara.</string>
     <string name="widget_start">Buka Streakbound untuk mulai</string>
+    <string name="widget_food">Catat makan</string>
     <string name="widget_ask">Makan apa tadi?</string>
 </resources>

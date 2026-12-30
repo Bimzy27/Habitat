@@ -3,5 +3,6 @@
 <resources>
     <string name="widget_about">Ton héros, tes habitudes et tes repas notés par photo ou voix.</string>
     <string name="widget_start">Ouvre Streakbound pour commencer</string>
+    <string name="widget_food">Noter un repas</string>
     <string name="widget_ask">Qu’as-tu mangé ?</string>
 </resources>

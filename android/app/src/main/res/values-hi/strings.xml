@@ -3,5 +3,6 @@
 <resources>
     <string name="widget_about">आपका नायक, आदतें, और फ़ोटो या आवाज़ से खाना दर्ज करना।</string>
     <string name="widget_start">शुरू करने के लिए Streakbound खोलें</string>
+    <string name="widget_food">खाना दर्ज करें</string>
     <string name="widget_ask">आपने क्या खाया?</string>
 </resources>

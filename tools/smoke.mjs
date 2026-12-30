@@ -16,6 +16,7 @@
      npm run smoke -- --walk rivals  the rivals: a duel that waits, the fight, the third win and its trophy, in the test lab
      npm run smoke -- --walk pets    goals and riddles, meeting a new pet, treats, and each pet in the fight, in the test lab
      npm run smoke -- --walk google  signing in with Google on the web and on a pretend phone, with a pretend account service
+     npm run smoke -- --walk move    from the old address of the website to streakbound.com, with the save
      npm run smoke -- --walk dungeons  the raid, the doors, a run, and the chest on Monday, with a pretend account service
      npm run smoke -- --walk packs   supporter packs in the test lab: unknown at first, told once, bought, and what they do elsewhere
      npm run smoke -- --walk store   the daily chest, gems, saving a streak with a shield, and a pause
@@ -31,12 +32,13 @@
      npm run smoke -- --access     also whether all text stands out enough from what is behind it, and what a screen reader would stumble over
      npm run smoke -- --light      in the light theme
      npm run smoke -- --dev        straight from the source, without a build */
+import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
 import { reach } from './access.mjs'
 import { BUDGET } from '../src/widget/budget.js'
 
-const wide = arg('wide'), walk = arg('walk') || 'new', url = await serve(arg('play') ? 'play' : arg('dev') ? 'dev' : 'preview'), b = await browser(), page = await b.newPage({ viewport: wide ? { width: 1200, height: 860 } : { width: arg('narrow') ? 360 : 393, height: arg('narrow') ? 640 : 852 }, deviceScaleFactor: wide ? 1 : 2, hasTouch: !wide, isMobile: !wide, serviceWorkers: 'block', reducedMotion: arg('still') ? 'reduce' : 'no-preference' })
+const wide = arg('wide'), walk = arg('walk') || 'new', url = await serve(arg('play') ? 'play' : arg('dev') ? 'dev' : 'preview'), b = await browser(), page = await b.newPage({ serviceWorkers: walk === 'move' ? 'block' : 'allow' /* it would ask the real internet for these addresses */, viewport: wide ? { width: 1200, height: 860 } : { width: arg('narrow') ? 360 : 393, height: arg('narrow') ? 640 : 852 }, deviceScaleFactor: wide ? 1 : 2, hasTouch: !wide, isMobile: !wide, serviceWorkers: 'block', reducedMotion: arg('still') ? 'reduce' : 'no-preference' })
 const bad = [], t0 = Date.now(), log = s => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)}s  ${s}`), check = (ok, says) => { if (!ok) bad.push(says) }
 page.on('pageerror', e => bad.push('Script error: ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) bad.push('Console: ' + m.text().slice(0, 300)) }); page.setDefaultTimeout(process.env.CI ? 20000 : 8000); await page.route(/api\.github\.com|supabase\.co/, r => r.abort())
 // A phone as the Android app sees it: under a status bar and above the three buttons. WebView makes every text larger by itself when the phone's text is, whatever its unit, and nothing else.
@@ -467,6 +469,31 @@ const WALKS = {
     await button('Settings').click(); const box = page.getByLabel('Send error reports'); await box.scrollIntoViewIfNeeded(); check(await box.isChecked(), 'Reports are off from the start'); await look('faults'); await box.uncheck(); await boom(2); await pause(500); check(sent.length === 1, 'A report went out although they are turned off')
     await page.reload(); await button('Settings').click(); check(!await box.isChecked(), 'The choice is forgotten'); await boom(3); await pause(500); check(sent.length === 1, 'After opening the app again, reports went out although they are turned off'); expected()
   },
+  /** From the website's old address to streakbound.com: a save comes along once, is sent for again when it is lost, and never pushes another one aside. */
+  async move() {
+    execSync('bash tools/old-address.sh'); const OLD = 'https://bimzy27.github.io/Streakbound/', NEW = 'https://streakbound.com/'
+    await start(); await pause(900); const HERE = page.url(), read = () => page.evaluate(() => new Promise((ok, no) => { const o = indexedDB.open('streakbound', 1); o.onupgradeneeded = () => o.transaction.abort(); o.onerror = () => ok(null); o.onsuccess = () => { const g = o.result.transaction('kv').objectStore('kv').get('state'); g.onsuccess = () => { o.result.close(); ok(g.result) }; g.onerror = no } }))
+    const was = await read(); was.settings.claudeKey = 'a-secret'
+    // Both addresses, without the internet.
+    const TYPES = { html: 'text/html', js: 'text/javascript', png: 'image/png', jpg: 'image/jpeg', webmanifest: 'application/json' }
+    await page.route(OLD + '**', r => { const f = new URL(r.request().url()).pathname.slice(13) || 'index.html'; if (f === 'seed') return r.fulfill({ contentType: 'text/html', body: 'seed' }); try { return r.fulfill({ contentType: TYPES[f.split('.').pop()], body: readFileSync('out/old/' + f) }) } catch { return r.fulfill({ status: 404 }) } })
+    await page.route(NEW + '**', async r => { const u = r.request().url(); const x = await fetch(u.replace(NEW, HERE)); return r.fulfill({ status: x.status, contentType: x.headers.get('content-type') ?? undefined, body: Buffer.from(await x.arrayBuffer()) }) })
+    const urls = []; page.on('framenavigated', f => { if (f === page.mainFrame() && f.url().startsWith(NEW) && f.url() !== urls.at(-1)?.split('#move')[0]) urls.push(f.url()) }); const wipe = () => page.evaluate(() => new Promise(r => { localStorage.clear(); const d = indexedDB.deleteDatabase('streakbound'); d.onsuccess = d.onerror = d.onblocked = r })), arrived = async () => { await page.waitForURL(NEW + '**', { timeout: 15000 }); await page.waitForFunction(() => !location.hash); await page.locator('.app, .welcome, .hello').first().waitFor() }
+    // Nobody ever played here: straight on, with nothing in the address.
+    await page.goto(OLD).catch(() => {}); await arrived(); await button('Set up my habits').waitFor(); check(urls.at(-1) === NEW, 'A new visitor did not simply arrive: ' + urls.at(-1)); await page.goto(OLD + 'privacypolicy.html'); check(await page.getByText('Who stores the data').count() === 1, 'The old address of the privacy policy no longer shows it')
+    // A guest with a hero and a language of their own.
+    await page.goto(OLD + 'seed'); await page.evaluate(s => new Promise(r => { localStorage.setItem('streakbound-lang', 'en'); localStorage.setItem('streakbound-told', '["x"]'); const o = indexedDB.open('streakbound', 1); o.onupgradeneeded = () => o.result.createObjectStore('kv'); o.onsuccess = () => { const t = o.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(s, 'state'); t.oncomplete = () => { o.result.close(); r() } } }), was)
+    await page.goto(OLD); await pause(500); await look('move-old'); await arrived(); await page.locator('.app').waitFor(); await page.getByText('Your hero is here.').waitFor(); await look('move-here'); const got = await read(), same = x => JSON.stringify([x.habits, x.logs, x.game.race]); check(got && same(got) === same(was), 'The save did not arrive whole'); check(got.settings.claudeKey === '', 'An API key travelled in the address'); check(await page.evaluate(() => localStorage.getItem('streakbound-told') !== null), 'The small notes did not come along')
+    // The old address again: nothing is sent a second time and nothing is asked.
+    await page.goto(OLD); await arrived(); check(urls.at(-1) === NEW + '#moved', 'The save was sent twice'); await page.locator('.app').waitFor(); await pause(600); check(!await page.getByRole('dialog').count(), 'Coming from the old address again asks something')
+    // What arrived is gone: it is sent for once more.
+    await page.goto(NEW + 'privacypolicy.html'); await wipe(); await page.goto(OLD); await page.waitForURL(OLD + '?again', { timeout: 15000 }); await arrived(); await page.locator('.app').waitFor(); await pause(500); check(same(await read()) === same(was), 'A lost save was not sent again')
+    // Sent again although there is a hero here, and a link that somebody else made: both only ask.
+    await page.goto(OLD + '?again'); await arrived(); await page.getByRole('heading', { name: 'Bring this hero here?' }).waitFor(); await look('move-ask'); await button('Keep what is here').click(); await page.getByRole('dialog').waitFor({ state: 'detached' })
+    const link = urls.findLast(u => u.includes('#move=')); await page.goto(NEW + 'privacypolicy.html'); await wipe(); await page.goto('about:blank'); await page.goto(link); await page.getByRole('heading', { name: 'Bring this hero here?' }).waitFor(); check(!(await read())?.onboarded, 'A link from anywhere put a save in place'); await button('Replace with the other hero').click(); await page.locator('.app').waitFor()
+    // Links from Google and from emails go straight through.
+    for (const x of ['#error=access_denied', '?delete-account']) { await page.goto('about:blank'); await page.goto(OLD + x).catch(() => {}); await page.waitForURL(NEW + '**'); check(urls.at(-1) === NEW + x, `${x} did not go through: ${urls.at(-1)}`); await pause(500) }
+  },
   async google() {
     const id = '22222222-2222-2222-2222-222222222222', enc = x => Buffer.from(JSON.stringify(x)).toString('base64url'), exp = Math.floor(Date.now() / 1000) + 36000, user = { id, email: 'player@example.com', aud: 'authenticated', app_metadata: { provider: 'google' }, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' }, session = { access_token: `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ sub: id, exp, role: 'authenticated' })}.eA`, refresh_token: 'r', token_type: 'bearer', expires_in: 36000, expires_at: exp, user }
     const asked = []; let left = null
@@ -478,7 +505,7 @@ const WALKS = {
     const out = async () => { await button('Sign out').click(); await button('Keep it here').click(); await button('Create account').waitFor() }
     // The web: the page leaves for Google and comes back with a sign-in in its address.
     await pretend(page); await start(); await button('Settings').click(); await button('Create account').click(); await button('Continue with Google').waitFor(); await pause(400); await look('google-new'); check(!await button('Use an email and password').count(), 'A new account can still be made with an email'); await button('I have an account').click(); await button('Use an email and password').click(); await page.getByLabel('Email').waitFor(); await look('google-mail'); await button('Create an account').click(); check(!await page.getByLabel('Email').count(), 'The email form offers a new account'); await button('I have an account').click(); await button('Use an email and password').click(); await button('Use Google instead').click()
-    await button('Continue with Google').click(); await page.getByText('Google', { exact: true }).waitFor(); check(left?.searchParams.get('provider') === 'google' && /github\.io/.test(left.searchParams.get('redirect_to')), 'The page did not leave for Google, or would not come back: ' + left)
+    await button('Continue with Google').click(); await page.getByText('Google', { exact: true }).waitFor(); check(left?.searchParams.get('provider') === 'google' && left.searchParams.get('redirect_to') === url, 'The page did not leave for Google, or would not come back: ' + left)
     await page.goto(`${url}#access_token=${session.access_token}&refresh_token=r&expires_in=36000&expires_at=${exp}&token_type=bearer`); await button('Settings').click(); await page.getByText('player@example.com').waitFor(); check(!page.url().includes('access_token'), 'The sign-in stayed in the address'); await look('google-in'); await out()
     await page.goto('about:blank'); await page.goto(`${url}#error=server_error&error_description=It+broke`); await page.getByText('It broke').waitFor(); log('a failed return says why')
     // Inside another app, where Google signs nobody in: the way to one's own browser comes before the first habit, and again instead of Google.

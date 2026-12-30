@@ -23,7 +23,7 @@ Which version, phone and line: the [errors dashboard](https://glowingmuffin898.g
 
 ## The website is down
 
-Phones with the app keep working. Look at [githubstatus.com](https://www.githubstatus.com), then at the last run on `main`. If GitHub is fine, Undo a release puts the page up again.
+Phones with the app keep working. streakbound.com lies on Cloudflare: look at [cloudflarestatus.com](https://www.cloudflarestatus.com), then at the last run that put it there. If Cloudflare is fine, Undo a release puts the page up again. If the name itself no longer works, look in the Cloudflare dashboard under Domain Registration whether it was renewed. The old address, bimzy27.github.io/Streakbound/, only forwards.
 
 ## The server is down
 
@@ -56,6 +56,7 @@ In the same SQL editor: `select * from cron.job_run_details order by start_time 
 - **The Google client secret:** make a new one in Google Cloud, enter it in Supabase under Authentication, Google, then delete the old one.
 - **The database password or `service_role` key:** Supabase, Project Settings. The app uses neither. Grafana has a login of its own, `grafana_reader`.
 - **The publishable key and the web client id** are public on purpose.
+- **The Cloudflare key** (`CLOUDFLARE_API_TOKEN`) can replace the website. Delete it in Cloudflare under Manage account, Account API tokens, make a new one with "Edit Cloudflare Workers" and save that in GitHub under the same name.
 - **An account (GitHub, Google, Supabase, Grafana):** change the password, sign out everywhere, check the two-step sign-in.
 
 ## The protection of `main`

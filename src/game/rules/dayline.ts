@@ -8,7 +8,7 @@ import { bestStreak } from './standing'
 /** One day of one player, for the analytics. Numbers only: how many habits were planned and kept, but never which ones, and no food or weight. */
 export interface DayLine {
   day: DateKey; n: number; due: number; done: number; effort: number; flame: number; streak: number; level: number; power: number; wave: number; climb: number
-  rank: number; items: number; opened: number; waiting: number; gold: number; app: string; platform: 'web' | 'android' | 'bot'
+  rank: number; items: number; opened: number; waiting: number; gold: number; app: string; platform: 'web' | 'android' | 'ios' | 'bot'
 }
 export function dayLine(s: State, day: DateKey, now: number, app: string, platform: DayLine['platform']): DayLine | null {
   if (!s.game.start || day < s.game.start) return null

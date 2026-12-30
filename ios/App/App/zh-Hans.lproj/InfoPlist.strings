@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "让你可以说出吃了什么，而不必打字。";
+"NSSpeechRecognitionUsageDescription" = "把你说的话转成文字，记入饮食日记。音频可能会发送给 Apple。";

@@ -1,4 +1,4 @@
-import { isAndroid } from './native'
+import { isPhone } from './native'
 
 /**
  * Links in TikTok, Instagram and the like open in a small browser inside that app. Google refuses to sign anyone in there, and what is
@@ -6,8 +6,8 @@ import { isAndroid } from './native'
  */
 const APPS = /Instagram|Barcelona|FBA[NV]\/|FB_IAB|musical_ly|Bytedance|TikTok|Snapchat|Twitter for|LinkedInApp|\bLine\//
 export const isInside = (ua: string) => APPS.test(ua)
-/** Whether this page runs inside another app. Our own Android app does not count. */
-export const inside = () => !isAndroid && isInside(navigator.userAgent)
+/** Whether this page runs inside another app. Our own app does not count. */
+export const inside = () => !isPhone && isInside(navigator.userAgent)
 
 /** This page without what follows the #, which can hold a sign-in. */
 export const here = () => location.origin + location.pathname + location.search

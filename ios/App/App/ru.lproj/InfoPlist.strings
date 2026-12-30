@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Чтобы можно было сказать, что было на обед, а не печатать.";
+"NSSpeechRecognitionUsageDescription" = "Превращает речь в текст для дневника питания. Запись может отправляться в Apple.";

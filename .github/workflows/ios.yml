@@ -1,0 +1,94 @@
+name: iPhone
+
+# The iPhone app. A pull request that touches it is built and opened on a simulated iPhone, without signing anything. It is not one of the checks that hold
+# up a merge, because GitHub's Macs can take a while to come free: look at it before merging a change to ios/.
+# Started by hand with "upload", it signs a release that is out and sends it to TestFlight. From there it only goes to the App Store by hand.
+on:
+  pull_request:
+    paths: ['ios/**', 'capacitor.config.json', 'package-lock.json', 'src/lib/native.ts', 'src/lib/safe.ts', 'src/lib/apple.ts', 'src/lib/speech.ts', 'src/lib/reminders.ts', 'src/lib/share.ts', 'src/lib/rating.ts', 'tools/look-iphone.js', '.github/workflows/ios.yml']
+  workflow_dispatch:
+    inputs:
+      upload: { description: 'Send it to TestFlight', type: boolean, default: false }
+      tag: { description: 'A release that is out, empty for the newest', default: '' }
+
+concurrency:
+  group: ios-${{ github.ref }}-${{ inputs.upload }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: { contents: read }
+
+jobs:
+  simulator:
+    if: ${{ !inputs.upload }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm run build && npx cap sync ios
+      - name: Build it for the simulator
+        run: |
+          set -o pipefail
+          plutil -lint ios/App/App/Info.plist ios/App/App/PrivacyInfo.xcprivacy ios/App/App/App.entitlements ios/App/App/*.lproj/InfoPlist.strings
+          # Only for this look: loads a hero from the test lab and writes down what it finds. Never part of what goes to Apple.
+          cp tools/look-iphone.js ios/App/App/public/ && sed -i '' 's#<head>#<head><script src="./look-iphone.js"></script>#' ios/App/App/public/index.html
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build | grep -E 'error|App/App/.*warning|BUILD' | tail -40
+          ls dd/Build/Products/Debug-iphonesimulator/App.app | tr '\n' ' '
+      - name: Open it
+        run: |
+          mkdir shots
+          ID=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|contains("iOS"))|.value[]|select(.name|test("^iPhone [0-9]+ Pro$"))][-1].udid')
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b | tail -1
+          xcrun simctl install $ID dd/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch --console-pty $ID com.bimzy27.streakbound > console.log 2>&1 &
+          for i in 1 2 3 4 5 6 7 8 9; do sleep 11; xcrun simctl io $ID screenshot --type=jpeg shots/$i.jpg || true; done
+          grep -aE 'LOOK|rror' console.log | cut -c1-900 | head -60 || true
+          # The pictures go into the log, small, because attached files cannot be fetched from every session.
+          for i in 1 3 5 7 9; do sips -Z 900 -s formatOptions 55 shots/$i.jpg --out s$i.jpg > /dev/null && echo "SHOT $i $(base64 -i s$i.jpg | tr -d '\n')"; done
+          grep -aq 'LOOK fight' console.log || { echo '::error::The fight never came up on the simulated iPhone'; exit 1; }
+          if grep -aE 'LOOK (error|missing|no plugin)' console.log; then exit 1; fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone
+          if-no-files-found: ignore
+          path: |
+            shots
+            console.log
+
+  testflight:
+    if: ${{ inputs.upload && github.ref == 'refs/heads/main' }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ inputs.tag }}' }
+    steps:
+      - name: Is everything there that Apple asks for?
+        env: { HAVE: "${{ secrets.ASC_KEY != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.APPLE_TEAM_ID != '' }}" }
+        run: |
+          [ "$HAVE" = true ] || { echo '::error title=Setup steps left::Add the secrets ASC_KEY, ASC_KEY_ID, ASC_ISSUER_ID and APPLE_TEAM_ID (README, iPhone).'; exit 1; }
+      - id: v
+        run: |
+          T=${TAG:-$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)}; [[ $T =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$T is not a release"; exit 1; }
+          echo "tag=$T" >> "$GITHUB_OUTPUT"; echo "version=${T#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with: { ref: 'refs/tags/${{ steps.v.outputs.tag }}' }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm test && npm run build && npx cap sync ios
+        env: { APP_VERSION: '${{ steps.v.outputs.version }}' }
+      - name: Sign it and send it to TestFlight
+        env:
+          KEY: ${{ secrets.ASC_KEY }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -o pipefail; umask 077; P=$RUNNER_TEMP/key.p8; trap 'rm -f "$P"' EXIT; printf '%s\n' "$KEY" > "$P"
+          WHO=(-allowProvisioningUpdates -authenticationKeyPath "$P" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/App.xcarchive" "${WHO[@]}" \
+            DEVELOPMENT_TEAM="$TEAM" MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" archive | grep -E 'error|ARCHIVE' | tail -20
+          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string upload' -c 'Add :signingStyle string automatic' -c "Add :teamID string $TEAM" -c 'Add :manageAppVersionAndBuildNumber bool false' "$RUNNER_TEMP/export.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" "${WHO[@]}" | grep -E 'error|EXPORT|pload' | tail -20
+          echo "Streakbound $VERSION ($GITHUB_RUN_NUMBER) is on its way. Apple takes 5 to 30 minutes before TestFlight shows it."

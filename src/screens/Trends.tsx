@@ -5,7 +5,7 @@ import { addDays, fmt, friendly, lastDays, today, weekStart } from '../lib/dates
 import { isDone, streak, weekCount } from '../lib/streaks'
 import { activeOn, eatenOn, latestWeight, plan } from '../lib/nutrition'
 import { set, WIDGETS } from '../lib/store'
-import { isAndroid } from '../lib/native'
+import { isAndroid, isPhone } from '../lib/native'
 import { HEALTH } from '../lib/update'
 import { StreakCalendar } from '../components/StreakCalendar'
 import { HabitRow, openApp } from '../components/HabitRow'
@@ -73,7 +73,7 @@ const Steps = ({ s, go }: { s: State; go: Go }) => {
   const h = s.habits.find(x => !x.archived && x.source.kind === 'steps'), v = s.daily[today()]?.steps
   return <Card art="steps" title={tr('Steps')} big={v !== undefined ? <>{v.toLocaleString(locale)}<span> {tr('today')}</span></> : undefined}>
     <Bars title={tr('Steps, last 14 days')} points={pts(14, d => s.daily[d]?.steps ?? null)} unit={tr('steps')} color="var(--s-3)" target={h ? { value: h.target, label: tr('Goal') } : undefined} height={130}
-      empty={!HEALTH && isAndroid ? tr('Steps that another device on your account reads show up here.') : isAndroid ? <><p>{tr('Steps come from Health Connect.')}</p><button className="btn small" onClick={() => go('settings')}>{tr('Connect')}</button></> : tr('Your phone reads steps through Health Connect. Sign in with the same account there and here to see them.')} />
+      empty={!HEALTH && isPhone ? tr('Steps that another device on your account reads show up here.') : isAndroid ? <><p>{tr('Steps come from Health Connect.')}</p><button className="btn small" onClick={() => go('settings')}>{tr('Connect')}</button></> : tr('Your phone reads steps through Health Connect. Sign in with the same account there and here to see them.')} />
   </Card>
 }
 

@@ -2,7 +2,9 @@ import { useSyncExternalStore } from 'react'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { CLOUD_KEY, CLOUD_URL, WEB_APP } from './cloudConfig'
 import { LAB } from './lab'
-import { googleOn, listenForGoogle, withGoogle } from './google'
+import { withApple } from './apple'
+import { listenForGoogle, takes, withGoogle } from './google'
+import { isIOS } from './native'
 import { adopt, combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, startOver, syncOnce } from './engine'
 import { blank, flush, get, getMeta, setBoth, subscribe } from './store'
 import { tr } from './words'
@@ -11,16 +13,17 @@ import { fault } from './faults'
 /** Never in the test lab, so nothing cheated there can reach an account or the leaderboard. */
 export const cloudReady = !LAB && !!CLOUD_URL && !!CLOUD_KEY
 export interface Account {
-  user: { id: string; email: string } | null
+  user: { id: string; email: string; apple: boolean } | null // apple: signs in with an Apple account
   phase: 'idle' | 'syncing' | 'offline' | 'error'
   error: string
   last: number | null
   choose: boolean // this device and the account both have data
   recovering: boolean // arrived from a password reset email
   google: boolean // the account service takes Google accounts
+  apple: boolean // and Apple accounts, which only the iPhone app offers
   trouble: string // why coming back from Google or an emailed link did not sign in
 }
-let acc: Account = { user: null, phase: 'idle', error: '', last: null, choose: false, recovering: false, google: false, trouble: '' }
+let acc: Account = { user: null, phase: 'idle', error: '', last: null, choose: false, recovering: false, google: false, apple: false, trouble: '' }
 const subs = new Set<() => void>()
 const put = (p: Partial<Account>) => { acc = { ...acc, ...p }; subs.forEach(f => f()) }
 export const useAccount = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => acc, () => acc)
@@ -76,7 +79,7 @@ export async function choose(how: 'combine' | 'account') {
 let timer: ReturnType<typeof setTimeout> | undefined
 const later = (ms = 1500) => { clearTimeout(timer); timer = setTimeout(syncNow, ms) }
 /** Asked when the app starts, and again when someone wants to sign in. Without an answer the button just stays away. */
-export const askGoogle = () => { if (db && !acc.google) googleOn().then(google => put({ google })).catch(() => {}) }
+export const askGoogle = () => { if (db && !acc.google) takes().then(t => put({ google: t.google, apple: isIOS && t.apple })).catch(() => {}) }
 export const clearTrouble = () => put({ trouble: '' })
 export function startCloud() {
   if (!db) return
@@ -89,7 +92,7 @@ export function startCloud() {
       if (event === 'PASSWORD_RECOVERY') put({ recovering: true })
       const u: User | undefined = session?.user
       if (!u) { if (acc.user) put({ user: null, choose: false, phase: 'idle', error: '' }); return }
-      if (acc.user?.id !== u.id) { put({ user: { id: u.id, email: u.email ?? '' } }); syncNow() }
+      if (acc.user?.id !== u.id) { put({ user: { id: u.id, email: u.email ?? '', apple: !!u.identities?.some(i => i.provider === 'apple') || u.app_metadata?.provider === 'apple' } }); syncNow() }
     }, 0)
   })
   // Time-stamp edits soon after they happen, so the right one wins later even if this device is offline now.
@@ -118,6 +121,7 @@ const run = async (p: Promise<{ error: { message: string; code?: string } | null
 export const signIn = (email: string, password: string) => run(db!.auth.signInWithPassword({ email, password }))
 /** True once signed in. False when the person changed their mind, or the page is leaving for Google. */
 export const signInWithGoogle = async () => { try { return await withGoogle(db!) } catch (e) { throw new Error(say(e as Error)) } }
+export const signInWithApple = async () => { try { return await withApple(db!) } catch (e) { throw new Error(say(e as Error)) } }
 /** Returns true when signed in straight away, false when a confirmation email is on its way. */
 export async function signUp(email: string, password: string): Promise<boolean> {
   const { data, error } = await db!.auth.signUp({ email, password, options: { emailRedirectTo: WEB_APP } })

@@ -2,7 +2,7 @@
 
 ![Streakbound](public/logo.png)
 
-Your habits hold the line. An idle hack-and-slash game driven by your daily habits, with streaks, food and workouts on one dashboard. Runs in a browser and as an Android app, from the same code.
+Your habits hold the line. An idle hack-and-slash game driven by your daily habits, with streaks, food and workouts on one dashboard. Runs in a browser and as an app for Android and iPhone, from the same code. The iPhone app is not in the App Store yet.
 
 **Android:** [download the latest APK](https://github.com/Bimzy27/Streakbound/releases/latest/download/Streakbound.apk) on your phone and open it. Then add the home screen widget from Settings, or by holding an empty spot on your home screen.
 **Web:** https://bimzy27.github.io/Streakbound/
@@ -51,6 +51,15 @@ One-time setup in the repo settings:
 1. **Secrets and variables, Actions:** add `SIGNING_PASSWORD`, 20 or more random characters. Keep a copy. The first run uses it to create `android/signing.p12`. Android only installs an update when it is signed with the same key, so do not delete that file or change the password.
 2. **Pages:** set Source to **GitHub Actions** to publish the web version.
 
+### iPhone
+
+The project is in `ios/`, with the same app id. `.github/workflows/ios.yml` builds it on a Mac of GitHub's, so none is needed at home. To send a release to TestFlight, add these four secrets once (Secrets and variables, Actions), then start the workflow **iPhone** on `main` with **Send it to TestFlight** ticked:
+
+1. `APPLE_TEAM_ID`: the ten characters under Membership details at [developer.apple.com](https://developer.apple.com/account).
+2. `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY`: a team key with the role **Admin**, made in [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) under Users and Access, Integrations. `ASC_KEY` is all the text of the `.p8` file. Admin is needed because Apple then keeps the certificate itself, so there is none to store or renew.
+
+The app has to exist in App Store Connect first (Apps, +, bundle id `com.bimzy27.streakbound`, with Sign in with Apple switched on for that id).
+
 ## Accounts
 
 Accounts and sync run on a Supabase project. The tables, access rules and functions are in `supabase/migrations`. The app reads the project's address and publishable key from `src/lib/cloudConfig.ts`. Both are public by design: row-level security limits each account to its own records.
@@ -64,6 +73,8 @@ People sign in with Google. Once it is switched on in Supabase the button appear
 3. Under URL Configuration, add the redirect address `com.bimzy27.streakbound://signed-in`, so the Android app gets people back from the browser.
 4. Put the web client's id, which is public, in `GOOGLE_CLIENT` in `src/lib/cloudConfig.ts`. Android then shows the accounts on the phone instead of opening the browser.
 
+The iPhone app also offers Sign in with Apple, because Apple asks for it beside Google. In Supabase, under Sign In / Providers, Apple, switch it on and enter `com.bimzy27.streakbound` under Client IDs. The app signs in on the phone itself, so no secret is needed. Without it the button does not show.
+
 ## Working on it
 
 Needs Node 24. `npm run dev` starts it, `npm run check` runs everything a release has to pass. The small tools are in `tools/`.
@@ -74,4 +85,5 @@ npm run dev       # web app
 npm test          # streaks, calorie plan, food parser
 npm run bots      # plays the pretend players and reports how the game feels
 npm run android   # build and copy into the Android project
+npm run ios       # the same for iPhone, then open ios/App/App.xcodeproj on a Mac
 ```

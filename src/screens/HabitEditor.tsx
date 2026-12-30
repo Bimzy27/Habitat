@@ -3,7 +3,7 @@ import { ChevronDown, Palette, Plus } from 'lucide-react'
 import type { Habit, Schedule, Source, State } from '../lib/types'
 import { DAY_NAMES, today } from '../lib/dates'
 import { AREAS, dropHabit, fromTemplate, get, hasLike, likely, nextColor, saveHabit, set, uid } from '../lib/store'
-import { AppUsage, isAndroid, type PhoneApp } from '../lib/native'
+import { AppUsage, isAndroid, isIOS, isPhone, type PhoneApp } from '../lib/native'
 import { HEALTH } from '../lib/update'
 import { allowReminders } from '../lib/reminders'
 import { syncAll } from '../lib/sync'
@@ -53,7 +53,7 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
     if (!called) { name.current?.focus(); return toast(tr('Give the habit a name first.')) }
     if (sch.type === 'days' && !sch.days.length) return toast(tr('Pick at least one day.'))
     if (src.kind === 'app' && !src.packageName) { setLink(true); return toast(tr('Choose the app to link, or tick the habit yourself.')) }
-    if (h.reminder && !(await allowReminders())) toast(tr('Reminders need notification access. You can allow it in Android settings.'))
+    if (h.reminder && !(await allowReminders())) toast(tr('Reminders need notification access. You can allow it in the settings of your phone.'))
     saveHabit({ ...h, name: called, ...(count ? { target: h.target || 1, unit: h.unit?.trim() || undefined } : { target: 1, unit: undefined }) }); syncAll(); onClose()
   }
   const drop = () => { const { habits, logs } = get(); dropHabit(h.id); onClose(); toast(tr('{what} deleted', { what: habit.name }), () => set(x => ({ ...x, habits, logs }))) }
@@ -77,9 +77,9 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
       {count && <div className="amount"><Num label={tr('Amount for a full day')} value={h.target} min={1} onChange={n => up({ target: n ?? 1 })} /><input aria-label={tr('Unit')} value={h.unit ?? ''} maxLength={12} placeholder={tr('Unit')} disabled={steps} onChange={e => up({ unit: e.target.value || undefined })} /></div>}
       {count && !steps && <div className="chips">{units.filter(u => u !== h.unit).map(u => <button type="button" key={u} onClick={() => up({ unit: u })}>{u}</button>)}</div>}
     </div>
-    {(isAndroid || h.reminder) && <Field label={tr('Reminder')}><input type="time" value={h.reminder ?? ''} disabled={!isAndroid} onChange={e => up({ reminder: e.target.value || undefined })} /></Field>}
+    {(isPhone || h.reminder) && <Field label={tr('Reminder')}><input type="time" value={h.reminder ?? ''} disabled={!isPhone} onChange={e => up({ reminder: e.target.value || undefined })} /></Field>}
     <Fold name={tr('Connect it (optional)')} now={src.kind === 'app' && !src.packageName ? tr('Choose an app') : linkOf(h) || tr('Not connected, you tick it yourself')} open={link} onOpen={setLink}>
-      <Field label={tr('Connect to')} hint={src.kind === 'app' ? tr('Android shows how long the app was open, not what you did in it.') : src.kind === 'workout' ? HEALTH ? tr('Uses workouts you log here or share through Health Connect.') : tr('Uses workouts you log here.') : steps ? tr('Uses the steps your phone shares through Health Connect.') : !isAndroid ? tr('Linking another app needs the Android app.') : undefined}>
+      <Field label={tr('Connect to')} hint={src.kind === 'app' ? isIOS ? tr('Your phone counts the minutes. Sign in with the same account there and here to see them.') : tr('Android shows how long the app was open, not what you did in it.') : src.kind === 'workout' ? HEALTH ? tr('Uses workouts you log here or share through Health Connect.') : tr('Uses workouts you log here.') : isIOS ? undefined : steps ? tr('Uses the steps your phone shares through Health Connect.') : !isAndroid ? tr('Linking another app needs the Android app.') : undefined}>
         <select value={src.kind} onChange={e => setSource(e.target.value as Source['kind'])}>
           <option value="manual">{tr('To nothing, I tick it myself')}</option>{(isAndroid || habit.source.kind === 'app') && <option value="app">{tr('To another app on my phone')}</option>}<option value="workout">{tr('To my workouts')}</option>{(HEALTH || steps) && <option value="steps">{tr('To my steps')}</option>}<option value="food">{tr('To my food log')}</option>
         </select>

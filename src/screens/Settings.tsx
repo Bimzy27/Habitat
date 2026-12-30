@@ -4,10 +4,10 @@ import { Share } from '@capacitor/share'
 import { Check } from 'lucide-react'
 import type { State } from '../lib/types'
 import { connectHealth, syncAll } from '../lib/sync'
-import { AppUsage, isAndroid } from '../lib/native'
+import { AppUsage, isAndroid, isIOS, isPhone } from '../lib/native'
 import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
 import { CONTACT, openUrl, PRIVACY, RULES } from '../lib/links'
-import { checkForUpdate, HEALTH, PLAY, REPO, VERSION, type Update } from '../lib/update'
+import { AI, checkForUpdate, HEALTH, PLAY, STORED, REPO, VERSION, type Update } from '../lib/update'
 import { today } from '../lib/dates'
 import { report } from '../lib/freezes'
 import { reporting, setReporting } from '../lib/faults'
@@ -86,7 +86,7 @@ function Updates() {
     <p className="note">{tr('Streakbound is not a medical device and does not diagnose, treat, cure or prevent any condition. Calories and targets are estimates. Ask a doctor or dietitian for medical advice.')}</p>
     {!LAB && <><label className="check"><input type="checkbox" checked={tell} onChange={e => { setReporting(e.target.checked); setTell(e.target.checked) }} />{tr('Send error reports')}</label>
       <p className="note">{tr('When something breaks, sends what went wrong, the version of the app and your phone model. Never your name, email, habits, food or weight.')}</p></>}
-    <div className="row"><a className="link" href={CONTACT}>{tr('Contact us')}</a><button className="link" onClick={() => openUrl(PRIVACY)}>{tr('Privacy policy')}</button><button className="link" onClick={() => openUrl(RULES)}>{tr('Player rules')}</button>{REPO && !PLAY && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>{tr('All releases')}</button>}{!PLAY && <button className="link" onClick={() => navigator.clipboard.writeText(report()).then(() => toast(tr('Copied')), () => toast(tr('Could not copy it')))}>{tr('Copy fight report')}</button>}</div>
+    <div className="row"><a className="link" href={CONTACT}>{tr('Contact us')}</a><button className="link" onClick={() => openUrl(PRIVACY)}>{tr('Privacy policy')}</button><button className="link" onClick={() => openUrl(RULES)}>{tr('Player rules')}</button>{REPO && !STORED && <button className="link" onClick={() => openUrl(`https://github.com/${REPO}/releases`)}>{tr('All releases')}</button>}{!STORED && <button className="link" onClick={() => navigator.clipboard.writeText(report()).then(() => toast(tr('Copied')), () => toast(tr('Could not copy it')))}>{tr('Copy fight report')}</button>}</div>
   </Card>
 }
 
@@ -113,7 +113,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
   const backup = async () => {
     const name = `streakbound-backup-${today()}.json`, data = exportJson()
     try {
-      if (isAndroid) {
+      if (isPhone) {
         const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache, encoding: Encoding.UTF8 })
         await Share.share({ title: tr('Streakbound backup'), files: [uri] })
       } else {
@@ -127,9 +127,9 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
     <div className="board plain">
       {cloudReady && <div className="w"><AccountCard s={s} /></div>}
       {LAB && <div className="w"><LabCard /></div>}
-      {!LAB && <div className="w"><Connections s={s} /></div>}
+      {!LAB && !isIOS && <div className="w"><Connections s={s} /></div>}
       {isAndroid && !LAB && <div className="w"><Card title={tr('Home screen widget')}><WidgetCard /></Card></div>}
-      <div className="w" id="ai"><Ai s={s} /></div>
+      {AI && <div className="w" id="ai"><Ai s={s} /></div>}
       {!LAB && <div className="w"><Card title={tr('Backup')}>
         {!account && <p className="note">{tr('Your data lives only on this device. Save a backup now and then.')}</p>}
         <div className="row"><button className="btn small solid" onClick={backup}>{tr('Save backup')}</button><button className="btn small" onClick={() => file.current?.click()}>{tr('Restore backup')}</button></div>
@@ -143,7 +143,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
         <LanguagePick />
         <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />{tr('Animate the hero')}</label>
         <button className="link" onClick={() => set(x => ({ ...x, onboarded: false }))}>{tr('Run the setup again')}</button></Card></div>
-      {!LAB && !PLAY && <div className="w"><LabCard /></div>}
+      {!LAB && !STORED && <div className="w"><LabCard /></div>}
       <div className="w"><Updates /></div>
     </div>
   </>

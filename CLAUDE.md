@@ -2,7 +2,7 @@
 
 The app had two other names before 1.10. Do not bring them back anywhere. `src/lib/before.ts` moves saves, sign-ins and backups from the first name to this one, and is the only place in the app that knows it: leave it in, or old installs open empty. The Android app id changed with the name, to `com.bimzy27.streakbound`, so phones see it as another app than the one from before. Never change it again.
 
-Idle hack-and-slash game driven by daily habits, with streaks and calories. One React + TypeScript codebase (Vite), wrapped for Android with Capacitor 9. The owner mostly works from an Android phone, so keep summaries short and finish changes end to end.
+Idle hack-and-slash game driven by daily habits, with streaks and calories. One React + TypeScript codebase (Vite), wrapped for Android and iPhone with Capacitor 9. The owner mostly works from an Android phone, so keep summaries short and finish changes end to end.
 
 ## Shipping
 
@@ -17,6 +17,7 @@ Idle hack-and-slash game driven by daily habits, with streaks and calories. One 
 - Commit subjects become the release notes, so write them for the person using the app.
 - Before a version goes to Google Play it is a release candidate: the skill `release-candidate` (`.claude/skills`) runs every check and asks the owner. Its playthrough video comes from the skill `demo-video`, which is `npm run demo`: a script (`ACTS` in `tools/demo.mjs`) plays the app and films it. When a flow in that script changes, change its step in the same pull request.
 - Google Play gets the same app as a bundle, `Streakbound-google-play-<version>.aab`, on every release (`STORE=play` at build time, `PLAY` in `src/lib/update.ts`). It has no update button and no test lab: Play does not allow an app to update itself. It is uploaded by hand, and only when the owner says so. What its store page says is in `store/listing`, its pictures in `store/pictures` (`npm run store` takes the screenshots again), the release notes in `store/notes`. The words are in all 16 languages (`npm test` checks the lengths): a change to a feature named there changes them too.
+- The iPhone app (`ios/`, workflow `ios.yml`) is not in the App Store yet. A pull request that touches it is built and opened on a simulated iPhone: that is not a check that holds up a merge, so look at it before merging. Started by hand with `upload`, the workflow signs a release that is out and sends it to TestFlight. The secrets it needs are in the README. Never send it on for review unless the owner says so.
 - The press kit for journalists and creators is `press/`, at `/press/` on the website only: `tools/press.sh` adds it when Pages goes out and packs the download, so the phone app stays small. `npm run press` takes its pictures again and `npm run press -- --clip` the gameplay clip. Every claim on it has to be true today: when the price, the platforms, the web address or the numbers there change, change `press/index.html` too.
 - `public/privacypolicy.html`, `delete-account.html` and `rules.html` are the addresses Google Play and Google sign-in know. Never move them. When the app reads, stores or sends something new, change the privacy policy in the same change, and the Data safety form in Play Console before that version goes to Play.
 - Anything read from the phone needs a `Consent` sheet (`components/Consent.tsx`) first, and only ask for Health Connect types that show up in the app.
@@ -59,6 +60,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | The test lab (`rules/lab.ts`, `ui/Lab.tsx`, `lib/lab.ts`) | `npm run smoke -- --walk lab` | it also checks that the real hero stays untouched |
 | `src/bots`, or how a changed number feels | `npm run bots` (25 s, add `-- --days 20` to look further ahead) | the report it prints: every check that says LOOK |
 | Any text a person can read | `npm run words`, `npm test`, then `npm run smoke -- --walk words --lang de --narrow --big` (habits) or `--walk words-game` (game) | what `npm run words` calls missing, and `shots/de-*.png`. `--lang xx` finds texts that never went through `tr` |
+| What is different on an iPhone (`isIOS`, `STORED`, `AI`, `lib/apple.ts`, `lib/safe.ts`) | `npm run smoke -- --walk iphone --access` | `shots/iphone-*.png`. It runs in Chrome: what only WebKit does shows in the `iPhone` run of a pull request, which writes `LOOK` lines and small pictures (`SHOT`, base64) into its log |
 | `supabase/` | `npm run db` (2 s, an empty throwaway Postgres) | then apply it to the live project, and keep the file name equal to the version it got |
 | A flow in the playthrough video, or `tools/film.mjs` | `npm run demo -- --only first` (or `chapter`, `middle`, `end`), about a minute | the video in `out/demo` |
 | `android/`, Capacitor | open a pull request | the `phone` job |
@@ -124,6 +126,12 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - To hide the bots from the leaderboard: `update private.switches set on_now = false where name = 'show_bots'`. To remove them for good, switch the workflow off, then `delete from auth.users where id in (select user_id from private.bots)`. Do one of these before real players arrive.
   - The live bots keep what they earned under older rules, so the checks and the pace in the report come from the same bots played again from day one by the rules of today.
   - A new progression system needs a bot that uses it and a check in `report.ts`.
+- The iPhone app. Rules to keep:
+  - `STORED` in `update.ts` is true for every copy from a store: no update button, no test lab, no link to releases. `AI` is off there, because Apple wants its own way of paying and asking for what goes to an AI: no photo of food, no keys. `HEALTH`, app usage and the widget are only on Android. `isPhone` is for what both phones do (reminders, voice, sharing).
+  - Nothing a person sees there may name Android, Google Play or another way to get the app: Apple turns it away. The `iphone` walk looks for such words. So a text about the phone's settings says "the settings of your phone".
+  - Whoever can sign in with Google must be able to sign in with Apple (`lib/apple.ts`), and the account can be deleted in the app. Both are Apple's rules.
+  - `lib/safe.ts` keeps a second copy of the save in a file, because iOS may throw away what a web page stored. It is read only when the database is empty.
+  - Our own Swift is all in `ios/App/App/Shell.swift`. Why the app asks for the microphone stands in `*.lproj/InfoPlist.strings`, in all 16 languages. A new Capacitor package has to be named in `includePlugins` in `capacitor.config.json`, or it is missing on the iPhone. The one for health stays out: Apple asks about anything that links HealthKit.
 - `src/lib/rating.ts` asks for a rating with Google Play's own card (`RatingPlugin.java`), only in the version from Google Play and only after the chest of a boss, from three full days on, three times at most with 120 days between. Google's rules: no question of our own before the card (such as "do you like it?"), no button that opens it, nothing given for a rating.
 - `src/lib/sound.ts` everything that is heard. `sfx('coin')` plays a sound, `ui/Music.tsx` picks the track. Rules to keep:
   - Habits stay calm: no music there and no clatter from the fight, only what is worth a sound (a habit done, a level, a boss that falls: `BIG`). The owner found more than that obnoxious: finishing any habit is the same one quiet note, never one per habit, and nothing of the fight on top.

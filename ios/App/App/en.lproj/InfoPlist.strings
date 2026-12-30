@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "So you can say what you ate instead of typing it.";
+"NSSpeechRecognitionUsageDescription" = "Turns what you say into text for your food diary. The sound may be sent to Apple for that.";

@@ -54,6 +54,7 @@ In the same SQL editor: `select * from cron.job_run_details order by start_time 
 
 - **`SIGNING_PASSWORD`** opens `android/signing.p12`, which is in this public repository. Whoever has both can sign an app that installs over the one from GitHub. Never make a new key in a hurry: existing installs could not update any more. Tell people to move to the version from Google Play, which Google signs with a key of its own.
 - **The Google client secret:** make a new one in Google Cloud, enter it in Supabase under Authentication, Google, then delete the old one.
+- **The App Store Connect key** (`ASC_KEY`) can upload apps and change the account at Apple. Revoke it in App Store Connect under Users and Access, Integrations, then make a new one and replace the three `ASC_` secrets.
 - **The database password or `service_role` key:** Supabase, Project Settings. The app uses neither. Grafana has a login of its own, `grafana_reader`.
 - **The publishable key and the web client id** are public on purpose.
 - **An account (GitHub, Google, Supabase, Grafana):** change the password, sign out everywhere, check the two-step sign-in.

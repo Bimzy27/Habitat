@@ -16,6 +16,7 @@
      npm run smoke -- --walk rivals  the rivals: a duel that waits, the fight, the third win and its trophy, in the test lab
      npm run smoke -- --walk pets    goals and riddles, meeting a new pet, treats, and each pet in the fight, in the test lab
      npm run smoke -- --walk google  signing in with Google on the web and on a pretend phone, with a pretend account service
+     npm run smoke -- --walk iphone  what is different in the iPhone app: Apple's sign-in, reminders, voice, sharing, and the second copy of the save
      npm run smoke -- --walk dungeons  the raid, the doors, a run, and the chest on Monday, with a pretend account service
      npm run smoke -- --walk packs   supporter packs in the test lab: unknown at first, told once, bought, and what they do elsewhere
      npm run smoke -- --walk store   the daily chest, gems, saving a streak with a shield, and a pause
@@ -551,6 +552,28 @@ const WALKS = {
     // The fight report has to say how it went, or a stutter on somebody's phone stays a riddle.
     await page.evaluate(() => { navigator.clipboard.writeText = async t => { window.copied = t } }); await tab('Habits'); await button('Settings').click(); await button('Copy fight report').click(); await pause(300); const said = await page.evaluate(() => window.copied || ''); check(/\d+ pictures, \d+ ms apart/.test(said) && /fight started/.test(said) && /no longer told to draw/.test(said), 'The fight report is empty'); log(said.split('\n').slice(3).join('\n        '))
     await page.reload(); await page.locator('.stage canvas[data-on]').waitFor(); await pause(2500); await fighting('on a phone that remembers its thread went deaf'); check(page.workers().length === 1, 'The fight tried the deaf thread again, or has no painter')
+  },
+  /** The iPhone app, on a pretend one: nothing that only Android has, signing in with Apple, and a save that comes back when iOS has thrown the page's storage away. */
+  async iphone() {
+    await page.addInitScript({ content: readFileSync('tools/fake-iphone.js', 'utf8') }); const id = '33333333-3333-3333-3333-333333333333', enc = x => Buffer.from(JSON.stringify(x)).toString('base64url'), exp = Math.floor(Date.now() / 1000) + 36000, user = { id, email: 'player@example.com', aud: 'authenticated', app_metadata: { provider: 'apple' }, identities: [{ provider: 'apple' }], user_metadata: {}, created_at: '2026-12-01T00:00:00Z' }, asked = []
+    await page.route(/supabase\.co/, r => {
+      const q = r.request(), u = new URL(q.url()), send = x => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(x) }); if (q.method() === 'OPTIONS') return send({})
+      if (u.pathname.endsWith('/settings')) return send({ external: { google: true, apple: true, email: true } }); if (u.pathname.endsWith('/token')) { asked.push(q.postDataJSON()); return send({ access_token: `${enc({ alg: 'HS256', typ: 'JWT' })}.${enc({ sub: id, exp, role: 'authenticated' })}.eA`, refresh_token: 'r', token_type: 'bearer', expires_in: 36000, expires_at: exp, user }) }
+      if (u.pathname.endsWith('/user')) return send(user); return send(u.pathname.includes('/records') ? [] : null)
+    })
+    // Apple turns an app away that talks about Android, offers another way to get the app, or has a hidden test lab.
+    const clean = async where => { const t = await page.locator('body').innerText(), odd = t.match(/Android|Google Play|Health Connect|Test lab|All releases|widget|Photo|Claude|Gemini/i); check(!odd, `${where}: the iPhone app shows "${odd?.[0]}"`) }
+    await start(); await clean('Today'); await tab('Log'); await pause(500); await look('iphone-log'); await clean('Log')
+    await page.getByRole('dialog').getByRole('button', { name: 'Speak' }).first().click(); await button('Say more').waitFor(); await button('Work out calories').click(); await page.getByText('Check and save').waitFor(); await pause(500); check(await page.getByRole('dialog').locator('input').first().inputValue() === 'Egg', 'Spoken food did not arrive'); await clean('Food'); await close(); if (await page.getByRole('dialog').count()) await close(); await tab('Habits')
+    await page.locator('.stage .lvl').click(); await card('iphone-share', async () => { await button('Share picture').click(); await page.waitForFunction(() => P.shared); check(await page.evaluate(() => P.file.directory === 'CACHE' && P.shared.files.length === 1), 'The phone does not get the picture') }); await button('Back').click()
+    await tab('Habits'); await button('Settings').click(); await pause(500); await look('iphone-settings', true); await clean('Settings')
+    // Apple: closing the sheet signs nobody in, choosing an account does, with a proof made for this moment.
+    await button('Create account').click(); await button('Continue with Apple').waitFor(); await pause(400); await look('iphone-sign-in'); await page.evaluate(() => { P.apple = 'cancelled' }); await button('Continue with Apple').click(); await pause(400); check(!asked.length && await button('Continue with Apple').isEnabled(), 'Closing the sheet of Apple did not go back to the button')
+    await page.evaluate(() => { P.apple = 'proof' }); await button('Continue with Apple').click(); await page.getByText('player@example.com').waitFor(); const { createHash } = await import('node:crypto'), own = asked[0], hash = await page.evaluate(() => P.asked.nonce); check(own?.provider === 'apple' && own.id_token === 'proof' && createHash('sha256').update(own.nonce).digest('hex') === hash, 'The proof from Apple was not used as it should be'); log('signed in with Apple')
+    // The second copy: written when the app goes out of sight, read when the page's own storage is empty.
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')) }); await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('pretend-files:'))); await pause(500)
+    const kept = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('pretend-files:'))); check(kept.every(([k]) => k.includes('LIBRARY_NO_CLOUD')), 'The second copy would go to iCloud: ' + kept.map(k => k[0])); check(!/claudeKey":"\w/.test(kept[0][1]), 'A key is in the second copy')
+    await page.goto('about:blank'); await page.goto(url + 'icon-192.png'); await page.evaluate(() => new Promise((r, no) => { const d = indexedDB.deleteDatabase('streakbound'); d.onsuccess = r; d.onerror = d.onblocked = no })); await page.goto(url); await page.getByText('Stretch').first().waitFor(); check(!await page.getByRole('heading', { name: 'Create your hero' }).count(), 'The hero did not come back'); await fighting('after the save came back'); log('the save came back from the second copy')
   },
   async android() {
     await page.addInitScript({ content: readFileSync('tools/fake-android.js', 'utf8') }); await start(); const snap = () => page.evaluate(() => W.snap); check((await snap())?.days[0].habits.length === 3, 'The widget got no habits')

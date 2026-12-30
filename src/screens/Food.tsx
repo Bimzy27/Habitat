@@ -14,6 +14,7 @@ import { Back, Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/u
 import type { Given, Go } from '../App'
 import { Capacitor } from '@capacitor/core'
 import { hasMouse } from '../lib/desk'
+import { AI } from '../lib/update'
 import { locale, tr } from '../lib/words'
 
 const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'] // saved as they are, and shown as
@@ -56,7 +57,7 @@ function Review({ draft, date, onClose }: { draft: Draft; date: DateKey; onClose
     {draft.preview && <img className="preview" src={draft.preview} alt="Your meal" />}
     <Pick label={tr('Meal')} value={meal} options={MEALS.map(v => ({ v, label: MEAL[v] }))} onChange={setMeal} />
     {note && <p className="note">{note}</p>}
-    {!fresh && <p className="note free">{draft.from ? tr('From a meal you logged before.') : tr('From foods Streakbound already knows.')} {tr('No credits used.')} <button className="link" disabled={busy} onClick={ask}>{busy ? tr('Asking…') : tr('Ask AI instead')}</button></p>}
+    {!fresh && <p className="note free">{draft.from ? tr('From a meal you logged before.') : tr('From foods Streakbound already knows.')} {AI && <>{tr('No credits used.')} <button className="link" disabled={busy} onClick={ask}>{busy ? tr('Asking…') : tr('Ask AI instead')}</button></>}</p>}
     {missing && <p className="callout">{tr('Some foods were not recognised. Type their calories, or remove them.')}</p>}
     <ul className="review">{items.map((x, i) => <li key={i} className={!x.known && !x.kcal ? 'todo' : ''}>
       <input aria-label={tr('Food')} value={x.name} onChange={e => up(i, { name: e.target.value })} />
@@ -100,7 +101,7 @@ function Describe({ s, voice, said = '', onDone, onClose }: { s: State; voice: b
     {canListen() && <button className={'mic' + (on ? ' on' : '')} onClick={() => on ? (stop.current?.(), setOn(false)) : start()}>{on ? <><Square size={18} />{tr('Listening, tap when done')}</> : <><Mic size={18} />{text ? tr('Say more') : tr('Speak')}</>}</button>}
     {err && <p className="callout" role="alert">{err}</p>}
     {!on && hints.length > 0 && !aiReady(s) && <div className="chips">{hints.map(h => <button key={h.name} onClick={() => setText(text.replace(/[^,]*$/, m => m.replace(/(.*(?: and | with )|^\s*)?.*$/, (_, a) => (a ?? '') + h.name.toLowerCase())))}>{h.name}</button>)}</div>}
-    <p className="note">{aiReady(s) ? tr('Foods and meals Streakbound already knows are free. Anything new goes to your AI for an estimate.') : tr('Works offline with about 150 common foods. For anything else, turn on AI estimates in Settings.')}</p>
+    <p className="note">{aiReady(s) ? tr('Foods and meals Streakbound already knows are free. Anything new goes to your AI for an estimate.') : !AI ? tr('Works offline with about 150 common foods.') : tr('Works offline with about 150 common foods. For anything else, turn on AI estimates in Settings.')}</p>
   </Sheet>
 }
 
@@ -153,8 +154,8 @@ export function Food({ s, go, start, given }: { s: State; go: Go; start?: string
       <button className="icon-btn" aria-label={tr('Next day')} disabled={date >= today()} onClick={() => setDate(addDays(date, 1))}><ChevronRight size={22} /></button></header>
     <div className="food-page"><div className="food-day"><section className="card eaten"><p className="big">{t.kcal.toLocaleString(locale)}<span> {p.target ? tr('of {n} kcal', { n: p.target }) : tr('kcal')}</span></p>
       {p.target !== null ? <div className="meter" role="meter" aria-valuemin={0} aria-valuemax={p.target} aria-valuenow={t.kcal} aria-label={tr('Calories eaten')}><i style={{ width: `${Math.min(100, t.kcal / p.target * 100)}%` }} /></div> : <button className="link" onClick={() => go('body')}>{tr('Set a goal')}</button>}</section>
-    <div className="addbar">
-      <button className="main" onClick={() => setMode('photo')}><Glyph name="photo" size={34} />{tr('Photo')}</button>
+    <div className={'addbar' + (AI ? '' : ' three')}>
+      {AI && <button className="main" onClick={() => setMode('photo')}><Glyph name="photo" size={34} />{tr('Photo')}</button>}
       <button onClick={() => setMode('voice')}><Glyph name="speak" size={29} />{tr('Speak')}</button>
       <button onClick={() => setMode('text')}><Glyph name="type" size={29} />{tr('Type')}</button>
       <button onClick={() => setDraft(exact())}><Glyph name="exact" size={29} />{tr('Exact')}</button>

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Check, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react'
-import { askGoogle, choose, clearTrouble, deleteAccount, newPassword, sendReset, signIn, signInWithGoogle, signOut, signUp, skipRecovery, syncNow, unsent, useAccount } from '../lib/cloud'
+import { askGoogle, choose, clearTrouble, deleteAccount, newPassword, sendReset, signIn, signInWithApple, signInWithGoogle, signOut, signUp, skipRecovery, syncNow, unsent, useAccount } from '../lib/cloud'
 import { Field, Sheet, toast } from '../components/ui'
 import { Elsewhere } from '../components/Elsewhere'
 import { inside } from '../lib/inside'
@@ -14,10 +14,14 @@ import { locale, tr } from '../lib/words'
 /** Google's own mark. Its shape and colours are theirs and may not be changed. */
 const G = () => <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" /><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" /></svg>
 
+/** Apple's mark, as theirs has to look on a black button. */
+const AppleMark = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M17.05 12.54c-.03-2.75 2.25-4.07 2.35-4.13-1.28-1.87-3.27-2.13-3.98-2.16-1.7-.17-3.31 1-4.17 1-.86 0-2.19-.97-3.6-.95-1.85.03-3.56 1.08-4.51 2.73-1.92 3.34-.49 8.28 1.38 10.99.92 1.33 2.01 2.82 3.44 2.76 1.38-.05 1.9-.89 3.57-.89 1.66 0 2.14.89 3.6.86 1.49-.02 2.43-1.35 3.34-2.69 1.05-1.54 1.49-3.03 1.51-3.11-.03-.01-2.9-1.11-2.93-4.41zM14.3 4.47c.76-.92 1.27-2.2 1.13-3.47-1.1.04-2.42.73-3.21 1.65-.7.81-1.32 2.12-1.15 3.36 1.22.1 2.47-.62 3.23-1.54z" /></svg>
+
 export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 'up' }) {
-  const [mode, setMode] = useState<'in' | 'up' | 'forgot' | 'confirm' | 'sent'>(first), [byMail, setByMail] = useState(false), { google } = useAccount(), [email, setEmail] = useState(''), [pw, setPw] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [away, setAway] = useState(false)
+  const [mode, setMode] = useState<'in' | 'up' | 'forgot' | 'confirm' | 'sent'>(first), [byMail, setByMail] = useState(false), { google, apple } = useAccount(), [email, setEmail] = useState(''), [pw, setPw] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [away, setAway] = useState(false)
   useEffect(askGoogle, [])
   const viaGoogle = async () => { if (inside()) return setAway(true); setBusy(true); setErr(''); try { if (await signInWithGoogle()) onClose() } catch (x) { setErr((x as Error).message) } finally { setBusy(false) } }
+  const viaApple = async () => { setBusy(true); setErr(''); try { if (await signInWithApple()) onClose() } catch (x) { setErr((x as Error).message) } finally { setBusy(false) } }
   const go = (m: typeof mode) => { setErr(''); setMode(m) }
   const submit = async (e?: FormEvent) => {
     e?.preventDefault(); setErr('')
@@ -38,10 +42,11 @@ export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 
     <p>{tr('We sent a link to {email}. Open it, then come back here.', { email })}</p>{err && <p className="callout" role="alert">{err}</p>}</Sheet>
   const stored = <p className="note">{tr('Your habits, food, weight and synced workouts are stored in your account so each device can show them. API keys are not. A few numbers a day about your progress help balance the game. You can stop that in Settings.')} <button type="button" className="link" onClick={() => openUrl(PRIVACY)}>{tr('Privacy policy')}</button></p>
   if (google && mode !== 'forgot' && (!byMail || mode === 'up')) return <Sheet title={title} onClose={onClose}>
-    <button className="btn full google" disabled={busy} onClick={viaGoogle}><G />{busy ? tr('Waiting for Google…') : tr('Continue with Google')}</button>
+    {apple && <button className="btn full google apple" disabled={busy} onClick={viaApple}><AppleMark />{tr('Continue with Apple')}</button>}
+    <button className="btn full google" disabled={busy} onClick={viaGoogle}><G />{busy && !apple ? tr('Waiting for Google…') : tr('Continue with Google')}</button>
     {err && <p className="callout" role="alert">{err}</p>}
     {stored}
-    {/* New accounts come from Google only, agreed with the owner. Email stays for the accounts made with one. */}
+    {/* New accounts come from Google, and on an iPhone also from Apple, agreed with the owner. Email stays for the accounts made with one. */}
     {mode === 'in' ? <button className="link" onClick={() => { setErr(''); setByMail(true) }}>{tr('Use an email and password')}</button> : <button className="link" onClick={() => go('in')}>{tr('I have an account')}</button>}
   </Sheet>
   return <Sheet title={title} onClose={onClose}>
@@ -87,7 +92,7 @@ export function AccountCard({ s }: { s: State }) {
     {sheet === 'out' && <Sheet title={tr('Sign out')} onClose={() => setSheet(null)}><p>{tr('Your account keeps everything. What should happen to the copy on this device?')}</p>
       <button className="btn full" disabled={busy} onClick={() => leave(false)}>{tr('Keep it here')}</button><button className="btn full danger" disabled={busy} onClick={() => leave(true)}>{tr('Remove it from this device')}</button></Sheet>}
     {sheet === 'delete' && <Sheet title={tr('Delete account')} onClose={() => setSheet(null)}><p>{tr('This removes your account and everything stored in it, for good. Your player name leaves the leaderboard too. The copy on this device stays.')}</p>
-      <button className="btn full danger" disabled={busy} onClick={async () => { setBusy(true); try { await deleteAccount(); toast(tr('Account deleted')); setSheet(null) } catch (e) { toast((e as Error).message) } setBusy(false) }}>{tr('Delete my account')}</button><button className="btn full" onClick={() => setSheet(null)}>{tr('Keep my account')}</button></Sheet>}
+      <button className="btn full danger" disabled={busy} onClick={async () => { setBusy(true); try { const apple = a.user?.apple; await deleteAccount(); toast(apple ? tr('Account deleted. To end the link with Apple too, open the settings of your phone, tap your name, then Sign in with Apple.') : tr('Account deleted')); setSheet(null) } catch (e) { toast((e as Error).message) } setBusy(false) }}>{tr('Delete my account')}</button><button className="btn full" onClick={() => setSheet(null)}>{tr('Keep my account')}</button></Sheet>}
   </Card>
 }
 

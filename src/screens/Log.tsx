@@ -7,14 +7,15 @@ import { toggle } from '../components/HabitRow'
 import { Glyph } from '../components/Glyph'
 import { HabitIcon, Sheet } from '../components/ui'
 import type { Go } from '../App'
+import { AI } from '../lib/update'
 import { locale, tr } from '../lib/words'
 
 /** The + button: everything that can be written down, from anywhere in the app. */
 export function Log({ s, go, onClose }: { s: State; go: Go; onClose: () => void }) {
   const t = today(), open = s.habits.filter(h => !h.archived && isDue(h, t) && !isDone(s, h, t)), to: Go = (...x) => { onClose(); go(...x) }
   return <Sheet title={tr('Log')} onClose={onClose}>
-    <div className="log"><h3>{tr('Food@diary')}</h3><div className="addbar">
-      <button className="main" onClick={() => to('food', 'photo')}><Glyph name="photo" size={34} />{tr('Photo')}</button>
+    <div className="log"><h3>{tr('Food@diary')}</h3><div className={'addbar' + (AI ? '' : ' three')}>
+      {AI && <button className="main" onClick={() => to('food', 'photo')}><Glyph name="photo" size={34} />{tr('Photo')}</button>}
       <button onClick={() => to('food', 'voice')}><Glyph name="speak" size={29} />{tr('Speak')}</button>
       <button onClick={() => to('food', 'text')}><Glyph name="type" size={29} />{tr('Type')}</button>
       <button onClick={() => to('food', 'exact')}><Glyph name="exact" size={29} />{tr('Exact')}</button>

@@ -4,6 +4,9 @@ import type { Go } from '../../App'
 import { Gives, Hint } from '../../components/Hint'
 import { HabitIcon } from '../../components/ui'
 import { isOpen } from '../rules/chapters'
+import { monday } from '../rules/rivals'
+import { themeOf } from '../rules/weekly'
+import { today } from '../../lib/dates'
 import { TUNING } from '../rules/tuning'
 import type { View } from '../rules/types'
 import { Bar, Chest, Coin, ItemIcon, RealmArt, tint } from './bits'
@@ -14,7 +17,7 @@ import { pct, tr } from '../../lib/words'
 
 /** Something can be opened or bought right now. */
 export function GameDot({ s }: { s: State }) { const { v, daily } = useToday(s); return v.rewards.length || daily.length || Object.values(v.ready).some(Boolean) ? <i className="ping" role="img" aria-label={tr('Something is ready')} /> : null }
-export const face = (f: Feature, v: View) => f.icon === 'realm' ? <span className="porthole"><RealmArt i={v.realm} /></span> : f.icon === 'daily' ? <Chest grade="daily" size={52} /> : f.icon.startsWith('tab-') ? <HabitIcon name={f.icon} size={46} /> : <ItemIcon id={f.icon} size={46} />
+export const face = (f: Feature, v: View) => f.icon === 'realm' ? <span className="porthole"><RealmArt i={v.realm} /></span> : f.icon === 'sigil' ? <ItemIcon id={`sigil-${themeOf(monday(today())).id}`} size={46} /> : f.icon === 'daily' ? <Chest grade="daily" size={52} /> : f.icon.startsWith('tab-') ? <HabitIcon name={f.icon} size={46} /> : <ItemIcon id={f.icon} size={46} />
 type Later = { name: string; wave?: number; days?: number }
 /** What a feature waits for: a wave, or full days of habits. */
 export const opening = (f: Feature) => f.opens ? { wave: TUNING.opens[f.opens] } : { days: f.days }

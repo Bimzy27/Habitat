@@ -1,6 +1,7 @@
 /* Pictures for relics and progression systems, in the same hand as the gear. Drawn in a box of about 90 by 90.
    P = shaded solid part, F = flat plane on top, G = gives off light, X = its glow [core, light, main, deep]. */
 import { oval, poly, spin } from './brush.js'
+import { sigils } from './sigils.js'
 
 const oct = (x, y, r, ry = r) => oval(x, y, r, ry)
 const dia = (x, y, r, ry = r) => poly([[x, y - ry], [x + r, y], [x, y + ry], [x - r, y]])
@@ -104,4 +105,5 @@ const ICONS = {
   'sign-boss': { draw(k) { const { P, F } = k; for (const s of [1, -1]) { const q = p => poly(p.map(([x, y]) => [45 + x * s, y])); P(GOLD, q([[14, 34], [30, 26], [40, 8], [36, -14], [56, 12], [54, 38], [36, 56], [20, 56]])); F(GOLD2, q([[20, 56], [36, 56], [54, 38], [55, 24], [42, 38], [18, 46]])) } skull(k, 45, 52, 1.75) } },
   lock: { draw(k) { const { P, F } = k; P(IRON, poly([[22, 46], [22, 22], [34, 6], [56, 6], [68, 22], [68, 46], [56, 46], [56, 27], [50, 19], [40, 19], [34, 27], [34, 46]])); P(GOLD, poly([[4, 34], [20, 42], [70, 42], [86, 34], [82, 82], [66, 94], [24, 94], [8, 82]])); F(GOLD2, poly([[8, 78], [82, 78], [82, 82], [66, 94], [24, 94], [8, 82]])); F('#2c180c', [oct(45, 60, 9), poly([[41, 62], [49, 62], [53, 82], [37, 82]])]) } }
 }
+Object.assign(ICONS, sigils({ BONE, GOLD, GOLD2, IRON, IRON2, dia, skull, star }))
 export { BONE, box, dia, GOLD, GOLD2, ICONS, IRON, IRON2, oct, skull, spark, star }

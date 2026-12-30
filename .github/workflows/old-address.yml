@@ -1,0 +1,34 @@
+name: The old address
+
+# bimzy27.github.io/Streakbound/ was the website until it moved to streakbound.com. Saves of players without an account lie in their browser under that name, and versions of the
+# app that are out link to pages there, so it stays: a page that carries people and their saves over (old-address/), and the same privacy policy, rules and account pages.
+on:
+  push:
+    branches: [main]
+    paths: [old-address/**, tools/old-address.sh, public/*.html, press/**, .github/workflows/old-address.yml]
+  workflow_dispatch:
+
+concurrency: { group: pages }
+permissions: { contents: read, pages: write, id-token: write }
+
+jobs:
+  old:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - id: new
+        name: Can streakbound.com take saves in?
+        run: |
+          # 1.44 is the first version that does. Before that, sending anybody there would lose their hero.
+          V=$(curl -fsS -m 20 https://streakbound.com/version.txt | tr -d v || true); echo "streakbound.com shows ${V:-nothing}"
+          if [ -n "$V" ] && [ "$(printf '1.44\n%s\n' "$V" | sort -V | head -1)" = 1.44 ]; then echo ok=yes >> "$GITHUB_OUTPUT"; else echo '::warning::Left as it was: streakbound.com is not ready to take saves in'; fi
+      - if: steps.new.outputs.ok == 'yes'
+        run: bash tools/old-address.sh
+      - if: steps.new.outputs.ok == 'yes'
+        uses: actions/upload-pages-artifact@v4
+        with: { path: out/old }
+      - if: steps.new.outputs.ok == 'yes'
+        id: d
+        uses: actions/deploy-pages@v4

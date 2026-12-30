@@ -13,9 +13,9 @@ try {
   }
 } catch { /* no storage here */ }
 
-/** What the old database holds, or null when there is none. A failure to read it is thrown: starting empty would look like everything was lost. */
-export const oldSave = () => new Promise<{ s: unknown; m: unknown } | null>((ok, no) => {
-  const r = indexedDB.open(WAS, 1)
+/** What the database of this name holds, or null when there is none. A failure to read it is thrown: starting empty would look like everything was lost. */
+export const peek = (name: string) => new Promise<{ s: unknown; m: unknown } | null>((ok, no) => {
+  const r = indexedDB.open(name, 1)
   let none = false
   r.onupgradeneeded = () => { none = true; r.transaction!.abort() } // it never existed, and this keeps it that way
   r.onerror = () => none ? ok(null) : no(r.error)
@@ -25,6 +25,7 @@ export const oldSave = () => new Promise<{ s: unknown; m: unknown } | null>((ok,
     t.onerror = () => { d.close(); no(t.error) }
   }
 })
+export const oldSave = () => peek(WAS)
 /** Once the new database is known to hold the save, the old copy only takes up room. */
 export const forgetOld = () => { for (const n of [WAS, `${WAS}-lab`]) indexedDB.deleteDatabase(n) }
 /** Backups made before the rename still open. */

@@ -5,7 +5,7 @@
 Your habits hold the line. An idle hack-and-slash game driven by your daily habits, with streaks, food and workouts on one dashboard. Runs in a browser and as an Android app, from the same code.
 
 **Android:** [download the latest APK](https://github.com/Bimzy27/Streakbound/releases/latest/download/Streakbound.apk) on your phone and open it. Then add the home screen widget from Settings, or by holding an empty spot on your home screen.
-**Web:** https://bimzy27.github.io/Streakbound/
+**Web:** https://streakbound.com/
 
 ## What it does
 

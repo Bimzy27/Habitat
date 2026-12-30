@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
-import { CLOUD_KEY, CLOUD_URL, WEB_APP } from './cloudConfig'
+import { CLOUD_KEY, CLOUD_URL, comeBack } from './cloudConfig'
 import { LAB } from './lab'
 import { googleOn, listenForGoogle, withGoogle } from './google'
 import { adopt, combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, startOver, syncOnce } from './engine'
@@ -120,12 +120,12 @@ export const signIn = (email: string, password: string) => run(db!.auth.signInWi
 export const signInWithGoogle = async () => { try { return await withGoogle(db!) } catch (e) { throw new Error(say(e as Error)) } }
 /** Returns true when signed in straight away, false when a confirmation email is on its way. */
 export async function signUp(email: string, password: string): Promise<boolean> {
-  const { data, error } = await db!.auth.signUp({ email, password, options: { emailRedirectTo: WEB_APP } })
+  const { data, error } = await db!.auth.signUp({ email, password, options: { emailRedirectTo: comeBack() } })
   if (error) throw new Error(/already/i.test(error.message) ? tr('That email already has an account. Sign in instead.') : say(error))
   if (data.user && !data.user.identities?.length) throw new Error(tr('That email already has an account. Sign in instead.'))
   return !!data.session
 }
-export const sendReset = (email: string) => run(db!.auth.resetPasswordForEmail(email, { redirectTo: WEB_APP }))
+export const sendReset = (email: string) => run(db!.auth.resetPasswordForEmail(email, { redirectTo: comeBack() }))
 export const newPassword = async (password: string) => { await run(db!.auth.updateUser({ password })); put({ recovering: false }) }
 export const skipRecovery = () => put({ recovering: false })
 export const unsent = () => Object.keys(getMeta()?.dirty ?? {}).length

@@ -48,6 +48,8 @@ export function drawItem(cv: HTMLCanvasElement, id: string): Promise<void>
 /** Gets the paintings of this hero in this gear ready. stand() shows only what is there. */
 export function dress(race: string | undefined, worn: Worn): Promise<void>
 export function stand(cv: HTMLCanvasElement, o: { realm?: number; tier?: number; worn: Worn; race?: string; shot?: [number, number, number] }): Fight
+/** The scenery of a realm as a still, over the whole canvas. s: how large, feet: how far down the ground is. */
+export function backdrop(cv: HTMLCanvasElement, realm: number, o: { s: number; feet: number }): Promise<void>
 export const palette: { dark: string; panel: string; rim: string; hot: string }[]
 /** One live fight with its own clock, see src/game/ui/live.ts for what it can be told. */
 export class Show { constructor(cv: HTMLCanvasElement, o: object) }

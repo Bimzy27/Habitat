@@ -17,6 +17,7 @@ import type { Game, View } from '../rules/types'
 import { Bar, ItemIcon, PixelButton, Rank, RealmArt } from './bits'
 import { days, Nameplate } from './Nameplate'
 import { NamePicker, Poster, Profile } from './Ranks'
+import { ShareHero } from './Share'
 import { Level } from './Signs'
 import { num, pct, tr } from '../../lib/words'
 import './me.css'
@@ -36,6 +37,7 @@ export function Card({ s, v, go }: Props) {
     <h2><HabitIcon name="tab-ranks" size={28} />{tr('What other players see')}</h2>
     <Poster s={s} p={p} />
     <Nameplate p={p} onClick={named ? () => setOpen(true) : undefined} />
+    <ShareHero p={p} named={named} realm={v.realm} />
     {named ? p.listed === false && <p className="callout">{tr('You are hidden, so nobody sees you on the board. Turn it back on in your profile.')}</p>
       : cloudReady && !LAB && (!user || known) && <div className="unnamed"><p>{tr('Choose a name to join. Until you do, nobody can see you.')}</p><PixelButton main onClick={() => user ? setNaming(true) : go('ranks')}>{user ? tr('Choose your name') : tr('Take your place')}</PixelButton></div>}
     {open && named && <Profile s={s} p={p} onClose={() => setOpen(false)} />}

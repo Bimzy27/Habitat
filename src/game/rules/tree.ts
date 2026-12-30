@@ -1,5 +1,6 @@
 import type { Game } from './types'
 import type { Attr } from './stats'
+import { drilled } from './drills'
 import { perk } from './patron'
 import { tokensOf } from './purse'
 import { TUNING as T } from './tuning'
@@ -20,7 +21,7 @@ export type NodeKind = 'small' | 'notable' | 'skill' | 'keystone'
 /** What nodes add up to. Fractions, but for the ones that count something. The first group ends up in the character sheet (layers.ts), the rest changes a rule somewhere. */
 export type Gift = Attr | 'off' | 'tough' | 'rec' | 'all' | 'boss' | 'crit' | 'guard' | 'dodge' | 'surge' | 'gold' | 'work' | 'plume' | 'boots' | 'way' | 'drill' | 'trunk'
   | 'blood' | 'every' | 'weapon' | 'rush' | 'scars' | 'cut' | 'sets' | 'away' | 'after' | 'storm' | 'points' | 'rested' | 'creature' | 'haggle' | 'purse' | 'relics' | 'stew' | 'gear' | 'delve' | 'masters'
-  | 'jewelry' | 'conquer' | 'rend' | 'blow' | 'dash' | 'crown' | 'scholar' | 'seal' | 'habit' | 'rain' | 'plate' | 'hold' | 'stones' | 'keep' | 'stride' | 'further' | 'pals' | 'wake' | 'leap' | 'forge' | 'coffers' | 'tools' | 'interest' | 'jack' | 'thrift' | 'cook' | 'finds' | 'carve'
+  | 'jewelry' | 'conquer' | 'rend' | 'blow' | 'dash' | 'crown' | 'scholar' | 'seal' | 'habit' | 'rain' | 'plate' | 'hold' | 'stones' | 'keep' | 'stride' | 'further' | 'pals' | 'wake' | 'leap' | 'forge' | 'coffers' | 'tools' | 'interest' | 'jack' | 'thrift' | 'cook' | 'finds' | 'carve' | 'spells'
 export interface Node { id: string; kind: NodeKind; branch: number; name?: string; icon: string; cost: number; gives: Partial<Record<Gift, number>>; at: [number, number]; next: string[] }
 export interface Branch { id: string; name: string; color: string }
 export const BRANCHES: Branch[] = [
@@ -46,7 +47,7 @@ const SAYS: Record<Gift, (n: number) => string> = {
   plate: n => tr('Armor counts for {p} more', p(n)), hold: n => tr('You last {p} longer against bosses', p(n)), stones: n => tr('Stones from the mine count for {p} more', p(n)), keep: n => tr('The stronghold gives {p} more', p(n)),
   stride: n => tr('The first {n} waves of each realm fall twice as fast', { n }), further: n => tr('Start another {p} further along', p(n)), pals: n => tr('Pets help {p} more', p(n)), wake: n => tr('Waves you know fall {p} faster for each full ascension, up to {n}', { p: pct(n), n: num(T.tree.scars) }), leap: n => tr('Habits push you {p} further through waves you know', p(n)),
   forge: n => tr('Gear upgrades cost {p} less gold', p(n)), coffers: n => tr('+{p} gold in chests', p(n)), tools: n => tr('Better tools cost {p} less', p(n)), interest: n => tr('+{p} gold for each point of Rested', p(n)), jack: n => tr('Waves drop {p} more gold', p(n)),
-  thrift: n => tr('Gear upgrades take {p} less ore', p(n)), cook: n => tr('Dishes give {p} more', p(n)), finds: n => tr('Keepsakes count for {p} more', p(n)), carve: n => tr('Totems count for {p} more', p(n))
+  thrift: n => tr('Gear upgrades take {p} less ore', p(n)), cook: n => tr('Dishes give {p} more', p(n)), finds: n => tr('Keepsakes count for {p} more', p(n)), carve: n => tr('Totems count for {p} more', p(n)), spells: n => tr('Spells count for {p} more', p(n))
 }
 export const says = (k: Gift, n: number) => SAYS[k](n)
 /** What stands on a node. */
@@ -117,8 +118,8 @@ function grown(g: Pick<Game, 'tree'>, k: Gift): number {
   let s = sums.get(g.tree); if (!s) { s = {}; for (const id of new Set(g.tree)) for (const [q, v] of Object.entries(NODE[id]?.gives ?? {}) as [Gift, number][]) s[q] = (s[q] ?? 0) + v; sums.set(g.tree, s) }
   return s[k] ?? 0
 }
-/** What a rule asks for: his nodes and, for a supporter, the small thanks on top. */
-export const gift = (g: Pick<Game, 'tree'> & { ledger?: Game['ledger'] }, k: Gift): number => grown(g, k) + perk(g, k)
+/** What a rule asks for: his nodes, what the trainer taught him (drills.ts) and, for a supporter, the small thanks on top. */
+export const gift = (g: Pick<Game, 'tree'> & Partial<Pick<Game, 'ledger' | 'train' | 'vow'>>, k: Gift): number => grown(g, k) + drilled(g, k) + perk(g, k)
 export const hasNode = (g: Pick<Game, 'tree'>, id: string) => !!g.tree?.includes(id)
 /** The skills that show in the fight, one for each branch. Its greater one takes its place and is seen three times over. */
 export const skillsOf = (g: Pick<Game, 'tree'>) => BRANCHES.flatMap(({ id }) => { const big = hasNode(g, `${id}-y`); return big || hasNode(g, `${id}-s`) ? [{ id, name: NODE[`${id}-${big ? 'y' : 's'}`].name!, big }] : [] })

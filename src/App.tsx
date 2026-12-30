@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { App as Native } from '@capacitor/app'
 import { SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core'
@@ -39,6 +39,7 @@ import { HomeWidget, type Wish } from './widget/HomeWidget'
 import { tr } from './lib/words'
 import { shown } from './lib/flags'
 import { scene, setSound } from './lib/sound'
+import { toTitle } from './lib/access'
 import { Music } from './game/ui/Music'
 import './desk.css'
 
@@ -76,6 +77,7 @@ export function App() {
     if (isAndroid) return
     const step = () => { if (isDesk()) { setLog(false); setAt(a => ({ tab: kept(), n: a.n + 1 })) } }; addEventListener('popstate', step); return () => removeEventListener('popstate', step)
   }, [])
+  const came = useRef(at); useEffect(() => { if (came.current !== at) { came.current = at; toTitle() } }, [at])
   // Keys, on a desktop: both sides, writing something down, and a number for each habit of today.
   const live = s.onboarded && !create
   useEffect(() => {

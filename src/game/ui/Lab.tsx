@@ -105,7 +105,7 @@ function Tools({ s, onClose }: { s: State; onClose: () => void }) {
   const run = (id: string, f: () => Promise<void>) => { setBusy(id); setErr(''); setTimeout(() => f().catch(e => setErr(String((e as Error).message ?? e))).finally(() => setBusy('')), 30) }
   return <Sheet title="Test lab" onClose={onClose}>
     <div className="game itemview lab-tools" style={tint(art, v.realm)}>
-      <div className="slots" role="radiogroup" aria-label="Tools">{TABS.map(([k, n]) => <button key={k} role="radio" aria-checked={tab === k} aria-selected={tab === k} onClick={() => setTab(k)}>{n}</button>)}</div>
+      <div className="slots" role="radiogroup" aria-label="Tools">{TABS.map(([k, n]) => <button key={k} role="radio" aria-checked={tab === k} onClick={() => setTab(k)}>{n}</button>)}</div>
       <p className="now">{fmt(today(), { weekday: 'short', day: 'numeric', month: 'short' })}, {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}<br />Level {v.level}, wave {v.wave.toLocaleString()}, {v.power.toLocaleString()} power, {Math.floor(g.gold).toLocaleString()} gold</p>
       {err && <p className="callout" role="alert">{err}</p>}
       {tab === 'profiles' && <Profiles busy={busy} run={run} />}{tab === 'time' && <Time busy={busy} run={run} />}{tab === 'hero' && <Hero s={s} />}{tab === 'items' && <Items s={s} />}

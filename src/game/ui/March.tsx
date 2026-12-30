@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
+import { toHeading } from '../../lib/access'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { Ask, Gives } from '../../components/Hint'
@@ -96,7 +97,7 @@ function Gates({ s, v, onClose }: { s: State; v: View; onClose: () => void }) {
   useLayoutEffect(() => { soon('swing', 'hit', 'thump', 'crit', 'parry', 'slam', 'land', 'bow', 'block', 'bolt', 'fell', 'victory', 'roar-' + fort.realm); const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current()) }, [])
   const go = () => { let out: ReturnType<typeof storm> = null; play(g => { out = storm(gather(g, today()), v.rate, Date.now()); return out?.g ?? g }); if (!out) return onClose(); setAt(isStill() ? blows.length : 0); setOver(isStill()); setEnd(out) }
   const hit = (b: number) => Math.max(1, Math.round(v.power * b)), hits = useMemo<Hit[] | null>(() => end && blows.map(b => ({ text: num(hit(b)), top: b >= Math.max(...blows) * .99 })), [end]), max = blows.reduce((a, b) => a + hit(b), 0), left = done ? 0 : max - blows.slice(0, at).reduce((a, b) => a + hit(b), 0)
-  useEffect(() => { if (done) { sfx('victory'); if (!isStill()) party(box.current) } }, [done])
+  useEffect(() => { if (done) { toHeading(box.current); sfx('victory'); if (!isStill()) party(box.current) } }, [done])
   useLayoutEffect(() => { const p = pit.current, a = box.current?.querySelector<HTMLElement>('.bout'); if (!p || !a) return; const fit = () => setTop(p.offsetTop + p.offsetHeight - a.offsetHeight), eye = new ResizeObserver(fit); fit(); eye.observe(p); eye.observe(a); eye.observe(box.current!); return () => eye.disconnect() }, [end, done])
   const fighting = !!end && !done; useEffect(() => { if (fighting) return borrow('boss') }, [fighting])
   return <dialog ref={box} className={`game delve gates ${end ? done ? 'is-over' : 'is-fight' : 'is-choose'}`} aria-label={fort.name} onCancel={e => { e.preventDefault(); onClose() }}>

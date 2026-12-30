@@ -10,6 +10,7 @@ import './bound.css'
 import './habits.css'
 import './game/ui/game.css'
 import './game/ui/ranks.css'
+import './big.css'
 import { load } from './lib/store'
 import { startCloud } from './lib/cloud'
 import { App } from './App'
@@ -18,9 +19,12 @@ import { tr } from './lib/words'
 import { watch } from './lib/freezes'
 import { listen } from './lib/sound'
 import { fault } from './lib/faults'
+import { arrowKeys, watchText } from './lib/access'
 
 watch()
 listen()
+watchText()
+arrowKeys()
 
 const Lab = LAB ? lazy(() => import('./game/ui/Lab')) : null
 const root = createRoot(document.getElementById('root')!)

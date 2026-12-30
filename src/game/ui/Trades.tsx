@@ -40,7 +40,7 @@ function Found({ t }: { t: TradeView }) {
 
 const Row = ({ id, name, says, children, on, pick }: { id: string; name: string; says: string; children: ReactNode; on?: boolean; pick?: () => void }) => {
   const words = <><ItemIcon id={id} size={44} /><span><b>{name}</b><small>{says}</small></span></>
-  return <li className={on ? 'on' : ''}>{pick ? <button className="pick" role="radio" aria-checked={!!on} onClick={pick}>{words}</button> : <div className="pick">{words}</div>}{children}</li>
+  return <li className={on ? 'on' : ''} role={pick ? 'none' : undefined}>{pick ? <button className="pick" role="radio" aria-checked={!!on} onClick={pick}>{words}</button> : <div className="pick">{words}</div>}{children}</li>
 }
 
 /** What a full day of habits brings to do in each. */

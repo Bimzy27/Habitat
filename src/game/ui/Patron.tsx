@@ -8,7 +8,7 @@ import { get, set } from '../../lib/store'
 import { sfx } from '../../lib/sound'
 import { till } from '../../lib/till'
 import { Ask, Hint } from '../../components/Hint'
-import { burst } from '../../components/juice'
+import { burst, isStill } from '../../components/juice'
 import { Sheet, toast } from '../../components/ui'
 import { deliver, hasPack, type PackId, PACKS, pointsOf, showsPacks, tell, type Tier, tierAt, tierOf, TIERS, toTell } from '../rules/patron'
 import { type Gift, says, thanksWith } from '../rules/tree'
@@ -56,7 +56,7 @@ export function Packs({ g }: { g: Game }) {
     setBusy(true)
     try {
       const o = await till!.pay(id); if (!o) return
-      play(x => deliver(x, [o], Date.now())); sfx('found-3'); burst(ref.current, { n: 26, reach: 130, size: 18, ring: true, colors: ['#ffd45c', '#ffe9a8', '#ff8a2b'] }); toast(tr('Thank you! You are at supporter tier {n} now', { n: num(tierOf(get().game)) })); ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      play(x => deliver(x, [o], Date.now())); sfx('found-3'); burst(ref.current, { n: 26, reach: 130, size: 18, ring: true, colors: ['#ffd45c', '#ffe9a8', '#ff8a2b'] }); toast(tr('Thank you! You are at supporter tier {n} now', { n: num(tierOf(get().game)) })); ref.current?.scrollIntoView({ block: 'center', behavior: isStill() ? 'auto' : 'smooth' })
     } catch (e) { fault('packs', e); toast(tr('That did not work, and nothing was bought. Try again later.')) } finally { setBusy(false) }
   }
   return <div className="patron">

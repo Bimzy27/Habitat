@@ -7,7 +7,7 @@ import { tokensOf } from '../rules/purse'
 import { TUNING as T } from '../rules/tuning'
 import { BRANCHES, canGrow, canUproot, grow, growAll, hasNode, linesOf, LINKS, loose, NODE, type Node, type NodeKind, NODES, paid, REACH, tiesOf, uproot, wayTo } from '../rules/tree'
 import { Sheet } from '../../components/ui'
-import { burst, punch } from '../../components/juice'
+import { burst, isStill, punch } from '../../components/juice'
 import { sfx } from '../../lib/sound'
 import { locale, spell, tr } from '../../lib/words'
 import { Count, ItemIcon, PixelButton, PowerPop } from './bits'
@@ -48,7 +48,7 @@ export function Tree({ g, v }: { g: Game; v: View }) {
   }, [])
   const learn = () => { const kinds = way.map(n => NODE[n].kind), big = kinds.some(k => k !== 'small'); play(x => grow(x, id)); if (big) sfx(kinds.includes('skill') ? 'levelup' : 'surge'); for (const n of way) { const el = box.current?.querySelector(`[data-node="${n}"]`); if (el) burst(el as HTMLElement, { ring: true, n: NODE[n].kind === 'small' ? 10 : 24, reach: NODE[n].kind === 'small' ? 50 : 100 }) } punch(purse.current, 1.25, 420) }
   // On a small phone what a node does stands below the edge, so a tap brings it up.
-  const pick = (n: string) => { setId(n); requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })) }
+  const pick = (n: string) => { setId(n); requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'nearest', behavior: isStill() ? 'auto' : 'smooth' })) }
   // What only changes when nodes are bought or chosen, so the fight's clock does not draw the whole web again every second.
   const web = useMemo(() => <>
     <svg viewBox={`${-REACH} ${-REACH} ${size} ${size}`} width={size} height={size} aria-hidden>

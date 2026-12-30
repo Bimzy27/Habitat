@@ -11,4 +11,6 @@
 .weak { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; } .weak li { display: flex; align-items: center; justify-content: space-between; gap: 10px; } .weak b { display: inline-flex; align-items: center; gap: 5px; font-weight: 400; }
 .road .item { flex: none; margin: 0 -3px; }
 .doll .low { display: grid; grid-template-columns: repeat(6, minmax(0, 48px)); gap: 4px 6px; } .doll .low button { position: relative; width: 100%; } .doll .low .badge { position: absolute; right: -5px; bottom: -6px; } .itip .fights { display: flex; align-items: center; gap: 6px; }
+/* The light of an open chest shines right behind these words. */
+.trove .show :is(strong, em, .signs) { text-shadow: 0 2px 0 #0c0a20, 0 -1px 0 #0c0a20, 1.5px 0 0 #0c0a20, -1.5px 0 0 #0c0a20, 0 2px 6px rgb(8 6 22 / .7); } .trove .show .sign > b { text-shadow: none; }
 .trove .teaches { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; color: #ffd45c; font-style: normal; }

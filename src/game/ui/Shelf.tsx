@@ -19,8 +19,8 @@ export function Shelf({ pages }: { pages: Page[] }) {
     return list.filter(x => x.all.length)
   }, [pages, by, only])
   return <>
-    <div className="sift"><div className="slots thirds" role="radiogroup" aria-label={tr('Order by')}>{ORDERS.map(([k, n]) => <button key={k} role="radio" aria-checked={by === k} aria-selected={by === k} onClick={() => setBy(k)}>{n}</button>)}</div>
-      <div className="slots thirds rarities" role="radiogroup" aria-label={tr('Rarity')}>{[null, ...BEST].map(r => <button key={r ?? 'all'} role="radio" aria-checked={only === r} aria-selected={only === r} style={r ? { ['--r' as string]: RARITY[r].color } : undefined} onClick={() => setOnly(r)}>{r ? RARITY[r].name : tr('All@rarity')}</button>)}</div></div>
+    <div className="sift"><div className="slots thirds" role="radiogroup" aria-label={tr('Order by')}>{ORDERS.map(([k, n]) => <button key={k} role="radio" aria-checked={by === k} onClick={() => setBy(k)}>{n}</button>)}</div>
+      <div className="slots thirds rarities" role="radiogroup" aria-label={tr('Rarity')}>{[null, ...BEST].map(r => <button key={r ?? 'all'} role="radio" aria-checked={only === r} style={r ? { ['--r' as string]: RARITY[r].color } : undefined} onClick={() => setOnly(r)}>{r ? RARITY[r].name : tr('All@rarity')}</button>)}</div></div>
     {parts.map(x => <section key={x.id}><h3 className="split"><span>{x.name}</span><small>{x.count}</small></h3>
       <ul className="bag pages">{x.all.map(p => { const r = RARITY[ITEM[p.id].rarity]; return <li key={p.id} className={'rated' + (p.has ? ' has' : '')} style={{ ['--r' as string]: r.color }} aria-label={`${p.has ? p.name : tr('{what}, not found yet', { what: p.name })}, ${r.name}`}><ItemIcon id={p.icon} size={52} hidden={!p.has} /><span>{p.name}</span><small>{r.name}</small></li> })}</ul></section>)}
   </>

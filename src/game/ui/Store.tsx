@@ -62,13 +62,14 @@ export function Daily({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) {
 
 const LET = labelled('streakbound-let-go')
 const letGo = (): string => { try { return localStorage.getItem(LET) ?? '' } catch { return '' } }
-/** Over the habits of today: a daily chest to open, a streak that can still be saved, or the pause that is running. Shows nothing on any other day. */
-export function StreakCare({ s }: { s: State }) {
+/** Under the habits of today: a daily chest to open. It comes up as a habit is ticked, so it must not push the list away from under a finger. */
+export function DailyReady({ s }: { s: State }) {
   const { daily, v } = useToday(s), [list, setList] = useState<Reward[] | null>(null)
-  return <>{daily.length > 0 && !list && <div className="care" role="status"><Chest grade="daily" size={64} /><div><h2>{daily.length > 1 ? tr('{n} daily chest|{n} daily chests', { n: daily.length }) : tr('Daily chest')}</h2></div><div className="row"><button className="btn solid" onClick={() => setList(daily)}>{tr('Open the daily chest')}</button></div></div>}
-    <Saver s={s} />{list && <div className="game"><Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} /></div>}</>
+  if (list) return <div className="game"><Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} /></div>
+  return daily.length > 0 ? <div className="care" role="status"><Chest grade="daily" size={64} /><div><h2>{daily.length > 1 ? tr('{n} daily chest|{n} daily chests', { n: daily.length }) : tr('Daily chest')}</h2></div><div className="row"><button className="btn solid" onClick={() => setList(daily)}>{tr('Open the daily chest')}</button></div></div> : null
 }
-function Saver({ s }: { s: State }) {
+/** Over the habits of today: a streak that can still be saved, or the pause that is running. Shows nothing on any other day. */
+export function StreakCare({ s }: { s: State }) {
   const [gone, setGone] = useState(letGo), r = useMemo(() => rescue(s, today()), facts(s)), n = tokensOf(s.game, 'shield'), key = r?.days.join() ?? '', paused = until(s)
   if (r && key !== gone && n >= r.days.length) {
     const need = r.days.length, when = need === 1 ? name(r.days[0]) : ''

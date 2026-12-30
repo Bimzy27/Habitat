@@ -26,8 +26,8 @@ export const openApp = async (h: Habit) => {
 }
 export const sourceNote = (h: Habit) => h.source.kind === 'workout' ? tr('From your workouts') : h.source.kind === 'steps' ? tr('From your steps') : tr('From your food log')
 
-/** gives: what it is worth in the game. Only shown for today, where it can still be earned. */
-export function HabitRow({ s, h: habit, d, plain, gives }: { s: State; h: Habit; d: DateKey; plain?: boolean; gives?: Worth }) {
+/** gives: what it is worth in the game. Only shown for today, where it can still be earned. first: the very first one of a new player, which shows where to tap. */
+export function HabitRow({ s, h: habit, d, plain, gives, first }: { s: State; h: Habit; d: DateKey; plain?: boolean; gives?: Worth; first?: boolean }) {
   const h = on(habit, d), v = valueOn(s, h, d), done = isDone(s, h, d), k = streak(s, habit), count = h.target > 1
   // However it was finished, by hand, by a counter or by another app, the ring bursts. Only after the fact, so ticking is never slowed.
   const tick = useRef<HTMLButtonElement>(null), was = useRef({ done, d })
@@ -36,9 +36,9 @@ export function HabitRow({ s, h: habit, d, plain, gives }: { s: State; h: Habit;
   const wk = h.schedule.type === 'weekly' ? tr('{k} of {n} this week', { k: weekCount(s, h, weekStart(d)), n: h.schedule.times }) : ''
   // Time in a linked app shows whether it ticks the habit or not.
   const mins = h.source.kind === 'app' ? Math.floor(s.appUsage[h.source.packageName]?.[d] ?? 0) : 0
-  const sub = [h.source.kind === 'app' ? mins > 0 ? tr('{n} min in {app}', { n: mins, app: h.source.appName }) : '' : isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? spell(k.current, k.unit) : ''].filter(Boolean)
+  const sub = [first ? tr('Tap the icon when done') : '', h.source.kind === 'app' ? mins > 0 ? tr('{n} min in {app}', { n: mins, app: h.source.appName }) : '' : isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? spell(k.current, k.unit) : ''].filter(Boolean)
   return (
-    <li className={'habit' + (done ? ' done' : '')} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
+    <li className={'habit' + (done ? ' done' : first ? ' first' : '')} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
       <button ref={tick} className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, habit, d)}>
         {count && !done && <svg className="ring" viewBox="0 0 52 52" aria-hidden><circle cx="26" cy="26" r="24.5" pathLength="100" strokeDasharray={`${Math.min(100, (v / h.target) * 100)} 100`} /></svg>}
         <HabitIcon name={h.icon} size={36} />

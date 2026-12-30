@@ -7,6 +7,7 @@ export const TUNING = {
   fullDay: 100,
   extraDeed: 25, // each session of a "times a week" habit, up to the weekly goal
   extraAlone: 100, // the first one on a day with nothing else planned: he did what the day asked, so it is a full day. More that day add extraDeed each
+  extraWeek: 500, // the sessions of a week share this when little else is planned, so three gym visits are a good week and not three sevenths of one. Never less than extraAlone each, never more than dayCap
   dayCap: 150,
   backfillDays: 7, // how far back late syncs and forgotten ticks still count
 
@@ -57,7 +58,12 @@ export const TUNING = {
   later: { hand: 28, table: 45, old: 60, twin: 84 }, // and what comes after that, in full days of habits (LATER in chapters.ts)
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
   cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2), spell: (level: number) => 3 + Math.floor(level * .6) },
-  train: { each: 0.015, cost: 20, grows: 1.4 }, // of its attribute, per lesson
+  // The trainer (drills.ts). each: of its attribute, per lesson. drills: the wave that opens one, what a lesson adds, and how many times the plain price it costs.
+  // A steady player gets past wave 130 on day 3, 550 in two weeks, 1200 in a month and 1500 in six weeks. No two open on the wave of another system.
+  train: { each: 0.015, cost: 20, grows: 1.4, drills: {
+    edge: [21, 0.003, 2], plunder: [71, 0.015, 4], giants: [101, 0.01, 6], spells: [171, 0.01, 20], lore: [261, 0.01, 40], delve: [331, 0.015, 80],
+    march: [451, 0.01, 200], toil: [601, 0.01, 600], guard: [751, 0.003, 1500], beasts: [951, 0.015, 4000], paths: [1251, 0.02, 12_000], master: [1601, 0.005, 30_000]
+  } as Record<'edge' | 'plunder' | 'giants' | 'spells' | 'lore' | 'delve' | 'march' | 'toil' | 'guard' | 'beasts' | 'paths' | 'master', [number, number, number]> },
   study: { each: 0.02, enchant: 0.025, gold: 60, grows: 1.6, hours: [0.5, 1, 2, 4, 6, 8, 12, 16, 20, 24], habitHours: 3 },
   // Spells (spells.ts). effort: what a scroll takes, weapon: scrolls that come with each weapon found. star: levels to a star, max: five stars.
   // What a level and a star add, times what that kind of bonus counts for: a hundredth of crit is worth more than a hundredth of damage.

@@ -183,3 +183,6 @@ input[type='number'] { appearance: textfield; } input[type='number']::-webkit-in
 .loud input::-webkit-slider-runnable-track { height: 12px; border-radius: 3px; corner-shape: bevel; background: linear-gradient(90deg, #18bfae calc(var(--v) * 100%), #c3cad9 0); }
 .loud input::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -5px; rotate: 45deg; border: 3px solid #0c1733; background: #eef2fb; }
 .loud input::-moz-range-track { height: 12px; background: #c3cad9; } .loud input::-moz-range-progress { height: 12px; background: #18bfae; } .loud input::-moz-range-thumb { width: 18px; height: 18px; rotate: 45deg; border: 3px solid #0c1733; border-radius: 0; background: #eef2fb; }
+/* The first habit of a new player shows where to tap. It is gone for good once anything was ever written down. */
+.first .habit-t small { color: var(--accent); font-weight: 600; } .first .tick::before { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .first .tick::after { opacity: 0; animation: tapme 1.6s ease-out infinite; } @keyframes tapme { from { opacity: .5; transform: scale(.7); } 70%, to { opacity: 0; transform: scale(1.35); } } }

@@ -25,6 +25,16 @@ describe('effort', () => {
   it('counts part of a habit', () => expect(effortOf([deed('water', .5), deed('read', 0)])).toBe(25))
   it('has a ceiling for the day', () => expect(effortOf([deed('a'), ...Array.from({ length: 6 }, (_, i) => deed(`x${i}`, 1, true))])).toBe(TUNING.dayCap))
   it('makes a weekly goal a full day when it is all there is', () => { const gym = (id: string, part = 1) => deed(id, part, true); expect(effortOf([gym('g')])).toBe(100); expect(effortOf([gym('g'), gym('run', 0)])).toBe(100); expect(effortOf([gym('g'), gym('run')])).toBe(125); expect(effortOf([gym('g', 0)])).toBe(0) })
+  it('pays more for each session the less a week asks for, and never more for planning less or splitting up', () => {
+    const weekly = (id: string, times: number) => habit(id, { schedule: { type: 'weekly', times } }), on = (id: string, days: number[]) => days.map(i => [i, id] as const)
+    const week = (habits: Habit[], did: (readonly [number, string])[]) => { const logs: State['logs'] = {}; for (const [i, id] of did) (logs[addDays(D, i)] ??= {})[id] = 1; const s = app(habits, logs); return Array.from({ length: 7 }, (_, i) => effortOf(deedsOn(s, addDays(D, i)))).reduce((a, b) => a + b, 0) }
+    const all = [0, 1, 2, 3, 4, 5, 6], pay = [1, 2, 3, 4, 5, 6, 7].map(n => week([weekly('g', n)], on('g', all.slice(0, n))))
+    expect(pay).toEqual([150, 300, 450, 500, 500, 600, 700]) // going more often than the goal adds nothing, planning more never costs
+    expect(week([weekly('g', 3)], on('g', all))).toBe(450)
+    const full = 7 * TUNING.fullDay
+    expect(week([weekly('g', 3), weekly('r', 3)], [...on('g', [0, 2, 4]), ...on('r', [1, 3, 5])])).toBeLessThanOrEqual(full)
+    expect(week([weekly('g', 3), habit('w', { schedule: { type: 'days', days: [0, 1, 2, 3] } })], [...on('w', [0, 1, 2, 3]), ...on('g', [4, 5, 6])])).toBeLessThanOrEqual(full)
+  })
   it('gives one deed its share', () => expect(worth([deed('a'), deed('b'), deed('gym', 1, true)]).get('gym')).toBe(TUNING.extraDeed))
 })
 describe('what the game is told', () => {

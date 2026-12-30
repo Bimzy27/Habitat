@@ -8,11 +8,15 @@ import { REEL } from './reel.js'
 const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, kits, realm, pet, champ }, duel) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => heroPieces(hero, a.gear)) : heroPieces(hero, gear)), ...(champ ? heroPieces(FIGURE[champ.race] || 'wanderer', champ.gear) : duel ? duelPieces(realm) : [...petPieces(pet?.id), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])])
 /* Runs one live fight on a canvas: the clock, what waits its turn, and how fine it is drawn on this phone. It is told things in plain
    messages and never asked anything back, so it works the same in a thread of its own (show-worker.js) as on the page. */
+const WATCHED = new Set(), watch = (show, on) => { if (on) WATCHED.add(show); else WATCHED.delete(show); REEL.hush(!WATCHED.size) }
+// What this phone can keep up with, learned by the fights before. Without it every change of page would begin with seconds of stutter until the next one found out again. Forgotten after a while, in case the phone was only busy.
+let learnt = { at: -1e9 }; const known = () => performance.now() - learnt.at < 600_000 ? { ...(learnt.lite && { lite: true }), ...(learnt.maxDpr && { maxDpr: learnt.maxDpr }) } : {}
+const learn = o => { learnt = { ...(performance.now() - learnt.at < 600_000 && learnt), ...o, at: performance.now() } }
 export class Show {
   /** look: who fights and where, in the words of Fight. size: { w, h, d } in screen units and pixels per unit. */
   constructor(cv, { look, size, wave, duel, still, started, told }) {
-    this.still = still; this.told = told; this.size = size; this.queue = []; this.seen = true
-    const f = this.f = new (duel ? Duel : Fight)(cv, { app: true, calm: still, ...look, room: size }); if (duel) f.onsay = what => told?.('duel', what); else f.on(...wave); if (look.kits) Object.assign(f, f.suit(look.kits)); this.next = f.realm
+    this.still = still; this.told = told; this.size = size; this.queue = []; this.seen = true; watch(this, true)
+    const f = this.f = new (duel ? Duel : Fight)(cv, { app: true, calm: still, ...look, ...(still ? {} : known()), room: size }); if (duel) f.onsay = what => told?.('duel', what); else f.on(...wave); if (look.kits) Object.assign(f, f.suit(look.kits)); this.next = f.realm
     this.stocked = stock(look, duel).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); f.heard = []; started?.(); if (!still) this.run() })
   }
   /** He changed: other gear, more power, another realm. Shown once the pictures for it are there. The last word counts. */
@@ -23,8 +27,8 @@ export class Show {
   /** A big moment: cast, shout, surge, fell or levelup. They play one after another. */
   moment(name, ...a) { this.queue.push([name, a]) }
   resize(size) { this.size = this.f.room = size; if (this.f.resize()) this.f.draw() }
-  see(on) { this.seen = on; this.told?.('note', on ? 'fight on screen' : 'fight rests') }
-  stop() { this.over = true; clearInterval(this.guard); cancelAnimationFrame(this.id); this.f.dispose() }
+  see(on) { this.seen = on; if (!this.over) watch(this, on); this.told?.('note', on ? 'fight on screen' : 'fight rests') }
+  stop() { this.over = true; watch(this, false); clearInterval(this.guard); cancelAnimationFrame(this.id); this.f.dispose() }
   run() {
     const f = this.f; let last = performance.now(), wait = 0, busy = 0, seen = [], calm = 0, second = false; const rest = 30, from0 = last; let since = last
     // What the last pictures cost, for whoever wants to know why it stood still (lib/freezes.ts). told() hears of every long wait, and now and then how it goes.
@@ -38,8 +42,8 @@ export class Show {
       if (this.fit && (f.fits(this.fit.now) || t > this.fit.till)) { Object.assign(f, this.fit.now); if (f.kits) Object.assign(f, f.suit(f.kits)); this.fit = null }
       // A boss gets to fall before the scenery changes.
       if (this.next !== f.realm && !f.wipe && !(f.won > .2)) f.go(this.next)
-      // Half speed drawing while nothing special happens saves battery.
-      const gap = t - last; if (busy <= 0 && !(f.going && !f.over) && gap < rest || gap < rest - 30) return
+      // Half speed drawing while nothing special happens saves battery. A big moment gets every picture the screen can show, up to 90 a second: on a screen with 120 every second one is plenty.
+      const gap = t - last; if (busy <= 0 && !(f.going && !f.over) && gap < rest || gap < 10) return
       REEL.gaps.push(gap); if (REEL.gaps.length > 5000) { REEL.gaps = []; REEL.held = [] } // for the speed walk
       last = t; wait -= gap / 1000; busy -= gap / 1000; const from = performance.now(), set = f.set; f.step(Math.min(1 / 20, gap / 1000)); if (f.heard.length) { this.told?.('heard', f.heard.join(' ')); f.heard = [] } const mid = performance.now(); f.draw(); const end = performance.now()
       // The wait before this picture belongs to the one before it: long to draw, or drawn quickly and then held up by the phone.
@@ -51,9 +55,9 @@ export class Show {
       if (t - from0 < 1500) { since = t; return } seen.push(end - from > 20 || gap > 55); if (t - since < 2500 || seen.length < 5) return
       const late = seen.filter(Boolean).length / seen.length; seen = []; since = t
       // Too slow: first drop the glow, then a little sharpness. Never the frame rate, and never so coarse that edges look blocky.
-      if (late > .4) { calm = 0; if (!f.lite) f.lite = true; else if ((f.maxDpr ?? 2) > 1.5 && this.size.d > 1.5) { f.maxDpr = 1.5; f.resize(); this.told?.('note', 'made coarser, too slow', performance.timeOrigin + t) } }
+      if (late > .4) { calm = 0; if (!f.lite) { f.lite = true; learn({ lite: true }) } else if ((f.maxDpr ?? 2) > 1.5 && this.size.d > 1.5) { f.maxDpr = 1.5; learn({ maxDpr: 1.5 }); f.resize(); this.told?.('note', 'made coarser, too slow', performance.timeOrigin + t) } }
       // The glow comes back once after a good while, in case the phone was only busy with something else.
-      else if (f.lite && !second && late < .04 && ++calm > 12) { second = true; f.lite = false }
+      else if (f.lite && !second && late < .04 && ++calm > 12) { second = true; f.lite = false; learn({ lite: false }) }
     }
     this.id = requestAnimationFrame(tick)
   }

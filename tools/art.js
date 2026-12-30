@@ -19,6 +19,8 @@ import { TOKENS } from '/src/game/art/tokens.js'
 import { Trove } from '/src/game/ui/trove.ts'
 import { layers } from '/src/game/ui/chest.ts'
 import { GOODS } from '/src/game/art/trades.js'
+import * as ART from '/src/game/art/index.js'
+import { heroCard } from '/src/game/ui/herocard.tsx'
 import { TALENTS } from '/src/game/art/talents.js'
 import { ITEMS, STARTER } from '/src/game/rules/items.ts'
 
@@ -45,6 +47,12 @@ async function grasp(id) {
 /** The Oath Weapons, which are a look and no items. */
 const OATHS = ['blade', 'bow', 'staff'].flatMap(k => [1, 2, 3].map(n => ({ id: `oa-${k}-${n}` })))
 const SHOWS = {
+  /** The picture a player shares: every people, from rags to legend, with and without a name, a streak, a seal and a place in every realm. */
+  cards: async () => {
+    document.head.append(Object.assign(document.createElement('base'), { href: '/' })) // the logo lies beside the app's own page
+    await document.fonts.load("20px 'Lilita One'"); const p = { level: 1, power: 104, wave: 3, streak: 0, best: 0, renown: 100, place: null, joined: '', me: true, book: 0 }, set = n => { const { weapon, ...w } = SET(n); return w }
+    for (const [race, side, realm, o] of [['human', 'dawn', 0, { name: 'Hero', worn: STARTER }], ['orc', 'maw', 5, { name: 'Bimzy', level: 48, power: 1284000, streak: 128, book: 50, worn: { ...set(5), weapon: 'runeblade' } }], ['elf', 'dawn', 4, { name: 'WWWWWWWWWWWWWWWW', level: 60, power: 98765432, streak: 1000, book: 100, worn: { ...set(4), ranged: 'bo-long' } }], ['ogre', 'maw', 6, { name: 'Morwen_x', level: 31, power: 45210, streak: 7, book: 10, worn: { ...set(6), magic: 'st-moon' } }], ['dwarf', 'dawn', 1, { name: 'Dunna', level: 22, power: 9120, streak: 21, worn: { ...set(1), weapon: 'knight', off: 'of-kite' } }], ['goblin', 'maw', 3, { name: '', level: 9, power: 910, streak: 2, worn: { ...set(3) } }]]) { const c = await heroCard(ART, { ...p, race, side, ...o }, { named: !!o.name && o.name !== 'Hero', realm }); c.style.width = '640px'; document.body.append(c) }
+  },
   /** Every race, bare and in a full set. */
   heroes: async () => { for (const r of RACES) await stand(r, {}); for (const [i, r] of RACES.entries()) await stand(r, SET(i)) },
   /** From the first day to the last: rags, one outfit for each quality, then the last realms. */
@@ -59,6 +67,15 @@ const SHOWS = {
     const close = async (race, gear) => { const c = mk(118, 150), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 0 }); f.breath({ u: .2 }); f.g = g; g.setTransform(1.35, 0, 0, 1.35, 62, 142); g.translate(-f.pose().x, -262); f.man(f.pose()) }
     const of = s => ITEMS.filter(i => i.slot === s).map(i => i.id), dagger = { weapon: 'da-shiv' }
     for (const s of ['head', 'off', 'back', 'body', 'shoulder', 'hands', 'legs', 'feet', 'waist', 'neck', 'wrist']) for (const h of of(s)) for (const r of RACES) await close(r, { ...dagger, [s]: h })
+  },
+  /** Everything that is worn, on the smallest and the biggest, running and striking: where boots, gloves, plates and capes would come loose from the limb under them. Fails when a cape does not stream out behind. */
+  moving: async () => {
+    const CAPES = ['traveller', 'royal', 'leaf', 'manta', 'icicle', 'flame'], with0 = { weapon: 'knight', body: 'squire', legs: 'le-wool', feet: 'fe-shoes' }, draw = async (race, gear, job, c) => { const g = c.getContext('2d', { willReadFrequently: true }), f = new Poser(); await need(heroPieces(hero(race), gear)); Object.assign(f, { hero: hero(race), gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f.g = g; f[job.pose](job); const p = f.pose(); g.setTransform(1.35, 0, 0, 1.35, 78, 150); g.translate(-p.x, -262); f.man(p); return g.getImageData(0, 0, c.width, c.height).data }
+    for (const s of ['back', 'feet', 'hands', 'legs', 'shoulder', 'wrist', 'body', 'waist', 'head', 'off']) for (const { id } of ITEMS.filter(i => i.slot === s)) for (const r of ['goblin', 'orc']) for (const j of [{ pose: 'breath', u: .2 }, { pose: 'steps', u: .1 }, { pose: 'steps', u: .4 }, { pose: 'move', n: 'chop', t: .3 }, { pose: 'move', n: 'chop', t: .44 }]) {
+      const gear = { ...with0, ...(s === 'off' && { weapon: 'da-shiv' }), [s]: id }, on = await draw(r, gear, j, mk(160, 165)); if (!CAPES.includes(id)) continue
+      const off = await draw(r, with0, j, Object.assign(document.createElement('canvas'), { width: 160, height: 165 })); let back = 0, front = 0; for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) + Math.abs(on[i + 3] - off[i + 3]) > 60) i / 4 % 160 < 78 ? back++ : front++
+      if (back < 900 || front > back * .12) throw Error(`${id} does not stream out behind the ${r}: ${back} of it behind, ${front} in front`)
+    }
   },
   /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle, or when anything longer than a dagger is not held upright in front of him. */
   held: async () => {

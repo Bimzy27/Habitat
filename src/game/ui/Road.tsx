@@ -1,5 +1,6 @@
 import { Gives, Hint } from '../../components/Hint'
 import { HabitIcon } from '../../components/ui'
+import { nextDrill } from '../rules/drills'
 import { STANCE, weakAt } from '../rules/stances'
 import { TUNING } from '../rules/tuning'
 import type { View } from '../rules/types'
@@ -17,7 +18,7 @@ const short = (n: number) => n < 1e6 ? n.toLocaleString(locale) : new Intl.Numbe
 /** The five times a boss is met before it falls for good, and what lies behind it. */
 function Ahead({ v }: { v: View }) {
   const start = Math.floor((v.wave - 1) / W.perFall) * W.perFall, next = Math.ceil(v.wave / W.perBoss) * W.perBoss, realm = W.perFall * W.fallsPerRealm, after = (Math.floor((v.wave - 1) / realm) + 1) * realm + 1
-  const signs: [number, string][] = [[start + W.perFall, tr('Falls for good')], [after, tr('Next realm')]]; if (v.next?.wave && v.next.wave > v.best) signs.push([v.next.wave, v.next.name]); signs.sort((a, b) => a[0] - b[0])
+  const signs: [number, string][] = [[start + W.perFall, tr('Falls for good')], [after, tr('Next realm')]]; if (v.next?.wave && v.next.wave > v.best) signs.push([v.next.wave, v.next.name]); const drill = nextDrill(v.best); if (drill) signs.push([drill.opens, tr('Trainer: {what}', { what: drill.name })]); signs.sort((a, b) => a[0] - b[0])
   return <><ul className="weak"><Weak to={weakAt(v.at.wave)}>{tr('Weakness of this wave')}</Weak>{!v.boss && <Weak to={weakAt(next)}>{tr('Weakness of {foe}', { foe: v.foe })}</Weak>}</ul><ol className="meets">{Array.from({ length: W.perFall / W.perBoss }, (_, i) => { const at = start + (i + 1) * W.perBoss, last = at === start + W.perFall
     return <li key={at} aria-current={at === next || undefined}>{last ? <Chest grade="boss" size={44} /> : <Face realm={v.realm} on={at === next} gone={at < next} />}<b>{at.toLocaleString(locale)}</b><span className="sr">{last ? tr('Falls for good') : at < next ? tr('Beaten') : at === next ? tr('Next') : tr('Comes back')}</span></li> })}</ol>
     <ul className="signs">{signs.map(([n, name]) => <li key={name}><span>{tr('Wave {n}', { n })}</span><b>{name}</b></li>)}</ul></>

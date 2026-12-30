@@ -81,36 +81,63 @@
                 android:layout_height="60dp"
                 android:orientation="horizontal">
 
+                <!-- One plate for both ways to log food, with a word on it that says so: a camera and a microphone alone could be for anything.
+                     Its sides are set in StreakWidget, so it keeps its width beside few habits. -->
                 <FrameLayout
+                    android:id="@+id/food"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_weight="1">
+                    android:layout_weight="2"
+                    android:paddingHorizontal="3dp"
+                    android:paddingVertical="3dp">
 
-                    <ImageView
-                        android:id="@+id/photo"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
-                        android:layout_gravity="center"
-                        android:background="@drawable/widget_gold"
-                        android:paddingBottom="3dp"
-                        android:scaleType="center"
-                        android:src="@drawable/widget_photo" />
-                </FrameLayout>
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/widget_gold">
 
-                <FrameLayout
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:orientation="horizontal">
 
-                    <ImageView
-                        android:id="@+id/voice"
-                        android:layout_width="50dp"
-                        android:layout_height="50dp"
-                        android:layout_gravity="center"
-                        android:background="@drawable/widget_gold"
-                        android:paddingBottom="3dp"
-                        android:scaleType="center"
-                        android:src="@drawable/widget_voice" />
+                            <ImageView
+                                android:id="@+id/photo"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@drawable/widget_press"
+                                android:paddingBottom="20dp"
+                                android:scaleType="center"
+                                android:src="@drawable/widget_photo" />
+
+                            <ImageView
+                                android:id="@+id/voice"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@drawable/widget_press"
+                                android:paddingBottom="20dp"
+                                android:scaleType="center"
+                                android:src="@drawable/widget_voice" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="1.5dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="6dp"
+                            android:background="#662A1608"
+                            android:importantForAccessibility="no" />
+
+                        <ImageView
+                            android:id="@+id/food_word"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="5dp"
+                            android:importantForAccessibility="no" />
+                    </FrameLayout>
                 </FrameLayout>
 
                 <ImageView

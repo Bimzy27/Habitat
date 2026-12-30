@@ -3,5 +3,6 @@
 <resources>
     <string name="widget_about">ヒーローと習慣、写真や声での食事記録。</string>
     <string name="widget_start">Streakboundを開いて始めよう</string>
+    <string name="widget_food">食事を記録</string>
     <string name="widget_ask">何を食べましたか？</string>
 </resources>

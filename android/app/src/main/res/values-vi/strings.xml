@@ -3,5 +3,6 @@
 <resources>
     <string name="widget_about">Anh hùng, thói quen và ghi món ăn bằng ảnh hoặc giọng nói.</string>
     <string name="widget_start">Mở Streakbound để bắt đầu</string>
+    <string name="widget_food">Ghi món ăn</string>
     <string name="widget_ask">Bạn đã ăn gì?</string>
 </resources>

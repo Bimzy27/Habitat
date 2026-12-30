@@ -3,5 +3,6 @@
 <resources>
     <string name="widget_about">Kahramanın, alışkanlıkların ve fotoğraf ya da sesle yemek kaydı.</string>
     <string name="widget_start">Başlamak için Streakbound’u aç</string>
+    <string name="widget_food">Yemek kaydet</string>
     <string name="widget_ask">Ne yedin?</string>
 </resources>

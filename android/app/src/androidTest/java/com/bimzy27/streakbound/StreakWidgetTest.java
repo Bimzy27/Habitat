@@ -119,9 +119,10 @@ public class StreakWidgetTest {
                 View v = all(s[0], s[1]).views.apply(c, new FrameLayout(c));
                 assertEquals(3, ((ViewGroup) v.findViewById(R.id.frames)).getChildCount());
                 int per = StreakWidget.perRow(s[0]), rows = StreakWidget.rows(s[0], s[1], 3);
-                assertEquals(Math.min(5, per), visible(v.findViewById(R.id.row0)));
+                assertEquals("The food plate holds two of them", Math.min(5, per) - 1, visible(v.findViewById(R.id.row0)));
                 assertEquals(rows > 1 ? View.VISIBLE : View.GONE, v.findViewById(R.id.row1).getVisibility());
                 assertNotNull(v.findViewById(R.id.photo).getContentDescription());
+                assertNotNull("The plate says what it is for", ((ImageView) v.findViewById(R.id.food_word)).getDrawable());
             }
         });
     }

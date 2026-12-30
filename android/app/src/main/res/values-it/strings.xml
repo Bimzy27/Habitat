@@ -3,5 +3,6 @@
 <resources>
     <string name="widget_about">Il tuo eroe, le tue abitudini e il cibo registrato con foto o voce.</string>
     <string name="widget_start">Apri Streakbound per iniziare</string>
+    <string name="widget_food">Registra cibo</string>
     <string name="widget_ask">Cosa hai mangiato?</string>
 </resources>

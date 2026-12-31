@@ -36,3 +36,5 @@ html[data-big] {
   /* Names on the leaderboard are read whole, with the score below. */
   .np .in { grid-template-columns: 30px 48px minmax(0, 1fr); } .np .score { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } .who2 strong { white-space: normal; overflow-wrap: anywhere; }
 }
+/* The packs of an invited friend: the lock goes below the gems, where it covers nothing. */
+[data-big] .guests ol li > svg:last-child { position: static; }

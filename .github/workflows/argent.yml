@@ -7,6 +7,10 @@ on:
     inputs:
       tag: { description: 'The release to test, such as v1.33.274. Empty for the newest', default: '' }
       from: { description: 'The version people have now, to update from. Empty for the last one with another feature number', default: '' }
+  workflow_call: # from publish.yml
+    inputs:
+      tag: { type: string, required: true }
+      from: { type: string, default: '' }
   pull_request:
     paths: ['.argent/**', '.github/argent.sh', '.github/workflows/argent.yml']
 

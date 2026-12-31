@@ -3,10 +3,12 @@ import type { State } from '../../lib/types'
 import type { Go } from '../../App'
 import { LAB } from '../../lib/lab'
 import { answerClan, clanNameRule, clearClans, endClan, handOver, inviteTo, joinClan, leaveClan, loadClans, lookClan, makeClan, newLink, removeFrom, renameClan, reportClan, useClans } from '../../lib/clans'
+import { needWeek, useFriends } from '../../lib/friends'
 import { letGo, linkWith, shareLink, useCarried } from '../../lib/invite'
 import { nameOk, nameRule, type Sort, useAccount, useBoard } from '../../lib/ranks'
 import { Ask, Gives } from '../../components/Hint'
 import { Field, HabitIcon, Sheet, toast } from '../../components/ui'
+import { WeekLine } from '../../components/WeekLine'
 import { SignIn } from '../../screens/Account'
 import { CLAN, type Clan, clanNameOk, codeIn, type Found, placed } from '../rules/clan'
 import type { Side } from '../rules/races'
@@ -38,13 +40,14 @@ function Naming({ clan, onClose }: { clan?: Clan; onClose: () => void }) {
 }
 /** Bringing people in: a link for any app, or a player asked by name. */
 function Inviting({ clan, onClose }: { clan: Clan; onClose: () => void }) {
-  const [name, setName] = useState(''), [sent, setSent] = useState<string[]>([]), { busy, err, setErr, run } = useDoing()
+  const [name, setName] = useState(''), [sent, setSent] = useState<string[]>([]), { busy, err, setErr, run } = useDoing(), c = useClans(), pals = useFriends().friends.filter(p => !sent.includes(p.name) && !(c.of === clan.id && c.rows.some(r => r.name === p.name)))
   const share = () => shareLink(linkWith({ clan: clan.code }), tr('Join my clan {name} in Streakbound.', { name: clan.name })).then(how => { if (how === 'copied') toast(tr('Copied')) }, () => toast(tr('Could not copy it')))
   const copy = () => (navigator.clipboard?.writeText(clan.code) ?? Promise.reject()).then(() => toast(tr('Copied')), () => toast(tr('Could not copy it')))
-  const invite = async (e?: FormEvent) => { e?.preventDefault(); const n = name.trim(); if (!nameOk(n)) return setErr(nameRule); if (await run(() => inviteTo(clan.id, n))) { setSent(l => [...l, n]); setName('') } }
+  const invite = async (e?: FormEvent) => { e?.preventDefault(); const n = name.trim(); if (!nameOk(n)) return setErr(nameRule); if (await call(n)) setName('') }, call = async (n: string) => { const ok = await run(() => inviteTo(clan.id, n)); if (ok) setSent(l => [...l, n]); return ok }
   return <Sheet title={tr('Invite to {name}', { name: clan.name })} onClose={onClose}>
     <button className="btn solid full" onClick={share}>{tr('Share the link')}</button>
     <div className="clan-code"><span><small>{tr('Or this code, for whoever has the app')}</small><b>{clan.code}</b></span><button className="btn small" onClick={copy}>{tr('Copy code')}</button></div>
+    {pals.length > 0 && <ul className="plainlist" aria-label={tr('Friends')}>{pals.map(p => <li key={p.name}><span>{p.name}</span><button className="btn small" disabled={busy} aria-label={tr('Invite {name}', { name: p.name })} onClick={() => call(p.name)}>{tr('Invite')}</button></li>)}</ul>}
     <form className="form" onSubmit={invite}>
       <Field label={tr('Or ask a player by name')}><input value={name} maxLength={16} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} onChange={e => { setName(e.target.value); setErr('') }} /></Field>
       <Bad err={err} />
@@ -116,7 +119,7 @@ export function ClansScreen({ s }: { s: State }) {
       <h2><ItemIcon id="layer-clans" size={28} /><span>{clan.name}</span></h2>
       <p className="rankline"><span>{people(clan.members)} · {clan.leads ? tr('You lead this clan') : tr('Led by {name}', { name: clan.leader })}</span></p>
       <div className="prow">{clan.members < CLAN.members && <PixelButton main onClick={() => setOn('invite')}>{tr('Invite friends')}</PixelButton>}<PixelButton onClick={() => setOn('manage')}>{clan.leads ? tr('Manage') : tr('Options')}</PixelButton></div>
-      <Plates rows={rows} sort={c.sort} side={side} at={c.of === c.pick ? c.at : null} busy={c.busy} error={c.error} onSee={see} onOpen={setOpen} />
+      <Plates rows={rows} sort={c.sort} side={side} at={c.of === c.pick ? c.at : null} busy={c.busy} error={c.error} onSee={see} onOpen={setOpen} under={p => <WeekLine week={c.weeks[p.name] ?? null} />} />
     </section> : c.at ? <section className="join"><h2>{tr('Compete with your friends')}</h2>{what}</section>
       : c.error ? <div className="callout" role="alert"><p>{c.error}</p><button className="link" onClick={() => see({})}>{tr('Try again')}</button></div> : <p className="wait" role="status">{tr('Calling the heralds…')}</p>}
     {c.at && <div className="prow more">{!leads && c.mine.length < CLAN.each && <PixelButton main={!clan} onClick={() => setOn('make')}>{tr('Start your clan')}</PixelButton>}<PixelButton onClick={() => setOn('code')}>{tr('Join with a code')}</PixelButton>
@@ -137,6 +140,7 @@ let later = false
 export function ClanCall({ s, go }: { s: State; go: Go }) {
   const a = useAccount(), user = a.user?.id, b = useBoard(), code = useCarried('clan'), named = !!b.me, [up, setUp] = useState(false), [enter, setEnter] = useState<'in' | 'up' | null>(null), has = useRef(named); has.current = named
   useEffect(() => { if (user && named) loadClans(user); else clearClans() }, [user, named])
+  const inOne = useClans().mine.length > 0; useEffect(() => needWeek('clan', inOne), [inOne])
   // Not on top of something else that has just opened.
   useEffect(() => { if (!code || later || up) return; const h = setInterval(() => { if (!document.querySelector('dialog[open]')) setUp(true) }, 900); return () => clearInterval(h) }, [code, up])
   if (!code || !up) return null

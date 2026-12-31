@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { type Call, type Clan, type Found, readClans, readFound } from '../game/rules/clan'
 import { readPlayer, type Player } from '../game/rules/standing'
+import { today } from './dates'
 import { call, type Sort } from './ranks'
+import { readWeek } from './together'
 import { tr } from './words'
 
 /** The clans of the signed-in player, as the server tells them (supabase/migrations/*_clans.sql). Nothing of it is saved on the device. */
-interface Store { user: string | null; mine: Clan[]; calls: Call[]; at: number | null; busy: boolean; error: string; pick: string | null; sort: Sort; rows: Player[]; of: string | null } // of: the clan the rows belong to
-const none = (): Store => ({ user: null, mine: [], calls: [], at: null, busy: false, error: '', pick: null, sort: 'renown', rows: [], of: null })
+interface Store { user: string | null; mine: Clan[]; calls: Call[]; at: number | null; busy: boolean; error: string; pick: string | null; sort: Sort; rows: Player[]; weeks: Record<string, ReturnType<typeof readWeek>>; of: string | null } // of: the clan the rows belong to
+const none = (): Store => ({ user: null, mine: [], calls: [], at: null, busy: false, error: '', pick: null, sort: 'renown', rows: [], weeks: {}, of: null })
 let c = none(), turn = 0
 const subs = new Set<() => void>(), put = (p: Partial<Store>) => { c = { ...c, ...p }; subs.forEach(f => f()) }
 export const useClans = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => c, () => c)
@@ -28,7 +30,7 @@ export async function loadClans(user: string, p: { pick?: string; sort?: Sort } 
   try {
     const { mine, calls } = readClans(await ask('clans')); if (n !== turn) return
     const pick = mine.find(x => x.id === c.pick)?.id ?? mine[0]?.id ?? null; put({ mine, calls, pick, at: Date.now(), ...(c.of !== pick && { rows: [], of: null }) })
-    if (pick) { const rows = await ask('clan_board', { which: pick, sort: c.sort }); if (n !== turn) return; put({ rows: (Array.isArray(rows) ? rows : []).map(readPlayer).filter(x => !!x), of: pick }) }
+    if (pick) { const rows = await ask('clan_board', { which: pick, sort: c.sort }); if (n !== turn) return; const all = (Array.isArray(rows) ? rows : []).flatMap(x => { const p = readPlayer(x); return p ? [{ p, week: readWeek(x.week, today()) }] : [] }); put({ rows: all.map(x => x.p), weeks: Object.fromEntries(all.map(x => [x.p.name, x.week])), of: pick }) }
     put({ busy: false })
   } catch (e) { if (n === turn) put({ busy: false, error: (e as Error).message }) }
 }

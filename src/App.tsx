@@ -61,6 +61,7 @@ export function App() {
   useGlints()
   const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [log, setLog] = useState(false), [skip, setSkip] = useState(false), create = s.onboarded && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
   const before: Tab = at.start === 'home' ? 'home' : 'hero' // where the way back leads from a page of the game: Today, for whoever came from there
+  const opened: Tab = at.start === 'hero' ? 'hero' : 'home' // the side the settings were opened from
   const go: Go = (tab, start, given) => { if (!isPhone && isDesk() && history.state?.tab !== tab) history.pushState({ tab }, ''); setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
   const wish = (w: Wish) => { if (w.what === 'photo') go('food', 'photo', { photo: w.with || undefined }); else if (w.what === 'voice') go('food', 'voice', { text: w.with || undefined }); else if (w.what === 'workout') go('body', 'workout'); else go(w.what === 'food' ? 'food' : 'home') }
   useEffect(() => {
@@ -73,9 +74,9 @@ export function App() {
   }, [])
   useEffect(() => {
     if (!isAndroid) return
-    const l = Native.addListener('backButton', () => { if (closeTopSheet()) return; if (at.tab !== 'home') go(game && at.tab !== 'hero' ? before : 'home'); else Native.exitApp() })
+    const l = Native.addListener('backButton', () => { if (closeTopSheet()) return; if (at.tab !== 'home') go(at.tab === 'settings' ? opened : game && at.tab !== 'hero' ? before : 'home'); else Native.exitApp() })
     return () => { l.then(x => x.remove()) }
-  }, [at.tab, before])
+  }, [at.tab, before, opened])
   useEffect(() => {
     if (isPhone) return
     const step = () => { if (isDesk()) { setLog(false); setAt(a => ({ tab: kept(), n: a.n + 1 })) } }; addEventListener('popstate', step); return () => removeEventListener('popstate', step)
@@ -127,7 +128,7 @@ export function App() {
       {game && at.tab !== 'hero' && <Safe><FeaturePage key={at.tab} s={s} id={at.tab} onBack={() => go(before)} go={go} /></Safe>}
       {at.tab === 'food' && <Food key={k} s={s} go={go} start={at.start} given={at.given} />}
       {at.tab === 'body' && <Body key={k} s={s} go={go} start={at.start} />}
-      {at.tab === 'settings' && <Settings s={s} onBack={() => go('home')} />}
+      {at.tab === 'settings' && <Settings s={s} onBack={() => go(opened)} />}
     </main>
     <TimeKeeper s={s} />
     <Safe><Keeper s={s} /></Safe>

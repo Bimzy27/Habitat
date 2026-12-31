@@ -73,7 +73,7 @@ function Shows({ s, onClose }: { s: State; onClose: () => void }) {
   const share = (h: Habit, on: boolean) => pick(x => ({ ...x, habits: x.habits.map(y => y.id === h.id ? { ...y, share: on || undefined } : y) }))
   return <Sheet title={tr('What friends see')} onClose={onClose}>
     {late && <p className="callout" role="alert">{tr('Saved here. It reaches your friends when you are connected again.')}</p>}
-    <div className="extras"><ul><li><label className="check"><HabitIcon name="tab-today" size={34} /><span>{tr('How my week goes')}<small>{tr('Only how many habits you kept')}</small></span><input type="checkbox" checked={s.profile.showWeek !== false} onChange={e => { const on = e.target.checked; pick(x => ({ ...x, profile: { ...x.profile, showWeek: on } })) }} /></label></li></ul></div>
+    <div className="extras"><ul><li><label className="check"><HabitIcon name="tab-today" size={34} /><span>{tr('How my week goes')}<small>{tr('Only how many habits you kept. Your clans see it too.')}</small></span><input type="checkbox" checked={s.profile.showWeek !== false} onChange={e => { const on = e.target.checked; pick(x => ({ ...x, profile: { ...x.profile, showWeek: on } })) }} /></label></li></ul></div>
     <h3>{tr('Habits friends can see and copy')}</h3>
     {live.length ? <div className="extras"><ul>{live.map(h => <li key={h.id}><label className="check"><HabitIcon name={h.icon} size={34} /><span>{h.name}{!byHand(h) && <small>{tr('Without your progress, because it is linked')}</small>}</span><input type="checkbox" checked={!!h.share} onChange={e => share(h, e.target.checked)} /></label></li>)}</ul></div> : <p className="note">{tr('You have no habits yet.')}</p>}
   </Sheet>

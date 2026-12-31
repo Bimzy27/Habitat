@@ -44,6 +44,8 @@ import { Weekly } from './Weekly'
 import { weeklyOf } from '../rules/weekly'
 import { Invite } from './Invite'
 import { RanksScreen } from './Ranks'
+import { ClansScreen } from './Clans'
+import { asking } from '../../lib/clans'
 import { Daily, Store } from './Store'
 import { Pets } from './Pets'
 import { newFinds, Trades } from './Trades'
@@ -196,6 +198,7 @@ export const FEATURES: Feature[] = [
   { id: 'book', name: tr('Book of Deeds'), icon: 'of-tome', group: 'explore', badge: (g, v) => { const b = bookOf(g, v); return pct(Math.floor(b.n / b.of * 100) / 100) }, Page: Book },
   { id: 'ranks', name: tr('Ranks'), icon: 'tab-ranks', group: 'explore', Page: ({ s }) => <RanksScreen s={s} /> },
   { id: 'invite', name: tr('Invite friends'), icon: 'layer-invite', group: 'explore', Page: ({ s, g, go }) => <Invite s={s} g={g} go={go} /> },
+  { id: 'clans', name: tr('Clans'), icon: 'layer-clans', group: 'explore', badge: () => asking() ? num(asking()) : '', Page: ({ s }) => <ClansScreen s={s} /> },
   { id: 'stats', name: tr('Character'), icon: 'layer-mastery', group: 'explore', Page: About },
   { id: 'store', name: tr('Store'), icon: 'gem', Page: ({ g }) => <Store g={g} /> }
 ]

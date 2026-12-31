@@ -66,7 +66,7 @@
   .app .p-journey .realms { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; } .p-journey .realms li { grid-template-columns: minmax(0, 1fr); gap: 0; align-content: start; } .p-journey .realms .realm-art { width: 100%; height: 150px; } .app .p-journey .realms li > div:not(.gbar) { padding: 13px 16px 16px; }
   .app .p-relics .relics { gap: 12px; } .p-relics .relics li { padding: 22px 16px; gap: 8px; } .p-relics .relics .item { width: 80px !important; height: 80px !important; } .p-relics .relics b { font-size: 1.125rem; } .p-relics .relics small { font-size: .9375rem; }
   .stats.sheets { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; } .stats.sheets .lines { height: 100%; padding: 18px 20px 12px; } .sheets h3 { margin-bottom: 8px !important; font-size: 1.25rem !important; } .sheets .lines button { min-height: 36px; font-size: .9375rem; } .app .p-stats .built .rows { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .app .p-ranks .ranks:not(.profile, .form) { max-width: 860px; }
+  .app :is(.p-ranks, .p-clans) .ranks:not(.profile, .form) { max-width: 860px; }
 
   /* ---- what opens over a page is a window in its middle */
   .sheet { max-width: 600px; max-height: min(86dvh, 860px); border-bottom: 0; } .sheet[open] { animation: popin .16s ease-out; } .sheet-in { max-height: min(86dvh, 860px); } .sheet::backdrop { background: rgb(5 8 24 / .62); }

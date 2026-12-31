@@ -4,6 +4,7 @@ import { isFull } from './chapters'
 import { gift } from './tree'
 import { bossesBefore, fallsBefore } from './waves'
 import { collarBy, jewelsOf } from './jewels'
+import { canPay, type Cost, formCost, FORMS, stockIn } from './evolve'
 import { TUNING as T } from './tuning'
 import { num, pct, tr } from '../../lib/words'
 
@@ -52,17 +53,22 @@ const done: Record<Love, (k: Pick<Known, 'g'> & Partial<Known>) => number> = {
 const own = (g: Game, id: string) => g.pets?.own[id]
 /** What it takes from level 1 to this one. */
 export const growthFor = (level: number) => { let n = 0; for (let l = 1; l < level; l++) n += P.next(l); return n }
-export interface PetView { pet: Pet; found: boolean; fresh: boolean; beside: boolean; level: number; into: number; need: number; full: boolean; wait: number | null; jewels: number; counts: number }
+export interface PetView { pet: Pet; found: boolean; fresh: boolean; beside: boolean; level: number; into: number; need: number; full: boolean; wait: number | null; jewels: number; counts: number; form: number; next: Evolving | null }
+/** Its next form: the level it asks for and what it costs. can: all of it is there. */
+export interface Evolving { form: number; level: number; cost: (Cost & { has: number })[]; can: boolean }
 /** level: what his own level allows, see T.cap.pet. A pet that has to wait keeps what it learned meanwhile. */
 export function petOf(k: Grown, id: PetId): PetView {
-  const pet = PET[id], x = own(k.g, id), beside = !!x && palOf(k.g) === id; if (!x) return { pet, found: false, fresh: false, beside, level: 0, into: 0, need: P.next(1), full: false, wait: null, jewels: 0, counts: 0 }
-  const jewels = jewelsOf(k.g, `pet-${id}`), grown = x.fed * P.treat + Math.floor(Math.max(0, done[pet.love](k) - x.n) * P.love[pet.love]), cap = Math.min(P.max, T.cap.pet(k.level)); let level = 1; while (level < cap && grown >= growthFor(level + 1)) level++
+  const pet = PET[id], x = own(k.g, id), beside = !!x && palOf(k.g) === id; if (!x) return { pet, found: false, fresh: false, beside, level: 0, into: 0, need: P.next(1), full: false, wait: null, jewels: 0, counts: 0, form: 0, next: null }
+  const form = Math.min(FORMS, x.form ?? 0), jewels = jewelsOf(k.g, `pet-${id}`), grown = x.fed * P.treat + Math.floor(Math.max(0, done[pet.love](k) - x.n) * P.love[pet.love]), cap = Math.min(P.max, T.cap.pet(k.level)); let level = 1; while (level < cap && grown >= growthFor(level + 1)) level++
   const full = level >= P.max, need = full ? 1 : P.next(level), into = full ? 1 : Math.min(need, grown - growthFor(level)); let wait = null as number | null
   if (!full && into >= need) for (let l = k.level; l < 200; l++) if (T.cap.pet(l) > level) { wait = l; break }
-  return { pet, found: true, fresh: !x.met, beside, level, into, need, full, wait, jewels, counts: worthOf(level, beside, jewels) * (1 + gift(k.g, 'pals')) }
+  return { pet, found: true, fresh: !x.met, beside, level, into, need, full, wait, jewels, form, next: evolving(k.g, id, level, form), counts: worthOf(level, beside, jewels, form) * (1 + gift(k.g, 'pals')) }
 }
-/** What a level counts for: twice beside him, and more with each gem on its collar. */
-export const worthOf = (level: number, beside: boolean, jewels: number) => level * (beside ? P.beside : 1) * collarBy(jewels)
+/** What a level counts for: twice beside him, more with each gem on its collar and more in a greater form. */
+export const worthOf = (level: number, beside: boolean, jewels: number, form = 0) => level * (beside ? P.beside : 1) * collarBy(jewels) * P.help[form]
+function evolving(g: Game, id: PetId, level: number, form: number): Evolving | null { if (!g.hunt || form >= FORMS) return null; const need = P.forms[form].level, cost = formCost(id, form + 1); return { form: form + 1, level: need, cost: cost.map(c => ({ ...c, has: stockIn(g, c.realm) })), can: level >= need && canPay(g, cost) } }
+/** What it is called in the art: each form has paintings of its own. */
+export const lookOfPet = (id: PetId, form: number) => form ? `${id}${form + 1}` : id
 export const petsOf = (k: Known & { level: number }) => PETS.map(p => petOf(k, p.id))
 /** Who walks beside him. The first one he found, until he picks another. */
 export const palOf = (g: Game): PetId | null => { const l = g.pets?.own ?? {}; return l[g.pets?.pal ?? ''] ? g.pets!.pal as PetId : (Object.keys(l).filter(id => id in PET) as PetId[]).sort((a, b) => l[a].at - l[b].at || a.localeCompare(b))[0] ?? null }
@@ -92,6 +98,11 @@ export function feedAll(k: Known & { level: number }): Game {
   return g
 }
 
+// ---- greater forms
+/** Takes on its next form. It keeps its level, its collar and what it does, and does it better. */
+export function evolve(k: Known & { level: number }, id: PetId): Game { const v = petOf(k, id); return v.next?.can ? change(k.g, id, { form: v.next.form }) : k.g }
+export function evolveAll(k: Known & { level: number }): Game { let { g } = k; for (const p of PETS) for (let i = 0; i < FORMS; i++) g = evolve({ ...k, g }, p.id); return g }
+
 // ---- what they change elsewhere
 const counts = (k: Grown, id: PetId) => own(k.g, id) ? petOf(k, id).counts : 0
 /** What they do in the fight. Read by layers.ts beside the layers, because none of it is Power: there is nothing to multiply in the sheet. */
@@ -103,6 +114,6 @@ export const workFor = (k: Grown) => 1 + counts(k, 'mole') * P.work
 /** Two devices: every pet either of them found, with all its treats. Who walks along follows the one used last (a). */
 export function joinPets(a: Pets | null | undefined, b: Pets | null | undefined): Pets | null {
   if (!a || !b) return a ?? b ?? null
-  const all = { ...b.own, ...a.own }; for (const id in all) { const x = a.own[id], y = b.own[id]; if (x && y) all[id] = { at: Math.min(x.at, y.at), n: Math.min(x.n, y.n), fed: Math.max(x.fed, y.fed), ...((x.met || y.met) && { met: 1 as const }) } }
+  const all = { ...b.own, ...a.own }; for (const id in all) { const x = a.own[id], y = b.own[id]; if (x && y) all[id] = { at: Math.min(x.at, y.at), n: Math.min(x.n, y.n), fed: Math.max(x.fed, y.fed), ...((x.met || y.met) && { met: 1 as const }), ...((x.form || y.form) && { form: Math.max(x.form ?? 0, y.form ?? 0) }) } }
   return { from: Math.min(a.from, b.from), pal: a.pal || b.pal, own: all }
 }

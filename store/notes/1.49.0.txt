@@ -1,0 +1,64 @@
+<en-US>
+• New: your pets evolve. Two greater forms each, for the spoils of the realm that suits them.
+• A greater form helps more, and looks it, on its page and in the fight.
+</en-US>
+<de-DE>
+• Neu: Deine Gefährten entwickeln sich. Je zwei größere Formen, für die Beute des Reichs, das zu ihnen passt.
+• Eine größere Form hilft mehr, und man sieht es ihr an, auf ihrer Seite und im Kampf.
+</de-DE>
+<es-ES>
+• Nuevo: tus mascotas evolucionan. Dos formas mayores cada una, a cambio del botín del reino que les va.
+• Una forma mayor ayuda más, y se nota, en su página y en el combate.
+</es-ES>
+<fr-FR>
+• Nouveau : tes familiers évoluent. Deux formes supérieures chacun, contre le butin du royaume qui leur va.
+• Une forme supérieure aide davantage, et ça se voit, sur sa page comme au combat.
+</fr-FR>
+<it-IT>
+• Novità: i tuoi famigli si evolvono. Due forme superiori ciascuno, con il bottino del regno che fa per loro.
+• Una forma superiore aiuta di più, e si vede, sulla sua pagina e in battaglia.
+</it-IT>
+<pt-BR>
+• Novo: seus mascotes evoluem. Duas formas maiores cada um, com os espólios do reino que combina com eles.
+• Uma forma maior ajuda mais, e dá para ver, na página dele e na luta.
+</pt-BR>
+<pl-PL>
+• Nowość: twoje zwierzaki ewoluują. Każdy ma dwie potężniejsze formy, za łupy z krainy, która do niego pasuje.
+• Potężniejsza forma bardziej pomaga i to widać, na jej stronie i w walce.
+</pl-PL>
+<ru-RU>
+• Новое: питомцы развиваются. У каждого две высшие формы за трофеи края, который ему подходит.
+• Высшая форма помогает сильнее, и это видно на странице питомца и в бою.
+</ru-RU>
+<tr-TR>
+• Yeni: yoldaşların evrimleşiyor. Her birinin, ona uyan diyarın ganimetiyle iki büyük biçimi var.
+• Büyük biçim daha çok yardım eder ve bu, sayfasında da dövüşte de görünür.
+</tr-TR>
+<id>
+• Baru: peliharaanmu berevolusi. Masing-masing punya dua wujud lebih hebat, dari rampasan alam yang cocok.
+• Wujud yang lebih hebat lebih membantu, dan itu terlihat di halamannya dan di pertarungan.
+</id>
+<vi>
+• Mới: thú cưng của bạn tiến hóa. Mỗi con có hai dạng vĩ đại hơn, đổi bằng chiến lợi phẩm của vương quốc hợp với nó.
+• Dạng vĩ đại hơn giúp nhiều hơn, và nhìn là thấy, ở trang của nó và trong trận đấu.
+</vi>
+<hi-IN>
+• नया: आपके साथी जीव विकसित होते हैं। हर एक के दो बड़े रूप, उसके मनपसंद लोक की लूट से।
+• बड़ा रूप ज़्यादा मदद करता है, और यह उसके पन्ने पर और लड़ाई में दिखता है।
+</hi-IN>
+<ja-JP>
+• 新機能:相棒が進化します。それぞれに合う領域の戦利品で、さらなる姿が二つ。
+• 姿が変わると力も増し、ページでも戦いでも見た目でわかります。
+</ja-JP>
+<ko-KR>
+• 새 기능: 동료 동물이 진화해요. 저마다 어울리는 영역의 전리품으로 두 번 더 위대한 모습이 돼요.
+• 더 위대한 모습은 더 많이 돕고, 동물 페이지와 전투에서 눈에 띄어요.
+</ko-KR>
+<zh-CN>
+• 新增:伙伴可以进化。用适合它的领域的战利品,每个伙伴都有两种更强的形态。
+• 更强的形态帮助更大,在它的页面和战斗中都看得出来。
+</zh-CN>
+<zh-TW>
+• 新增:夥伴可以進化。用適合牠的領域的戰利品,每個夥伴都有兩種更強的型態。
+• 更強的型態幫助更大,在牠的頁面和戰鬥中都看得出來。
+</zh-TW>

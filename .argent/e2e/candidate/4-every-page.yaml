@@ -7,8 +7,10 @@ steps:
   - echo: Keep track of food
   - tap: { text: { equals: Edit habits } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
-  - scroll-to: { target: { text: { matches: '^Food' }, role: checkbox } }
+  # It begins right behind the footer, where a tap would open the game, so go down to the end of the page first.
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - tap: { text: { matches: '^Food' }, role: checkbox }
+  - await: { visible: { text: { matches: '^Food' }, role: checkbox, checked: true }, timeout: 45000 }
   # The page has scrolled, so Back is up there somewhere.
   - swipe: { by: { y: 0.6 }, duration: 600 }
   - swipe: { by: { y: 0.6 }, duration: 600 }

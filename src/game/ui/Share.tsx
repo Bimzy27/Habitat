@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Sheet, toast } from '../../components/ui'
 import { fault } from '../../lib/faults'
 import { LAB } from '../../lib/lab'
@@ -27,7 +27,8 @@ function Shown({ p, named, realm, onClose }: { p: Player; named: boolean; realm:
     {bad ? <p className="callout" role="alert">{tr('The picture could not be made. Close this and try again.')}</p> : <div className="herocard" style={{ aspectRatio: `${CARD.w} / ${CARD.h}` }}>{pic ? <img src={pic.url} alt={tr('Your hero, your streak and your nameplate')} /> : <p role="status">{tr('One moment…')}</p>}</div>}
   </Sheet>
 }
-export function ShareHero(o: { p: Player; named: boolean; realm: number }) {
+/** children: what else can be done with the hero, in the same row. */
+export function ShareHero({ children, ...o }: { p: Player; named: boolean; realm: number; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
-  return <><div className="prow share"><PixelButton main onClick={() => setOpen(true)}>{tr('Share your hero')}</PixelButton></div>{open && <Shown {...o} onClose={() => setOpen(false)} />}</>
+  return <><div className="prow share"><PixelButton main onClick={() => setOpen(true)}>{tr('Share your hero')}</PixelButton>{children}</div>{open && <Shown {...o} onClose={() => setOpen(false)} />}</>
 }

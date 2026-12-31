@@ -1,39 +1,77 @@
 version: 3
 requires: { platform: android }
 steps:
+  # Every tile has to be on the screen at once. Argent scrolls until something peeks in at the bottom, where the footer lies over it, and then taps the footer.
+  # That a page scrolls is seen in the first test. When the page Game grows and a tap here lands on the footer, make size.mjs show even more.
+  - script: { path: ../../scripts/size.mjs, env: { SIZE: small } }
+  # The simulated phone loses a tap now and then, about one in fifty: on Talents once, on Ranks once, both times with the page Game standing there unharmed. So a tap that did nothing
+  # after two seconds is made once more, and the log says so. When the same one is always lost, it is the app.
   - launch: com.bimzy27.streakbound
   - await: { visible: { text: 1 of 3 habits done }, timeout: 60000 }
+  # Since 1.45 food only shows up for who asks for it, under Your habits.
+  - echo: Keep track of food
+  - tap: { text: { equals: Edit habits } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { equals: Edit habits } }
+  - await: { visible: { text: { equals: Back } }, timeout: 45000 }
+  - tap: { text: { matches: '^Food' }, role: checkbox }
+  # Argent cannot read whether it is ticked: the tile for food on Today proves it.
+  - tap: { text: { equals: Back } }
+  - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Food
-  - scroll-to: { target: { text: { matches: '^Food' } } }
   - tap: { text: { matches: '^Food' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Food' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Body
-  - scroll-to: { target: { text: { matches: '^Body' } } }
   - tap: { text: { matches: '^Body' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Body' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Calendar
-  - scroll-to: { target: { text: { matches: '^Calendar' } } }
   - tap: { text: { matches: '^Calendar' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Calendar' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Trends
-  - scroll-to: { target: { text: { matches: '^Trends' } } }
   - tap: { text: { matches: '^Trends' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Trends' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Settings
-  - scroll-to: { target: { text: { matches: '^Settings$' } } }
   - tap: { text: { matches: '^Settings$' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Settings$' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
@@ -41,66 +79,104 @@ steps:
   - tap: { text: { matches: '^Game' } }
   - await: { visible: { text: Fed by your habits }, timeout: 60000 }
   - echo: Gear
-  - scroll-to: { target: { text: { matches: '^Gear' } } }
   - tap: { text: { matches: '^Gear' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Gear' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Talents
-  - scroll-to: { target: { text: { matches: '^Talents' } } }
   - tap: { text: { matches: '^Talents' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Talents' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Trainer
-  - scroll-to: { target: { text: { matches: '^Trainer' } } }
   - tap: { text: { matches: '^Trainer' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Trainer' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Daily chest
-  - scroll-to: { target: { text: { matches: '^Daily chest' } } }
   - tap: { text: { matches: '^Daily chest' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Daily chest' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Pets
-  - scroll-to: { target: { text: { matches: '^Pets' } } }
   - tap: { text: { matches: '^Pets' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Pets' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Journey
-  - scroll-to: { target: { text: { matches: '^Journey' } } }
   - tap: { text: { matches: '^Journey' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Journey' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Book of Deeds
-  - scroll-to: { target: { text: { matches: '^Book of Deeds' } } }
   - tap: { text: { matches: '^Book of Deeds' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Book of Deeds' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Ranks
-  - scroll-to: { target: { text: { matches: '^Ranks' } } }
   - tap: { text: { matches: '^Ranks' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^Ranks' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   # It was called Stats until 1.41.
   - echo: Character
-  - scroll-to: { target: { text: { matches: '^(Stats|Character)' } } }
   - tap: { text: { matches: '^(Stats|Character)' } }
+  - wait: 2000
+  - when: { hidden: { text: { equals: Back } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: { matches: '^(Stats|Character)' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+shutdown:
+  - script: { path: ../../scripts/size.mjs, env: { SIZE: normal } }

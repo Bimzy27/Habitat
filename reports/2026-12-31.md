@@ -36,8 +36,8 @@ The first days up to now, played again by the rules as they are today. Faults ar
 | too early | A rival falls in about a month | Halvard has won 0 duels and beaten 0 rivals after 44 days with 46 full ones, about 0 weeks of rivals. Wanted: at least every second week. |
 | OK | The Long March goes on for months | Halvard took 1 fortresses in 44 days with 46 full ones, 19.0 steps each, and stands at stop 6 of 12. Wanted: open by day 25, the first fortress by day 45, and 13 to 20 steps each. |
 | OK | Pets turn up one by one and grow | Halvard has 6 of 6 after 44 days: Tollbeak on day 8, level 9, Grudge on day 14, level 6, Old Rampart on day 37, level 3, Latch on day 11, level 6, Undermaw on day 14, level 6, Cinderwake on day 9, level 8. Wanted: the first within 10 days, another every 10 days, and not all fully grown before day 40. |
-| OK | Every stance grows | Halvard has 3 real weapons, 16 of 18 spells with 32 stars and 0 scrolls left after 44 days. The strongest stance has 1.6x the power of the weakest. Wanted: three weapons and five spells in two weeks, a star for each in a month, all within 2.5x: a better weapon arrives in one stance before the others. |
-| OK | The Book of Deeds pays along the way | Halvard has filled 186 of 311 pages in 44 days, and reached the mark at 50%. Wanted: the first bonus within two weeks, the second within 45 days, the last not before four months. |
+| OK | Every stance grows | Halvard has 3 real weapons, 16 of 18 spells with 32 stars and 0 scrolls left after 44 days. The strongest stance has 1.7x the power of the weakest. Wanted: three weapons and five spells in two weeks, a star for each in a month, all within 2.5x: a better weapon arrives in one stance before the others. |
+| OK | The Book of Deeds pays along the way | Halvard has filled 187 of 311 pages in 44 days, and reached the mark at 50%. Wanted: the first bonus within two weeks, the second within 45 days, the last not before four months. |
 | OK | Gems have a use | Halvard set 13 of 39 gems in 44 days, the first on day 8, and has 35 left. Wanted: the first within 10 days, and places left before day 120. |
 | OK | Shields come from playing | Halvard earned enough for 4.1 shields a month without paying, and used 4 in 44 days. Wanted: 1 to 8. |
 | OK | Habit tracking adds up | Ticks, synced workouts, steps, meals and app minutes all turned into effort and streaks as they should. |
@@ -76,18 +76,18 @@ The first days up to now, played again by the rules as they are today. Faults ar
 | 30 | Keeps 80% or more | 8 | 19 | 1,269 | Champion |
 | 30 | 50 to 80% | 5 | 16 | 885 | Champion |
 | 30 | Under 50% | 4 | 10 | 788 | Veteran |
-| 45 | Keeps 80% or more | 3 | 27 | 1,857 | Legend |
+| 45 | Keeps 80% or more | 3 | 27 | 1,862 | Legend |
 | 45 | Under 50% | 1 | 19 | 1,127 | Champion |
 
 ## Everyone
 
 | Name | Plays like | Day | Kept | Streak | Level | Best wave | Power | Outfit | Gold | Last seen |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Ashka_Vey | Never misses, sets out again | 49 | 100% | 49 | 37 | 2,261, climb 11 | 191.8B | Legend | 49.8M | 2026-12-31 |
-| Halvard | Steady, five habits | 44 | 94% | 36 | 27 | 1,763, climb 8 | 1.4B | Legend | 1.1M | 2026-12-31 |
-| Zikka | Eight habits at once | 39 | 88% | 21 | 25 | 1,631, climb 7 | 373.9M | Legend | 1.6M | 2026-12-31 |
-| NeverMissed | Never misses anything | 49 | 100% | 48 | 27 | 1,388 | 74.6M | Legend | 12,197 | 2026-12-31 |
-| Maren | Makes own habits and keeps changing them | 34 | 77% | 11 | 21 | 1,238 | 19.6M | Legend | 101.1K | 2026-12-31 |
+| Ashka_Vey | Never misses, sets out again | 49 | 100% | 49 | 37 | 2,296, climb 11 | 286B | Legend | 75.5M | 2026-12-31 |
+| Halvard | Steady, five habits | 44 | 94% | 36 | 27 | 1,767, climb 8 | 1.7B | Legend | 6.1M | 2026-12-31 |
+| Zikka | Eight habits at once | 39 | 88% | 21 | 25 | 1,633, climb 7 | 400.3M | Legend | 1.3M | 2026-12-31 |
+| NeverMissed | Never misses anything | 49 | 100% | 49 | 27 | 1,416 | 106.8M | Legend | 232.2K | 2026-12-31 |
+| Maren | Makes own habits and keeps changing them | 34 | 77% | 11 | 21 | 1,243 | 19.6M | Legend | 27,216 | 2026-12-31 |
 | Lirael_S | Runs and walks, weekly goals | 32 | 90% | 13 | 20 | 1,117 | 8.4M | Legend | 31,995 | 2026-12-31 |
 | Corwin | Strong, then ten days away | 42 | 64% | 11 | 19 | 1,065 | 4.9M | Legend | 22,715 | 2026-12-31 |
 | OneThing | A single habit | 38 | 84% | 7 | 20 | 1,003 | 4.7M | Champion | 13,100 | 2026-12-30 |
@@ -97,8 +97,8 @@ The first days up to now, played again by the rules as they are today. Faults ar
 | Oshrak | Ticks things off the next morning | 26 | 94% | 25 | 17 | 872 | 968.8K | Champion | 2,999 | 2026-12-31 |
 | Yrsa | Starts well, slowly stops | 34 | 59% | 2 | 16 | 856 | 648.7K | Champion | 5,616 | 2026-12-31 |
 | Pip | Busy on weekdays, off at weekends | 29 | 78% | 17 | 14 | 841 | 524.5K | Champion | 6,651 | 2026-12-31 |
-| Alden | Ticks everything by hand | 18 | 93% | 18 | 14 | 785 | 422.3K | Champion | 1,015 | 2026-12-31 |
-| Brakk | Starts nine habits, burns out | 36 | 35% | 0 | 13 | 764 | 248.8K | Champion | 2,057 | 2026-12-31 |
+| Alden | Ticks everything by hand | 18 | 93% | 18 | 14 | 793 | 428.9K | Champion | 4,357 | 2026-12-31 |
+| Brakk | Starts nine habits, burns out | 36 | 35% | 0 | 13 | 768 | 260.3K | Champion | 1,153 | 2026-12-31 |
 | Quillon | Focus habits only | 17 | 92% | 13 | 13 | 673 | 186.1K | Veteran | 733 | 2026-12-30 |
 | Mirelle | Wears the best, ignores upgrades | 34 | 91% | 28 | 21 | 688 | 166.7K | Champion | 230.4K | 2026-12-31 |
 | Wrenna | Keeps about a third | 33 | 30% | 1 | 13 | 648 | 154.4K | Champion | 1,400 | 2026-12-30 |

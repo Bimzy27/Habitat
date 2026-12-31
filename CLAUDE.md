@@ -61,6 +61,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Sound and music (`lib/sound.ts`) | `npm run smoke -- --walk sound` | it checks what plays where, not whether it is nice: only ears can |
 | `lib/faults.ts`, error reports | `npm run smoke -- --walk faults` | it catches the reports before they leave |
 | Leaderboard, profiles, account, the page Character (`ui/Me.tsx`) | `npm run smoke -- --walk ranks` | it uses a pretend account service |
+| Clans (`rules/clan.ts`, `lib/clans.ts`, `ui/Clans.tsx`) | `npm run smoke -- --walk clans --narrow --big`, and `--wide` | `shots/clans-*.png`. It uses a pretend account service |
 | The picture to share (`ui/herocard.tsx`, `ui/Share.tsx`) | `npm run art -- cards`, then `npm run smoke -- --walk ranks` | `shots/art-cards.png`, `ranks-share.png`. The `android` walk hands it to the phone |
 | Signing in, `lib/google.ts` | `npm run smoke -- --walk google` | it uses a pretend account service. The accounts on a real phone can only be tried on one |
 | `old-address/`, `lib/arrive.ts` | `npm run smoke -- --walk move` | `shots/move-*.png`. It plays both addresses without the internet |
@@ -128,6 +129,13 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - Renown = cube root of Power, plus 1% per day of the longest running streak, up to 100. The sum exists twice, `renownOf` and `private.renown`: change both.
   - The game runs on the device, so scores are taken on trust within the limits of the table. Treat everything about another player as untrusted text and pass it through `readPlayer`.
   - Barred words live only in the database (`private.barred_names`), because this repo is public. Reports are in `private.reports`. To free a rude name, rename the row.
+- Clans, asked for by the owner (`supabase/migrations/*_clans.sql`, `lib/clans.ts`, `rules/clan.ts`, `ui/Clans.tsx`): a private leaderboard for people who know each other. Rules to keep:
+  - Everyone leads one clan at most and is in ten at most, with 50 members each. When a leader leaves, the clan goes to the member who has been there longest and leads none (`clan_heir`), and ends if there is nobody.
+  - Members see what the leaderboard shows, also of somebody hidden there, and how many habits were kept each day (`private.progress_of`). Never which habits. The sheet before joining says so: keep the two in step.
+  - The list is the same `Plates` as the leaderboard, and the rows come from the same `private.board`. A new thing on a nameplate shows in both.
+  - A link or a code lets anybody in until the leader makes a new one. Whoever was removed comes back only when the leader asks them by name.
+  - Clan names pass the same barred words as player names. A report lies in `private.reports` as `Clan: <name>`, under its leader.
+  - A clan gives nothing in the game: no Power, goods or rewards.
 - Analytics: `game/rules/dayline.ts` makes one line of numbers per player per day, `src/lib/analytics.ts` sends it for signed-in players through `log_days`. Never a habit's name, food, weight or email. People can leave under Account in Settings, which also deletes what was sent. Look things up in the views `private.daily` (bots and real players apart) and `private.activity`. Only the server says who is a bot (`private.bots`).
   - `supabase/grafana.json` is the owner's dashboard in Grafana, to import there (Dashboards, New, Import). It signs in as `grafana_reader`, which can read those two views and nothing else. Its password is only in Grafana. After changing the views, open the dashboard in a local Grafana (`docker run grafana/grafana`) and check that no panel is empty.
 - `src/bots` the pretend players that test the game: `people.ts` who they are, `play.ts` how they live (what a day brings follows from id and date alone), `report.ts` the checks and their bounds, `live.ts` the real accounts. `.github/workflows/bots.yml` moves them on four times a day and puts the report on the branch `bots` (README.md is the latest, `reports/` one a day). It reaches the database through `supabase/functions/bots`, which trusts only that workflow on `main`, by GitHub's signed token, so there is no key. After changing that function, deploy it with `verify_jwt` off. That branch is public: nothing about real players may go there.

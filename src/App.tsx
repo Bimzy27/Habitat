@@ -25,6 +25,7 @@ import { CreateHero } from './game/ui/Allegiance'
 import { Camp, GameDot } from './game/ui/Camp'
 import { FeaturePage } from './game/ui/Features'
 import { Herald } from './game/ui/Ranks'
+import { ClanCall } from './game/ui/Clans'
 import { RaidRunner } from './game/ui/Dungeons'
 import { cloudReady } from './lib/cloud'
 import { LAB } from './lib/lab'
@@ -44,7 +45,7 @@ import { Music } from './game/ui/Music'
 import './desk.css'
 
 /** Habits is real life, Game is what it feeds, and the Store is the game's shop, hidden for now (lib/flags.ts). Whatever comes next is a tile on one of the two sides. */
-const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'spells', 'train', 'trades', 'study', 'feathers', 'dungeons', 'march', 'oath', 'rivals', 'weekly', 'pets', 'daily', 'store', 'journey', 'relics', 'book', 'ranks', 'stats'] as const
+const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'spells', 'train', 'trades', 'study', 'feathers', 'dungeons', 'march', 'oath', 'rivals', 'weekly', 'pets', 'daily', 'store', 'journey', 'relics', 'book', 'ranks', 'clans', 'stats'] as const
 const STORE = shown('store')
 export type Tab = (typeof HABITS)[number] | (typeof GAME)[number]
 const inGame = (t: Tab) => (GAME as readonly string[]).includes(t)
@@ -133,6 +134,7 @@ export function App() {
     <Safe quiet><Return s={s} quiet={!!at.given || !!at.start} /></Safe>
     {game && <Safe quiet><PackNews s={s} go={go} /></Safe>}
     {cloudReady && <Safe><Herald s={s} /><RaidRunner s={s} /></Safe>}
+    {cloudReady && <Safe quiet><ClanCall s={s} go={go} /></Safe>}
     {isAndroid && !LAB && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
     <AccountPrompts />
     <Toasts />

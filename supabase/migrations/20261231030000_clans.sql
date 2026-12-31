@@ -191,6 +191,19 @@ begin
   where c.id = which and m.user_id <> auth.uid() and (exists (select 1 from private.clan_members x where x.clan = which and x.user_id = auth.uid()) or exists (select 1 from private.clan_calls k where k.clan = which and k.user_id = auth.uid())) on conflict do nothing;
 end $$;
 
+-- As before, and whoever leaves is also taken out of the copies of those they asked into a clan.
+create or replace function public.delete_account() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  delete from backup.copies where who = auth.uid();
+  update backup.copies c set rows = coalesce((select jsonb_agg(r) from jsonb_array_elements(c.rows) r where auth.uid()::text is distinct from coalesce(r ->> 'asked', r ->> 'player')), '[]'::jsonb)
+    where c.tab in ('private.friends', 'private.blocks') and c.rows::text like '%' || auth.uid() || '%';
+  update backup.copies c set rows = (select jsonb_agg(case when r ->> 'by_user' = auth.uid()::text then r || '{"by_user": null}' else r end) from jsonb_array_elements(c.rows) r) where c.tab = 'private.clan_calls' and c.rows::text like '%' || auth.uid() || '%';
+  delete from backup.copies where rows = '[]'::jsonb;
+  delete from auth.users where id = auth.uid();
+end $$;
+
 revoke all on all functions in schema private from public, anon, authenticated;
 revoke all on private.clans, private.clan_members, private.clan_calls from public, anon, authenticated;
 do $$ declare f text; begin

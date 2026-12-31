@@ -24,6 +24,7 @@ let poser // draws a pose here when there is no painter
 // What is heard for each thing a move does, and for each kind of foe when it falls.
 const NOISE = { arc: 'swing', flat: 'swing', lance: 'swing', streak: 'swing', cuts: 'swing', beam: 'bolt', land: 'land', quake: 'slam', nova: 'slam', arrow: 'bow', bolt: 'bolt', comet: 'bolt' }
 const CRY = { wolf: 'die-wolf', spider: 'die-spider', bat: 'die-bat', ghost: 'die-ghost', skeleton: 'die-skeleton', elemental: 'die-elemental', treant: 'die-elemental', scout: 'die-soldier', warrior: 'die-soldier', caster: 'die-soldier' }
+for (const [cry, l] of Object.entries({ wolf: 'stag raptor sabre salamander', spider: 'hornet crab scorpion beetle', bat: 'vulture moth owl imp ray', skeleton: 'drowned', ghost: 'angler', elemental: 'stump sentinel', ogre: 'sporeling furnace ghoul', soldier: 'husk' })) for (const k of l.split(' ')) CRY[k] = 'die-' + cry
 const DOWN = 3.1, BLOODY = ['#ffffff', '#ffd0c8', '#ff5a50', '#8c1024'] // how long he lies there, and the colour of it
 const ORDER = ['melee', 'ranged', 'magic'] // the order in which weaknesses take turns, see rules/stances.ts
 const GRAND = 1.3 // bosses tower over him
@@ -404,4 +405,4 @@ class Fight extends Fx {
 const R_GLOW = [.26, .3, .35, .4]
 /** Where a line may break: after a space, and in Chinese and Japanese after any sign that no comma or full stop follows. */
 const words = s => s.match(/[\u3040-\u9fff][、。，！？…：；」』～ー]*|[^\s\u3040-\u9fff]+\s*|\s+/g) ?? [s]
-export { TIERS, FOE, LAIR, WEAK, REST, RUN, STANCE, Fight, R_GLOW }
+export { TIERS, CRY, FOE, LAIR, WEAK, RIVALS, REST, RUN, STANCE, Fight, R_GLOW }

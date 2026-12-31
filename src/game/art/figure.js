@@ -12,19 +12,31 @@ const FOE = {
   wolf: { r: 27, h: 22, hp: 2.4, v: 74 }, spider: { r: 27, h: 20, hp: 2.4, v: 52 }, skeleton: { r: 22, h: 40, hp: 3, v: 34 }, elemental: { r: 28, h: 44, hp: 5, v: 24 },
   bat: { r: 15, h: 16, hp: 2, v: 56, fly: 88 }, ghost: { r: 24, h: 46, hp: 3.4, v: 34, fly: 8 }, golem: { r: 32, h: 60, hp: 6, v: 22 },
   treant: { r: 40, h: 66, hp: 8, v: 18 }, demon: { r: 38, h: 66, hp: 8, v: 20 }, dragon: { r: 46, h: 54, hp: 9, v: 18 },
+  // The ones at home in one realm: a beast or raider, one that flies, one in heavy armor.
+  stag: { r: 33, h: 32, hp: 2.6, v: 70 }, hornet: { r: 23, h: 29, hp: 2, v: 62, fly: 62 }, stump: { r: 28, h: 41, hp: 4.6, v: 26 },
+  drowned: { r: 25, h: 41, hp: 2.8, v: 42 }, angler: { r: 28, h: 31, hp: 2.4, v: 46, fly: 48 }, crab: { r: 37, h: 29, hp: 4.8, v: 30 },
+  raptor: { r: 31, h: 36, hp: 2.6, v: 78 }, vulture: { r: 25, h: 34, hp: 2.2, v: 58, fly: 62 }, scorpion: { r: 37, h: 29, hp: 4.4, v: 36 },
+  sporeling: { r: 28, h: 38, hp: 3.2, v: 38 }, moth: { r: 25, h: 34, hp: 2, v: 52, fly: 58 }, beetle: { r: 36, h: 29, hp: 4.8, v: 28 },
+  sabre: { r: 33, h: 29, hp: 2.8, v: 72 }, owl: { r: 25, h: 34, hp: 2.2, v: 58, fly: 62 }, sentinel: { r: 31, h: 45, hp: 5, v: 24 },
+  salamander: { r: 36, h: 25, hp: 2.8, v: 60 }, imp: { r: 21, h: 31, hp: 1.8, v: 60, fly: 60 }, furnace: { r: 33, h: 41, hp: 5.2, v: 24 },
+  ghoul: { r: 27, h: 36, hp: 2.6, v: 58 }, ray: { r: 31, h: 27, hp: 2.2, v: 58, fly: 64 }, husk: { r: 28, h: 45, hp: 4.6, v: 28 },
   scout: { r: 20, h: 30, hp: 2.4, v: 46 }, warrior: { r: 25, h: 40, hp: 4, v: 32 }, caster: { r: 20, h: 38, hp: 2.6, v: 30 }
 }
-/** What each kind is weak to, the same in every realm, so it can be learned: beasts and bones fall to a blade, what flies, climbs or keeps away to an arrow, armor and spirits to magic. */
-const WEAK = { wolf: 'melee', scout: 'melee', skeleton: 'melee', bat: 'ranged', spider: 'ranged', caster: 'ranged', warrior: 'magic', ghost: 'magic', elemental: 'magic' }
-// Who lives where. scout, warrior and caster are soldiers of the other side. A pack shares one weakness, two packs for each of the three (tested). The last wave is the realm's boss.
+/** What each kind is weak to, the same in every realm, so it can be learned: beasts, raiders and bones fall to a blade, what flies, climbs or keeps away to an arrow, heavy armor and spirits to magic. */
+const WEAK = Object.fromEntries(Object.entries({
+  melee: 'wolf scout skeleton stag drowned raptor sporeling sabre salamander ghoul', ranged: 'bat spider caster hornet angler vulture moth owl imp ray', magic: 'warrior ghost elemental stump crab scorpion beetle sentinel furnace husk'
+}).flatMap(([w, l]) => l.split(' ').map(k => [k, w])))
+/** Who lives where. own: at home here and nowhere else, one for each weakness. They lead two packs of three, the third is the old guard that is met everywhere:
+    enough of them that a realm feels like itself, and never only them. scout, warrior and caster are soldiers of the other side. A pack shares one weakness, three packs for each (tested).
+    Keep to three of the old monsters in a realm: all of them wait in the phone's memory. The last wave is the realm's boss. */
 const LAIR = [
-  { boss: 'treant', waves: [['scout', 'wolf'], ['wolf', 'wolf', 'scout'], ['bat', 'spider'], ['spider', 'bat', 'spider', 'bat'], ['warrior', 'elemental'], ['warrior', 'warrior'], ['boss']] },
-  { boss: 'elemental', waves: [['scout', 'wolf'], ['scout', 'scout'], ['bat', 'caster'], ['caster', 'bat', 'bat'], ['elemental', 'ghost'], ['ghost', 'warrior', 'elemental'], ['boss']] },
-  { boss: 'golem', waves: [['wolf', 'wolf'], ['scout', 'wolf', 'scout'], ['spider', 'bat'], ['spider', 'caster', 'bat'], ['warrior', 'elemental'], ['warrior', 'warrior'], ['boss']] },
-  { boss: 'treant', waves: [['skeleton', 'wolf'], ['skeleton', 'skeleton', 'wolf'], ['spider', 'spider', 'bat'], ['spider', 'caster'], ['ghost', 'ghost'], ['warrior', 'ghost'], ['boss']] },
-  { boss: 'golem', waves: [['wolf', 'wolf', 'scout'], ['scout', 'wolf'], ['bat', 'caster'], ['bat', 'spider', 'bat'], ['ghost', 'warrior'], ['elemental', 'ghost'], ['boss']] },
-  { boss: 'demon', waves: [['skeleton', 'scout'], ['scout', 'skeleton', 'skeleton'], ['bat', 'caster'], ['bat', 'caster', 'bat'], ['elemental', 'elemental'], ['warrior', 'elemental'], ['boss']] },
-  { boss: 'dragon', waves: [['skeleton', 'skeleton'], ['skeleton', 'scout', 'skeleton'], ['caster', 'bat'], ['bat', 'bat', 'caster'], ['ghost', 'elemental'], ['warrior', 'ghost', 'ghost'], ['boss']] }
+  { boss: 'treant', own: ['stag', 'hornet', 'stump'], waves: [['stag', 'stag'], ['scout', 'stag'], ['wolf', 'wolf', 'scout'], ['hornet', 'hornet'], ['hornet', 'spider', 'hornet'], ['spider', 'spider'], ['stump', 'stump'], ['warrior', 'stump'], ['warrior', 'elemental'], ['boss']] },
+  { boss: 'elemental', own: ['drowned', 'angler', 'crab'], waves: [['drowned', 'drowned'], ['scout', 'drowned', 'drowned'], ['scout', 'wolf'], ['angler', 'angler'], ['caster', 'angler'], ['caster', 'bat', 'bat'], ['crab', 'crab'], ['warrior', 'crab'], ['ghost', 'warrior'], ['boss']] },
+  { boss: 'golem', own: ['raptor', 'vulture', 'scorpion'], waves: [['raptor', 'raptor'], ['scout', 'raptor', 'raptor'], ['wolf', 'wolf'], ['vulture', 'vulture'], ['vulture', 'caster', 'vulture'], ['spider', 'caster'], ['scorpion', 'scorpion'], ['warrior', 'scorpion'], ['warrior', 'elemental'], ['boss']] },
+  { boss: 'treant', own: ['sporeling', 'moth', 'beetle'], waves: [['sporeling', 'sporeling'], ['skeleton', 'sporeling'], ['skeleton', 'skeleton'], ['moth', 'moth'], ['moth', 'caster', 'moth'], ['spider', 'spider'], ['beetle', 'beetle'], ['warrior', 'beetle'], ['ghost', 'ghost'], ['boss']] },
+  { boss: 'golem', own: ['sabre', 'owl', 'sentinel'], waves: [['sabre', 'sabre'], ['scout', 'sabre'], ['wolf', 'wolf', 'scout'], ['owl', 'owl'], ['owl', 'caster', 'owl'], ['bat', 'caster', 'bat'], ['sentinel', 'sentinel'], ['ghost', 'sentinel'], ['ghost', 'warrior'], ['boss']] },
+  { boss: 'demon', own: ['salamander', 'imp', 'furnace'], waves: [['salamander', 'salamander'], ['scout', 'salamander'], ['scout', 'skeleton', 'skeleton'], ['imp', 'imp', 'imp'], ['imp', 'caster', 'imp'], ['bat', 'caster', 'bat'], ['furnace', 'furnace'], ['warrior', 'furnace'], ['elemental', 'elemental'], ['boss']] },
+  { boss: 'dragon', own: ['ghoul', 'ray', 'husk'], waves: [['ghoul', 'ghoul'], ['scout', 'ghoul', 'ghoul'], ['skeleton', 'skeleton'], ['ray', 'ray'], ['caster', 'ray'], ['bat', 'bat', 'caster'], ['husk', 'husk'], ['warrior', 'husk'], ['warrior', 'ghost', 'ghost'], ['boss']] }
 ]
 const SETS = ['wood', 'tide', 'dust', 'gloam', 'frost', 'cinder', 'eclipse']
 /** The other side: who they are and what they carry. They wear the colours of the realm they hold. */

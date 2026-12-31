@@ -1,6 +1,7 @@
 /* The page behind `npm run art`. Draws straight from the source, so a changed drawing can be seen without playing up to it. */
 import '@fontsource/lilita-one'
 import { Fight } from '/src/game/art/fight.js'
+import { FOE, LAIR, WEAK } from '/src/game/art/figure.js'
 import { Duel } from '/src/game/art/duel.js'
 import { champion } from '/src/game/art/champion.js'
 import { rivalsOf } from '/src/game/rules/rivals.ts'
@@ -102,14 +103,18 @@ const SHOWS = {
   trades: () => { const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in GOODS) { const c = mk(120, 120); f.icon(c, k) } },
   /** The pictures for habits and tabs. `npm run art -- tokens --save tab-hero` writes that one to src/assets/icons. */
   tokens: () => { for (const k in TOKENS) ICONS['t-' + k] = TOKENS[k]; const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in TOKENS) { const c = mk(144, 144); c.id = k; f.icon(c, 't-' + k, .965) } },
+  /** Who is met in each realm, in its own scenery: for each weakness the two packs led by its own monsters, then the old guard. */
+  lairs: async () => {
+    for (let r = 0; r < 7; r++) { const arm = { melee: { weapon: 'runeblade' }, ranged: { weapon: 'bo-long' }, magic: { weapon: 'st-moon' } }; await sight(r); for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8]) { const race = RACES[r % 6], w = LAIR[r].waves[i], gear = arm[WEAK[w[0]]]; await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r)]); const f = new Fight(mk(440, 420), { fixed: 1, app: true, tier: 1, realm: r, gear, race }); f.E = []; f.wave = i - 1; f.weak = WEAK[w[0]]; f.stage = { wave: 1, part: .4, boss: false }; f.spawn(f.hx + 100, false); if (f.wave !== i) throw Error(`Pack ${w} of realm ${r} did not come`); for (const e of f.E) { e.age = i % 2 ? .4 : 1.06; e.z = FOE[e.k].fly || 0 } f.P = []; f.card = 0; f.draw() } }
+  },
   /** Every monster of every realm on guard and striking, the soldiers of both sides, and the bosses in all their poses. Fails when a picture is missing. */
   foes: async () => {
     const show = async (race, k, boss, realm, w, h, ages) => {
       const side = sideOf(hero(race)); await need(foePieces(side, k, boss, realm)); const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true, race, realm })
-      for (const [near, age] of ages) { const c = mk(w, h), g = f.g = c.getContext('2d', { willReadFrequently: true }); g.setTransform(1.5, 0, 0, 1.5, w * .5, h - 16); if (FOES.includes(k)) { g.translate(0, -262); f.creature({ k, boss, age, id: 0 }, 0, boss ? 1.3 : 1, near) } else f.rival({ k }, age, near); if (!g.getImageData(0, 0, w, h).data.some((v, i) => i % 4 === 3 && v > 200)) throw Error(`${k} of realm ${realm} is not there`) }
+      for (const [near, age] of ages) { const c = mk(w, h), g = f.g = c.getContext('2d', { willReadFrequently: true }); g.setTransform(1.5, 0, 0, 1.5, w * .5, h - 16); if (k === 'boss' || !['scout', 'warrior', 'caster'].includes(k)) { g.translate(0, -262); f.creature({ k, boss, age, id: 0 }, 0, boss ? 1.3 : 1, near) } else f.rival({ k }, age, near); if (!g.getImageData(0, 0, w, h).data.some((v, i) => i % 4 === 3 && v > 200)) throw Error(`${k} of realm ${realm} is not there`) }
     }
-    const FOES = ['wolf', 'spider', 'skeleton', 'elemental', 'bat', 'ghost', 'golem', 'boss']
-    for (const k of FOES.slice(0, 7)) for (let r = 0; r < 7; r++) await show(undefined, k, false, r, 175, 150, [[r % 2, r % 2 ? 1.06 : r * .15]])
+    for (const [r, l] of LAIR.entries()) for (const k of l.own) await show(undefined, k, false, r, 200, 170, [[false, 0], [false, .15], [false, .29], [false, .44], [true, .4], [true, 1.06]])
+    for (const k of ['wolf', 'spider', 'skeleton', 'elemental', 'bat', 'ghost', 'golem']) for (let r = 0; r < 7; r++) await show(undefined, k, false, r, 175, 150, [[r % 2, r % 2 ? 1.06 : r * .15]])
     for (const race of [undefined, 'orc']) for (const k of ['scout', 'warrior', 'caster']) for (let r = 0; r < 7; r++) await show(race, k, false, r, 175, 190, [[true, r * .16]])
     for (let r = 0; r < 7; r++) await show(undefined, 'boss', true, r, 330, 260, [[false, .1], [false, .5], [true, .4], [true, 1.06]])
   },

@@ -9,6 +9,10 @@ steps:
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - scroll-to: { target: { text: { matches: '^Food' }, role: checkbox } }
   - tap: { text: { matches: '^Food' }, role: checkbox }
+  # The page has scrolled, so Back is up there somewhere.
+  - swipe: { by: { y: 0.6 }, duration: 600 }
+  - swipe: { by: { y: 0.6 }, duration: 600 }
+  - scroll-to: { target: { text: { equals: Your habits } }, direction: up }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Food

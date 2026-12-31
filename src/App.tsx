@@ -15,6 +15,7 @@ import { closeTopSheet, toast, Toasts } from './components/ui'
 import { Home } from './screens/Home'
 import { Calendar, Trends } from './screens/Trends'
 import { Habits } from './screens/Habits'
+import { Friends, FriendsKeeper } from './screens/Friends'
 import { Food } from './screens/Food'
 import { Body } from './screens/Body'
 import { Settings } from './screens/Settings'
@@ -45,7 +46,7 @@ import { Music } from './game/ui/Music'
 import './desk.css'
 
 /** Habits is real life, Game is what it feeds, and the Store is the game's shop, hidden for now (lib/flags.ts). Whatever comes next is a tile on one of the two sides. */
-const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'spells', 'train', 'trades', 'study', 'feathers', 'dungeons', 'march', 'oath', 'rivals', 'weekly', 'pets', 'daily', 'invite', 'store', 'journey', 'relics', 'book', 'ranks', 'stats'] as const
+const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'friends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'spells', 'train', 'trades', 'study', 'feathers', 'dungeons', 'march', 'oath', 'rivals', 'weekly', 'pets', 'daily', 'invite', 'store', 'journey', 'relics', 'book', 'ranks', 'stats'] as const
 const STORE = shown('store')
 export type Tab = (typeof HABITS)[number] | (typeof GAME)[number]
 const inGame = (t: Tab) => (GAME as readonly string[]).includes(t)
@@ -122,6 +123,7 @@ export function App() {
       {at.tab === 'habits' && <Habits key={k} s={s} go={go} start={at.start} />}
       {at.tab === 'calendar' && <Calendar s={s} go={go} />}
       {at.tab === 'trends' && <Trends s={s} go={go} />}
+      {at.tab === 'friends' && <Safe><Friends s={s} go={go} /></Safe>}
       {at.tab === 'hero' && <Safe><Camp s={s} go={go} /></Safe>}
       {game && at.tab !== 'hero' && <Safe><FeaturePage key={at.tab} s={s} id={at.tab} onBack={() => go(before)} go={go} /></Safe>}
       {at.tab === 'food' && <Food key={k} s={s} go={go} start={at.start} given={at.given} />}
@@ -134,6 +136,7 @@ export function App() {
     <Safe quiet><Return s={s} quiet={!!at.given || !!at.start} /></Safe>
     {game && <Safe quiet><PackNews s={s} go={go} /></Safe>}
     {cloudReady && <Safe><Herald s={s} /><Envoy s={s} /><RaidRunner s={s} /></Safe>}
+    {cloudReady && <Safe quiet><FriendsKeeper s={s} /></Safe>}
     {isAndroid && !LAB && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
     <AccountPrompts />
     <Toasts />

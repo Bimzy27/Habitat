@@ -48,7 +48,7 @@ In the same SQL editor: `select * from cron.job_run_details order by start_time 
 
 ## A player was reported
 
-`select sent_at, name, player from private.reports order by sent_at desc` shows the names. To free a rude one, give that player another name: `update private.players set name = 'Player' || floor(random() * 90000 + 10000) where user_id = '<player>'`. The alert ends by itself a day after the report.
+`select sent_at, name, player from private.reports order by sent_at desc` shows the names. To free a rude one, give that player another name: `update private.players set name = 'Player' || floor(random() * 90000 + 10000) where user_id = '<player>'`. The alert ends by itself a day after the report. A name that starts with `Clan: ` is the name of a clan, and the player is its leader: `update private.clans set name = 'Clan' || floor(random() * 1000000)::int where name = '<name>'`.
 
 ## A key got out
 

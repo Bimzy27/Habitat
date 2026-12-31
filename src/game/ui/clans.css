@@ -1,0 +1,9 @@
+/* Clans. The leaderboard itself is ranks.css. */
+.clans .clan { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); } .clans .clan > h2 { margin-bottom: 0; } .clans h2 span { overflow-wrap: anywhere; min-width: 0; } .clans .rankline { margin: 0; color: #dfe6ff; }
+.clan .prow > .pbtn { flex: 1 1 auto; } .clans .more { margin-top: 6px; padding-top: 16px; border-top: 2px solid rgb(255 255 255 / .12); align-items: center; }
+.clans .more > .pbtn { flex: 1 1 auto; } .clans .calls { grid-template-columns: minmax(0, 1fr); } .clans .calls li { flex-wrap: wrap; } .clans .calls .wide { flex: 1 1 150px; } .clans .calls + .note { margin: 8px 0 0; color: #dfe6ff; }
+.slots.clan-tabs { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); margin: 0; } .clan-tabs button { padding: 6px 8px; overflow-wrap: anywhere; }
+.clan-acts { display: grid; gap: 10px; } .clan-acts .link { justify-self: center; }
+.clan-code { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 14px; border-radius: var(--cut-s); corner-shape: bevel; background: var(--sunk); } .clan-code span { display: grid; gap: 2px; min-width: 0; } .clan-code small { color: var(--ink-2); font-size: .875rem; } .clan-code b { font: 700 1.25rem/1.2 'Gabarito Variable', sans-serif; letter-spacing: .06em; user-select: all; }
+.clan-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; } .clan-card h3 { font: 400 1.5rem/1.1 'Lilita One', 'Gabarito Variable', sans-serif; margin: 0 0 4px; overflow-wrap: anywhere; } .clan-card p { margin: 0; }
+.clans .plates .weekline { margin: 6px 14px 4px; } .clans .plates .weekline b { color: #dfe6ff; } .clans .calls li { background: #131f4a; border-color: #2c3d7c; }

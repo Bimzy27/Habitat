@@ -45,6 +45,8 @@ import { Rivals } from './Rivals'
 import { Weekly } from './Weekly'
 import { weeklyOf } from '../rules/weekly'
 import { RanksScreen } from './Ranks'
+import { ClansScreen } from './Clans'
+import { asking } from '../../lib/clans'
 import { Daily, Store } from './Store'
 import { Pets } from './Pets'
 import { newFinds, Trades } from './Trades'
@@ -189,6 +191,7 @@ export const FEATURES: Feature[] = [
   { id: 'relics', name: tr('Relics'), icon: 'relic-heart', group: 'explore', opens: 'relics', brings: () => [{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id="relic-heart" size={46} />, big: RELICS[0].name, small: RELICS[0].effect(1) }], Page: Relics },
   { id: 'book', name: tr('Book of Deeds'), icon: 'of-tome', group: 'explore', badge: (g, v) => { const b = bookOf(g, v); return pct(Math.floor(b.n / b.of * 100) / 100) }, Page: Book },
   { id: 'ranks', name: tr('Ranks'), icon: 'tab-ranks', group: 'explore', Page: ({ s }) => <RanksScreen s={s} /> },
+  { id: 'clans', name: tr('Clans'), icon: 'layer-clans', group: 'explore', badge: () => asking() ? num(asking()) : '', Page: ({ s }) => <ClansScreen s={s} /> },
   { id: 'stats', name: tr('Character'), icon: 'layer-mastery', group: 'explore', Page: About },
   { id: 'store', name: tr('Store'), icon: 'gem', Page: ({ g }) => <Store g={g} /> }
 ]

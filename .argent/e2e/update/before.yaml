@@ -4,3 +4,7 @@ steps:
   - launch: com.bimzy27.streakbound
   - run: ../../parts/start.yaml
   - run: ../../parts/first-habit.yaml
+  # For comparison with the new version.
+  - script: { path: ../../scripts/scroll.mjs, timeout: 280000, env: { PAGE: Today } }
+  - script: { path: ../../scripts/scroll.mjs, timeout: 280000, env: { PAGE: Your habits } }
+  - script: { path: ../../scripts/scroll.mjs, timeout: 280000, env: { PAGE: Game } }

@@ -1,0 +1,76 @@
+name: Publish the latest version
+
+# One click for everything: takes the newest build of main, waits for its checks, plays it on simulated phones, gives it to everybody on streakbound.com and as the
+# Android download, and sends it to Google Play. The button in the Hub starts it. What is done already is left out, so after a failure it can simply be started again.
+# Only started by the owner, or when the owner says so.
+on:
+  workflow_dispatch:
+    inputs:
+      anyway: { description: 'Also when a check failed, or the privacy policy changed since the version on Google Play', type: boolean, default: false }
+
+run-name: Publish the latest version${{ inputs.anyway && ', whatever the checks say' || '' }}
+concurrency: { group: publish-latest } # one at a time, and never stopped halfway
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  pick:
+    name: Find the newest build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      tag: ${{ steps.pick.outputs.tag }}
+      version: ${{ steps.pick.outputs.version }}
+      from: ${{ steps.pick.outputs.from }}
+      phones: ${{ steps.pick.outputs.phones }}
+      out: ${{ steps.pick.outputs.out }}
+      play: ${{ steps.pick.outputs.play }}
+      forms: ${{ steps.pick.outputs.forms }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - id: pick
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', ANYWAY: '${{ inputs.anyway }}', PLAY: "${{ secrets.PLAY_KEY != '' && 'yes' || 'no' }}" }
+        run: bash tools/pick.sh
+
+  # The name holds the version: pick.sh looks for it, so the same build is not played twice.
+  phones:
+    name: Test ${{ needs.pick.outputs.version }}
+    needs: pick
+    if: needs.pick.outputs.phones == 'yes'
+    uses: ./.github/workflows/argent.yml
+    with: { tag: '${{ needs.pick.outputs.tag }}', from: '${{ needs.pick.outputs.from }}' }
+
+  out:
+    name: Website and download
+    needs: [pick, phones]
+    if: ${{ !cancelled() && needs.pick.outputs.out == 'yes' && (needs.phones.result == 'success' || needs.phones.result == 'skipped') }}
+    uses: ./.github/workflows/live.yml
+    with: { tag: '${{ needs.pick.outputs.tag }}', kind: cut }
+    secrets: inherit
+
+  play:
+    name: Google Play
+    needs: [pick, phones, out]
+    if: ${{ !cancelled() && needs.pick.outputs.play == 'yes' && (needs.phones.result == 'success' || needs.phones.result == 'skipped') && (needs.out.result == 'success' || needs.out.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', TAG: '${{ needs.pick.outputs.tag }}', VERSION: '${{ needs.pick.outputs.version }}', FROM: '${{ needs.pick.outputs.from }}' }
+    steps:
+      - if: needs.pick.outputs.forms == 'yes' && !inputs.anyway
+        name: Does the Data safety form still hold?
+        run: echo "::error title=Check the Data safety form::The privacy policy or what the app may read has changed since the version on Google Play. Compare the Data safety form in Play Console, then publish anyway"; exit 1
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: gh release download "$TAG" --pattern 'Streakbound-google-play-*.aab' --output app.aab
+      - name: Send it to Google Play
+        env: { PLAY_KEY: '${{ secrets.PLAY_KEY }}' }
+        run: |
+          # Only what changed the app itself makes a line, for when nobody wrote notes in all languages.
+          git log -40 --no-merges --format=%s "${FROM:+$FROM..}$TAG" -- src public android > subjects.txt
+          node tools/play.mjs send app.aab "$VERSION" "${FROM#v}" subjects.txt
+      - name: Write it down for the Hub
+        run: bash tools/live.sh note play-testing "$VERSION" live && bash tools/live.sh note play "$VERSION" review

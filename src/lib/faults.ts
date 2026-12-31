@@ -63,6 +63,8 @@ export function report(f: Fault, where: string, ua: string, at: number, app: boo
 
 /** Only the real app reports: the one on a phone, which Capacitor serves as https://localhost on Android and capacitor://localhost on an iPhone, and the one on our own page. */
 const APP = ['https://localhost', 'capacitor://localhost'], real = typeof location !== 'undefined' && !LAB && [...APP, new URL(WEB_APP).origin].includes(location.origin)
+/** Whether this copy counts as a player's (opens.ts): never a test build, a simulated phone or the test lab. */
+export const counted = real && environmentOf(navigator.userAgent, VERSION) === 'production'
 const kept = (f: () => boolean) => { try { return f() } catch { return false } }
 export const reporting = () => !kept(() => localStorage.getItem(OFF) === '1')
 export const setReporting = (on: boolean) => { if (!on) wait.length = 0; kept(() => { if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, '1'); return true }) }

@@ -83,6 +83,11 @@ async function look(name, fullPage = false) {
     const broad = [...root.querySelectorAll('.sheet-body, .pop, .panel, .itemview, .trove, .sheet-in > footer, .sheet-in > header, .card, .wearer, .rows li')].filter(e => e.scrollWidth > e.clientWidth + 1).map(name)
     for (const [e, a, b] of was) e.scrollTo({ top: a, left: b, behavior: 'instant' }); scrollTo({ top: y, behavior: 'instant' }); return [hidden.slice(0, 4), broad.slice(0, 3)]
   })
+  // Dark letters with a dark shadow look printed twice. It happens when a popup opens inside something with light, shadowed letters and takes over their style.
+  const twice = await page.evaluate(() => {
+    const g = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true }), dark = c => { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); const [r, gr, b, a] = g.getImageData(0, 0, 1, 1).data; return a > 50 && .3 * r + .59 * gr + .11 * b < 90 }
+    return [...([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body).querySelectorAll('*')].filter(e => { const c = getComputedStyle(e); return c.textShadow !== 'none' && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && e.checkVisibility() && dark(c.color) && (c.textShadow.match(/rgba?\([^)]*\)|#\w+/g) ?? []).some(dark) }).map(e => e.textContent.trim().slice(0, 40))
+  }); check(!twice.length, `${name}: dark letters with a dark shadow (${twice.slice(0, 4).join(', ')})`)
   if (arg('access')) { const r = await reach(page); check(!r.out.length, `${name}: a screen reader stumbles over ${r.out.slice(0, 3).join(' | ')}`); check(!r.faint.length, `${name}: too faint to read ${r.faint.slice(0, 4).map(x => `${x.says} (${x.at})`).join(' | ')}`) }
   if (lang === 'xx') {
     // Whatever still has letters once every ⟦…⟧ is taken away never went through the dictionary. What people type, and names of services, may stay as they are.

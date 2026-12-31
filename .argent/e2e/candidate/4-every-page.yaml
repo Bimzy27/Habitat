@@ -8,6 +8,9 @@ steps:
   - tap: { text: { equals: Edit habits } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   # It begins right behind the footer, where a tap would open the game, so go down to the end of the page first.
+  # A page that just opened still jumps to its top on a slow phone, which would undo a swipe that came too early.
+  - wait: 3000
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - tap: { text: { matches: '^Food' }, role: checkbox }
   # Argent cannot read whether it is ticked: the tile for food on Today proves it. The page has scrolled, so Back is up there somewhere.
@@ -18,6 +21,7 @@ steps:
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   # Argent takes a tile behind the footer for visible and would tap the footer. At the end of the page every tile stands clear of it.
   - echo: Food
+  - wait: 1000
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Food' } } }
@@ -27,6 +31,7 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Body
+  - wait: 1000
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Body' } } }
@@ -36,6 +41,7 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Calendar
+  - wait: 1000
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Calendar' } } }
@@ -45,6 +51,7 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Trends
+  - wait: 1000
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Trends' } } }
@@ -84,6 +91,7 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Daily chest
+  - wait: 1000
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Daily chest' } } }
@@ -93,6 +101,7 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Pets
+  - wait: 1000
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Pets' } } }
@@ -102,6 +111,7 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Journey
+  - wait: 1000
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Journey' } } }
@@ -111,6 +121,7 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Book of Deeds
+  - wait: 1000
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Book of Deeds' } } }
@@ -120,6 +131,7 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Ranks
+  - wait: 1000
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Ranks' } } }
@@ -130,6 +142,7 @@ steps:
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   # It was called Stats until 1.41.
   - echo: Character
+  - wait: 1000
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^(Stats|Character)' } } }

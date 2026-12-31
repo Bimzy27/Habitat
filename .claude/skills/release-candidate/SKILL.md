@@ -94,4 +94,4 @@ Then ask the owner once, with a decision card where there is one: approve it, or
 
 ## Adding a check
 
-Give it a section of its own between 2 and 7, with four things: how to start it for one tag, how to read the result, what counts as failed, and what to say when it cannot run. If it is long, make it a skill of its own and link it, as with the video. Still missing: sending the store page and the notes to Play Console without pasting (Google's Android Publisher API can do it, but needs access that only the owner can give), and checks of accounts and sync with the real service, the leaderboard and raid, the home screen widget on a real phone.
+Give it a section of its own between 2 and 7, with four things: how to start it for one tag, how to read the result, what counts as failed, and what to say when it cannot run. If it is long, make it a skill of its own and link it, as with the video. Still missing: sending the store page to Play Console without pasting (`tools/play.mjs` sends the bundle and the notes, and could learn it), and checks of accounts and sync with the real service, the leaderboard and raid, the home screen widget on a real phone.

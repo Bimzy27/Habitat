@@ -29,6 +29,8 @@ const ORDER = ['melee', 'ranged', 'magic'] // the order in which weaknesses take
 const GRAND = 1.3 // bosses tower over him
 const GRANDEUR = new WeakMap(), DRESS = new WeakMap() // what he wears, as a word for his pictures
 
+/** The colours each pet leaves sparkling behind it. */
+const TRAIL = { raven: ['#22d8ff', '#a62bff'], boar: ['#ffd45c', '#ff8a3c'], tortoise: ['#ff8fc0', '#ffc4de'], mimic: ['#ffd45c', '#3fe0d0', '#ff4fc3'], mole: ['#5ff5dc', '#ff5fb0', '#8ff08a'], phoenix: ['#ffc23a', '#f0286a', '#b02ae0'] }
 const DIM = new Set(['amb', 'ash', 'dust', 'twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc']) // sparks that add nothing to the glow, as in spark() and bit()
 class Fight extends Fx {
   constructor(cv, o = {}) {
@@ -210,6 +212,8 @@ class Fight extends Fx {
     o.still = still; o.at += dt * (up ? 7 : 4 + 6 * this.pace); o.x = damp(o.x, 0, 5, dt); o.rest -= dt
     if (o.bite < 1) { o.bite = Math.min(1, o.bite + dt / .62); if (o.bite > .5 && !o.hit) { o.hit = true; const e = o.foe; if (e && e.hp > 0) { this.p({ k: 'cut', x: e.x - 6, y: GY - 34 - e.z, rot: -.5, s: 80, life: .2 }); for (let i = 0; i < 5; i++) this.p({ k: 'spark', x: e.x - 8, y: GY - 34 - e.z, vx: $r(-60, 170), vy: $r(-190, -30), g: 460, s: $r(.8, 1.8), life: $r(.2, .4) }) } } }
     else if (foe && still && o.rest <= 0 && !this.wipe && !this.ult) { o.bite = 0; o.hit = false; o.foe = foe; o.rest = $r(2.6, 4.6) }
+    // What it leaves behind, in its own colours: a few sparkles, more of them while it runs or strikes, and most from the two that fly.
+    if (o.s && !this.wipe && Math.random() < dt * (up ? 9 : 4.5) * (still ? o.bite < 1 ? 1.6 : .4 : 1)) { const c = TRAIL[pet.id] ?? TRAIL.boar; this.p({ k: 'twinkle', c: c[Math.floor(Math.random() * c.length)], x: o.X - $r(4, 34) * o.s, y: GY - o.z - (up ? $r(-22, 22) : $r(8, 46)) * o.s, vx: -$r(4, 26), vy: -$r(4, 22), s: $r(1.6, 3.2), rot: $r(TAU), life: $r(.4, .8) }) }
     const leap = o.bite < 1 ? Math.sin(Math.PI * o.bite) : 0, goal = o.bite < 1 && o.foe ? o.foe.x - FOE[o.foe.k].r * o.foe.s * .6 - 34 : 0, home = Math.max(38, this.hx - 96)
     o.far = goal > home ? leap * leap * (3 - 2 * leap) : 0; o.X = home + o.x + (goal > home ? (goal - home) * o.far : 0); o.z = (up ? 78 + Math.sin(this.t * 3.1) * 5 - 30 * o.far : 0) + leap * (up ? 0 : 34); o.s = 1.12 + .022 * (pet.level - 1)
   }
@@ -344,7 +348,7 @@ class Fight extends Fx {
   /** The scenery is painted about as large as it is shown, so there is nothing to smooth. Only on a small stage is it shrunk enough to need it. */
   get plain() { return this.u > 1.1 ? 'low' : 'medium' }
   /** Whether anything gives off light right now. Often nothing does, and then the glow over the whole picture can be left out. */
-  get lit() { return !!(this.arcs.length || this.shots.length || this.dead.length || this.trail.length > 7 || this.P.some(p => !DIM.has(p.k))) }
+  get ablaze() { return !!(this.arcs.length || this.shots.length || this.dead.length || this.trail.length > 7 || this.P.some(p => !DIM.has(p.k))) }
   /** From the view's units to the fighters'. The ground stays where it is. */
   near() { this.g.translate(0, GY * (1 - ZOOM)); this.g.scale(ZOOM, ZOOM) }
   scene(emit) {
@@ -382,7 +386,7 @@ class Fight extends Fx {
       m.setTransform(q, 0, 0, q, X, Y); for (const b of this.P) this.bit(b); m.setTransform(1, 0, 0, 1, 0, 0); return
     }
     const zz = 1 + Math.min(.12, this.zoom * .05), zx = this.V * .4, zy = GY - 60, jx = Math.sin(this.t * 91) * this.shake + zx * (1 - zz), jy = Math.cos(this.t * 77) * this.shake * .7 + zy * (1 - zz); m.setTransform(k * zz, 0, 0, k * zz, jx * k, jy * k); this.scene(0)
-    if (!this.lite && this.lit) bloom((g, s) => { g.setTransform(k * s * zz, 0, 0, k * s * zz, jx * k * s, jy * k * s); this.scene(1) }, R_GLOW[this.tier], .25)
+    if (!this.lite && this.ablaze) bloom((g, s) => { g.setTransform(k * s * zz, 0, 0, k * s * zz, jx * k * s, jy * k * s); this.scene(1) }, R_GLOW[this.tier], .25)
     m.setTransform(k, 0, 0, k, 0, 0); { const q = m.createLinearGradient(0, GY, 0, H); q.addColorStop(0, 'rgba(6,3,12,0)'); q.addColorStop(1, 'rgba(6,3,12,.6)'); m.fillStyle = q; m.fillRect(0, GY, this.V, H - GY); const v = m.createLinearGradient(0, 0, 0, 90); v.addColorStop(0, 'rgba(6,3,12,.34)'); v.addColorStop(1, 'rgba(6,3,12,0)'); m.fillStyle = v; m.fillRect(0, 0, this.V, 90) }
     this.hud(m); m.setTransform(1, 0, 0, 1, 0, 0); this.begun = true
   }

@@ -6,7 +6,7 @@ const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).f
 
 it('stays a small download: what the phone app carries in pictures and sound', () => {
   const all = files('src/assets').filter(f => !/music-\w+\.mp3$/.test(f)).map(f => ({ f, size: statSync(f).size })), sum = all.reduce((n, x) => n + x.size, 0) / 1e6
-  // 12.5 MB today. Past this, first look whether something new was saved too large: paintings are WebP at quality 75, alpha 70.
+  // 13.6 MB today. Past this, first look whether something new was saved too large: paintings are WebP at quality 75, alpha 70.
   expect(sum).toBeLessThan(14)
   expect(all.filter(x => x.f.endsWith('.webp') && x.size > 70e3).map(x => x.f)).toEqual([])
 })

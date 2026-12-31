@@ -13,7 +13,7 @@ export type Arm = 'weapon' | 'ranged' | 'magic'
 export interface Stance { id: StanceId; arm: Arm; name: string; arms: string; foes: string; lean: Record<'str' | 'agi' | 'sta' | 'int' | 'spi', number>; ap: number; sp: number }
 export const STANCES: Stance[] = [
   { id: 'melee', arm: 'weapon', name: tr('Melee@stance'), arms: tr('Swords, axes, hammers and daggers'), foes: tr('Against beasts, raiders and bones'), lean: { str: 1.5, agi: .9, sta: 1.1, int: .6, spi: .9 }, ap: 1.2, sp: .5 },
-  { id: 'ranged', arm: 'ranged', name: tr('Ranged@stance'), arms: tr('Bows and crossbows'), foes: tr('Against bats, spiders and casters'), lean: { str: .8, agi: 1.5, sta: .9, int: .8, spi: 1 }, ap: 1.2, sp: .5 },
+  { id: 'ranged', arm: 'ranged', name: tr('Ranged@stance'), arms: tr('Bows and crossbows'), foes: tr('Against fliers, spiders and casters'), lean: { str: .8, agi: 1.5, sta: .9, int: .8, spi: 1 }, ap: 1.2, sp: .5 },
   { id: 'magic', arm: 'magic', name: tr('Magic@stance'), arms: tr('Staves and wands'), foes: tr('Against heavy armor, ghosts and elementals'), lean: { str: .6, agi: .75, sta: 1, int: 1.5, spi: 1.15 }, ap: .4, sp: 1.2 }
 ]
 export const STANCE = Object.fromEntries(STANCES.map(s => [s.id, s])) as Record<StanceId, Stance>

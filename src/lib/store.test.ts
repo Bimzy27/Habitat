@@ -15,3 +15,14 @@ describe('the page in the store', () => {
     expect(notes.map(n => `${n[1]}.txt`).sort()).toEqual([...listings].sort()); for (const n of notes) expect(n[2].length, n[1]).toBeLessThanOrEqual(500)
   })
 })
+
+/** What the App Store shows (store/apple). Apple refuses anything longer, and any word about another store. */
+const apple = readdirSync('store/apple/listing').filter(f => f.endsWith('.txt')), OURS: Record<string, string> = { 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW', 'pt-BR': 'pt-BR' }
+describe('the page in the App Store', () => {
+  it('is written in every language the app speaks', () => expect(apple.map(f => f.slice(0, -4)).map(t => OURS[t] ?? t.split('-')[0]).sort()).toEqual(LANGS.map(l => l.id).sort()))
+  it.each(apple)('%s fits, and promises nothing the iPhone app lacks', f => {
+    const text = readFileSync(`store/apple/listing/${f}`, 'utf8'), m = text.match(/^Subtitle:\n(.+)\n\nKeywords:\n(.+)\n\nPromotional text:\n(.+)\n\nDescription:\n([\s\S]+)$/)
+    expect(m).toBeTruthy(); [30, 100, 170, 4000].forEach((most, i) => expect(m![i + 1].trim().length).toBeLessThanOrEqual(most))
+    expect(text).not.toMatch(/android|google|gemini|claude|health connect|widget/i)
+  })
+})

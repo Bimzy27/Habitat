@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Volume2, VolumeX } from 'lucide-react'
 import { lookOf } from '../rules/oath'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
@@ -21,7 +20,7 @@ import { play, useArt, useToday } from './useGame'
 import { start, type Live, type Look, type Moment, type Size, type Wave } from './live'
 import { note } from '../../lib/freezes'
 import { askForRating } from '../../lib/rating'
-import { get, patchSettings } from '../../lib/store'
+import { get } from '../../lib/store'
 import { labelled } from '../../lib/lab'
 import { sfx } from '../../lib/sound'
 import { tr } from '../../lib/words'
@@ -31,10 +30,7 @@ const SEEN = labelled('streakbound-cast')
 const readSeen = (): string[] => { try { const x = JSON.parse(localStorage.getItem(SEEN) ?? ''); return x.d === today() ? x.ids : [] } catch { return [] } }
 const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stringify({ d: today(), ids })) } catch { /* only costs a repeat */ } }
 
-/** All sound on or off, beside the gold. The same switch as in Settings, where each part has its loudness. */
-const Speaker = ({ s }: { s: State }) => { const x = s.settings.sound; return <button className="speaker" aria-label={tr('Play sound')} aria-pressed={x.on} onClick={() => patchSettings({ sound: { ...x, on: !x.on } })}><i>{x.on ? <Volume2 size={20} strokeWidth={2.6} /> : <VolumeX size={20} strokeWidth={2.6} />}</i></button> }
-
-/** The hero, fighting on his own. Finished habits fire their power here. Tapping his level opens the page about him. camp: on the front page of the game, where a lost fight can be taken up again and the sound has its switch. */
+/** The hero, fighting on his own. Finished habits fire their power here. Tapping his level opens the page about him. camp: on the front page of the game, where a lost fight can be taken up again. */
 export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?: boolean }) {
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Live | null>(null), seen = useRef(true), level = useRef(v.level)
   const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(0), covered = useRef(false), peek = useRef(() => {}), shown = useRef(v.realm)
@@ -88,7 +84,6 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
     <div className="hud">
       <button className="lvl" onClick={onHero} aria-label={tr('Level {n}, {power} power', { n: v.level, power: v.power })}>{badge}</button>
       <span className="purse"><Coin /><Count to={Math.floor(g.gold)} bump /></span>
-      {camp && <Speaker s={s} />}
       <Road v={v} />
     </div>
     <div className="prow acts">

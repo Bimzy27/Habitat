@@ -10,6 +10,7 @@ import { claimName, clearBoard, hide, loadBoard, nameOk, nameRule, nextSend, rep
 import { openUrl, RULES } from '../../lib/links'
 import { Ask, Gives, Hint } from '../../components/Hint'
 import { Field, HabitIcon, Sheet, toast } from '../../components/ui'
+import { AddFriend } from '../../screens/Friends'
 import { SignIn } from '../../screens/Account'
 import { raceOf, SIDES, type Side } from '../rules/races'
 import { renownOf, standing, type Player } from '../rules/standing'
@@ -42,7 +43,7 @@ export function NamePicker({ s, onClose }: { s: State; onClose: () => void }) {
       <Nameplate p={{ ...mine, name: name.trim() || tr('Your name'), side, renown: renownOf(mine.power, mine.streak), place: me?.place ?? null, joined: '', me: true }} />
       <Field label={tr('Username')} hint={nameRule}><input value={name} maxLength={16} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} onChange={e => { setName(e.target.value); setErr('') }} /></Field>
       {err && <p className="callout" role="alert">{err}</p>}
-      {!me && <p className="note">{tr('Everyone who is signed in can see your name, side, hero, gear, power, how long your streak is and how full your Book of Deeds is. Your email, your habits, your food and your weight stay private. You can hide yourself at any time.')}</p>}
+      {!me && <p className="note">{tr('Everyone who is signed in can see your name, side, hero, gear, power, how long your streak is and how full your Book of Deeds is. Your email, your food and your weight stay private, and so do your habits unless you show some to friends. You can hide yourself at any time.')}</p>}
       <p className="note">{tx('Pick a name that is fine for everyone. By joining you agree to the {rules}.', { rules: <button key="rules" type="button" className="link" onClick={() => openUrl(RULES)}>{tr('player rules')}</button> })}</p>
     </form>
   </Sheet>
@@ -63,7 +64,7 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
     </div>
     {p.me ? <><div className="row"><button className="btn" onClick={() => setEdit(true)}>{tr('Change name')}</button><Reshape s={s} className="btn" onDone={() => { if (user) act(() => sendNow(user, standing(get(), today(), Date.now()))) }} /></div>
       <label className="check"><input type="checkbox" checked={p.listed !== false} disabled={busy || !user} onChange={e => { const on = e.target.checked; act(() => showMe(user!, on)) }} />{tr('Show me on the leaderboard')}</label></>
-      : !p.bot && <div className="row between"><button className="link" disabled={busy || told} onClick={() => act(async () => { await report(p.name); setTold(true) })}>{told ? tr('Reported. Thank you.') : tr('Report this name')}</button><button className="link" onClick={() => { hide(p.name); onClose(); toast(tr('{name} is hidden on this device', { name: p.name })) }}>{tr('Hide this player')}</button></div>}
+      : !p.bot && <><AddFriend p={p} /><div className="row between"><button className="link" disabled={busy || told} onClick={() => act(async () => { await report(p.name); setTold(true) })}>{told ? tr('Reported. Thank you.') : tr('Report this name')}</button><button className="link" onClick={() => { hide(p.name); onClose(); toast(tr('{name} is hidden on this device', { name: p.name })) }}>{tr('Hide this player')}</button></div></>}
     {edit && <NamePicker s={s} onClose={() => setEdit(false)} />}
   </Sheet>
 }

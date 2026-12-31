@@ -26,6 +26,7 @@ export interface Habit {
   reminder?: string // HH:MM
   created: DateKey
   archived?: boolean
+  share?: boolean // friends may see it and take it over. Nobody else, and only when it was ticked for them (lib/together.ts)
   past?: (Rules & { to: DateKey })[] // earlier rules, oldest first, each up to and including a day. Read through on() in streaks.ts
 }
 /** since: when it was started. held: paused after midnight, still for the day before. */
@@ -74,6 +75,8 @@ export interface Profile {
   goalKg: number | null
   pace: number // kg per week
   manualTarget: number | null
+  /** False: friends and clans do not see how many habits were kept this week. */
+  showWeek?: boolean
   /** What the person chose to keep track of beside habits, or not to. Read it through tracks() in extras.ts */
   tracks?: Partial<Record<'food' | 'weight' | 'workouts', boolean>>
 }

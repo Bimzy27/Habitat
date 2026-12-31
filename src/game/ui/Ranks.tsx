@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { namesOf } from '../rules/oath'
 import { sigilName } from '../rules/weekly'
 import type { State } from '../../lib/types'
@@ -51,7 +51,8 @@ export function NamePicker({ s, onClose }: { s: State; onClose: () => void }) {
 /** The hero between the banners of his side, with his name and what he is. On a profile and on the page about oneself. */
 export const Poster = ({ s, p }: { s: State; p: Player }) => <div className="banner"><Banner side={p.side} className="left" /><Banner side={p.side} className="right" /><Portrait className="big-hero" worn={p.worn} race={p.race} realm={p.side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} label={tr("{name}'s hero", { name: p.name })} shot={[1.6, -8, -58]} />
   <h3>{p.name}<Seal at={p.book} size={30} /></h3><p>{calling(p)}</p><p className="of"><Crest side={p.side} size={20} />{SIDES[p.side].name}</p>{p.worn.sigil && <p className="wields"><span><ItemIcon id={`sigil-${p.worn.sigil}`} size={34} />{sigilName(p.worn.sigil)}</span></p>}{namesOf(p.worn).length > 0 && <p className="wields">{namesOf(p.worn).map(x => <span key={x.kind}><ItemIcon id={`oa-${x.kind}-3`} size={28} />{x.name}</span>)}</p>}</div>
-export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () => void }) {
+/** more: what else can be done from here, such as what a clan's leader decides. */
+export function Profile({ s, p, onClose, more }: { s: State; p: Player; onClose: () => void; more?: ReactNode }) {
   const user = useAccount().user?.id, [edit, setEdit] = useState(false), [busy, setBusy] = useState(false), [told, setTold] = useState(false), joined = new Date(p.joined)
   const act = async (f: () => Promise<unknown>) => { setBusy(true); try { await f() } catch (x) { toast((x as Error).message) } setBusy(false) }
   return <Sheet title={p.me ? tr('Your profile') : tr('Profile')} onClose={onClose}>
@@ -61,6 +62,7 @@ export function Profile({ s, p, onClose }: { s: State; p: Player; onClose: () =>
       {p.bot && <p className="since"><i className="bot">{tr('Bot')}</i>{tr('A pretend player, here while the game is being tested')}</p>}
       {!isNaN(+joined) && <p className="since">{tr('Joined {month}', { month: joined.toLocaleDateString(locale, { month: 'long', year: 'numeric' }) })}</p>}
     </div>
+    {more}
     {p.me ? <><div className="row"><button className="btn" onClick={() => setEdit(true)}>{tr('Change name')}</button><Reshape s={s} className="btn" onDone={() => { if (user) act(() => sendNow(user, standing(get(), today(), Date.now()))) }} /></div>
       <label className="check"><input type="checkbox" checked={p.listed !== false} disabled={busy || !user} onChange={e => { const on = e.target.checked; act(() => showMe(user!, on)) }} />{tr('Show me on the leaderboard')}</label></>
       : !p.bot && <div className="row between"><button className="link" disabled={busy || told} onClick={() => act(async () => { await report(p.name); setTold(true) })}>{told ? tr('Reported. Thank you.') : tr('Report this name')}</button><button className="link" onClick={() => { hide(p.name); onClose(); toast(tr('{name} is hidden on this device', { name: p.name })) }}>{tr('Hide this player')}</button></div>}
@@ -76,6 +78,18 @@ function Sides({ sides, quiet }: { sides: Record<Side, { players: number; renown
     {!quiet && <div className="rope"><i style={{ width: `${Math.min(94, Math.max(6, share * 100))}%` }} /></div>}</div>
 }
 const SORTS: [Sort, string][] = [['renown', tr('Renown')], ['power', tr('Power')], ['streak', tr('Streak')]]
+/** A leaderboard: what it is ordered by, which side, and the nameplates. The big one and those of the clans are the same. me: the player, when the list ends before them. */
+export function Plates({ rows, me, sort, side, at, busy, error, onSee, onOpen, under }: { rows: Player[]; me?: Player | null; sort: Sort; side: Side | null; at: number | null; busy: boolean; error: string; onSee: (p: { sort?: Sort; side?: Side | null }) => void; onOpen: (name: string) => void; under?: (p: Player) => ReactNode }) {
+  const away = useBoard().hidden
+  return <>
+    <div className="slots three" role="radiogroup" aria-label={tr('Order by')}>{SORTS.map(([k, n]) => <button key={k} role="radio" aria-checked={sort === k} onClick={() => onSee({ sort: k })}>{n}</button>)}</div>
+    <div className="slots three sidepick" role="radiogroup" aria-label={tr('Players')}>{([[null, tr('Everyone')], ['dawn', SIDES.dawn.short], ['maw', SIDES.maw.short]] as [Side | null, string][]).map(([k, n]) => <button key={n} role="radio" aria-checked={side === k} className={k ?? ''} onClick={() => onSee({ side: k })}>{k && <Crest side={k} size={20} />}{n}</button>)}</div>
+    {error && <div className="callout" role="alert"><p>{error}</p><button className="link" onClick={() => onSee({})}>{tr('Try again')}</button></div>}
+    {!at && busy ? <p className="wait" role="status">{tr('Calling the heralds…')}</p> : at && !rows.length && !error ? <p className="wait">{side ? tr('Nobody fights for this side yet.') : tr('Nobody is here yet. The first place is free.')}</p>
+      : <ol className={'plates' + (busy ? ' busy' : '')}>{rows.filter(p => !away.includes(p.name)).map(p => <li key={p.name}><Nameplate p={p} sort={sort} onClick={() => onOpen(p.name)} />{under?.(p)}</li>)}{me && <li className="mine"><Nameplate p={me} sort={sort} onClick={() => onOpen(me.name)} /></li>}</ol>}
+    {away.length > 0 && <button className="link" onClick={unhideAll}>{tr('Show {n} hidden player again|Show {n} hidden players again', { n: away.length })}</button>}
+  </>
+}
 export function RanksScreen({ s }: { s: State }) {
   const a = useAccount(), user = a.user?.id, b = useBoard(), [enter, setEnter] = useState<'in' | 'up' | null>(null), [naming, setNaming] = useState(false), [open, setOpen] = useState<string | null>(null), fresh = useRef(0)
   useEffect(() => {
@@ -91,12 +105,7 @@ export function RanksScreen({ s }: { s: State }) {
       <Sides sides={b.sides} />
       {b.at && !b.me && <section className="join"><h2>{tr('Take your place')}</h2><p>{tr('Choose a name to join. Until you do, nobody can see you.')}</p><div className="prow"><PixelButton main spark onClick={() => setNaming(true)}>{tr('Choose your name')}</PixelButton></div></section>}
       {b.me && b.me.listed === false && <p className="callout">{tr('You are hidden, so nobody sees you on the board. Turn it back on in your profile.')}</p>}
-      <div className="slots three" role="radiogroup" aria-label={tr('Order by')}>{SORTS.map(([k, n]) => <button key={k} role="radio" aria-checked={b.sort === k} onClick={() => see({ sort: k })}>{n}</button>)}</div>
-      <div className="slots three sidepick" role="radiogroup" aria-label={tr('Players')}>{([[null, tr('Everyone')], ['dawn', SIDES.dawn.short], ['maw', SIDES.maw.short]] as [Side | null, string][]).map(([k, n]) => <button key={n} role="radio" aria-checked={b.side === k} className={k ?? ''} onClick={() => see({ side: k })}>{k && <Crest side={k} size={20} />}{n}</button>)}</div>
-      {b.error && <div className="callout" role="alert"><p>{b.error}</p><button className="link" onClick={() => see({})}>{tr('Try again')}</button></div>}
-      {!b.at && b.busy ? <p className="wait" role="status">{tr('Calling the heralds…')}</p> : b.at && !b.rows.length && !b.error ? <p className="wait">{b.side ? tr('Nobody fights for this side yet.') : tr('Nobody is here yet. The first place is free.')}</p>
-        : <ol className={'plates' + (b.busy ? ' busy' : '')}>{b.rows.filter(p => !b.hidden.includes(p.name)).map(p => <li key={p.name}><Nameplate p={p} sort={b.sort} onClick={() => setOpen(p.name)} /></li>)}{below && <li className="mine"><Nameplate p={b.me!} sort={b.sort} onClick={() => setOpen(b.me!.name)} /></li>}</ol>}
-      {b.hidden.length > 0 && <button className="link" onClick={unhideAll}>{tr('Show {n} hidden player again|Show {n} hidden players again', { n: b.hidden.length })}</button>}
+      <Plates rows={b.rows} me={below ? b.me : null} sort={b.sort} side={b.side} at={b.at} busy={b.busy} error={b.error} onSee={see} onOpen={setOpen} />
 </>}
     {enter && <SignIn first={enter} onClose={() => setEnter(null)} />}
     {naming && <NamePicker s={s} onClose={() => setNaming(false)} />}

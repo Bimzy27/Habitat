@@ -25,8 +25,9 @@ const SAYS: Record<string, string> = {
   name_shape: tr('Use 3 to 16 letters, numbers or underscores, and start with a letter.'), name_barred: tr('That name is not allowed. Try another one.'), name_taken: tr('Someone already has that name. Try another one.'),
   name_wait: tr('You can change your name once a day. Try again tomorrow.'), sign_in: tr('Sign in first.'), too_many: tr('That is enough reports for one day.')
 }
-const say = (e: unknown) => { const t = String((e as { message?: string })?.message ?? e); return new Error(Object.entries(SAYS).find(([k]) => t.includes(k))?.[1] ?? (/fetch|network|load failed|timeout/i.test(t) || !navigator.onLine ? tr('You are offline. The leaderboard comes back when you are connected.') : tr('The leaderboard did not answer. Try again in a moment.'))) }
-const call = async (name: string, args: object) => { try { return await rpc(name, args) } catch (e) { throw say(e) } }
+const say = (e: unknown, more: Record<string, string> = {}) => { const t = String((e as { message?: string })?.message ?? e); return new Error([...Object.entries(more), ...Object.entries(SAYS)].find(([k]) => t.includes(k))?.[1] ?? (/fetch|network|load failed|timeout/i.test(t) || !navigator.onLine ? tr('You are offline. The leaderboard comes back when you are connected.') : tr('The leaderboard did not answer. Try again in a moment.'))) }
+/** Asks the server. Trouble comes back in words for the player, with `more` for what only one page can run into. */
+export const call = async (name: string, args: object, more?: Record<string, string>) => { try { return await rpc(name, args) } catch (e) { throw say(e, more) } }
 export const nameOk = (n: string) => /^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(n)
 export const nameRule = SAYS.name_shape
 

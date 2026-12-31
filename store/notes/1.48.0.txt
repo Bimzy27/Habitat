@@ -1,0 +1,80 @@
+<en-US>
+• Clan battles: every week your clan meets one of the other side. Keep your habits, march along and watch both armies clash.
+• Design your clan's banner. More emblems open with each battle.
+• War chests, ranks, seasons and gems for the best clans.
+</en-US>
+<de-DE>
+• Clanschlachten: Jede Woche trifft dein Clan auf einen der anderen Seite. Bleib bei deinen Gewohnheiten, zieh mit und sieh zu, wie die Heere aufeinandertreffen.
+• Gestalte das Banner deines Clans. Mit jeder Schlacht kommen Embleme dazu.
+• Kriegstruhen, Ränge, Saisons und Edelsteine für die besten Clans.
+</de-DE>
+<es-ES>
+• Batallas de clanes: cada semana tu clan se enfrenta a uno del otro bando. Cumple tus hábitos, marcha y mira cómo chocan los ejércitos.
+• Diseña el estandarte de tu clan. Con las batallas se abren más emblemas.
+• Cofres de guerra, rangos, temporadas y gemas para los mejores clanes.
+</es-ES>
+<fr-FR>
+• Batailles de clans : chaque semaine, ton clan en affronte un de l’autre camp. Tiens tes habitudes, marche avec lui et regarde les armées s’affronter.
+• Crée la bannière de ton clan. Les batailles ouvrent d’autres emblèmes.
+• Coffres de guerre, rangs, saisons et gemmes pour les meilleurs clans.
+</fr-FR>
+<it-IT>
+• Battaglie tra clan: ogni settimana il tuo clan ne affronta uno dell’altra fazione. Segui le tue abitudini, marcia e guarda gli eserciti scontrarsi.
+• Crea lo stendardo del tuo clan. Con le battaglie si aprono altri emblemi.
+• Forzieri di guerra, gradi, stagioni e gemme per i clan migliori.
+</it-IT>
+<pt-BR>
+• Batalhas de clãs: toda semana seu clã enfrenta um do outro lado. Cumpra seus hábitos, marche e veja os exércitos se enfrentarem.
+• Crie o estandarte do seu clã. As batalhas abrem mais emblemas.
+• Baús de guerra, níveis, temporadas e gemas para os melhores clãs.
+</pt-BR>
+<pl-PL>
+• Bitwy klanów: co tydzień twój klan staje przeciw klanowi drugiej strony. Trzymaj się nawyków, maszeruj i patrz, jak ścierają się armie.
+• Zaprojektuj sztandar klanu. Kolejne bitwy otwierają nowe godła.
+• Skrzynie wojenne, rangi, sezony i klejnoty dla najlepszych klanów.
+</pl-PL>
+<ru-RU>
+• Битвы кланов: каждую неделю твой клан встречает клан другой стороны. Держись привычек, иди в поход и смотри, как сходятся армии.
+• Создай знамя своего клана. С битвами открываются новые эмблемы.
+• Военные сундуки, ранги, сезоны и самоцветы для лучших кланов.
+</ru-RU>
+<tr-TR>
+• Klan savaşları: Klanın her hafta karşı taraftan bir klanla karşılaşır. Alışkanlıklarını sürdür, yürüyüşe katıl ve orduların çarpışmasını izle.
+• Klanının sancağını tasarla. Savaştıkça yeni amblemler açılır.
+• Savaş sandıkları, rütbeler, sezonlar ve en iyi klanlara mücevher.
+</tr-TR>
+<id>
+• Pertempuran klan: setiap minggu klanmu bertemu klan dari pihak lain. Jaga kebiasaanmu, ikut maju, dan tonton kedua pasukan beradu.
+• Rancang panji klanmu. Lambang baru terbuka lewat pertempuran.
+• Peti perang, peringkat, musim, dan permata untuk klan terbaik.
+</id>
+<vi>
+• Trận chiến bang: mỗi tuần bang của bạn gặp một bang phe kia. Giữ thói quen, ra trận và xem hai đạo quân giao tranh.
+• Thiết kế lá cờ của bang. Thêm biểu tượng mở ra sau các trận chiến.
+• Rương chiến tranh, hạng, mùa giải và ngọc cho các bang giỏi nhất.
+</vi>
+<hi-IN>
+• कुलों की लड़ाइयाँ: हर हफ़्ते आपका कुल दूसरे पक्ष के एक कुल से भिड़ता है। अपनी आदतें निभाएँ, साथ चलें और सेनाओं को टकराते देखें।
+• अपने कुल का ध्वज बनाएँ। लड़ाइयों के साथ नए प्रतीक खुलते हैं।
+• युद्ध के संदूक, दर्जे, सीज़न और सबसे अच्छे कुलों के लिए रत्न।
+</hi-IN>
+<ja-JP>
+• クラン戦：毎週、敵陣営のクランと対戦します。習慣を守って出陣し、両軍の激突を見届けましょう。
+• クランの旗をデザインできます。戦うたびに新しい紋章が増えていきます。
+• 戦の宝箱、ランク、シーズン、そして上位クランには宝石を。
+</ja-JP>
+<ko-KR>
+• 클랜 전투: 매주 상대 진영의 클랜과 맞붙어요. 습관을 지키며 출전하고 두 군대의 격돌을 지켜보세요.
+• 클랜 깃발을 직접 꾸며 보세요. 전투를 치를수록 새 문장이 열려요.
+• 전쟁 상자, 등급, 시즌, 그리고 최고의 클랜을 위한 보석.
+</ko-KR>
+<zh-CN>
+• 战队之战：你的战队每周迎战另一阵营的战队。坚持习惯，一同出征，观看两军交锋。
+• 设计战队旗帜，参加战斗会解锁更多徽记。
+• 战争宝箱、段位、赛季，顶尖战队还有宝石。
+</zh-CN>
+<zh-TW>
+• 戰隊之戰：你的戰隊每週迎戰另一陣營的戰隊。堅持習慣，一同出征，觀看兩軍交鋒。
+• 設計戰隊旗幟，參加戰鬥會解鎖更多徽記。
+• 戰爭寶箱、段位、賽季，頂尖戰隊還有寶石。
+</zh-TW>

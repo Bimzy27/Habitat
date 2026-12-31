@@ -62,7 +62,7 @@ export const firstDelve = (effort: number): Delve => ({ from: effort - D.start *
 export const doorsFor = (streak: number) => DOORS.filter(d => streak >= d.days)
 export interface Haul { gold: number; mats?: Mats }
 /** What so many hours of work and gold come to right now. rate: his gold an hour. */
-const haul = (f: Crew, rate: number, hours: number): Haul => ({ gold: Math.round(rate * hours), mats: goods(f, hours) })
+export const haul = (f: Crew, rate: number, hours: number): Haul => ({ gold: Math.round(rate * hours), mats: goods(f, hours) })
 export const hoursOf = (r: { door: number; score: number }) => (DOORS.find(d => d.days === r.door)?.hours ?? 0) * part(r.score)
 export interface Hero { streak: number; power: number; rate: number }
 /** One run, from the door to the boss. Null when he cannot go in. */

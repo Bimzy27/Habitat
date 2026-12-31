@@ -130,6 +130,9 @@ export const TUNING = {
 
   // The store. Gems come from the daily chest and from bosses. Shields and pauses may never touch Power, chests or the leaderboard.
   // big: every so many daily chests, one holds more. hold: how many can be bought ahead. Earned ones have no limit.
+  // Clan battles (war.ts). usual: the most full days a week that are asked of anybody. hours: what a chest holds, and win how much more after a victory. ranks: gems for reaching each rank in a season, Iron to Undying.
+  // ends: gems for ending a season there. faithful: how many of its eight battles somebody has to fight in for that and for the frame.
+  war: { usual: 5, hours: 6, win: .5, ranks: [0, 0, 10, 20, 30, 50], ends: [0, 0, 0, 30, 60, 100], faithful: 4 },
   shop: false as boolean, // whether gems can be spent yet. Until then the store says that it is coming, its tab is hidden (lib/flags.ts), and streaks earn every token
   // What gems are spent on: the price of each gem on a pet's collar, and of each on the jewel of a profession. help: how much more a pet helps with each.
   // mixed: more timber beside another kind. rare: likelier rare fish. The lamp of the mine shows one find on every floor for each.

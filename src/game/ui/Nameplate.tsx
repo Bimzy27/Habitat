@@ -4,6 +4,7 @@ import { RACES, raceOf, SIDES, type RaceId, type Side } from '../rules/races'
 import type { Player } from '../rules/standing'
 import type { Sort } from '../../lib/ranks'
 import { sigilName } from '../rules/weekly'
+import { frameName } from '../rules/war'
 import { ItemIcon } from './bits'
 import { Seal, sealSays } from './Seal'
 import { type Art, loadArt, useArt } from './useGame'
@@ -45,7 +46,7 @@ const MEDAL = ['', 'first', 'second', 'third']
 /** One player, dressed in the colours of their side. */
 export function Nameplate({ p, sort = 'renown', onClick }: { p: Player; sort?: Sort; onClick?: () => void }) {
   const value = sort === 'power' ? short(p.power) : sort === 'streak' ? p.streak.toLocaleString(locale) : p.renown.toLocaleString(locale), unit = sort === 'power' ? tr('power') : sort === 'streak' ? tr('in a row') : tr('renown')
-  return <button className={`np ${p.side}${p.worn.plate ? ' ' + p.worn.plate : ''}${p.me ? ' me' : ''} ${MEDAL[p.place ?? 0] ?? ''}`} onClick={onClick} disabled={!onClick} aria-label={`${[p.place && tr('Place {n}', { n: p.place }), p.name, p.me ? tr('you') : p.bot && tr('a bot'), SIDES[p.side].name, calling(p), sealSays(p.book), p.worn.sigil && tr('Sigil: {name}', { name: sigilName(p.worn.sigil) }), p.worn.plate && tr('Herald@title')].filter(Boolean).join(', ')}. ${tr('Renown {n}, power {power}, streak {streak}', { n: p.renown, power: p.power, streak: days(p.streak) })}`}>
+  return <button className={`np ${p.side}${p.worn.plate ? ' ' + p.worn.plate : ''}${p.worn.frame ? ` framed f${p.worn.frame}` : ''}${p.me ? ' me' : ''} ${MEDAL[p.place ?? 0] ?? ''}`} onClick={onClick} disabled={!onClick} aria-label={`${[p.place && tr('Place {n}', { n: p.place }), p.name, p.me ? tr('you') : p.bot && tr('a bot'), SIDES[p.side].name, calling(p), sealSays(p.book), p.worn.sigil && tr('Sigil: {name}', { name: sigilName(p.worn.sigil) }), p.worn.plate && tr('Herald@title'), p.worn.frame && tr('Clan battles: {rank}', { rank: frameName(p.worn.frame) })].filter(Boolean).join(', ')}. ${tr('Renown {n}, power {power}, streak {streak}', { n: p.renown, power: p.power, streak: days(p.streak) })}`}>
     <span className="in">
       <b className="place">{p.place ?? '–'}</b><span className="bust"><span className="frame"><Face race={p.race} /></span>{p.worn.sigil && <ItemIcon id={`sigil-${p.worn.sigil}`} size={30} />}</span>
       <span className="who2"><span className="called"><strong>{p.name}</strong><Seal at={p.book} size={22} />{p.worn.plate && <ItemIcon id="layer-invite" size={24} />}</span><small>{p.bot && <i className="bot">{tr('Bot')}</i>}{calling(p)}</small><small className="marks">{sort !== 'power' && <span><Bolt />{short(p.power)}</span>}{sort !== 'streak' && <span><Flame />{days(p.streak)}</span>}{sort !== 'renown' && <span>{tr('Renown {n}', { n: p.renown })}</span>}</small></span>

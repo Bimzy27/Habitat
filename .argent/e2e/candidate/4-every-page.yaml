@@ -16,7 +16,10 @@ steps:
   - scroll-to: { target: { text: { equals: Your habits } }, direction: up }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
+  # Argent takes a tile behind the footer for visible and would tap the footer. At the end of the page every tile stands clear of it.
   - echo: Food
+  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Food' } } }
   - tap: { text: { matches: '^Food' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
@@ -24,6 +27,8 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Body
+  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Body' } } }
   - tap: { text: { matches: '^Body' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
@@ -31,6 +36,8 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Calendar
+  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Calendar' } } }
   - tap: { text: { matches: '^Calendar' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
@@ -38,6 +45,8 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Trends
+  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Trends' } } }
   - tap: { text: { matches: '^Trends' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
@@ -75,6 +84,8 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Daily chest
+  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Daily chest' } } }
   - tap: { text: { matches: '^Daily chest' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
@@ -82,6 +93,8 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Pets
+  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Pets' } } }
   - tap: { text: { matches: '^Pets' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
@@ -89,6 +102,8 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Journey
+  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Journey' } } }
   - tap: { text: { matches: '^Journey' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
@@ -96,6 +111,8 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Book of Deeds
+  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Book of Deeds' } } }
   - tap: { text: { matches: '^Book of Deeds' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
@@ -103,6 +120,8 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Ranks
+  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^Ranks' } } }
   - tap: { text: { matches: '^Ranks' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
@@ -111,6 +130,8 @@ steps:
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   # It was called Stats until 1.41.
   - echo: Character
+  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - swipe: { by: { y: -0.6 }, duration: 600 }
   - scroll-to: { target: { text: { matches: '^(Stats|Character)' } } }
   - tap: { text: { matches: '^(Stats|Character)' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }

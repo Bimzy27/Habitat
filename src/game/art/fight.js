@@ -348,7 +348,7 @@ class Fight extends Fx {
   /** The scenery is painted about as large as it is shown, so there is nothing to smooth. Only on a small stage is it shrunk enough to need it. */
   get plain() { return this.u > 1.1 ? 'low' : 'medium' }
   /** Whether anything gives off light right now. Often nothing does, and then the glow over the whole picture can be left out. */
-  get lit() { return !!(this.arcs.length || this.shots.length || this.dead.length || this.trail.length > 7 || this.P.some(p => !DIM.has(p.k))) }
+  get ablaze() { return !!(this.arcs.length || this.shots.length || this.dead.length || this.trail.length > 7 || this.P.some(p => !DIM.has(p.k))) }
   /** From the view's units to the fighters'. The ground stays where it is. */
   near() { this.g.translate(0, GY * (1 - ZOOM)); this.g.scale(ZOOM, ZOOM) }
   scene(emit) {
@@ -386,7 +386,7 @@ class Fight extends Fx {
       m.setTransform(q, 0, 0, q, X, Y); for (const b of this.P) this.bit(b); m.setTransform(1, 0, 0, 1, 0, 0); return
     }
     const zz = 1 + Math.min(.12, this.zoom * .05), zx = this.V * .4, zy = GY - 60, jx = Math.sin(this.t * 91) * this.shake + zx * (1 - zz), jy = Math.cos(this.t * 77) * this.shake * .7 + zy * (1 - zz); m.setTransform(k * zz, 0, 0, k * zz, jx * k, jy * k); this.scene(0)
-    if (!this.lite && this.lit) bloom((g, s) => { g.setTransform(k * s * zz, 0, 0, k * s * zz, jx * k * s, jy * k * s); this.scene(1) }, R_GLOW[this.tier], .25)
+    if (!this.lite && this.ablaze) bloom((g, s) => { g.setTransform(k * s * zz, 0, 0, k * s * zz, jx * k * s, jy * k * s); this.scene(1) }, R_GLOW[this.tier], .25)
     m.setTransform(k, 0, 0, k, 0, 0); { const q = m.createLinearGradient(0, GY, 0, H); q.addColorStop(0, 'rgba(6,3,12,0)'); q.addColorStop(1, 'rgba(6,3,12,.6)'); m.fillStyle = q; m.fillRect(0, GY, this.V, H - GY); const v = m.createLinearGradient(0, 0, 0, 90); v.addColorStop(0, 'rgba(6,3,12,.34)'); v.addColorStop(1, 'rgba(6,3,12,0)'); m.fillStyle = v; m.fillRect(0, 0, this.V, 90) }
     this.hud(m); m.setTransform(1, 0, 0, 1, 0, 0); this.begun = true
   }

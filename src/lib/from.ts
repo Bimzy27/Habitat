@@ -4,10 +4,11 @@ import { rpc, cloudReady, useAccount } from './cloud'
 import { today } from './dates'
 
 /**
- * Which of our links brings players. streakbound.com/tiktok and its like (.github/site/links.mjs) count the click and send people on to /?from=tiktok, with &post= when the link names one.
+ * Which of our links brings players. streakbound.com/tiktok and its like (.github/site/links.mjs) count the click, send Android phones to Google Play
+ * and everybody else to /?from=tiktok, with &post= when the link names one.
  * Whoever is new then adds one to a sum at three moments: a hero made, an account made, back on another day. Only sums are kept, never who it was. Web only.
  */
-export const SOURCES = ['tiktok', 'instagram', 'youtube', 'x', 'facebook', 'threads', 'reddit', 'discord'] as const
+export const SOURCES = ['tiktok', 'instagram', 'youtube', 'x', 'facebook', 'threads', 'reddit', 'discord', 'play'] as const
 export type Step = 'hero' | 'account' | 'back'
 export interface From { from: (typeof SOURCES)[number]; post: string; day: string; at: number; sent: Step[] }
 const KEY = 'streakbound-from', HOUR = 3_600_000
@@ -26,6 +27,11 @@ export function due(f: From, race: string, day: string, born: number | null): St
 const load = (): From | null => { try { const f = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return SOURCES.includes(f?.from) && Array.isArray(f.sent) ? f : null } catch { return null } }
 const save = (f: From | null) => { try { if (f) localStorage.setItem(KEY, JSON.stringify(f)); else localStorage.removeItem(KEY) } catch { /* then this visit is only a click */ } }
 
+/** Which link it was, in the words Google Play counts by. The links themselves say the same. */
+export function campaign(): Record<string, string> {
+  const f = typeof location === 'undefined' ? null : load() ?? readFrom(location.search, '', 0)
+  return f ? { utm_source: f.from, utm_medium: 'social', utm_campaign: f.post || 'profile' } : { utm_source: 'website', utm_medium: 'web', utm_campaign: 'first-page' }
+}
 /** The words stay in the address until there is a hero, because the way out of TikTok's own browser takes the address along (inside.ts). */
 function tidy() {
   const u = new URL(location.href); if (!u.searchParams.has('from')) return

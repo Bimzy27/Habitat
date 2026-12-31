@@ -89,7 +89,7 @@ set role grafana_reader; select t.is('the alerts can read', backup_hours < 1 and
 -- Links that bring players: anybody can count a step, nobody can look, and rubbish does not fill the table.
 set role anon; select public.count_visit('tiktok', 'click'), public.count_visit('tiktok', 'click'), public.count_visit('tiktok', 'hero'), public.count_visit('youtube', 'click', 'Day-One'), public.count_visit('youtube', 'click', 'no <b>');
 select t.fails('select public.count_visit(''myspace'', ''click'')', 'check'), t.fails('select public.count_visit(''x'', ''power'')', 'check'), t.fails('select * from private.visits', 'permission denied'), t.fails('select * from private.links', 'permission denied');
-select public.count_visit('reddit', 'click', 'p' || i) from generate_series(1, 60) i; reset role;
-set role grafana_reader; select t.is('sums for each link', string_agg(source || '/' || post || ' ' || clicks || ' ' || heroes, ', ' order by source, post), 'tiktok/ 2 1, youtube/ 1 0, youtube/day-one 1 0') from private.links where source <> 'reddit';
+select public.count_visit('play', 'store'); select public.count_visit('reddit', 'click', 'p' || i) from generate_series(1, 60) i; reset role;
+set role grafana_reader; select t.is('sums for each link', string_agg(source || '/' || post || ' ' || clicks || ' ' || heroes || ' ' || store, ', ' order by source, post), 'play/ 0 0 1, tiktok/ 2 1 0, youtube/ 1 0 0, youtube/day-one 1 0 0') from private.links where source <> 'reddit';
 select t.is('fifty posts a day', count(*) || ' ' || sum(clicks), '51 60') from private.links where source = 'reddit'; reset role;
 \echo All good (database)

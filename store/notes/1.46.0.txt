@@ -1,0 +1,128 @@
+<en-US>
+• A bigger workshop: 25 upgrades on chains. Each opens the next, down to the Masterwork.
+• Add friends, see how their week goes, and start a clan.
+• Habits can have a timer: start it, and the habit finishes itself when the time is up.
+• Making a habit is simpler: a name is all it needs.
+• Food, weight and workouts only show up if you want them.
+• Pets are more colorful, each with a character of its own.
+</en-US>
+<de-DE>
+• Größere Werkstatt: 25 Verbesserungen an Ketten. Jede öffnet die nächste, bis hinab zum Meisterwerk.
+• Füge Freunde hinzu, sieh, wie ihre Woche läuft, und gründe einen Clan.
+• Gewohnheiten können einen Timer haben: Starte ihn, und die Gewohnheit hakt sich selbst ab, wenn die Zeit um ist.
+• Eine Gewohnheit anlegen ist einfacher: Ein Name genügt.
+• Essen, Gewicht und Training erscheinen nur, wenn du es willst.
+• Die Gefährten sind bunter, jeder mit eigenem Charakter.
+</de-DE>
+<es-ES>
+• Un taller más grande: 25 mejoras unidas por cadenas. Cada una abre la siguiente, hasta la Obra maestra.
+• Añade amigos, mira cómo va su semana y crea un clan.
+• Los hábitos pueden tener temporizador: inícialo y el hábito se completa solo al acabar el tiempo.
+• Crear un hábito es más fácil: basta con un nombre.
+• Comida, peso y entrenamientos solo aparecen si quieres.
+• Las mascotas tienen más color, cada una con su propio carácter.
+</es-ES>
+<fr-FR>
+• Un atelier plus grand : 25 améliorations reliées par des chaînes, jusqu’au Chef-d’œuvre.
+• Ajoute des amis, suis leur semaine et fonde un clan.
+• Une habitude peut avoir un minuteur : lance-le, et elle se valide toute seule à la fin du temps.
+• Créer une habitude est plus simple : un nom suffit.
+• Repas, poids et séances n’apparaissent que si tu le veux.
+• Les familiers sont plus colorés, chacun avec son caractère.
+</fr-FR>
+<it-IT>
+• Un’officina più grande: 25 migliorie legate da catene. Ognuna apre la successiva, fino al Capolavoro.
+• Aggiungi amici, guarda come va la loro settimana e fonda un clan.
+• Le abitudini possono avere un timer: avvialo e l’abitudine si completa da sola allo scadere del tempo.
+• Creare un’abitudine è più semplice: basta un nome.
+• Cibo, peso e allenamenti compaiono solo se vuoi.
+• I famigli sono più colorati, ognuno con il suo carattere.
+</it-IT>
+<pt-BR>
+• Uma oficina maior: 25 melhorias ligadas por correntes. Cada uma abre a próxima, até a Obra-prima.
+• Adicione amigos, veja como vai a semana deles e crie um clã.
+• Os hábitos podem ter um timer: inicie e o hábito se conclui sozinho quando o tempo acabar.
+• Criar um hábito ficou mais simples: basta um nome.
+• Comida, peso e treinos só aparecem se você quiser.
+• Os mascotes estão mais coloridos, cada um com sua personalidade.
+</pt-BR>
+<pl-PL>
+• Większy warsztat: 25 ulepszeń na łańcuchach. Każde otwiera następne, aż po Arcydzieło.
+• Dodaj znajomych, zobacz, jak idzie im tydzień, i załóż klan.
+• Nawyki mogą mieć minutnik: włącz go, a nawyk zaliczy się sam, gdy czas minie.
+• Tworzenie nawyku jest prostsze: wystarczy nazwa.
+• Jedzenie, waga i treningi pojawiają się tylko, jeśli chcesz.
+• Zwierzaki są bardziej kolorowe, każdy z własnym charakterem.
+</pl-PL>
+<ru-RU>
+• Мастерская стала больше: 25 улучшений на цепях. Каждое открывает следующее, вплоть до Шедевра.
+• Добавляй друзей, смотри, как идёт их неделя, и создай клан.
+• У привычек может быть таймер: запусти его, и привычка отметится сама, когда время выйдет.
+• Создать привычку проще: достаточно названия.
+• Еда, вес и тренировки видны, только если тебе это нужно.
+• Питомцы стали ярче, и у каждого свой характер.
+</ru-RU>
+<tr-TR>
+• Daha büyük bir atölye: zincirlerle bağlı 25 geliştirme. Her biri sıradakini açar, ta Başyapıta kadar.
+• Arkadaş ekle, haftalarının nasıl gittiğini gör ve bir klan kur.
+• Alışkanlıkların zamanlayıcısı olabilir: başlat, süre dolunca alışkanlık kendiliğinden tamamlanır.
+• Alışkanlık oluşturmak daha kolay: bir ad yeterli.
+• Yemek, kilo ve antrenmanlar yalnızca istersen görünür.
+• Yoldaşlar daha renkli, her birinin kendi karakteri var.
+</tr-TR>
+<id>
+• Bengkel lebih besar: 25 peningkatan terhubung rantai. Tiap satu membuka yang berikutnya, hingga Mahakarya.
+• Tambah teman, lihat minggu mereka, dan dirikan klan.
+• Kebiasaan bisa memakai timer: mulai, dan kebiasaan selesai sendiri saat waktunya habis.
+• Membuat kebiasaan lebih mudah: cukup beri nama.
+• Makanan, berat badan, dan latihan hanya muncul jika kamu mau.
+• Peliharaan lebih berwarna, masing-masing dengan karakternya sendiri.
+</id>
+<vi>
+• Xưởng lớn hơn: 25 nâng cấp nối bằng dây xích, cái này mở cái kia, xuống tận Kiệt tác.
+• Thêm bạn bè, xem tuần của họ và lập bang.
+• Thói quen có thể có hẹn giờ: bắt đầu, và thói quen tự hoàn thành khi hết giờ.
+• Tạo thói quen đơn giản hơn: chỉ cần một cái tên.
+• Đồ ăn, cân nặng và tập luyện chỉ hiện khi bạn muốn.
+• Thú cưng nhiều màu sắc hơn, mỗi con một tính cách riêng.
+</vi>
+<hi-IN>
+• बड़ी कार्यशाला: ज़ंजीरों से जुड़े 25 अपग्रेड। हर एक अगला खोलता है, उत्कृष्ट कृति तक।
+• दोस्त जोड़ें, उनका हफ़्ता देखें और अपना कुल बनाएं।
+• आदतों में टाइमर हो सकता है: इसे शुरू करें, और समय पूरा होने पर आदत अपने आप पूरी हो जाती है।
+• आदत बनाना आसान हुआ: बस एक नाम काफ़ी है।
+• खाना, वज़न और वर्कआउट तभी दिखते हैं जब आप चाहें।
+• साथी जीव ज़्यादा रंगीन हैं, हर एक का अपना स्वभाव है।
+</hi-IN>
+<ja-JP>
+• 工房が広くなりました。鎖でつながる25の強化を順に解放し、最高傑作を目指そう。
+• フレンドを追加して今週の様子を見たり、クランを作ったりできます。
+• 習慣にタイマーを付けられます。スタートすれば、時間が来たときに自動で完了します。
+• 習慣づくりがもっと簡単に。名前だけで始められます。
+• 食事、体重、運動の記録は、使いたい人にだけ表示されます。
+• 相棒がもっと色鮮やかに、それぞれ個性豊かになりました。
+</ja-JP>
+<ko-KR>
+• 더 커진 작업장: 사슬로 이어진 강화 25개. 하나씩 열며 걸작까지 내려가요.
+• 친구를 추가해 한 주를 살펴보고 클랜을 만들어요.
+• 습관에 타이머를 달 수 있어요. 시작해 두면 시간이 다 됐을 때 저절로 완료돼요.
+• 습관 만들기가 쉬워졌어요. 이름만 있으면 돼요.
+• 음식, 체중, 운동은 원할 때만 표시돼요.
+• 동료 동물이 더 다채로워졌고 저마다 개성이 있어요.
+</ko-KR>
+<zh-CN>
+• 更大的工坊：25 项升级由锁链相连，逐一解锁，直到旷世杰作。
+• 添加好友，查看他们这一周的进展，并创建战队。
+• 习惯可以设置计时器：开始计时，时间一到，习惯自动完成。
+• 创建习惯更简单：只需一个名字。
+• 饮食、体重和锻炼只在你需要时显示。
+• 伙伴更加多彩，各有各的性格。
+</zh-CN>
+<zh-TW>
+• 更大的工坊：25 項升級由鎖鏈相連，逐一解鎖，直到曠世傑作。
+• 加入好友，查看他們這一週的進展，並建立戰隊。
+• 習慣可以設定計時器：開始計時，時間一到，習慣自動完成。
+• 建立習慣更簡單：只需要一個名稱。
+• 飲食、體重和運動只在你需要時顯示。
+• 夥伴更加繽紛，各有各的個性。
+</zh-TW>

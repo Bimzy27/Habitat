@@ -1,7 +1,8 @@
 import type { DateKey } from '../../lib/types'
+import { hangs, learnt, made, topOf, TOPIC, TOPICS } from './workshop'
 import { addDays, keyOf, range } from '../../lib/dates'
 import type { Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
-import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, TOPICS, WEIGHT } from './items'
+import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, WEIGHT } from './items'
 import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
 import { bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf } from './gear'
 import type { RaceId } from './races'
@@ -108,9 +109,9 @@ function openCrafts(g: Game, day: DateKey): Game {
 
 // ---- the clock
 const HOUR = 3600_000
-const surgeOf = (f: Facts, by: number) => T.surgeHours * by * (1 + (f.relics.glass ?? 0) * .1 + (f.g.study.breath ?? 0) * .1)
+const surgeOf = (f: Facts, by: number) => T.surgeHours * by * (1 + (f.relics.glass ?? 0) * .1 + made(f.g, 'push'))
 const awayOf = (f: Facts) => T.gold.away + Math.min(24, (f.relics.lantern ?? 0) * 2) + gift(f.g, 'away') + awayBy(f)
-const rateOf = (f: Facts, power: number, by: number) => T.gold.base * by * (power / 100) ** T.gold.power * (1 + (f.relics.coin ?? 0) * .1 + (f.g.study.trade ?? 0) * .1)
+const rateOf = (f: Facts, power: number, by: number) => T.gold.base * by * (power / 100) ** T.gold.power * (1 + (f.relics.coin ?? 0) * .1 + made(f.g, 'gold'))
 function push(g: Game, secs: number, power: By, boss: By, rate: number, solo = false) {
   const { waves, bosses, ...run } = fight(g.run, secs, power, boss, paceOf(g), solo), r = { waves, bosses }
   return { run, gold: g.gold + rate * (secs / 3600 + (r.waves - r.bosses) * T.gold.perWave * (1 + gift(g, 'jack')) + r.bosses * T.gold.perBoss * (1 + gift(g, 'purse'))) }
@@ -145,8 +146,9 @@ export const forgeCost = (i: Pick<Item, 'slot'>, forge: number, g: Pick<Game, 't
 export const oreCost = (i: Pick<Item, 'slot'>, forge: number, g: Pick<Game, 'tree'> = {}) => forge < T.forge.oreFrom ? 0 : Math.round((1 - gift(g, 'thrift')) * T.forge.ore * WEIGHT[i.slot] * T.forge.oreGrows ** (forge - T.forge.oreFrom))
 /** id: which of the trainer's drills. The later one opens, the more it costs. */
 export const trainCost = (n: number, g: Pick<Game, 'tree'> = {}, id = 'might') => Math.round(T.train.cost * TRACK[id].price * T.train.grows ** n * (1 - gift(g, 'haggle')))
-export const studyCost = (n: number) => Math.round(T.study.gold * T.study.grows ** n / 5) * 5
-export const studyHours = (n: number, g: Pick<Game, 'tree'> = {}) => T.study.hours[Math.min(n, T.study.hours.length - 1)] * (1 - gift(g, 'scholar'))
+/** row: how deep in the workshop it hangs. Each row costs more and takes longer. */
+export const studyCost = (n: number, row = 0) => Math.round(T.study.gold * T.study.price[row] * T.study.grows ** n / 5) * 5
+export const studyHours = (n: number, g: Pick<Game, 'tree'> = {}, row = 0) => T.study.time[row] * T.study.hours[Math.min(n, T.study.hours.length - 1)] * (1 - gift(g, 'scholar'))
 
 // ---- rewards. Each source lists what has been earned. Add a source to layer in a new kind of reward.
 type Source = (f: Facts, streaks: Streak[]) => Reward[]
@@ -296,8 +298,8 @@ export function trainAll(g: Game): Game {
   return g
 }
 export function study(g: Game, id: string, now: number): Game {
-  const n = g.study[id] ?? 0, cost = studyCost(n)
-  return g.lab || n >= capOf(g, 'study') || g.gold < cost || !TOPICS.some(t => t.id === id) ? g : { ...g, gold: g.gold - cost, lab: { id, until: now + studyHours(n, g) * HOUR } }
+  const t = TOPIC[id]; if (!t || g.lab || !hangs(g, t)) return g; const n = learnt(g, id), cost = studyCost(n, t.row)
+  return n >= Math.min(topOf(t), capOf(g, 'study')) || g.gold < cost ? g : { ...g, gold: g.gold - cost, lab: { id, until: now + studyHours(n, g, t.row) * HOUR } }
 }
 /** Ends the chapter and begins the next one under a vow, with more feathers. The waves and the training start over, but for what the tree keeps. Everything else stays. */
 export function ascend(g: Game, today: DateKey, vows: string[] = []): Game {

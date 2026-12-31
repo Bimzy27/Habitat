@@ -30,6 +30,7 @@ html[data-big] {
   .marks-got, .app .p-stats .built .rows { grid-template-columns: minmax(0, 1fr); } .mult { grid-template-columns: 26px minmax(0, 1fr) auto; } .mult p > i { grid-row: auto; display: none; } .bosslife small { display: none; }
   .versus > .hint .warflag { display: none; } .versus > .hint { display: block; } .versus > .hint.maw { text-align: right; }
   .folk { grid-template-columns: minmax(0, 1fr); } .folk button { display: flex; justify-content: flex-start; align-items: center; gap: 12px; padding-left: 12px; }
+  .panel.work { position: static; } .work header, .work .below, .work .now, .work li button { flex-wrap: wrap; } .work header > div, .work li span, .work .now > span { flex: 1 1 60%; } .works > button > b { font-size: calc(.875rem / var(--big)); }
   .finds.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* What a chest held scrolls together with what to do with it, or there is no room left for either. */
   .trove .many { grid-template-columns: minmax(0, 1fr); } .trove.at-done .in { overflow: hidden auto; } .trove.at-done .show { flex: none; overflow: visible; }

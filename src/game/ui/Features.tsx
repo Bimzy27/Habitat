@@ -8,11 +8,11 @@ import { useBoard } from '../../lib/ranks'
 import { Ask, Gives, Hint } from '../../components/Hint'
 import { burst, punch } from '../../components/juice'
 import { Back, HabitIcon, Sheet } from '../../components/ui'
-import { capOf, levelFor, study, studyCost, studyHours, train, trainAll, trainCost, trying, upgradeAll, wearBest } from '../rules/game'
+import { capOf, levelFor, train, trainAll, trainCost, trying, upgradeAll, wearBest } from '../rules/game'
 import { habitBoost } from '../rules/layers'
 import { bookOf, bynameOf } from '../rules/book'
 import { type Opens, sworn, timeToGo } from '../rules/chapters'
-import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, REALMS, RELICS, SLOTS, TOPICS } from '../rules/items'
+import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, REALMS, RELICS, SLOTS } from '../rules/items'
 import { type Drill, learned, teaches, TRACKS } from '../rules/drills'
 import { says as gives } from '../rules/tree'
 import { gemsOf } from '../rules/purse'
@@ -23,8 +23,8 @@ import { bestFor, canLearn, forget, inPath, learn, learnAll, PATHS, rank, ROW, s
 import { TUNING } from '../rules/tuning'
 import type { Game, Kind, Slot, View } from '../rules/types'
 import { Reshape } from './Allegiance'
-import { Bar, Chest, Coin, Count, Gem, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RealmArt, span, tint } from './bits'
-import { GiftSigns, RelicSigns } from './Signs'
+import { Bar, Chest, Coin, Count, Gem, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RealmArt, tint } from './bits'
+import { RelicSigns } from './Signs'
 import { Crest } from './Nameplate'
 import { Book } from './Book'
 import { Seal } from './Seal'
@@ -32,6 +32,8 @@ import { Character } from './Character'
 import { Locked } from './Camp'
 import { Card, Progress } from './Me'
 import { Feathers } from './Feathers'
+import { Workshop } from './Workshop'
+import { FLOORS, TOPIC } from '../rules/workshop'
 import { Ascended, Rose } from './Ascended'
 import { Thanked, Torch } from './Patron'
 import { BagList, Fits, PaperDoll } from './Items'
@@ -147,13 +149,6 @@ function SpellPage({ g, v }: PageProps) { const [at, setAt] = useState<StanceId>
 function Relics({ v }: PageProps) {
   return <ul className="relics">{RELICS.map(r => { const n = v.relics[r.id] ?? 0; return <li key={r.id} className={n ? '' : 'none'}><ItemIcon id={`relic-${r.id}`} size={56} hidden={!n} /><b>{r.name}</b>{n ? <RelicSigns r={r} n={n} as={v.charms[r.id]} open /> : <Hint className="where" say={tr('{what}, not found yet', { what: r.name })} title={r.name} tip={<Gives list={[{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id={`relic-${r.id}`} size={46} />, big: tr('Level {n}', { n: 1 }), small: r.effect(1) }]} />}>?</Hint>}</li> })}</ul>
 }
-const TRADE: Record<string, string> = { blade: 'runeblade', smith: 'relic-stone', lore: 'relic-lantern', trade: 'relic-coin' }
-function Study({ g, v, now }: PageProps) {
-  const cap = capOf(g, 'study'), topic = TOPICS.find(t => t.id === g.lab?.id), hours = g.lab ? studyHours(g.study[g.lab.id] ?? 0, g) : 1, left = g.lab ? Math.max(0, g.lab.until - now) / 1000 : 0
-  return <><Cap art="tab-habits" from={tr('Full day')} to={tr('{n} h faster', { n: TUNING.study.habitHours })} />
-    {topic && <div className="panel lab"><b>{tr('{what}, ready in {time}', { what: topic.name, time: span(left) })}</b><Bar kind="wave" value={Math.max(0, 1 - left / 3600 / hours)} max={1} label={tr('Work progress')} /></div>}
-    <ul className="rows">{TOPICS.map(t => { const n = g.study[t.id] ?? 0; return <li key={t.id}>{t.id === 'breath' ? <HabitIcon name="food" size={42} /> : <ItemIcon id={TRADE[t.id] ?? 'layer-study'} size={42} />}<div className="wide"><b>{t.name} {n}/{cap}</b><GiftSigns name={t.name} n={n || 1} level={!n} effect={t.effect(n || 1)} short={t.short(n || 1)} /></div><Buy g={g} cost={studyCost(n)} wait={n >= cap ? tr('Lv {n}', { n: levelFor('study', n)! }) : g.lab ? (g.lab.id === t.id ? tr('Working') : span(studyHours(n, g) * 3600)) : null} onClick={() => play(x => study(x, t.id, Date.now()))}>{span(studyHours(n, g) * 3600)}</Buy></li> })}</ul></>
-}
 function Journey({ v }: PageProps) {
   const per = TUNING.wave.perFall * TUNING.wave.fallsPerRealm, base = v.lap * per * REALMS.length, next = Math.ceil(v.wave / TUNING.wave.perFall) * TUNING.wave.perFall
   return <ol className="realms">{REALMS.map((r, i) => <li key={r.name} className={i < v.realm ? 'past' : i === v.realm ? 'here' : 'next'} aria-current={i === v.realm ? 'step' : undefined}>
@@ -185,7 +180,7 @@ export const FEATURES: Feature[] = [
   { id: 'train', name: tr('Trainer'), icon: 'layer-train', group: 'upgrade', badge: g => `${TRACKS.filter(t => teaches(g, t)).length}/${TRACKS.length}`, Page: Train },
   { id: 'feathers', name: tr('Ascension'), icon: 'ascension', group: 'upgrade', opens: 'feathers', brings: () => [{ art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Ascend'), small: tr('to earn feathers') }, { art: <ItemIcon id="skill-fury" size={46} />, big: tr('A skill tree'), small: tr('feathers buy new skills') }], badge: (g, v) => v.ascend && timeToGo(g, v.told) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'trades', name: tr('Professions'), icon: 'layer-trades', group: 'upgrade', opens: 'mine', brings: () => TRADES.map(t => ({ art: <ItemIcon id={`tool-${t.id}`} size={46} />, big: t.name, small: tr('Wave {n}', { n: t.opens }) })), badge: (_, v) => newFinds(v) ? tr('New@found') : '', Page: ({ g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} /> },
-  { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', brings: () => TOPICS.slice(0, 3).map(t => ({ art: <ItemIcon id={TRADE[t.id]} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Study },
+  { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', brings: () => [...FLOORS[0].slice(0, 2), TOPIC.master].map(t => ({ art: <ItemIcon id={t.icon} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Workshop },
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g, v, go }) => <Daily s={s} g={g} v={v} go={go} /> },
   { id: 'weekly', name: tr('Weekly challenge'), icon: 'sigil', group: 'explore', days: TUNING.weekly.opens, brings: () => [{ art: <HabitIcon name="tab-today" size={46} />, big: tr('A new challenge every Monday'), small: tr('it asks no more than you usually do') }, { art: <ItemIcon id="sigil-wolf" size={46} />, big: tr('A sigil for your nameplate'), small: tr('yours for good') }], badge: g => { const w = weeklyOf(g, today()); return `${w.n}/${w.need}` }, Page: ({ s, g, v, go }) => <Weekly s={s} g={g} v={v} go={go} /> },
   { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', opens: 'dungeons', brings: () => [{ art: <HabitIcon name="tab-today" size={44} />, big: tr('A longer streak'), small: tr('opens harder doors that pay more') }, { art: <Chest grade="raid" size={48} />, big: tr('On Monday'), small: tr('a chest for everyone who fought') }], badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },

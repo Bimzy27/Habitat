@@ -170,4 +170,4 @@ export interface View {
 export interface Report { hours: number; waves: number; bosses: number; gold: number }
 
 /** What something helps with, for the signs that say it without words. */
-export type Gift = 'attrs' | 'gear' | 'boss' | 'fullday' | 'habits' | 'push' | 'xp' | 'gold' | 'away' | 'odds'
+export type Gift = 'attrs' | 'gear' | 'boss' | 'fullday' | 'habits' | 'push' | 'xp' | 'gold' | 'away' | 'odds' | 'off' | 'tough' | 'works'

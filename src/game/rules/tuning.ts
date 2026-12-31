@@ -64,7 +64,11 @@ export const TUNING = {
     edge: [21, 0.003, 2], plunder: [71, 0.015, 4], giants: [101, 0.01, 6], spells: [171, 0.01, 20], lore: [261, 0.01, 40], delve: [331, 0.015, 80],
     march: [451, 0.01, 200], toil: [601, 0.01, 600], guard: [751, 0.003, 1500], beasts: [951, 0.015, 4000], paths: [1251, 0.02, 12_000], master: [1601, 0.005, 30_000]
   } as Record<'edge' | 'plunder' | 'giants' | 'spells' | 'lore' | 'delve' | 'march' | 'toil' | 'guard' | 'beasts' | 'paths' | 'master', [number, number, number]> },
-  study: { each: 0.02, enchant: 0.025, gold: 60, grows: 1.6, hours: [0.5, 1, 2, 4, 6, 8, 12, 16, 20, 24], habitHours: 3 },
+  // The workshop (workshop.ts). link: the level that opens what hangs below. top: as far as a new one goes, the first row goes on to cap.study. price and time: by row.
+  // At this pace a steady player opens the bottom one after about six weeks and has every last level after a year and a half (tested). each: what a level adds, by row.
+  study: { gold: 60, grows: 1.6, hours: [0.5, 1, 2, 4, 6, 8, 12, 16, 20, 24], habitHours: 3, link: 5, top: 18, price: [1, 2, 6, 30, 150, 500, 2000], time: [1, 1, 1.25, 1.5, 1.75, 2, 3], each: {
+    gear: [0.02, 0.022, 0, 0, 0.03], attrs: [0.025, 0.026, 0.027, 0.028, 0, 0.03], tough: [0, 0, 0.03], off: [0, 0, 0, 0.04], boss: [0.1, 0.12, 0.15, 0, 0.25, 0.35], push: [0.1, 0.12, 0.15, 0.2, 0.25], gold: [0.1, 0.105, 0.11, 0.12], works: [0, 0, 0, 0, 0, 0, 0.02]
+  } as Record<'gear' | 'attrs' | 'boss' | 'push' | 'gold' | 'off' | 'tough' | 'works', number[]> },
   // Spells (spells.ts). effort: what a scroll takes, weapon: scrolls that come with each weapon found. star: levels to a star, max: five stars.
   // What a level and a star add, times what that kind of bonus counts for: a hundredth of crit is worth more than a hundredth of damage.
   spells: { effort: 25, weapon: 3, star: 5, max: 25, each: 0.004, perStar: 0.02, kinds: { off: 1, boss: 1.2, crit: 0.45, tough: 1, rec: 1.3, all: 0.3 } },

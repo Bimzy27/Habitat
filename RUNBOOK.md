@@ -57,6 +57,7 @@ In the same SQL editor: `select * from cron.job_run_details order by start_time 
 - **The App Store Connect key** (`ASC_KEY`) can upload apps and change the account at Apple. Revoke it in App Store Connect under Users and Access, Integrations, then make a new one and replace the three `ASC_` secrets.
 - **The database password or `service_role` key:** Supabase, Project Settings. The app uses neither. Grafana has a login of its own, `grafana_reader`.
 - **The publishable key and the web client id** are public on purpose.
+- **The Google Play key** (`PLAY_KEY`) can release versions of the app. In Google Cloud, under IAM, Service accounts, delete its key and make a new JSON one, and save the whole file in GitHub under the same name. To stop it at once, remove the service account in Play Console under Users and permissions.
 - **The Cloudflare key** (`CLOUDFLARE_API_TOKEN`) can replace the website. Delete it in Cloudflare under Manage account, Account API tokens, make a new one with "Edit Cloudflare Workers" and save that in GitHub under the same name.
 - **An account (GitHub, Google, Supabase, Grafana):** change the password, sign out everywhere, check the two-step sign-in.
 

@@ -4,5 +4,3 @@ steps:
   - launch: com.bimzy27.streakbound
   - run: ../../parts/start.yaml
   - run: ../../parts/first-habit.yaml
-  - script: { path: ../../scripts/scroll.mjs, timeout: 280000, env: { PAGE: Today, FLICKS: '14' } }
-  - script: { path: ../../scripts/scroll.mjs, timeout: 280000, env: { PAGE: Game, FLICKS: '14' } }

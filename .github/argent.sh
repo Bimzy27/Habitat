@@ -45,9 +45,19 @@ phone shell settings put global hide_error_dialogs 1; phone shell settings put g
 phone shell pm disable-user --user 0 com.google.android.gms || true; sleep 5; phone shell am force-stop $LAUNCHER; phone shell input keyevent KEYCODE_HOME
 phone shell svc power stayon true; sleep 10; phone logcat -b all -c || true
 
-# Only for now: how far a page moves in both versions, on the same phone.
-for v in new old; do
-  put apps/$v.apk "no install"; sleep 45; echo "MEASURE $v $(cat apps/tag) $(cat apps/from)"; phone shell dumpsys package $APP | grep versionName
-  play update/before.yaml "$v" clean; phone uninstall $APP
-done
+echo "== An update from $(cat apps/from)"
+if put apps/old.apk "The old version could not be installed"; then
+  # Android tells every part of itself about a new app and may then start it again, which throws a test back to the first screen.
+  sleep 45
+  if play update/before.yaml "The old version could not be set up, so the update is not tested" clean; then
+    if put apps/new.apk "The new version does not install over the old one"; then sleep 20; play update/after.yaml "Progress is gone or the app is broken after the update"; fi
+  fi
+  phone uninstall $APP
+fi
+crashes "around the update"
+
+echo "== A new player"
+if put apps/new.apk "The new version could not be installed"; then
+  phone shell dumpsys package $APP | grep versionName; sleep 45; play candidate "A new player gets stuck" clean; crashes "while a new player used it"
+fi
 finish

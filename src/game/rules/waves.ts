@@ -30,23 +30,23 @@ const duel = ({ wave, part }: Run, all: By, p: Pace) => { const bossPower = by(a
 
 /**
  * Fights for a stretch of time. Power against bosses can differ, and so can Power in each stance: every wave is fought in the one it is weak to. alone: he fights by himself, so a boss can throw him back, and he returns to it as soon as he is strong enough.
- * Without it this is the push a habit gives: it wounds any boss, and carries him past one that falls.
+ * Without it this is the push a habit gives: it wounds any boss, and carries him past one that falls. spent: told how long each wave took, and whether it was won.
  */
-export function fight(run: Run, secs: number, power: By, bossPower: By = power, pace: Pace = PLAIN, alone = false): Run & { waves: number; bosses: number } {
+export function fight(run: Run, secs: number, power: By, bossPower: By = power, pace: Pace = PLAIN, alone = false, spent?: (wave: number, secs: number, won: boolean, down: boolean) => void): Run & { waves: number; bosses: number } {
   let { wave, part, f = 0, down = false } = run, waves = 0, bosses = 0
   const on = () => { if (isBoss(wave)) bosses++; waves++; wave++; part = f = 0; down = false }
   for (let i = 0; i < 20_000 && secs > 0; i++) {
     if (alone && isBoss(wave)) {
       const { wins, ends } = duel({ wave, part }, bossPower, pace)
-      if (down && !wins) { f += secs; break }
+      if (down && !wins) { f += secs; spent?.(wave, secs, false, true); break }
       if (down) { down = false; f = 0 }
-      if (f + secs < ends) { f += secs; break }
-      secs -= Math.max(0, ends - f); f = 0; if (wins) on(); else down = true
+      if (f + secs < ends) { f += secs; spent?.(wave, secs, false, false); break }
+      const rest = Math.max(0, ends - f); secs -= rest; spent?.(wave, rest, wins, false); f = 0; if (wins) on(); else down = true
       continue
     }
     const t = lasts(wave, power, bossPower, pace) / (alone ? 1 : isBoss(wave) ? 1 + pace.rend : wave < pace.to ? 1 + pace.leap : 1), left = t * (1 - part)
-    if (secs < left) { part += secs / t; break }
-    secs -= left; on()
+    if (secs < left) { part += secs / t; spent?.(wave, secs, false, false); break }
+    secs -= left; spent?.(wave, left, true, false); on()
   }
   return { wave, part, ...(f && { f }), ...(down && { down }), waves, bosses }
 }

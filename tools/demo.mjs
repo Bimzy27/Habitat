@@ -53,6 +53,8 @@ const load = async (profile, people = 'human') => {
 }
 
 // ---- the story. Each act starts from a state of its own, so one that breaks does not take the next with it. Say what is seen in a few words: they stand above the picture.
+/** A habit of one's own, on a timer. */
+const own = async () => { await type(page.getByLabel('Make your own'), 'Read'); await page.keyboard.press('Enter'); await wait(500); await tap(dialog().getByRole('button', { name: /^How much/ }), 400); await tap(dialog().getByRole('radio', { name: 'Time it' }), 900); await tap('Add habit', 500) }
 const ACTS = [
   { id: 'first', name: 'Day one', says: 'A new player, from the first start', ready: async () => { await page.goto(url); await page.locator('.welcome').waitFor(); await wait(800) }, steps: [
     ['First start', async () => { await wait(1600) }],
@@ -60,6 +62,7 @@ const ACTS = [
       if (await button('Set up my habits').count()) { // the newer habit setup
         await tap('Set up my habits'); const idea = async (area, name) => { await tap(page.getByRole('radio', { name: area, exact: true }), 350); await tap(page.locator('.from').getByRole('button', { name, exact: true }), 600); await tap('Add habit', 450) }
         await idea('Move', 'Stretch'); await idea('Move', 'Gym'); await idea('Eat and drink', 'Log my food')
+        if (await page.getByLabel('Make your own').count()) await own()
       } else await tap(page.getByRole('checkbox', { name: 'Drink water' }))
       await tap('Continue', 700)
     }],
@@ -67,6 +70,7 @@ const ACTS = [
     ['Create a hero', async () => { await page.getByRole('heading', { name: 'Create your hero' }).waitFor(); await wait(900); await tap(page.getByRole('radio', { name: /Relentless/ }), 900); await tap(page.getByRole('radio', { name: 'Orc' }), 1000); await tap(/^Create an? /, 600); await tap(/^Fight as an? /, 0); await page.locator('.app').waitFor(); await wait(300) }],
     ['Today, with the fight', async () => { await wait(3200) }],
     ['Finish the first habit', async () => { await tap(page.getByRole('checkbox', { name: 'Stretch' }), 500); await top(); await wait(1500) }],
+    ['Time a habit', async () => { await tap('Start the timer, Read', 1800); await tap('Pause the timer, Read', 700) }],
     ['Open the first chests', async () => { await tap(/Open \d+ chests?/, 500); await unseal(); if (await button('Open the next').count()) { await tap('Open the next', 300); await page.locator('.trove.at-done').waitFor({ timeout: 25000 }); await wait(1000) } await page.keyboard.press('Escape'); await wait(500) }],
     ['Log a meal', async () => { await tap(page.locator('nav .plus'), 700); await tap(dialog().getByRole('button', { name: 'Type' }), 500); await type(dialog().locator('textarea'), 'Two eggs on toast'); await tap('Work out calories', 1000); await tap(/^Save .* kcal/, 1300) }],
     ['The game side', async () => { await tab('Game', 2200); await roam(420, 1000) }],

@@ -118,11 +118,25 @@ public class StreakWidgetTest {
             for (int[] s : sizes) {
                 View v = all(s[0], s[1]).views.apply(c, new FrameLayout(c));
                 assertEquals(3, ((ViewGroup) v.findViewById(R.id.frames)).getChildCount());
-                int per = StreakWidget.perRow(s[0]), rows = StreakWidget.rows(s[0], s[1], 3);
+                int per = StreakWidget.perRow(s[0]), rows = StreakWidget.rows(s[0], s[1], 3, true);
                 assertEquals("The food plate holds two of them", Math.min(5, per) - 1, visible(v.findViewById(R.id.row0)));
                 assertEquals(rows > 1 ? View.VISIBLE : View.GONE, v.findViewById(R.id.row1).getVisibility());
                 assertNotNull(v.findViewById(R.id.photo).getContentDescription());
                 assertNotNull("The plate says what it is for", ((ImageView) v.findViewById(R.id.food_word)).getDrawable());
+            }
+        });
+    }
+
+    /** Whoever does not log food sees no plate for it, and has its room for habits. */
+    @Test
+    public void leavesOutFoodForWhoDoesNotLogIt() throws Exception {
+        scene();
+        WidgetStore.save(c, snap(System.currentTimeMillis()).put("diary", false).toString(), new JSONArray());
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            for (int[] s : new int[][] { { 110, 110 }, { 170, 190 }, { 340, 180 }, { 900, 420 } }) {
+                View v = all(s[0], s[1]).views.apply(c, new FrameLayout(c));
+                assertEquals(View.GONE, v.findViewById(R.id.food).getVisibility());
+                assertEquals(Math.min(3, StreakWidget.first(s[0], false)), visible(v.findViewById(R.id.row0)));
             }
         });
     }

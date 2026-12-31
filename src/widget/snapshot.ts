@@ -3,6 +3,7 @@ import { addDays, keyOf, weekStart } from '../lib/dates'
 import { isDone, isDue, on, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
 import { bank, seen, view } from '../game/rules/game'
 import { streaksOf } from '../game/rules/signals'
+import { tracks } from '../lib/extras'
 import { timed } from '../lib/timer'
 import { locale, tr } from '../lib/words'
 
@@ -10,7 +11,8 @@ import { locale, tr } from '../lib/words'
 export type Act = 'tick' | 'add' | 'launch' | 'food' | 'workout' | 'home'
 export interface WidgetHabit { id: string; name: string; icon: string; color: number; v: number; goal: number; step: number; act: Act; to: string }
 /** The outlook for the widget. It runs without the app, so it holds the next days as they will be if nothing is done. */
-export interface Snapshot { level: number; dark: number; ai: boolean; chests: number; waves: [at: number, wave: number, part: number][]; days: { d: DateKey; streak: number; habits: WidgetHabit[] }[]; words: Record<'lang' | 'wave' | 'level' | 'streak' | 'chests' | 'food' | 'photo' | 'voice' | 'more' | 'done' | 'yet' | 'of', string> & { stored: string[] } }
+/** diary: whether the person logs food, or the plate for it stays away. */
+export interface Snapshot { diary: boolean; level: number; dark: number; ai: boolean; chests: number; waves: [at: number, wave: number, part: number][]; days: { d: DateKey; streak: number; habits: WidgetHabit[] }[]; words: Record<'lang' | 'wave' | 'level' | 'streak' | 'chests' | 'food' | 'photo' | 'voice' | 'more' | 'done' | 'yet' | 'of', string> & { stored: string[] } }
 /** A tap on the widget: a finished habit, or one step of one that is counted. */
 export interface Tap { n: string; id: string; d: DateKey; add?: number }
 
@@ -52,7 +54,7 @@ export function snapshot(s: State, now: number, o: { ai: boolean; dark: number; 
     stored: Array.from({ length: Math.min(40, Math.max(0, ...days.map(d => d.habits.length))) }, (_, i) => tr('Tap to unleash {n} habit|Tap to unleash {n} habits', { n: i + 1 })),
     food: tr('Log food'), photo: tr('Log food with a photo'), voice: tr('Log food by voice'), more: tr('More habits'), done: tr('Done'), yet: tr('Not done yet'), of: tr('{n} of {max}')
   }
-  return { level: v.level, dark: o.dark, ai: o.ai, chests: v.rewards.length, waves, days, words }
+  return { diary: tracks(s, 'food'), level: v.level, dark: o.dark, ai: o.ai, chests: v.rewards.length, waves, days, words }
 }
 
 /** Whether the widget needs a new outlook. The old one runs on by itself, so it only grows old when something else happened than it foretold, or after half an hour. */

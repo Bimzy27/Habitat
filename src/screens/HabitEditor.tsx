@@ -3,6 +3,7 @@ import { Bell, ChevronDown, Link2, Palette, Plus, Repeat, Target, type LucideIco
 import type { Habit, Schedule, Source, State } from '../lib/types'
 import { DAY_NAMES, today } from '../lib/dates'
 import { AREAS, dropHabit, fromTemplate, get, hasLike, likely, nextColor, saveHabit, set, uid } from '../lib/store'
+import { needs, offered, tracks, type Extra } from '../lib/extras'
 import { AppUsage, isAndroid, isIOS, isPhone, type PhoneApp } from '../lib/native'
 import { HEALTH } from '../lib/update'
 import { allowReminders } from '../lib/reminders'
@@ -30,6 +31,15 @@ export function Ideas({ s, onPick }: { s: State; onPick: (h: Habit) => void }) {
   return <section className="ideas"><h2>{tr('Need an idea?')}</h2>
     <div className="areas" role="radiogroup" aria-label={tr('Areas of life')}>{left.map(a => <button key={a.name} role="radio" aria-checked={a === area} onClick={() => setAt(a.name)}>{a.name}</button>)}</div>
     <div className="from">{area.ideas.map(t => <button key={t.name} onClick={() => onPick(fromTemplate(t, nextColor(s.habits)))}><HabitIcon name={t.icon} size={34} /><span>{t.name}</span><Plus size={17} aria-hidden /></button>)}</div>
+  </section>
+}
+
+/** What can be kept track of beside habits, under the habits on the first visit and on Your habits. Off until somebody asks for it, or a habit needs it. */
+export function Extras({ s }: { s: State }) {
+  const list: [Extra, string, string][] = [['food', 'food', tr('Food@diary')], ['weight', 'heart', tr('Weight')], ['workouts', 'gym', tr('Workouts')]]
+  return <section className="ideas extras"><h2>{tr('Also keep track of')}</h2>
+    <ul>{list.filter(([x]) => offered(s, x)).map(([x, art, name]) => { const by = needs(s, x); return <li key={x}><label className="check"><HabitIcon name={art} size={34} /><span>{name}{by && <small>{tr('Comes with {habit}', { habit: by.name })}</small>}</span>
+      <input type="checkbox" checked={tracks(s, x)} disabled={!!by} onChange={e => { const on = e.target.checked; set(y => ({ ...y, profile: { ...y.profile, tracks: { ...y.profile.tracks, [x]: on } } })) }} /></label></li> })}</ul>
   </section>
 }
 

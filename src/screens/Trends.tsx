@@ -4,6 +4,7 @@ import type { DateKey, State } from '../lib/types'
 import { addDays, fmt, friendly, lastDays, today, weekStart } from '../lib/dates'
 import { isDone, streak, weekCount } from '../lib/streaks'
 import { activeOn, eatenOn, latestWeight, plan } from '../lib/nutrition'
+import { tracks, type Extra } from '../lib/extras'
 import { set, WIDGETS } from '../lib/store'
 import { isAndroid, isPhone } from '../lib/native'
 import { HEALTH } from '../lib/update'
@@ -78,9 +79,12 @@ const Steps = ({ s, go }: { s: State; go: Go }) => {
 }
 
 const CHARTS: Record<string, (p: { s: State; go: Go }) => ReactNode> = { eaten: Eaten, burned: Burned, gym: Gym, bend: LinkedApps, weight: WeightCard, steps: Steps }
+/** Charts of what not everybody keeps track of: one of these is enough. */
+const ABOUT: Record<string, Extra[]> = { eaten: ['food'], burned: ['food', 'workouts'], gym: ['workouts'], weight: ['weight'] }
+const fits = (s: State, id: string) => id in CHARTS && (!ABOUT[id] || ABOUT[id].some(x => tracks(s, x)))
 /** The charts, in the person's own order. The list also holds parts of older versions, which stay where they are. */
 function Arrange({ s, onClose }: { s: State; onClose: () => void }) {
-  const list = s.widgets.filter(w => w.id in CHARTS)
+  const list = s.widgets.filter(w => fits(s, w.id))
   const move = (i: number, by: number) => set(x => { const w = [...x.widgets], a = w.findIndex(y => y.id === list[i].id), b = w.findIndex(y => y.id === list[i + by].id); [w[a], w[b]] = [w[b], w[a]]; return { ...x, widgets: w } })
   return <Sheet title={tr('Arrange charts')} onClose={onClose}>
     <ul className="arrange">{list.map((w, i) => <li key={w.id}>
@@ -95,7 +99,7 @@ export function Trends({ s, go }: { s: State; go: Go }) {
   const [arrange, setArrange] = useState(false)
   return <>
     <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Trends')}</h1></div><button className="icon-btn" aria-label={tr('Arrange charts')} onClick={() => setArrange(true)}><LayoutGrid size={21} /></button></header>
-    <div className="board">{s.widgets.filter(w => w.on && w.id in CHARTS).map(w => { const Chart = CHARTS[w.id]; return <div key={w.id} className="w"><Chart s={s} go={go} /></div> })}</div>
+    <div className="board">{s.widgets.filter(w => w.on && fits(s, w.id)).map(w => { const Chart = CHARTS[w.id]; return <div key={w.id} className="w"><Chart s={s} go={go} /></div> })}</div>
     {arrange && <Arrange s={s} onClose={() => setArrange(false)} />}
   </>
 }
@@ -121,7 +125,7 @@ export function Calendar({ s, go }: { s: State; go: Go }) {
     {day && <Sheet title={friendly(day)} onClose={() => setDay(null)}>
       <ul className="habits">{s.habits.filter(h => !h.archived).map(h => <HabitRow key={h.id} s={s} h={h} d={day} plain />)}</ul>
       {!s.habits.length && <p className="note">{tr('Add a habit first, then you can fill in past days here.')}</p>}
-      <p className="note">{tr('{n} kcal eaten, {k} burned moving', { n: eatenOn(s, day), k: activeOn(s, day) })}</p>
+      {tracks(s, 'food') && <p className="note">{tr('{n} kcal eaten, {k} burned moving', { n: eatenOn(s, day), k: activeOn(s, day) })}</p>}
     </Sheet>}
   </>
 }

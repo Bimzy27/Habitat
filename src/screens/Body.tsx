@@ -4,6 +4,7 @@ import type { State, Workout } from '../lib/types'
 import { friendly, today } from '../lib/dates'
 import { ACTIVITY, latestWeight, nameOfWorkout, plan, WORKOUTS, workoutKcal } from '../lib/nutrition'
 import { set, uid } from '../lib/store'
+import { tracks } from '../lib/extras'
 import { Back, Field, Num, Pick, Sheet, toast } from '../components/ui'
 import { Card, WeightChart } from './Trends'
 import type { Go } from '../App'
@@ -46,13 +47,14 @@ function LogWorkout({ s, onClose }: { s: State; onClose: () => void }) {
   </Sheet>
 }
 
+/** Weight and goals, and workouts, each only for who keeps track of it. A calorie target needs a weight, so whoever logs food finds both here. */
 export function Body({ s, go, start }: { s: State; go: Go; start?: string }) {
   const [sheet, setSheet] = useState<'weight' | 'workout' | null>(start === 'weight' || start === 'workout' ? start : null)
-  const kg = latestWeight(s), p = plan(s.profile, kg), recent = [...s.workouts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12)
+  const kg = latestWeight(s), p = plan(s.profile, kg), recent = [...s.workouts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12), trains = tracks(s, 'workouts'), goals = !trains || tracks(s, 'weight') || tracks(s, 'food')
   return <>
-    <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Body')}</h1><p>{kg ? tr('{n} kg', { n: kg }) : tr('Weight and goals')}</p></div><button className="btn solid" onClick={() => setSheet('workout')}><Plus size={18} />{tr('Workout')}</button></header>
+    <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Body')}</h1><p>{!goals ? tr('Workouts') : kg ? tr('{n} kg', { n: kg }) : tr('Weight and goals')}</p></div>{trains && <button className="btn solid" onClick={() => setSheet('workout')}><Plus size={18} />{tr('Workout')}</button>}</header>
     <div className="board plain">
-      <div className="w"><Card title={tr('Daily target')} big={p.target ? <>{p.target.toLocaleString(locale)}<span> {tr('kcal a day')}</span></> : undefined}>
+      {goals && <><div className="w"><Card title={tr('Daily target')} big={p.target ? <>{p.target.toLocaleString(locale)}<span> {tr('kcal a day')}</span></> : undefined}>
         {p.target === null && !p.notes.length && <p className="note">{kg ? tr('Fill in the goal details and your target appears here.') : tr('Log your weight and fill in the goal details to get a target.')}</p>}
         {p.maintain && <dl className="facts"><div><dt>{tr('At rest')}</dt><dd>{p.resting!.toLocaleString(locale)}</dd></div><div><dt>{tr('To stay the same')}</dt><dd>{p.maintain.toLocaleString(locale)}</dd></div>{p.weeks && <div><dt>{tr('To reach goal')}</dt><dd>{tr('{n} week|{n} weeks', { n: p.weeks })}</dd></div>}</dl>}
         {p.notes.map(n => <p className="callout" key={n}>{n}</p>)}
@@ -60,9 +62,9 @@ export function Body({ s, go, start }: { s: State; go: Go; start?: string }) {
         <p className="note">{tr('Worked out with the Mifflin–St Jeor formula. It is a starting point, not medical advice.')}</p>
       </Card></div>
       <div className="w"><Card title={tr('Goal')}><GoalForm s={s} /></Card></div>
-      <div className="w"><Card title={tr('Weight')} action={<button className="btn small" onClick={() => setSheet('weight')}>{tr('Log weight')}</button>}><WeightChart s={s} days={90} /></Card></div>
-      <div className="w"><Card title={tr('Workouts')}>{recent.length ? <ul className="plainlist">{recent.map(w => <li key={w.id}><span><strong>{nameOfWorkout(w)}</strong><small>{[friendly(w.date), tr('{n} min', { n: w.minutes }), w.km && tr('{n} km', { n: w.km }), w.app].filter(Boolean).join(', ')}</small></span><b>{w.kcal ? tr('{n} kcal', { n: w.kcal }) : ''}</b>
-        {w.from === 'manual' && <button className="icon-btn" aria-label={tr('Remove {what}', { what: nameOfWorkout(w) })} onClick={() => { set(x => ({ ...x, workouts: x.workouts.filter(y => y.id !== w.id) })); toast(tr('Workout removed'), () => set(x => ({ ...x, workouts: [...x.workouts, w] }))) }}><Trash2 size={16} /></button>}</li>)}</ul> : <div className="empty">{tr('Log a gym session and it ticks off your gym habit too.')}</div>}</Card></div>
+      <div className="w"><Card title={tr('Weight')} action={<button className="btn small" onClick={() => setSheet('weight')}>{tr('Log weight')}</button>}><WeightChart s={s} days={90} /></Card></div></>}
+      {trains && <div className="w"><Card title={tr('Workouts')}>{recent.length ? <ul className="plainlist">{recent.map(w => <li key={w.id}><span><strong>{nameOfWorkout(w)}</strong><small>{[friendly(w.date), tr('{n} min', { n: w.minutes }), w.km && tr('{n} km', { n: w.km }), w.app].filter(Boolean).join(', ')}</small></span><b>{w.kcal ? tr('{n} kcal', { n: w.kcal }) : ''}</b>
+        {w.from === 'manual' && <button className="icon-btn" aria-label={tr('Remove {what}', { what: nameOfWorkout(w) })} onClick={() => { set(x => ({ ...x, workouts: x.workouts.filter(y => y.id !== w.id) })); toast(tr('Workout removed'), () => set(x => ({ ...x, workouts: [...x.workouts, w] }))) }}><Trash2 size={16} /></button>}</li>)}</ul> : <div className="empty">{s.habits.some(h => !h.archived && h.source.kind === 'workout' && h.source.group === 'gym') ? tr('Log a gym session and it ticks off your gym habit too.') : tr('Log a workout to see what you burn.')}</div>}</Card></div>}
     </div>
     {sheet === 'weight' && <LogWeight s={s} onClose={() => setSheet(null)} />}
     {sheet === 'workout' && <LogWorkout s={s} onClose={() => setSheet(null)} />}

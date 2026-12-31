@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
 import { App as Native } from '@capacitor/app'
 import { SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core'
 import { setSaveErrorHandler, useStore } from './lib/store'
@@ -14,7 +13,6 @@ import { Side } from './components/Side'
 import { freeKeys, isDesk, tickNth, useDesk } from './lib/desk'
 import { closeTopSheet, toast, Toasts } from './components/ui'
 import { Home } from './screens/Home'
-import { Log } from './screens/Log'
 import { Calendar, Trends } from './screens/Trends'
 import { Habits } from './screens/Habits'
 import { Food } from './screens/Food'
@@ -59,7 +57,7 @@ const kept = (): Tab => { const t = history.state?.tab; return !isPhone && isDes
 
 export function App() {
   useGlints()
-  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [log, setLog] = useState(false), [skip, setSkip] = useState(false), create = s.onboarded && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
+  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), create = s.onboarded && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
   const before: Tab = at.start === 'home' ? 'home' : 'hero' // where the way back leads from a page of the game: Today, for whoever came from there
   const opened: Tab = at.start === 'hero' ? 'hero' : 'home' // the side the settings were opened from
   const go: Go = (tab, start, given) => { if (!isPhone && isDesk() && history.state?.tab !== tab) history.pushState({ tab }, ''); setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
@@ -79,14 +77,14 @@ export function App() {
   }, [at.tab, before, opened])
   useEffect(() => {
     if (isPhone) return
-    const step = () => { if (isDesk()) { setLog(false); setAt(a => ({ tab: kept(), n: a.n + 1 })) } }; addEventListener('popstate', step); return () => removeEventListener('popstate', step)
+    const step = () => { if (isDesk()) { setAt(a => ({ tab: kept(), n: a.n + 1 })) } }; addEventListener('popstate', step); return () => removeEventListener('popstate', step)
   }, [])
   const came = useRef(at); useEffect(() => { if (came.current !== at) { came.current = at; toTitle() } }, [at])
-  // Keys, on a desktop: both sides, writing something down, and a number for each habit of today.
+  // Keys, on a desktop: both sides, and a number for each habit of today.
   const live = s.onboarded && !create
   useEffect(() => {
     if (!desk || !live) return
-    const key = (e: KeyboardEvent) => { if (!freeKeys(e)) return; const k = e.key.toLowerCase(); if (k === 'h') go('home'); else if (k === 'g') go('hero'); else if (k === 'l') setLog(true); else if (at.tab === 'home' && /^[1-9]$/.test(k)) tickNth(+k - 1); else return; e.preventDefault() }
+    const key = (e: KeyboardEvent) => { if (!freeKeys(e)) return; const k = e.key.toLowerCase(); if (k === 'h') go('home'); else if (k === 'g') go('hero'); else if (at.tab === 'home' && /^[1-9]$/.test(k)) tickNth(+k - 1); else return; e.preventDefault() }
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
   }, [desk, live, at.tab])
   useEffect(() => { if (LAB) return; const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
@@ -112,9 +110,8 @@ export function App() {
   if (create) return <><Safe quiet onBad={() => setSkip(true)}><CreateHero s={s} /></Safe><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`
   return <div className="app" key={day}>
-    {desk ? <Side s={s} at={at.tab} game={game} go={go} onLog={() => setLog(true)} /> : <nav className={STORE ? 'four' : undefined} aria-label={tr('Main')}><img className="brand" src="./logo.png" alt="Streakbound" />
+    {desk ? <Side s={s} at={at.tab} game={game} go={go} /> : <nav className={STORE ? 'three' : undefined} aria-label={tr('Main')}><img className="brand" src="./logo.png" alt="Streakbound" />
       <button className="side" aria-current={!game && at.tab !== 'settings' ? 'page' : undefined} onClick={() => go('home')}><Token name="tab-habits" />{tr('Habits')}</button>
-      <button className="plus" aria-label={tr('Log@add something')} onClick={() => setLog(true)}><Plus size={30} strokeWidth={2.8} /></button>
       <button className="side" aria-current={game && at.tab !== 'store' ? 'page' : undefined} onClick={() => go('hero')}><Token name="tab-hero" />{tr('Game')}<Safe quiet><GameDot s={s} /></Safe></button>
       {STORE && <button className="side" aria-current={at.tab === 'store' ? 'page' : undefined} onClick={() => go('store')}><Token name="tab-store" />{tr('Store@shop')}</button>}
       <button className="side only-wide" aria-current={at.tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}><Token name="tab-settings" />{tr('Settings')}</button></nav>}
@@ -133,11 +130,10 @@ export function App() {
     <TimeKeeper s={s} />
     <Safe><Keeper s={s} /></Safe>
     {game && <Safe quiet><Music s={s} craft={at.tab === 'trades'} /></Safe>}
-    <Safe quiet><Return s={s} quiet={!!at.given || !!at.start || log} /></Safe>
+    <Safe quiet><Return s={s} quiet={!!at.given || !!at.start} /></Safe>
     {game && <Safe quiet><PackNews s={s} go={go} /></Safe>}
     {cloudReady && <Safe><Herald s={s} /><RaidRunner s={s} /></Safe>}
     {isAndroid && !LAB && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
-    {log && <Log s={s} go={go} onClose={() => setLog(false)} />}
     <AccountPrompts />
     <Toasts />
   </div>

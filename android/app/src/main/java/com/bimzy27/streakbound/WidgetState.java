@@ -33,6 +33,8 @@ final class WidgetState {
     private JSONObject words = new JSONObject();
     Locale locale = Locale.getDefault();
     boolean ready, ai;
+    /** Whether the person logs food. Until the app has said so, the plate for it stays. */
+    boolean diary = true;
     int level = 1, wave = 1, streak, chests, stored, dark = 0xFF0C2423;
     float part;
     final List<Habit> habits = new ArrayList<>();
@@ -50,6 +52,7 @@ final class WidgetState {
             s.locale = Locale.forLanguageTag(s.words.optString("lang", "en"));
         }
         s.ai = snap.optBoolean("ai");
+        s.diary = snap.optBoolean("diary", true);
         s.level = snap.optInt("level", 1);
         s.chests = snap.optInt("chests");
         s.dark = (int) snap.optLong("dark", 0xFF0C2423L);

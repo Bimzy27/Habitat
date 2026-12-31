@@ -19,13 +19,11 @@
 :root[data-oath='maw'] { --strap: #7d2430; --strap-lo: #531620; --stitch: #f0a08c; }
 :root[data-theme='light'] { --rim: #c3cdf0; } :root[data-side='game'] { --rim: #2b3a78; }
 
-/* The belt along the bottom, with the buckle that logs anything. */
+/* The belt along the bottom, with the two sides of the app on it. */
 .app > nav { background: var(--leather); border-top: 3px solid var(--ink3); padding: 8px 10px calc(var(--bottom) + 6px); }
 .app > nav::after { content: ''; position: absolute; inset: auto 0 0; height: var(--bottom); background: var(--ink3); }
 nav .side { color: #d5dcfb; border-radius: var(--cut-s); corner-shape: bevel; }
 nav [aria-current] { color: var(--brass); background: rgb(5 6 14 / .55); box-shadow: var(--inlaid); }
-nav .plus { width: 80px; height: 80px; margin: -28px -4px -6px; border-radius: 0; background: url(./assets/ui/buckle.webp) center / contain no-repeat; color: #5fecd6; box-shadow: none; }
-nav .plus svg { filter: drop-shadow(0 2px 0 var(--ink3)); }
 
 /* A title on a strap that comes in from the edge of the screen and ends in an iron point. */
 :is(.camp, .page) h2:not(:is(.panel, .spot, .join, dialog) *) { position: relative; isolation: isolate; min-height: 44px; margin: 0 0 12px -16px; padding: 5px 54px 5px 16px; gap: 10px; line-height: 1.05; color: #fff; text-shadow: 0 2px 0 rgb(0 0 0 / .45); }
@@ -52,5 +50,4 @@ nav .plus svg { filter: drop-shadow(0 2px 0 var(--ink3)); }
 /* On a wide screen the belt hangs down the side. */
 @media (min-width: 760px) {
   .app > nav { border-top: 0; padding: 26px 16px 26px 12px; background: repeating-linear-gradient(var(--stitch) 0 7px, transparent 7px 12px) right 7px top 0 / 1.5px 100% no-repeat, var(--strap); box-shadow: inset -3px 0 0 var(--ink3); }
-  nav .plus { order: 1; width: 92px; height: 92px; margin: 14px 0 0 10px; }
 }

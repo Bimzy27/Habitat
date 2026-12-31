@@ -8,6 +8,7 @@ import { AppUsage, isAndroid, isIOS, isPhone } from '../lib/native'
 import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
 import { CONTACT, openUrl, PRIVACY, RULES } from '../lib/links'
 import { AI, checkForUpdate, HEALTH, PLAY, STORED, REPO, VERSION, type Update } from '../lib/update'
+import { tracks } from '../lib/extras'
 import { today } from '../lib/dates'
 import { report } from '../lib/freezes'
 import { reporting, setReporting } from '../lib/faults'
@@ -130,7 +131,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
       {LAB && <div className="w"><LabCard /></div>}
       {!LAB && !isIOS && <div className="w"><Connections s={s} /></div>}
       {isAndroid && !LAB && <div className="w"><Card title={tr('Home screen widget')}><WidgetCard /></Card></div>}
-      {AI && <div className="w" id="ai"><Ai s={s} /></div>}
+      {AI && (tracks(s, 'food') || s.settings.provider !== 'none') && <div className="w" id="ai"><Ai s={s} /></div>}
       {!LAB && <div className="w"><Card title={tr('Backup')}>
         {!account && <p className="note">{tr('Your data lives only on this device. Save a backup now and then.')}</p>}
         <div className="row"><button className="btn small solid" onClick={backup}>{tr('Save backup')}</button><button className="btn small" onClick={() => file.current?.click()}>{tr('Restore backup')}</button></div>

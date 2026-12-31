@@ -14,6 +14,7 @@ import type { Worth } from '../game/ui/useGame'
 import { burst, punch } from './juice'
 import { locale, spell, tr } from '../lib/words'
 import { sfx } from '../lib/sound'
+import type { Go } from '../App'
 
 export const toggle = (s: State, h: Habit, d: DateKey) => {
   const done = isDone(s, h, d), hand = s.logs[d]?.[h.id]
@@ -28,8 +29,8 @@ export const openApp = async (h: Habit) => {
 }
 export const sourceNote = (h: Habit) => h.source.kind === 'workout' ? tr('From your workouts') : h.source.kind === 'steps' ? tr('From your steps') : tr('From your food log')
 
-/** gives: what it is worth in the game. Only shown for today, where it can still be earned. first: the very first one of a new player, which shows where to tap. */
-export function HabitRow({ s, h: habit, d, plain, gives, first }: { s: State; h: Habit; d: DateKey; plain?: boolean; gives?: Worth; first?: boolean }) {
+/** gives: what it is worth in the game. Only shown for today, where it can still be earned. first: the very first one of a new player, which shows where to tap. go: for the button that opens the log a habit ticks itself from. Food stays open all day, there is more than one meal. */
+export function HabitRow({ s, h: habit, d, plain, gives, first, go }: { s: State; h: Habit; d: DateKey; plain?: boolean; gives?: Worth; first?: boolean; go?: Go }) {
   const h = on(habit, d), v = valueOn(s, h, d), done = isDone(s, h, d), k = streak(s, habit), count = h.target > 1
   // However it was finished, by hand, by a counter or by another app, the ring bursts. Only after the fact, so ticking is never slowed.
   const tick = useRef<HTMLButtonElement>(null), was = useRef({ done, d })
@@ -54,7 +55,8 @@ export function HabitRow({ s, h: habit, d, plain, gives, first }: { s: State; h:
           <span aria-live="polite"><b>{(h.timer ? Math.floor(v) : v).toLocaleString(locale)}</b>/{h.target.toLocaleString(locale)}{plain && h.unit ? ` ${h.unit}` : ''}</span>
           <button aria-label={tr('More, {name}', { name: h.name })} onClick={() => { sfx('logged'); setLog(d, h.id, v + step) }}><Plus size={16} /></button>
         </div>
-      ) : h.source.kind === 'app' && isAndroid && !done && d === today() ? <button className="btn small" onClick={() => openApp(h)}>{tr('Open {app}', { app: h.source.appName })}<ExternalLink size={14} /></button> : null}
+      ) : h.source.kind === 'app' && isAndroid && !done && d === today() ? <button className="btn small" onClick={() => openApp(h)}>{tr('Open {app}', { app: h.source.appName })}<ExternalLink size={14} /></button>
+        : go && (h.source.kind === 'food' || h.source.kind === 'workout' && !done) ? <button className="btn small" aria-label={h.source.kind === 'food' ? tr('Log food') : tr('Log workout')} onClick={() => h.source.kind === 'food' ? go('food') : go('body', 'workout')}>{tr('Log')}</button> : null}
       {gives && <Hint className={'worth' + (done ? ' got' : '')} say={tr(done ? '{name}, gave {xp} XP' : '{name}, gives {xp} XP', { name: h.name, xp: gives.xp })} title={tr(done ? '{name} gave' : '{name} gives', { name: h.name })} tip={<Gives list={[
         { art: <HabitIcon name="star" size={44} />, big: tr('+{n} XP', { n: gives.xp }), small: tr('levels') }, { art: <FastForward size={44} strokeWidth={0} fill="currentColor" />, big: tr('+{n} h', { n: gives.hours < 1 ? Math.round(gives.hours * 10) / 10 : Math.round(gives.hours) }), small: tr('of fighting') }, { art: <Chest grade="chest" size={48} />, big: `+${gives.chest}%`, small: tr('next chest') }]} />}>
         {done ? <Check size={14} strokeWidth={4} /> : '+'}{tr('{n} XP', { n: gives.xp })}</Hint>}

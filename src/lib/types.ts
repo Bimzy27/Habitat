@@ -74,6 +74,8 @@ export interface Profile {
   goalKg: number | null
   pace: number // kg per week
   manualTarget: number | null
+  /** What the person chose to keep track of beside habits, or not to. Read it through tracks() in extras.ts */
+  tracks?: Partial<Record<'food' | 'weight' | 'workouts', boolean>>
 }
 /** On, and how loud each part is from 0 to 10. fx: the fight, chests and rewards. ui: menus and buttons. */
 export interface Sound { on: boolean; music: number; fx: number; ui: number }

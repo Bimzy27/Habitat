@@ -6,7 +6,7 @@ import { isDone, isDue, streak } from '../lib/streaks'
 import { set } from '../lib/store'
 import type { Go } from '../App'
 import { Back, HabitIcon } from '../components/ui'
-import { blankHabit, describe, HabitEditor, Ideas, linkOf } from './HabitEditor'
+import { blankHabit, describe, Extras, HabitEditor, Ideas, linkOf } from './HabitEditor'
 import { tr } from '../lib/words'
 
 export function Habits({ s, go, start }: { s: State; go: Go; start?: string }) {
@@ -30,6 +30,7 @@ export function Habits({ s, go, start }: { s: State; go: Go; start?: string }) {
       </article>
     })}</div>
     <Ideas s={s} onPick={setEdit} />
+    <Extras s={s} />
     {old.length > 0 && <section className="ideas"><h2>{tr('Archived')}</h2><div>{old.map(h => <button key={h.id} className="btn" onClick={() => setEdit(h)}><HabitIcon name={h.icon} size={28} />{h.name}</button>)}</div></section>}
     {edit && <HabitEditor key={edit.id} s={s} habit={edit} onClose={() => setEdit(null)} />}
   </>

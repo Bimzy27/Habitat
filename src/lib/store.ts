@@ -149,6 +149,8 @@ export const TEMPLATES: T[] = [
   { name: tr('Plan the day'), icon: 'pen', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } }
 ]
 const [stretch, gym, foodLog, water, walk, reading, sleep, calm, journal, vitamins, music, outside, bike, draw, run, greens, cook, bed, language, study, tidy, call, planning] = TEMPLATES
+/** The ideas that are a workout. */
+export const TRAINING = [gym, run, bike]
 /** The same ideas, by what part of life they are for. */
 export const AREAS: { name: string; ideas: T[] }[] = [
   { name: tr('Move@area of life'), ideas: [walk, stretch, gym, run, bike] },

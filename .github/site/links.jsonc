@@ -1,0 +1,26 @@
+// The addresses for our profiles and posts, such as streakbound.com/tiktok (links.mjs). It stands in front of the website for these paths only, so visits to the game itself run no code.
+// Published by .github/workflows/links.yml, apart from releases. A star at the end, because TikTok and others add words of their own to a link.
+{
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "streakbound-links",
+  "main": "links.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": { "CLOUD_URL": "https://aklggofogmuthsxealin.supabase.co", "CLOUD_KEY": "sb_publishable_PD1viUdjUvPFcpUGhTEGUw_kRmVKJON" }, // both are public, as in src/lib/cloudConfig.ts
+  "routes": [
+    { "pattern": "streakbound.com/tiktok*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/tt*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/instagram*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/ig*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/youtube*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/yt*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/x*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/twitter*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/facebook*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/fb*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/threads*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/reddit*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/discord*", "zone_name": "streakbound.com" }
+  ]
+}

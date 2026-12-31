@@ -7,6 +7,8 @@ mkdir -p shots; failed=()
 phone() { timeout -k 5 "${LIMIT:-90}" adb "$@"; }
 finish() {
   echo; if [ ${#failed[@]} = 0 ]; then echo "ARGENT PASSED: $(cat apps/tag)" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+  # The Hub shows this line when publishing stops here.
+  echo "::error title=The phone tests found something::$(printf '%s; ' "${failed[@]}" | tr '\n' ' ' | cut -c1-600)"
   { echo "ARGENT FAILED: $(cat apps/tag)"; printf -- '- %s\n' "${failed[@]}"; } | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
 }
 # What was on screen, for whoever only has the log.

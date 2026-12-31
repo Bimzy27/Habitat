@@ -1,0 +1,64 @@
+<en-US>
+• 21 new enemies: each realm has three of its own, from the thorn stag to the hollow knight.
+• The enemies you know still turn up between them.
+</en-US>
+<de-DE>
+• 21 neue Gegner: Jedes Reich hat drei eigene, vom Dornenhirsch bis zum hohlen Ritter.
+• Die bekannten Gegner tauchen weiterhin dazwischen auf.
+</de-DE>
+<es-ES>
+• 21 enemigos nuevos: cada reino tiene tres propios, del ciervo de espinas al caballero hueco.
+• Los enemigos de siempre siguen apareciendo entre ellos.
+</es-ES>
+<fr-FR>
+• 21 nouveaux ennemis : chaque royaume a les trois siens, du cerf d’épines au chevalier creux.
+• Les ennemis que tu connais apparaissent toujours parmi eux.
+</fr-FR>
+<it-IT>
+• 21 nuovi nemici: ogni regno ne ha tre tutti suoi, dal cervo di spine al cavaliere vuoto.
+• I nemici che conosci compaiono ancora in mezzo a loro.
+</it-IT>
+<pt-BR>
+• 21 novos inimigos: cada reino tem três só seus, do cervo de espinhos ao cavaleiro oco.
+• Os inimigos que você já conhece continuam aparecendo entre eles.
+</pt-BR>
+<pl-PL>
+• 21 nowych wrogów: każda kraina ma trzech własnych, od ciernistego jelenia po pustego rycerza.
+• Znani ci wrogowie nadal pojawiają się między nimi.
+</pl-PL>
+<ru-RU>
+• 21 новый враг: в каждом царстве трое своих, от тернового оленя до полого рыцаря.
+• Знакомые враги по-прежнему встречаются среди них.
+</ru-RU>
+<tr-TR>
+• 21 yeni düşman: Dikenli geyikten içi boş şövalyeye, her diyarın kendine ait üç düşmanı var.
+• Bildiğin düşmanlar da aralarda çıkmaya devam ediyor.
+</tr-TR>
+<id>
+• 21 musuh baru: tiap alam punya tiga musuh sendiri, dari rusa berduri sampai ksatria hampa.
+• Musuh yang sudah kamu kenal tetap muncul di antaranya.
+</id>
+<vi>
+• 21 kẻ địch mới: mỗi vương quốc có ba kẻ địch riêng, từ hươu gai đến hiệp sĩ rỗng.
+• Những kẻ địch quen thuộc vẫn xuất hiện xen kẽ.
+</vi>
+<hi-IN>
+• 21 नए दुश्मन: हर लोक के अपने तीन दुश्मन हैं, काँटेदार हिरण से लेकर खोखले योद्धा तक।
+• जाने-पहचाने दुश्मन भी बीच-बीच में मिलते रहेंगे।
+</hi-IN>
+<ja-JP>
+• 新しい敵が21種類。茨の鹿から虚ろな騎士まで、各領域に固有の敵が3種類ずつ登場します。
+• おなじみの敵もこれまでどおり現れます。
+</ja-JP>
+<ko-KR>
+• 새로운 적 21종: 가시 사슴부터 텅 빈 기사까지, 영역마다 고유한 적이 셋씩 있어요.
+• 익숙한 적들도 그 사이에 계속 나타나요.
+</ko-KR>
+<zh-CN>
+• 21 种新敌人：从荆棘鹿到空壳骑士，每个领域都有三种独有的敌人。
+• 熟悉的敌人仍会穿插出现。
+</zh-CN>
+<zh-TW>
+• 21 種新敵人：從荊棘鹿到空殼騎士，每個領域都有三種獨有的敵人。
+• 熟悉的敵人仍會穿插出現。
+</zh-TW>

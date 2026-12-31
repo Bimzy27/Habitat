@@ -55,9 +55,9 @@ function NextPause({ s }: { s: State }) {
     <div className="barnum"><Bar kind="wave" value={into} max={every} label={tr('{k} of {n} days to the next one', { k: into, n: every })} /><small>{tr('{k}/{n} days', { k: into, n: every })}</small></div>
     <p className="tag"><ItemIcon id="pause" size={24} /><span>{tr('A streak pause also changes your people or side')}</span></p></div>
 }
-/** Changes the hero while there is a streak pause to pay for it. Otherwise a lock, which shows how to earn one. */
-export function Reshape({ s, className, onDone }: { s: State; className: string; onDone?: () => void }) {
+/** Changes the hero while there is a streak pause to pay for it. Otherwise a lock, which shows how to earn one. full: says what it changes, where nothing beside it does. */
+export function Reshape({ s, className, full, onDone }: { s: State; className: string; full?: boolean; onDone?: () => void }) {
   const [open, setOpen] = useState(false), n = tokensOf(s.game, 'pause')
-  if (n || open) return <><button className={className + ' reshape'} aria-label={tr('Change your hero, {n} streak pause|Change your hero, {n} streak pauses', { n })} onClick={() => setOpen(true)}><ItemIcon id="pause" size={26} />{tr('Change')}</button>{open && <Allegiance s={s} onClose={done => { setOpen(false); if (done) onDone?.() }} />}</>
-  return <Hint className={className + ' reshape'} say={tr('Your hero is locked')} title={tr('Your hero is locked')} tip={<NextPause s={s} />}><ItemIcon id="lock" size={26} />{tr('Locked')}</Hint>
+  if (n || open) return <><button className={className + ' reshape'} aria-label={tr('Change your hero, {n} streak pause|Change your hero, {n} streak pauses', { n })} onClick={() => setOpen(true)}><ItemIcon id="pause" size={26} />{full ? tr('Change your hero') : tr('Change')}</button>{open && <Allegiance s={s} onClose={done => { setOpen(false); if (done) onDone?.() }} />}</>
+  return <Hint className={className + ' reshape'} say={tr('Your hero is locked')} title={tr('Your hero is locked')} tip={<NextPause s={s} />}><ItemIcon id="lock" size={26} />{full ? tr('Your hero is locked') : tr('Locked')}</Hint>
 }

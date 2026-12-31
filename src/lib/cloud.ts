@@ -13,7 +13,7 @@ import { fault } from './faults'
 /** Never in the test lab, so nothing cheated there can reach an account or the leaderboard. */
 export const cloudReady = !LAB && !!CLOUD_URL && !!CLOUD_KEY
 export interface Account {
-  user: { id: string; email: string; apple: boolean } | null // apple: signs in with an Apple account
+  user: { id: string; email: string; apple: boolean; born: number } | null // apple: signs in with an Apple account, born: when the account was made
   phase: 'idle' | 'syncing' | 'offline' | 'error'
   error: string
   last: number | null
@@ -92,7 +92,7 @@ export function startCloud() {
       if (event === 'PASSWORD_RECOVERY') put({ recovering: true })
       const u: User | undefined = session?.user
       if (!u) { if (acc.user) put({ user: null, choose: false, phase: 'idle', error: '' }); return }
-      if (acc.user?.id !== u.id) { put({ user: { id: u.id, email: u.email ?? '', apple: !!u.identities?.some(i => i.provider === 'apple') || u.app_metadata?.provider === 'apple' } }); syncNow() }
+      if (acc.user?.id !== u.id) { put({ user: { id: u.id, email: u.email ?? '', apple: !!u.identities?.some(i => i.provider === 'apple') || u.app_metadata?.provider === 'apple', born: Date.parse(u.created_at) || 0 } }); syncNow() }
     }, 0)
   })
   // Time-stamp edits soon after they happen, so the right one wins later even if this device is offline now.

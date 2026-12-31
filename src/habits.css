@@ -36,3 +36,6 @@
   .welcome.hello { gap: 10px; padding-top: calc(var(--top) + 8px); padding-bottom: calc(var(--bottom) + 12px); align-content: space-between; } .hello .say { gap: 9px; }
   .hello .key img { aspect-ratio: 2; border-radius: 14px; object-position: 50% 78%; } .hello .key img:first-child { width: 68%; aspect-ratio: 900 / 409; } .hello .key .langs { padding: 4px 0 0; } .hello h1 { font-size: 1.5rem; }
 }
+
+/* Who came through a friend's link reads by whom, above the first button. */
+.invited { display: grid; gap: 6px; padding: 11px 14px; border-radius: 16px; background: var(--surface); } .invited b { font-size: 1.0625rem; } .invited .note { margin: 0; } .invited .link { min-height: 0; padding: 0; } .invited .btn { text-decoration: none; }

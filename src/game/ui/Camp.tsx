@@ -1,3 +1,6 @@
+import { packsFor } from '../rules/invite'
+import { useNews } from '../../lib/news'
+import { Waiting } from './Invite'
 import { useState, type ReactNode } from 'react'
 import type { State } from '../../lib/types'
 import type { Go } from '../../App'
@@ -17,7 +20,7 @@ import { useArt, useToday } from './useGame'
 import { pct, tr } from '../../lib/words'
 
 /** Something can be opened or bought right now. */
-export function GameDot({ s }: { s: State }) { const { v, daily } = useToday(s); return v.rewards.length || daily.length || Object.values(v.ready).some(Boolean) ? <i className="ping" role="img" aria-label={tr('Something is ready')} /> : null }
+export function GameDot({ s }: { s: State }) { const { g, v, daily } = useToday(s), { friends } = useNews(); return packsFor(g, friends).length || v.rewards.length || daily.length || Object.values(v.ready).some(Boolean) ? <i className="ping" role="img" aria-label={tr('Something is ready')} /> : null }
 export const face = (f: Feature, v: View) => f.icon === 'realm' ? <span className="porthole"><RealmArt i={v.realm} /></span> : f.icon === 'sigil' ? <ItemIcon id={`sigil-${themeOf(monday(today())).id}`} size={46} /> : f.icon === 'daily' ? <Chest grade="daily" size={52} /> : f.icon.startsWith('tab-') ? <HabitIcon name={f.icon} size={46} /> : <ItemIcon id={f.icon} size={46} />
 type Later = { name: string; wave?: number; days?: number }
 /** What a feature waits for: a wave, or full days of habits. */
@@ -30,14 +33,15 @@ export function Locked({ v, what: o, brings, className, children }: { v: View; w
 }
 /** The game's own front page: the fight, what habits brought in, and a tile for every feature. */
 export function Camp({ s, go }: { s: State; go: Go }) {
-  const { g, v, now, daily } = useToday(s, true), art = useArt(), [help, setHelp] = useState(false), next = v.next && !FEATURES.some(f => f.opens === v.next!.id) ? v.next : null
+  const { g, v, now, daily } = useToday(s, true), art = useArt(), [help, setHelp] = useState(false), packs = packsFor(g, useNews().friends), next = v.next && !FEATURES.some(f => f.opens === v.next!.id) ? v.next : null
   const locked = (o: { id: string; name: string; wave?: number; days?: number }, art?: ReactNode, brings?: Feature['brings']) => <Locked key={o.id} v={v} what={o} brings={brings} className="shut">{art ? <span className="behind">{art}<ItemIcon id="lock" size={28} /></span> : <ItemIcon id="lock" size={46} />}<b>{o.name}</b><small>{opensAt(o)}</small></Locked>
-  const tile = (f: Feature) => { if (!isOpen(g, f.opens ?? f.id)) return locked({ id: f.id, name: f.name, ...opening(f) }, face(f, v), f.brings); const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : v.ready[f.id]; return <button key={f.id} onClick={() => go(f.id as 'gear')} aria-label={ready ? tr('{what}, ready', { what: f.name }) : f.name}>{face(f, v)}<b>{f.name}</b>{badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" />}</button> }
+  const tile = (f: Feature) => { if (!isOpen(g, f.opens ?? f.id)) return locked({ id: f.id, name: f.name, ...opening(f) }, face(f, v), f.brings); const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : f.id === 'invite' ? packs.length > 0 : v.ready[f.id]; return <button key={f.id} onClick={() => go(f.id as 'gear')} aria-label={ready ? tr('{what}, ready', { what: f.name }) : f.name}>{face(f, v)}<b>{f.name}</b>{badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" />}</button> }
   const group = (id: Feature['group'], title: string, icon: ReactNode, end?: ReactNode) => <section><h2>{icon}{title}</h2><div className="gtiles">{FEATURES.filter(f => f.group === id).map(tile)}{end}</div></section>
   return <div className="game camp" style={tint(art, v.realm)}>
     <header className="top only-phone"><div><h1>{tr('Game')}</h1></div><button className="icon-btn" aria-label={tr('Settings')} onClick={() => go('settings', 'hero')}><Glyph name="settings" /></button></header>
     <Stage s={s} camp onHero={() => go('stats')} />
     {v.pets.some(p => p.fresh) && <button className="follows" onClick={() => go('pets')}><ItemIcon id="layer-pets" size={46} />{tr('Something has followed you home')}</button>}
+    <Waiting go={go} />
     <section><h2><HabitIcon name="tab-habits" size={28} />{tr('Fed by your habits')}<button className="ask" aria-label={tr('How it works')} onClick={() => setHelp(true)}>?</button></h2>
       <div className="fed">
         <Hint say={tr('Level {n}, {into} of {need} XP', { n: v.level, into: v.into, need: v.need })} title={tr('Level {n} brings', { n: v.level + 1 })} tip={<LevelTip v={v} />}><span><HabitIcon name="star" size={26} /><b>{v.into}/{v.need}</b></span><Bar kind="wave" value={v.into} max={v.need} label={tr('XP')} /></Hint>

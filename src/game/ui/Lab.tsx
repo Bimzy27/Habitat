@@ -5,7 +5,7 @@ import { fmt, today } from '../../lib/dates'
 import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab'
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
-import { allPets, build, doToday, findPet, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, allOaths, toFort, toOath, toRival, toSigil, toChapter, toCrafts, toFull, toStock, toTrade, toLevel, toLoss, toMastery, toPurse, toRelic, toSpells, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
+import { allPets, build, doToday, findPet, finishWork, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, allOaths, toFort, toFriends, toOath, toRival, toSigil, toChapter, toCrafts, toFull, toStock, toTrade, toLevel, toLoss, toMastery, toPurse, toRelic, toSpells, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
 import { MARKS } from '../rules/deeds'
 import { sworn, VOWS } from '../rules/chapters'
 import { TRADES } from '../rules/trades'
@@ -19,6 +19,8 @@ import { streaksOf } from '../rules/signals'
 import { isArm } from '../rules/stances'
 import { TUNING } from '../rules/tuning'
 import type { Game, ItemSlot, Kind } from '../rules/types'
+import { labNews } from '../../lib/news'
+import { forgetFriends } from '../rules/invite'
 import { ItemIcon, PixelButton, RARITY, tint } from './bits'
 import { forgetLast } from './Return'
 import { play, useArt, useToday } from './useGame'
@@ -81,6 +83,7 @@ function Hero({ s }: { s: State }) {
     <Part title="Dungeons"><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 keys</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), true))}>Chest, side won</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), false))}>Chest, side lost</PixelButton></div></Part>
     <Part title="The Oath Weapon"><div className="prow"><PixelButton onClick={() => play(y => ({ ...y, oath: firstOath() }))}>Forget the oath</PixelButton><PixelButton onClick={() => play(y => toOath(y, d, y.oath?.step ?? 0, Date.now()))}>Step ready</PixelButton><PixelButton onClick={() => play(y => toOath(y, d, 5, Date.now()))}>Last step</PixelButton><PixelButton onClick={() => play(y => allOaths(y, Date.now()))}>All three</PixelButton></div></Part>
     <Part title="Weekly challenge"><div className="prow"><PixelButton onClick={() => play(y => toSigil(y, d))}>Win this week</PixelButton><PixelButton onClick={() => play(y => toSigil(y, d, true))}>All sigils</PixelButton></div></Part>
+    <Part title="Invited friends"><div className="prow">{([[1, 3], [2, 7], [TUNING.invite.plate, 7], [TUNING.invite.friends, 30]] as const).map(([n, m]) => <PixelButton key={n} onClick={() => labNews(toFriends(n, m))}>{n} with {m} days</PixelButton>)}<PixelButton onClick={() => { labNews([]); play(forgetFriends) }}>None</PixelButton></div></Part>
     <Part title="Rivals"><div className="prow"><PixelButton onClick={() => play(y => toRival(y, d, 0))}>First rival</PixelButton><PixelButton onClick={() => play(y => toRival(y, d, y.rivals?.beat ?? 0, y.rivals?.wins ?? 0, true))}>Duel ready</PixelButton><PixelButton onClick={() => play(y => toRival(y, d, y.rivals?.beat ?? 0, 2, true))}>Third duel</PixelButton><PixelButton onClick={() => play(y => toRival(y, d, 6))}>All six</PixelButton></div></Part>
     <Part title="The Long March"><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 steps</PixelButton><PixelButton onClick={() => play(y => toFort(y, d, y.march?.fort ?? 0, true))}>To the gates</PixelButton><PixelButton onClick={() => play(y => toFort(y, d, (y.march?.fort ?? 0) + 1))}>Next fortress</PixelButton><PixelButton onClick={() => play(y => toFort(y, d, 0))}>Start over</PixelButton></div></Part>
     <Part title="Pets"><div className="prow"><PixelButton onClick={() => play(x => findPet(x, d, Date.now()))}>Find the next one</PixelButton><PixelButton onClick={() => play(x => allPets(x, d, Date.now()))}>All, fully grown</PixelButton><PixelButton onClick={() => play(x => toTreats(x, d, 20))}>20 treats</PixelButton><PixelButton onClick={() => play(x => ({ ...x, pets: null }))}>Take all</PixelButton></div></Part>

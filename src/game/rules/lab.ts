@@ -1,3 +1,5 @@
+import { RACES } from './races'
+import type { Guest } from './invite'
 import { SPELLS } from './spells'
 import type { DateKey, State } from '../../lib/types'
 import { addDays, keyOf } from '../../lib/dates'
@@ -100,6 +102,8 @@ export const allOaths = (g: Game, now: number): Game => ({ ...g, oath: { ...firs
 export const toRival = (g: Game, today: DateKey, beat: number, wins = 0, ready = false): Game => { const r = { ...firstRivals(today), beat, wins }; if (!ready) return { ...g, rivals: r }; const w = r.seen, days = { ...g.days }; for (let i = 0; i < 7; i++) { const d = addDays(w, i); days[d] = { ...days[d] ?? { p: 0 }, e: Math.max(days[d]?.e ?? 0, T.fullDay) } } return { ...g, days, rivals: { ...r, seen: addDays(w, -7) } } }
 /** The sigil of this week, won just now. all: every one of them, half of them in gold. */
 export const toSigil = (g: Game, today: DateKey, all = false): Game => { const x = g.weekly ?? firstWeekly(today), w = monday(today), t = themeOf(w).id; return { ...g, weekly: all ? { ...x, won: Object.fromEntries(THEMES.map((y, i) => [y.id, i % 2 ? [addDays(w, -7 * i)] : [addDays(w, -7 * (i + 12)), addDays(w, -7 * i)]])), wear: 'dragon' } : { ...x, won: { ...x.won, [t]: [...(x.won[t] ?? []).filter(y => y !== w), w] }, wear: x.wear ?? t } } }
+/** So many invited friends whose streaks have reached this mark. They only live in the page (lib/news.ts), what they bring goes through the real rules. */
+export const toFriends = (n: number, mark: number): Guest[] => Array.from({ length: n }, (_, i) => ({ id: `lab-${i}`, reached: i % 3 === 2 && n > 3 && mark > 7 ? 7 : mark, name: ['Grommash', 'Aelwyn', '', 'Snikkit', 'Borin_Stonearm'][i % 5], race: RACES[i % RACES.length].id }))
 /** Somewhere else on the Long March: before this fortress, at the start of its map or outside its gate. */
 export const toFort = (g: Game, today: DateKey, fort: number, gate = false): Game => { const { effort } = gather(g, today), n: Game = { ...g, march: { ...toSteps(g, effort, 20), fort, way: gate ? Array.from({ length: T.march.rows }, () => 0) : [], siege: 0 } }; return n }
 /** A chapter that is ready to end: as many full days of habits in it as it takes. */

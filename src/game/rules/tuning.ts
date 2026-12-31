@@ -134,6 +134,9 @@ export const TUNING = {
   // tiers: the points each takes, and what it adds. Only things that save time or bring a little more, never an attribute, a chest, a gem or a shield.
   patron: { days: 7, packs: { fire: 5, banner: 15, keep: 30 }, tiers: [[5, { gold: 0.1 }], [15, { haggle: 0.1, away: 4 }], [20, { work: 0.1, tools: 0.1 }], [30, { forge: 0.1, thrift: 0.1 }], [45, { scholar: 0.1, delve: 0.1 }], [50, { pals: 0.1, boots: 0.5 }]] as [number, Partial<Record<'gold' | 'haggle' | 'away' | 'work' | 'tools' | 'forge' | 'thrift' | 'scholar' | 'delve' | 'pals' | 'boots', number>>][] },
   gems: { daily: 10, big: 30, every: 7, boss: 5 },
+  // Inviting friends (invite.ts). packs: gems for each mark a friend's streak passes, in days. friends: how many of them bring gems. plate: how many with a week in a row it takes for the Herald's nameplate.
+  // Five friends who stay a month are worth about nine weeks of daily chests. The marks stand in the database too (private.mark_of).
+  invite: { packs: { 3: 20, 7: 40, 30: 100 } as Record<number, number>, friends: 10, plate: 5 },
   shield: { every: 7, price: 100, hold: 3 }, // earned with each week of a streak. Saves one missed day, or starts the skill tree over
   pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak. Holds every streak for a few days, or changes people or side
   rescue: 3, // the shortest streak worth asking about, in days

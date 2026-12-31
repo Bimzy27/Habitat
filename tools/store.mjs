@@ -1,8 +1,8 @@
-/* The seven screenshots for Google Play, taken from the running app and captioned: npm run store [-- --only 2,6] [-- --out folder]
+/* The seven screenshots for Google Play, taken from the running app and captioned: npm run store [-- --only 2,6] [-- --out folder] [-- --iphone, in the size the App Store asks for]
    Each is taken several times where something moves (out/store/raw), and the first of them is used. Another take: --take 2=5 */
 import { mkdirSync, readFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
-const out = arg('out') || 'out/store', raw = 'out/store/raw', only = arg('only') ? String(arg('only')).split(',').map(Number) : null, take = Object.fromEntries(String(arg('take') || '').split(',').filter(Boolean).map(x => x.split('=')))
+const iphone = !!arg('iphone'), out = arg('out') || (iphone ? 'out/store/iphone' : 'out/store'), raw = out + '/raw', only = arg('only') ? String(arg('only')).split(',').map(Number) : null, take = Object.fromEntries(String(arg('take') || '').split(',').filter(Boolean).map(x => x.split('=')))
 mkdirSync(raw, { recursive: true }); mkdirSync(out, { recursive: true })
 const url = await serve('dev'), b = await browser(), wait = ms => new Promise(r => setTimeout(r, ms))
 const tab = (page, n) => page.locator('nav').getByRole('button', { name: n }).click(), feature = async (page, n) => { await tab(page, 'Game'); await wait(1500); await page.locator('.gtiles').getByRole('button', { name: new RegExp('^' + n) }).click(); await page.locator('.page').waitFor(); await wait(2500); await page.keyboard.press('Escape'); await wait(500) }
@@ -26,7 +26,7 @@ for (const [i, [race, profile, words, get, wave = 0]] of SHOTS.entries()) {
   const n = i + 1; if (only && !only.includes(n)) continue
   const file = k => `${raw}/${n}-${k}.png`; let taken = 0
   if (!take[n]) {
-    const c = await b.newContext({ viewport: { width: 432, height: 640 }, deviceScaleFactor: 2.5, hasTouch: true, isMobile: true, serviceWorkers: 'block', colorScheme: 'light', locale: 'en-US' }), page = await c.newPage(); page.setDefaultTimeout(25000)
+    const c = await b.newContext({ ...iphone ? { viewport: { width: 440, height: 826 }, deviceScaleFactor: 3 } : { viewport: { width: 432, height: 640 }, deviceScaleFactor: 2.5 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', colorScheme: 'light', locale: 'en-US' }), page = await c.newPage(); page.setDefaultTimeout(25000)
     page.on('pageerror', e => { bad++; console.log('error on the page:', e.message) }); await page.route(/api\.github\.com|supabase\.co|grafana\.net/, r => r.abort())
     // Nothing that waits behind a flag, such as the store, belongs in a picture for the store page.
     await page.addInitScript(() => localStorage.setItem('streakbound-flags', 'none'))
@@ -39,8 +39,11 @@ for (const [i, [race, profile, words, get, wave = 0]] of SHOTS.entries()) {
     } catch (e) { bad++; console.log(`✕ ${n} ${words.join(' ')}: ${String(e).slice(0, 300)}`); await page.screenshot({ path: `${raw}/${n}-failed.png` }).catch(() => {}); await c.close(); continue }
     await c.close()
   }
-  const p = await b.newPage({ viewport: { width: 1080, height: 1920 } }); await p.goto(url + 'tools/caption.html')
-  await p.evaluate(async ([[one, two], d]) => { const s = document.createElement('section'), h = document.createElement('h1'), box = document.createElement('div'), gold = document.createElement('b'), img = new Image(); gold.textContent = two; box.append(one, document.createElement('br'), gold); h.append(box); img.src = d; s.append(h, document.createElement('hr'), img); document.body.append(s); await img.decode(); await document.fonts.load('92px L'); await document.fonts.ready }, [words, 'data:image/png;base64,' + readFileSync(file(take[n] ?? 1), 'base64')])
-  await p.screenshot({ path: `${out}/screenshot-${n}.png` }); await p.close(); console.log(`✓ ${n} ${words.join(' ')}${taken > 1 ? ` (${taken} takes in ${raw})` : ''}`)
+  const p = await b.newPage({ viewport: iphone ? { width: 1320, height: 2868 } : { width: 1080, height: 1920 } }); await p.goto(url + 'tools/caption.html')
+  await p.evaluate(async ([[one, two], d, as]) => { const s = document.createElement('section'), h = document.createElement('h1'), box = document.createElement('div'), gold = document.createElement('b'), img = new Image(); s.className = as; gold.textContent = two; box.append(one, document.createElement('br'), gold); h.append(box); img.src = d; s.append(h, document.createElement('hr'), img); document.body.append(s); await img.decode(); await document.fonts.load('92px L'); await document.fonts.ready }, [words, 'data:image/png;base64,' + readFileSync(file(take[n] ?? 1), 'base64'), iphone ? 'iphone' : ''])
+  await p.screenshot({ path: `${out}/screenshot-${n}.png` })
+  // The App Store wants the middle size and takes the large one beside it: the same picture, a little smaller.
+  if (iphone) { const big = readFileSync(`${out}/screenshot-${n}.png`, 'base64'); mkdirSync(`${out}/medium`, { recursive: true }); await p.setViewportSize({ width: 1206, height: 2622 }); await p.setContent(`<body style="margin:0"><img style="display:block;width:1206px;height:2622px" src="data:image/png;base64,${big}">`); await p.evaluate(() => document.images[0].decode()); await p.screenshot({ path: `${out}/medium/screenshot-${n}.png` }) }
+  await p.close(); console.log(`✓ ${n} ${words.join(' ')}${taken > 1 ? ` (${taken} takes in ${raw})` : ''}`)
 }
 stop(bad ? 1 : 0)

@@ -1,0 +1,40 @@
+name: Links for profiles and posts
+
+# streakbound.com/tiktok, /instagram and so on (.github/site/links.mjs). A Worker of its own in front of the website, so it goes out without a release.
+on:
+  push:
+    branches: [main]
+    paths: [.github/site/links.*, .github/workflows/links.yml]
+  workflow_dispatch:
+
+concurrency: { group: links }
+permissions: { contents: read }
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', WRANGLER_SEND_METRICS: 'false' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - name: Put them up
+        run: |
+          # As in .github/actions/site: wrangler cannot make a Worker that was never there.
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts"
+          curl -sS -m 60 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" > all.json; jq -e .success all.json > /dev/null || { jq -c .errors all.json; exit 1; }
+          if ! jq -e 'any(.result[]; .id == "streakbound-links")' all.json > /dev/null; then
+            echo 'export default { fetch: r => fetch(r) }' > first.mjs
+            curl -sS -m 60 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -X PUT "$API/streakbound-links" -F 'metadata={"main_module":"first.mjs","compatibility_date":"2026-12-01"};type=application/json' -F 'first.mjs=@first.mjs;type=application/javascript+module' > first.json
+            jq -e .success first.json > /dev/null || { jq -c .errors first.json; exit 1; }
+          fi
+          npx --yes wrangler@4.177.0 deploy --config .github/site/links.jsonc
+      - name: Look whether they work, and whether the game still opens
+        run: |
+          # curl counts as a robot there, so this adds no visit.
+          for i in $(seq 18); do
+            TO=$(curl -sS -m 10 -o /dev/null -w '%{redirect_url}' 'https://streakbound.com/tiktok/check?x=1' || true)
+            [ "$TO" = 'https://streakbound.com/?from=tiktok&post=check' ] && [ "$(curl -sS -m 10 -o /dev/null -w '%{http_code}' https://streakbound.com/)" = 200 ] && { echo "The links work"; exit 0; }; sleep 10
+          done
+          echo "::error::streakbound.com/tiktok leads to '${TO:-nowhere}'"; exit 1

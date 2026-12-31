@@ -27,6 +27,7 @@ import { FeaturePage } from './game/ui/Features'
 import { Herald } from './game/ui/Ranks'
 import { RaidRunner } from './game/ui/Dungeons'
 import { cloudReady } from './lib/cloud'
+import { useFrom } from './lib/from'
 import { LAB } from './lib/lab'
 import { Safe } from './game/ui/bits'
 import { raceOf } from './game/rules/races'
@@ -87,6 +88,7 @@ export function App() {
     const key = (e: KeyboardEvent) => { if (!freeKeys(e)) return; const k = e.key.toLowerCase(); if (k === 'h') go('home'); else if (k === 'g') go('hero'); else if (at.tab === 'home' && /^[1-9]$/.test(k)) tickNth(+k - 1); else return; e.preventDefault() }
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
   }, [desk, live, at.tab])
+  useFrom(s.game.race ?? '', day)
   useEffect(() => { if (LAB) return; const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
   useEffect(() => { const r = document.documentElement, light = s.settings.theme === 'light' && !game; r.dataset.theme = s.settings.theme === 'light' ? 'light' : 'dark'
     // Both sides are dark, habits in pine and the game in navy. Light is a choice, and only for the habits.

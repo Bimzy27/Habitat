@@ -4,9 +4,8 @@ import type { State } from '../../lib/types'
 import type { Go } from '../../App'
 import { today } from '../../lib/dates'
 import { cloudReady } from '../../lib/cloud'
-import { askStore, letGo, linkWith, myCode, playStore, setMyCode, shareLink, useCarried } from '../../lib/invite'
+import { askStore, letGo, linkWith, myCode, setMyCode, shareLink, useCarried } from '../../lib/invite'
 import { LAB } from '../../lib/lab'
-import { isPhone } from '../../lib/native'
 import { clearNews, inviterOf, loadNews, takeInvite, useNews } from '../../lib/news'
 import { useAccount, useBoard } from '../../lib/ranks'
 import { Ask, Steps } from '../../components/Hint'
@@ -47,14 +46,13 @@ export function Waiting({ go }: { go: Go }) {
   const user = useAccount().user, code = useCarried('invite')
   return code && !user && cloudReady ? <button className="follows" onClick={() => go('invite')}><ItemIcon id="layer-invite" size={46} />{tr('Create an account, so your invite counts')}</button> : null
 }
-/** On the very first page: who asked them here, what that person will see, and the way to Google Play, which brings the invite along. */
+/** On the very first page: who asked them here, what that person will see. The way to Google Play under it brings the invite along (Welcome.tsx). */
 export function Invited() {
   const code = useCarried('invite'), [name, setName] = useState('')
   useEffect(() => { askStore() }, [])
   useEffect(() => { let over = false; if (code && cloudReady) inviterOf(code).then(x => { if (!over) setName(x) }); return () => { over = true } }, [code])
   if (!code || !cloudReady) return null
-  return <div className="invited"><b>{name ? tr('{name} invited you', { name }) : tr('A friend invited you')}</b><p className="note">{tr('They see when your streak reaches 3, 7 and 30 days, never your habits.')} <button className="link" onClick={() => letGo('invite')}>{tr('No, thanks')}</button></p>
-    {!isPhone && /Android/.test(navigator.userAgent) && <a className="btn full" href={playStore()}>{tr('Get it on Google Play')}</a>}</div>
+  return <div className="invited"><b>{name ? tr('{name} invited you', { name }) : tr('A friend invited you')}</b><p className="note">{tr('They see when your streak reaches 3, 7 and 30 days, never your habits.')} <button className="link" onClick={() => letGo('invite')}>{tr('No, thanks')}</button></p></div>
 }
 
 /** One friend and the three packs their streak brings. */

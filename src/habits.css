@@ -38,4 +38,4 @@
 }
 
 /* Who came through a friend's link reads by whom, above the first button. */
-.invited { display: grid; gap: 6px; padding: 11px 14px; border-radius: 16px; background: var(--surface); } .invited b { font-size: 1.0625rem; } .invited .note { margin: 0; } .invited .link { min-height: 0; padding: 0; } .invited .btn { text-decoration: none; }
+.invited { display: grid; gap: 6px; padding: 11px 14px; border-radius: 16px; background: var(--surface); } .invited b { font-size: 1.0625rem; } .invited .note { margin: 0; } .invited .link { min-height: 0; padding: 0; } .welcome a.btn { color: var(--ink); text-decoration: none; }

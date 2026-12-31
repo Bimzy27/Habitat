@@ -13,6 +13,10 @@ import { SignIn } from './Account'
 import key from '../assets/brand/key.webp'
 import { Elsewhere } from '../components/Elsewhere'
 import { inside } from '../lib/inside'
+import { campaign } from '../lib/from'
+import { playStore } from '../lib/invite'
+import { LAB } from '../lib/lab'
+import { isPhone } from '../lib/native'
 import { LanguagePick } from '../components/Language'
 import { locale, tr } from '../lib/words'
 import { Invited } from '../game/ui/Invite'
@@ -30,6 +34,8 @@ export function Welcome({ s }: { s: State }) {
   return <Choose s={s} have={have} onBack={back} onNext={() => tracks(s, 'food') ? to('target') : finish()} />
 }
 
+/** Whether Google Play is any use here: on the website, and not on an iPhone or iPad, which calls itself a Mac. */
+const toPlay = () => !isPhone && !LAB && !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 function Hello({ onNext }: { onNext: () => void }) {
   const account = useAccount(), [enter, setEnter] = useState(false), [away, setAway] = useState(false)
   return <main className="welcome hello">
@@ -37,6 +43,7 @@ function Hello({ onNext }: { onNext: () => void }) {
     <div className="say"><h1>{tr('Your habits power your hero')}</h1><p>{tr('Keep your habits and your hero fights on. Every one you finish pushes your hero further.')}</p>
       <Invited />
       <button className="btn solid full" onClick={() => inside() ? setAway(true) : onNext()}>{tr('Set up my habits')}</button>
+      {toPlay() && <a className="btn full" href={playStore(undefined, campaign())} target="_blank" rel="noopener">{tr('Get it on Google Play')}</a>}
       {cloudReady && !account.user && <button className="link" onClick={() => setEnter(true)}>{tr('I already have an account')}</button>}
       {account.user && <p className="note" role="status">{account.phase === 'syncing' ? tr('Getting your profile…') : account.phase === 'offline' ? tr('Signed in, but offline. Your profile will load once you reconnect.') : tr('Signed in as {email}', { email: account.user.email ?? '' })}</p>}</div>
     {away && <Elsewhere onClose={() => setAway(false)} onStay={onNext} />}

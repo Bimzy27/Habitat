@@ -21,6 +21,7 @@
     { "pattern": "streakbound.com/fb*", "zone_name": "streakbound.com" },
     { "pattern": "streakbound.com/threads*", "zone_name": "streakbound.com" },
     { "pattern": "streakbound.com/reddit*", "zone_name": "streakbound.com" },
-    { "pattern": "streakbound.com/discord*", "zone_name": "streakbound.com" }
+    { "pattern": "streakbound.com/discord*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/play*", "zone_name": "streakbound.com" }
   ]
 }

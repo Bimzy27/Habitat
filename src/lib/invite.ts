@@ -44,8 +44,8 @@ export async function askStore() {
   if (!isAndroid || !PLAY || LAB || note(ASKED)) return
   try { const { referrer } = await Referrer.read(); keep(ASKED, '1'); const w = readWords(referrer); if (Object.keys(w).length) put({ ...w, ...words }) } catch { /* no Play Store, or it is busy. Asked again next time */ }
 }
-/** The app's page on Google Play, with the words for the copy that is installed from there. */
-export const playStore = (w: Words = words) => { const r = new URLSearchParams(w as Record<string, string>).toString(); return `https://play.google.com/store/apps/details?id=${PACKAGE}${r ? `&referrer=${encodeURIComponent(r)}` : ''}` }
+/** The app's page on Google Play, with the words for the copy that is installed from there. utm: which link brought them, for Play Console (campaign in from.ts). */
+export const playStore = (w: Words = words, utm: Record<string, string> = {}) => { const r = new URLSearchParams({ ...w, ...utm } as Record<string, string>).toString(); return `https://play.google.com/store/apps/details?id=${PACKAGE}${r ? `&referrer=${encodeURIComponent(r)}` : ''}` }
 
 // ---- one's own link
 /** This player's own code, once the server has said it. Kept, so a link can be made offline too. */

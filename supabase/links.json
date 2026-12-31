@@ -59,7 +59,7 @@
      {
       "matcher": {
        "id": "byName",
-       "options": "Made a hero, of clicks"
+       "options": "Made a hero, of the rest"
       },
       "properties": [
        {
@@ -96,7 +96,7 @@
      "format": "table",
      "rawQuery": true,
      "editorMode": "code",
-     "rawSql": "select p.name as \"Platform\", coalesce(sum(l.clicks), 0) as \"Clicks\", coalesce(sum(l.heroes), 0) as \"Made a hero\", round(100.0 * sum(l.heroes) / nullif(sum(l.clicks), 0)) as \"Made a hero, of clicks\",\n  coalesce(sum(l.accounts), 0) as \"Made an account\", coalesce(sum(l.back), 0) as \"Came back\", round(100.0 * sum(l.back) / nullif(sum(l.heroes), 0)) as \"Came back, of heroes\"\nfrom (values (1, 'tiktok', 'TikTok'), (2, 'instagram', 'Instagram'), (3, 'youtube', 'YouTube'), (4, 'x', 'X'), (5, 'facebook', 'Facebook'), (6, 'threads', 'Threads'), (7, 'reddit', 'Reddit'), (8, 'discord', 'Discord')) as p(o, id, name) left join private.links l on l.source = p.id and l.day between ($__timeFrom()::timestamptz at time zone 'Australia/Adelaide')::date and ($__timeTo()::timestamptz at time zone 'Australia/Adelaide')::date\ngroup by p.o, p.name having p.o <= 4 or sum(l.clicks) > 0 order by coalesce(sum(l.clicks), 0) desc, p.o"
+     "rawSql": "select p.name as \"Platform\", coalesce(sum(l.clicks), 0) as \"Clicks\", coalesce(sum(l.store), 0) as \"Went to Google Play\", coalesce(sum(l.heroes), 0) as \"Made a hero\", round(100.0 * sum(l.heroes) / nullif(sum(l.clicks) - sum(l.store), 0)) as \"Made a hero, of the rest\",\n  coalesce(sum(l.accounts), 0) as \"Made an account\", coalesce(sum(l.back), 0) as \"Came back\", round(100.0 * sum(l.back) / nullif(sum(l.heroes), 0)) as \"Came back, of heroes\"\nfrom (values (1, 'tiktok', 'TikTok'), (2, 'instagram', 'Instagram'), (3, 'youtube', 'YouTube'), (4, 'x', 'X'), (5, 'facebook', 'Facebook'), (6, 'threads', 'Threads'), (7, 'reddit', 'Reddit'), (8, 'discord', 'Discord'), (9, 'play', 'Videos and QR codes')) as p(o, id, name) left join private.links l on l.source = p.id and l.day between ($__timeFrom()::timestamptz at time zone 'Australia/Adelaide')::date and ($__timeTo()::timestamptz at time zone 'Australia/Adelaide')::date\ngroup by p.o, p.name having p.o <= 4 or sum(l.clicks) > 0 order by coalesce(sum(l.clicks), 0) desc, p.o"
     }
    ]
   },
@@ -256,7 +256,7 @@
      "format": "table",
      "rawQuery": true,
      "editorMode": "code",
-     "rawSql": "select p.name as \"Platform\", l.post as \"Post\", sum(l.clicks) as \"Clicks\", sum(l.heroes) as \"Made a hero\", sum(l.accounts) as \"Made an account\", sum(l.back) as \"Came back\"\nfrom private.links l join (values (1, 'tiktok', 'TikTok'), (2, 'instagram', 'Instagram'), (3, 'youtube', 'YouTube'), (4, 'x', 'X'), (5, 'facebook', 'Facebook'), (6, 'threads', 'Threads'), (7, 'reddit', 'Reddit'), (8, 'discord', 'Discord')) as p(o, id, name) on p.id = l.source where l.post <> '' and l.day between ($__timeFrom()::timestamptz at time zone 'Australia/Adelaide')::date and ($__timeTo()::timestamptz at time zone 'Australia/Adelaide')::date\ngroup by p.name, l.post order by 3 desc, 2 limit 100"
+     "rawSql": "select p.name as \"Platform\", l.post as \"Post\", sum(l.clicks) as \"Clicks\", sum(l.store) as \"Went to Google Play\", sum(l.heroes) as \"Made a hero\", sum(l.accounts) as \"Made an account\", sum(l.back) as \"Came back\"\nfrom private.links l join (values (1, 'tiktok', 'TikTok'), (2, 'instagram', 'Instagram'), (3, 'youtube', 'YouTube'), (4, 'x', 'X'), (5, 'facebook', 'Facebook'), (6, 'threads', 'Threads'), (7, 'reddit', 'Reddit'), (8, 'discord', 'Discord'), (9, 'play', 'Videos and QR codes')) as p(o, id, name) on p.id = l.source where l.post <> '' and l.day between ($__timeFrom()::timestamptz at time zone 'Australia/Adelaide')::date and ($__timeTo()::timestamptz at time zone 'Australia/Adelaide')::date\ngroup by p.name, l.post order by 3 desc, 2 limit 100"
     }
    ]
   },
@@ -273,7 +273,7 @@
    },
    "options": {
     "mode": "markdown",
-    "content": "Clicks are counted by the link itself, previews made by the platforms left out. The other steps are counted once for each new player, on the web version only: whoever goes on to install the Android app is not followed there."
+    "content": "Clicks are counted by the link itself, previews made by the platforms left out. Android phones are sent straight to Google Play. How many of them installed it is in Play Console, under the same names (utm_source). The other steps are counted once for each new player, on the web version only."
    },
    "fieldConfig": {
     "defaults": {},

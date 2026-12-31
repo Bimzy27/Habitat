@@ -25,7 +25,7 @@ const EV = new Set(['arc', 'flat', 'scrape', 'charge']) // what moves may still 
 
 export class Duel extends Fight {
   constructor(cv, o) {
-    super(cv, { ...o, app: true }); this.E = []; this.P = []; this.word = null; this.card = 0; this.duel = true; this.now = 0; this.cues = []; this.tweens = []; this.kick = { x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0 }; this.eye = { z: 1, x: .5 }; this.dim = 0
+    super(cv, { ...o, app: true }); this.E = []; this.P = []; this.word = null; this.card = 0; this.now = 0; this.cues = []; this.tweens = []; this.kick = { x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0 }; this.eye = { z: 1, x: .5 }; this.dim = 0
     this.B = { x: 0, z: 0, vz: 0, pose: READY, q: 0, vq: 0, r: 0, lit: 0, tremble: 0, was: null, mix: 0, up: true }; this.arm = 'melee'; if (this.kits) Object.assign(this, this.suit(this.kits)); this.c = stand(this); this.places(); this.B.x = this.right; this.hx = this.left
   }
   spawn() { /* nobody but the boss comes here */ }

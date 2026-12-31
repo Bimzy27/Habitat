@@ -41,10 +41,10 @@ export function PackNews({ s, go }: { s: State; go: Go }) {
   const n = tierOf(s.game), close = () => setOpen(false)
   return <Sheet title={tr('Supporter packs')} onClose={close} foot={<div className="game prow"><PixelButton onClick={() => { close(); go('store') }}>{tr('Have a look')}</PixelButton><PixelButton main onClick={close}>{tr('Carry on')}</PixelButton></div>}>
     <div className="letter"><ItemIcon id="patron" size={104} />
-      <p><b>{tr('You have put a full week of habits into this game. Thank you!')}</b></p>
-      <p>{tr('I make Streakbound on my own. If you enjoy it and want to help, there are supporter packs in the store now. They come with a few small bonuses as a thank you.')}</p>
-      <p>{tr('You never need one. The whole game can be played without paying, and I will not bring this up again.')}</p>
-      {n > 0 && <p className="had"><ItemIcon id="patron" size={28} />{tr('What you bought before counts too: you are at tier {n}', { n: num(n) })}</p>}</div>
+      <p><b>{tr('One full week of habits. Thank you!')}</b></p>
+      <p>{tr('I make this game on my own. If you want to help, there are supporter packs in the store.')}</p>
+      <p>{tr('You never need one, and I won’t ask again.')}</p>
+      {n > 0 && <p className="had"><ItemIcon id="patron" size={28} />{tr('Your earlier support counts: tier {n}', { n: num(n) })}</p>}</div>
   </Sheet>
 }
 

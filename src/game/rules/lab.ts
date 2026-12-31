@@ -193,10 +193,10 @@ const HABITS = 5
 export function build(p: Profile, now: number, who: { race?: RaceId } = {}): Moment {
   if (p.id === 'boot') return { s: { ...blank(), game: blankGame() }, now }
   const d = new Date(now); d.setDate(d.getDate() - p.about); const first = d.getTime(), day = keyOf(d)
-  const habits = TEMPLATES.slice(0, HABITS).map((t, i) => ({ ...fromTemplate(t, i + 1), id: `lab-${t.icon}`, created: day, source: { kind: 'manual' as const } })), b = blank()
+  const habits = TEMPLATES.slice(0, HABITS).map((t, i) => ({ ...fromTemplate(t, i + 1), id: `lab-${t.icon}`, created: day, source: { kind: 'manual' as const } })), b = blank(), profile = { ...b.profile, tracks: { food: true, weight: true } }
   // The one place where a profile gets its character.
   const game = begin({ ...blankGame(), race: who.race ?? 'human' }, day, first)
-  let m: Moment = { s: { ...b, onboarded: true, habits, game }, now: first }
+  let m: Moment = { s: { ...b, onboarded: true, profile, habits, game }, now: first }
   if (p.until) for (let i = 0; i < 400 && !p.until(view(m.s.game, [], keyOf(new Date(m.now))), i); i++) m = playDay(m, p.smart, p.keep)
   else if (p.id !== 'new') m = playDays(m, p.id === 'back' ? 30 : p.about, p.smart, p.keep)
   return p.after ? p.after(m) : m

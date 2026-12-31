@@ -43,7 +43,7 @@ public class StreakWidget extends AppWidgetProvider {
 
     static final String TOUCH = "com.bimzy27.streakbound.TOUCH";
     static final int ROW = 60, PAD = 4, CELL = 56, WIDE = 340, HIGH = 180;
-    /** The habit buttons: the first row has room for eight beside the two for food, the second for ten. */
+    /** The habit buttons: the first row has eight, beside the plate for food if the person logs any, the second ten. */
     private static final int[] CELLS = {
         R.id.cell0, R.id.cell1, R.id.cell2, R.id.cell3, R.id.cell4, R.id.cell5, R.id.cell6, R.id.cell7,
         R.id.cell8, R.id.cell9, R.id.cell10, R.id.cell11, R.id.cell12, R.id.cell13, R.id.cell14, R.id.cell15, R.id.cell16, R.id.cell17
@@ -125,8 +125,13 @@ public class StreakWidget extends AppWidgetProvider {
         return Math.min(CELLS.length - FIRST, Math.max(2, (w - 12) / CELL));
     }
 
-    static int rows(int w, int h, int habits) {
-        return h >= 236 && habits > perRow(w) - 2 ? 2 : 1;
+    /** How many habits fit in the first row. The plate for food takes the room of two. */
+    static int first(int w, boolean diary) {
+        return Math.min(FIRST, perRow(w) - (diary ? 2 : 0));
+    }
+
+    static int rows(int w, int h, int habits, boolean diary) {
+        return h >= 236 && habits > first(w, diary) ? 2 : 1;
     }
 
     static int sceneHigh(int h, int rows) {
@@ -152,14 +157,14 @@ public class StreakWidget extends AppWidgetProvider {
 
     /** What there is to see, piece by piece. After a restart or an update of the app Android has forgotten the widget, so those start afresh too. */
     static List<String> shows(Context c, WidgetState s, int w, int h, String burst) {
-        int per = perRow(w), rows = rows(w, h, s.habits.size()), slots = rows * per - 2, n = s.habits.size(), shown = n > slots ? slots - 1 : n;
+        int per = perRow(w), first = first(w, s.diary), rows = rows(w, h, s.habits.size(), s.diary), slots = first + (rows - 1) * per, n = s.habits.size(), shown = n > slots ? slots - 1 : n;
         List<String> out = new ArrayList<>();
         out.add(String.join("|", String.valueOf(Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, 0)), String.valueOf(updated(c)), w + "x" + h, rows + "", screen(c).densityDpi + "",
-            WidgetStore.prefs(c).getString("sheet", ""), s.wave % 10 == 0 ? "boss" : "", s.dark + "", s.ai + "", s.locale.toLanguageTag(), foodWord(c, s)));
+            WidgetStore.prefs(c).getString("sheet", ""), s.wave % 10 == 0 ? "boss" : "", s.dark + "", s.ai + "", s.diary + "", s.locale.toLanguageTag(), foodWord(c, s)));
         out.add(s.level + "|" + s.wave + "|" + s.part + "|" + s.streak);
         out.add(String.valueOf(note(c, s)));
         for (int i = 0; i < CELLS.length; i++) {
-            int at = slot(i, per, rows);
+            int at = slot(i, first, per, rows);
             if (at < 0) out.add("");
             else if (at < shown) {
                 WidgetState.Habit x = s.habits.get(at);
@@ -170,9 +175,9 @@ public class StreakWidget extends AppWidgetProvider {
     }
 
     /** Which habit a button is for, counted from the first. -1 when there is no such button at this size. */
-    private static int slot(int cell, int per, int rows) {
-        if (cell < FIRST) return cell < per - 2 ? cell : -1;
-        return rows > 1 && cell - FIRST < per ? per - 2 + cell - FIRST : -1;
+    private static int slot(int cell, int first, int per, int rows) {
+        if (cell < FIRST) return cell < first ? cell : -1;
+        return rows > 1 && cell - FIRST < per ? first + cell - FIRST : -1;
     }
 
     private static long updated(Context c) {
@@ -207,7 +212,7 @@ public class StreakWidget extends AppWidgetProvider {
         float dp = screen(c).density;
         if (font == null) font = Typeface.createFromAsset(c.getAssets(), "widget/lilita.ttf");
         WidgetArt art = new WidgetArt(font, dp);
-        int per = perRow(w), rows = rows(w, h, s.habits.size()), n = s.habits.size(), slots = rows * per - 2, shown = n > slots ? slots - 1 : n, cell = Math.round(ROW * dp), wide = Math.round(w * dp);
+        int per = perRow(w), first = first(w, s.diary), rows = rows(w, h, s.habits.size(), s.diary), n = s.habits.size(), slots = first + (rows - 1) * per, shown = n > slots ? slots - 1 : n, cell = Math.round(ROW * dp), wide = Math.round(w * dp);
         boolean all = old.isEmpty();
         Built b = new Built(new RemoteViews(c.getPackageName(), R.layout.widget));
         RemoteViews v = b.views;
@@ -216,6 +221,7 @@ public class StreakWidget extends AppWidgetProvider {
             v.setInt(R.id.body, "setBackgroundColor", s.dark);
             v.setOnClickPendingIntent(R.id.scene, go(c, "home", ""));
             v.setViewVisibility(R.id.row1, rows > 1 ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.food, s.diary ? View.VISIBLE : View.GONE);
             food(c, v, R.id.photo, s.say("photo", "Log food with a photo"), s.ai ? "camera" : "photo");
             food(c, v, R.id.voice, s.say("voice", "Log food by voice"), "listen");
             // Never wider than two of the narrowest buttons, so it fits however many habits stand beside it.
@@ -242,7 +248,7 @@ public class StreakWidget extends AppWidgetProvider {
         for (int i = 0; i < CELLS.length; i++) {
             String what = now.get(i + 3);
             if (!all && old.get(i + 3).equals(what)) continue;
-            int at = slot(i, per, rows);
+            int at = slot(i, first, per, rows);
             v.setViewVisibility(CELLS[i], what.isEmpty() ? View.GONE : what.equals("empty") ? View.INVISIBLE : View.VISIBLE);
             if (at >= 0 && at < shown) habit(c, b, CELLS[i], art, s, s.habits.get(at), burst, cell);
             else if (what.startsWith("+")) {

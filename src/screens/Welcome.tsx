@@ -3,10 +3,11 @@ import { Pencil, Plus } from 'lucide-react'
 import type { Habit, State } from '../lib/types'
 import { set } from '../lib/store'
 import { today } from '../lib/dates'
+import { tracks } from '../lib/extras'
 import { latestWeight, plan } from '../lib/nutrition'
 import { Back, Field, HabitIcon, Num, onBack } from '../components/ui'
 import { cloudReady, useAccount } from '../lib/cloud'
-import { blankHabit, describe, HabitEditor, Ideas } from './HabitEditor'
+import { blankHabit, describe, Extras, HabitEditor, Ideas } from './HabitEditor'
 import { GoalForm } from './Body'
 import { SignIn } from './Account'
 import key from '../assets/brand/key.webp'
@@ -25,7 +26,7 @@ export function Welcome({ s }: { s: State }) {
   useEffect(() => { if (step === 'hello') return; const t = setTimeout(() => warm().catch(() => {}), 600); return () => clearTimeout(t) }, [step === 'hello'])
   if (step === 'hello') return <Hello onNext={() => to('habits')} />
   if (step === 'target') return <Target s={s} onBack={back} onNext={finish} />
-  return <Choose s={s} have={have} onBack={back} onNext={() => have.some(h => h.source.kind === 'food') ? to('target') : finish()} />
+  return <Choose s={s} have={have} onBack={back} onNext={() => tracks(s, 'food') ? to('target') : finish()} />
 }
 
 function Hello({ onNext }: { onNext: () => void }) {
@@ -52,7 +53,7 @@ function Choose({ s, have, onBack, onNext }: { s: State; have: Habit[]; onBack: 
       </form>
       {have.length > 0 && <ul className="made" aria-label={tr('Your habits')}>{have.map(h => <li key={h.id}><button aria-label={tr('Change {what}', { what: h.name })} style={{ ['--c' as string]: `var(--s-${h.color})` }} onClick={() => setEdit(h)}><span className="blob"><HabitIcon name={h.icon} size={36} /></span><span><b>{h.name}</b><small>{describe(h)}</small></span><Pencil size={17} aria-hidden /></button></li>)}</ul>}
     </section>
-    <Ideas s={s} onPick={setEdit} />
+    <div className="more"><Ideas s={s} onPick={setEdit} /><Extras s={s} /></div>
     <div className="onward">{have.length ? <button className="btn solid full" onClick={onNext}>{tr('Continue')}</button> : <button className="btn full" onClick={onNext}>{tr('Skip for now')}</button>}</div>
     {edit && <HabitEditor key={edit.id} s={s} habit={edit} onClose={() => setEdit(null)} />}
   </main>

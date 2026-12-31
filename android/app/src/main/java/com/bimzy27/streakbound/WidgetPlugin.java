@@ -46,7 +46,8 @@ public class WidgetPlugin extends Plugin {
             int[] s = StreakWidget.size(m, ids[i]);
             if (i == 0 || s[0] * s[1] > size[0] * size[1]) size = s;
         }
-        int rows = StreakWidget.rows(size[0], size[1], WidgetStore.state(c).habits.size());
+        WidgetState s = WidgetStore.state(c);
+        int rows = StreakWidget.rows(size[0], size[1], s.habits.size(), s.diary);
         call.resolve(new JSObject().put("placed", ids.length).put("canAdd", m.isRequestPinAppWidgetSupported()).put("width", size[0]).put("height", StreakWidget.sceneHigh(size[1], rows))
             .put("density", (double) c.getResources().getDisplayMetrics().density).put("key", WidgetStore.prefs(c).getString("key", "")));
     }

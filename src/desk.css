@@ -27,7 +27,7 @@
   .deskbar .line em { min-width: 22px; height: 21px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--cut-s); corner-shape: bevel; background: rgb(5 6 14 / .5); color: #dfe6ff; font: 600 .75rem/1 var(--head); } .deskbar .line em.gold { background: #ffc83c; color: #2a1608; }
   .deskbar .line .ping { position: relative; inset: auto; flex: none; margin-right: 5px; width: 10px; height: 10px; }
   .deskbar .shut { color: #aab4dd; } .deskbar .shut > i:first-child > * { filter: grayscale(.9) brightness(.75) !important; } .deskbar .shut > small { flex: none; color: #aab4dd; font-size: .75rem; }
-  .deskbar footer { display: grid; gap: 8px; padding: 12px 6px 0 2px; } .deskbar .note { --pix: 'Lilita One', 'Gabarito Variable', sans-serif; width: 100%; color: #fff; font-size: 1.0625rem; background: var(--facet), #0f8278; } .deskbar .note kbd { margin-left: 4px; color: #fff; }
+  .deskbar footer { padding: 12px 0 0; }
 
   /* ---- habits */
   .habit { position: relative; min-height: 64px; padding: 7px 12px 7px 10px; flex-wrap: nowrap; background: var(--surface); border: 2px solid var(--rim); border-radius: 16px; } .habit:last-child { border: 2px solid var(--rim); } .habits { gap: 8px; } .sheet .habit { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; } .sheet .habit:last-child { border: 0; }

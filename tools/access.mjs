@@ -23,6 +23,7 @@ export async function faint(page) {
       const c = getComputedStyle(e), r = document.createRange(); r.selectNode(t[0]); const b = r.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2
       if (b.width < 3 || b.left < 0 || b.top < 0 || b.right > innerWidth || b.bottom > innerHeight || !e.contains(document.elementFromPoint(x, y)) && getComputedStyle(e).pointerEvents !== 'none') continue
       if ([b.top + 2, b.bottom - 2].some(y => { const at = document.elementFromPoint(x, y); return at && !at.contains(e) && !e.contains(at) })) continue // half under the belt: it is read once it is scrolled out from there
+      let cut = false; for (let p = e.parentElement; p && !cut; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) { const q = p.getBoundingClientRect(); cut = b.top < q.top - 1 || b.bottom > q.bottom + 1 } if (cut) continue // the same at the edge of a list that scrolls
       let alpha = 1; for (let p = e; p; p = p.parentElement) alpha *= +getComputedStyle(p).opacity
       out.push({ text: t[0].data.trim().slice(0, 30), at: (e.className?.baseVal ?? e.className) || `${e.parentElement?.className} > ${e.tagName}`, box: [b.left, b.top, b.width, b.height], ink: e.closest('svg') ? c.fill : c.color, alpha, size: parseFloat(c.fontSize), bold: +c.fontWeight >= 700 || /Lilita/.test(c.fontFamily.split(',')[0]), lined: c.textShadow !== 'none' || parseFloat(c.webkitTextStrokeWidth) > 0 })
     }

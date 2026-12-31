@@ -1,0 +1,26 @@
+name: Ask Google Play
+
+# A review takes hours to days. This asks how far it is and writes down when that changed, so the Hub shows it. Does nothing while no version is on its way.
+on:
+  schedule: [{ cron: '23 * * * *' }]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', PLAY_KEY: '${{ secrets.PLAY_KEY }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Ask, and write it down
+        run: |
+          [ -n "$PLAY_KEY" ] || { echo 'Google Play is not connected'; exit 0; }
+          gh api "repos/$GH_REPO/contents/live.json?ref=releases" -H 'Accept: application/vnd.github.raw+json' > live.json
+          read -r VERSION WAS <<< "$(jq -r '.places.play.next // empty | "\(.version) \(.status)"' live.json)" || true
+          [ -n "$VERSION" ] || { echo 'Nothing is on its way'; exit 0; }
+          NOW=$(node tools/play.mjs ask "$VERSION")
+          echo "$VERSION was $WAS and is ${NOW:-in a state that needs a look in Play Console}"
+          if [ -n "$NOW" ] && [ "$NOW" != "$WAS" ]; then bash tools/live.sh note play "$VERSION" "$NOW"; fi

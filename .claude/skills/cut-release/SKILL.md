@@ -7,6 +7,8 @@ description: Cuts a release of Streakbound - takes a test build of main and give
 
 `main` is development. Each push makes a test build: a pre-release on GitHub, and test.streakbound.com. Players get nothing until a release is cut, and that takes the owner's word: "cut a release", or yes to a question that named the version. Merging a pull request is not that word.
 
+To do all of it at once, Google Play included, start `publish.yml` (the button in the Hub does the same): `gh api -X POST repos/bimzy27/habitat/actions/workflows/publish.yml/dispatches -f ref=main`. It takes the newest build and leaves out what is done already, so after a failure start it again. With `-f 'inputs[anyway]=true'` it goes on in spite of failed checks: only on the owner's word. The steps below are for one build in particular, or for the website alone.
+
 ## 1. Pick the build
 
 - The newest, unless the owner names one: `gh api 'repos/bimzy27/habitat/releases?per_page=1' --jq '.[0].tag_name'`. What players have: `gh api repos/bimzy27/habitat/releases/latest --jq .tag_name`.
@@ -26,7 +28,7 @@ Afterwards https://streakbound.com/version.txt shows the version, `releases/late
 
 ## 4. The stores
 
-A cut does not reach Google Play or the App Store. For Google Play follow `release-candidate` with the same tag. Whenever something changes there, write it down, because the stores do not tell the Hub:
+A cut does not reach Google Play or the App Store. For Google Play follow `release-candidate` with the same tag. What `publish.yml` sent is followed by `store.yml` every hour. Whatever is done by hand there, write down yourself:
 
 `gh api -X POST repos/bimzy27/habitat/actions/workflows/note.yml/dispatches -f ref=main -f 'inputs[place]=play' -f 'inputs[version]=1.43.400' -f 'inputs[status]=review'`
 

@@ -1,5 +1,6 @@
 import type { DateKey, State } from '../lib/types'
 import type { DayLine } from '../game/rules/dayline'
+import { ranksOf } from '../game/rules/spoils'
 import { addDays, keyOf, midnight, range } from '../lib/dates'
 import { bookOf } from '../game/rules/book'
 import { teaches, TRACKS } from '../game/rules/drills'
@@ -69,6 +70,7 @@ export const SYSTEMS: System[] = [
   { id: 'weekly', name: 'Weekly challenge', unit: 'sigils won', opens: byDays(T.weekly.opens, [1, 3]), at: s => s.game.weekly ? Object.values(s.game.weekly.won).reduce((a, l) => a + l.length, 0) : null },
   { id: 'dungeons', name: 'Dungeons', unit: 'runs', opens: byWave(T.opens.dungeons), at: s => s.game.delve?.spent ?? null },
   { id: 'pets', name: 'Pets', unit: 'found', opens: [2, 14], at: s => Object.keys(s.game.pets?.own ?? {}).length || null },
+  { id: 'hunt', name: 'Bestiary', unit: 'ranks', opens: byWave(T.opens.hunt), at: s => s.game.hunt ? ranksOf(s.game) : null },
   { id: 'mine', name: 'Mining', layer: 'mine', unit: 'level', opens: byWave(T.opens.mine), at: trade('mine') },
   { id: 'study', name: 'Workshop', layer: 'study', unit: 'upgrades', opens: byWave(T.opens.study), at: (s, _, v) => v.best >= T.opens.study ? sum(s.game.study) : null },
   { id: 'wood', name: 'Woodcutting', layer: 'wood', unit: 'level', opens: byWave(T.opens.wood), at: trade('wood') },

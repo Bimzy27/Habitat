@@ -26,9 +26,9 @@ export class Pot {
   private n = 0; private rate = 0; private at = 0; private given = NaN
   /** n: the coins he has, rate: how many come in a second, t: now, on the clock of the fight. fresh: he has them already, nothing is owed for them. */
   tell(n: number, rate: number, t: number, fresh = false) { if (fresh || !(this.given <= n + rate * 2)) this.given = n; this.n = n; this.rate = rate; this.at = t }
-  /** One falls, and so many of its pack still stand. coins: what it drops. total: what he has with them. */
-  take(t: number, left: number): { coins: number; total: number } {
-    const owed = Math.floor(this.n + this.rate * Math.min(1.5, Math.max(0, t - this.at)) - this.given), n = owed < 1 || Number.isNaN(owed) ? 0 : Math.ceil(owed / (left + 2))
+  /** One falls, and so many of its pack still stand. coins: what it drops. total: what he has with them. share: how much more of it than usual, for a kind he knows well. */
+  take(t: number, left: number, share = 1): { coins: number; total: number } {
+    const owed = Math.floor(this.n + this.rate * Math.min(1.5, Math.max(0, t - this.at)) - this.given), n = owed < 1 || Number.isNaN(owed) ? 0 : Math.ceil(Math.min(owed, owed / (left + 2) * share))
     this.given += n; return { coins: n, total: this.given }
   }
 }

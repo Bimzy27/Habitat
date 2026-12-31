@@ -11,12 +11,12 @@ import { fault } from '../../lib/faults'
 
 /** One of the three stances: what he wears and holds in it, how strong that is, and the spells its weapons taught him. procs: what his talents set loose in it. */
 export interface Arms { gear: Partial<Record<Slot, string>>; sheet: Sheet; spells: { id: string; name: string; stars: number }[]; procs?: Procs }
-export interface Look { realm: number; tier: number; might: number; moves: string[]; kits: Record<StanceId, Arms>; race?: string; skills?: { id: string; name: string }[]; pet?: { id: string; level: number } | null; /** In a duel: somebody like him in place of the boss. */ champ?: { race: string; gear: Partial<Record<Slot, string>> } }
+export interface Look { realm: number; tier: number; might: number; moves: string[]; kits: Record<StanceId, Arms>; race?: string; skills?: { id: string; name: string }[]; /** How far the kinds that live here have come in the bestiary. */ ranks?: Record<string, number>; pet?: { id: string; level: number } | null; /** In a duel: somebody like him in place of the boss. */ champ?: { race: string; gear: Partial<Record<Slot, string>> } }
 export interface Size { w: number; h: number; d: number }
 export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean, weak?: StanceId]
 export type Moment = ['cast', Kind, string] | ['shout', string] | ['levelup', string] | ['surge', number] | ['fell', string]
-/** begin: the damage of each blow, as it is shown, and whether it is the hardest. skip: straight to the end. */
-export type Act = ['begin', { text: string; top: boolean }[]] | ['skip']
+/** begin: the damage of each blow, as it is shown, and whether it is the hardest. skip: straight to the end. bring: spoils that habits have earned, for the next ones to fall. */
+export type Act = ['begin', { text: string; top: boolean }[]] | ['skip'] | ['bring', { k: string; id: string; n: number; name: string }[]]
 export interface Opening { look: Look; size: Size; wave: Wave; still: boolean; /** The fight at the end of a dungeon (art/duel.js), which waits for act('begin'). */ duel?: boolean }
 /** What a screen can tell a running fight. It never answers, so it does not matter where it runs. */
 export interface Live { look(l: Look): void; wave(...w: Wave): void; /** The coins he has now, and how many come in a second. fresh: he has seen them already, so no foe carries them. 'paid' is what the fight answers. */ gold(coins: number, rate: number, fresh: boolean): void; moment(...m: Moment): void; act(...a: Act): void; resize(s: Size): void; see(on: boolean): void; stop(): void }

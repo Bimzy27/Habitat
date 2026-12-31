@@ -52,7 +52,7 @@ export function Card({ s, v, go }: Props) {
 
 type Fact = { id: string; art: ReactNode; name: string; value: string; to: Tab }
 /** Pages of the Book of Deeds that say how far he is, and where each of them is at home. */
-const FROM: [string, Tab][] = [['bosses', 'journey'], ['items', 'gear'], ['spells', 'spells'], ['relics', 'relics'], ['pets', 'pets'], ['march', 'march'], ['rivals', 'rivals'], ['weekly', 'weekly']]
+const FROM: [string, Tab][] = [['bosses', 'journey'], ['items', 'gear'], ['spells', 'spells'], ['relics', 'relics'], ['pets', 'pets'], ['foes', 'hunt'], ['march', 'march'], ['rivals', 'rivals'], ['weekly', 'weekly']]
 /** How far he has come, one line for each thing that grows. A tap leads to its page. What is still locked is left out. */
 export function Progress({ s, g, v, go, tip }: Props & { tip: ReactNode }) {
   const { p } = useMe(s, v), book = bookOf(g, v), item = (id: string) => <ItemIcon id={id} size={34} />, token = (id: string) => <HabitIcon name={id} size={34} />

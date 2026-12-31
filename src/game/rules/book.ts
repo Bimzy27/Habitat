@@ -13,6 +13,7 @@ import { TROPHIES } from './rivals'
 import { formOf, hasSigil, THEMES } from './weekly'
 import { PETS } from './pets'
 import { knows, SPELLS } from './spells'
+import { bestiary, FOES } from './spoils'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -31,6 +32,7 @@ const found = (g: Game, v: Pick<View, 'owned' | 'relics' | 'best' | 'trades'>): 
   { id: 'stones', name: tr('Stones@book'), icon: 'geode', title: tr('Heart of Stone@title'), pages: STONES.map(x => ({ id: x.attr, name: x.name, icon: `stone-${x.attr}`, has: !!g.dig?.stones[x.attr] })) },
   { id: 'finds', name: tr('Keepsakes'), icon: 'find-mine-0', title: tr('Lucky Hand@title'), pages: TRADES.flatMap(t => t.finds.map((name, i) => ({ id: `${t.id}-${i}`, name, icon: `find-${t.id}-${i}`, has: (v.trades.find(x => x.id === t.id)?.found ?? 0) > i }))) },
   { id: 'pets', name: tr('Pets'), icon: 'layer-pets', title: tr('Beast Friend@title'), pages: PETS.map(p => { const has = !!g.pets?.own[p.id]; return { id: p.id, name: has || !p.secret ? p.name : tr('Secret pet'), icon: has || !p.secret ? `pet-${p.id}` : 'layer-pets', has } }) },
+  { id: 'foes', name: tr('Bestiary'), icon: 'layer-hunt', title: tr('Beastmaster@title'), pages: FOES.flatMap((l, realm) => { const seen = bestiary(g, realm); return l.map((f, i) => ({ id: f.id, name: f.name, icon: `spoil-${realm}`, has: seen[i].rank > 0 })) }) },
   { id: 'weekly', name: tr('Sigils'), icon: 'sigil-wolf', title: tr('Sigilbearer@title'), pages: THEMES.map(x => ({ id: x.id, name: x.name, icon: `sigil-${formOf(g, x.id)}`, has: hasSigil(g, x.id) })) },
   { id: 'rivals', name: tr('Rivals'), icon: 'layer-rivals', title: tr('Rivalbane@title'), pages: TROPHIES.map((name, i) => ({ id: `rival-${i}`, name, icon: `rival-${i}`, has: (g.rivals?.beat ?? 0) > i })) },
   { id: 'oath', name: tr('Oath Weapons'), icon: 'oa-blade-3', title: tr('Keeper of the Oath@title'), pages: OATHS.map(x => ({ id: x.id, name: x.name, icon: `oa-${x.id}-3`, has: !!g.oath?.done[x.id] })) },
@@ -45,7 +47,7 @@ export function bookOf(g: Game, v: Pick<View, 'owned' | 'relics' | 'best' | 'tra
   const sections = found(g, v).map(s => ({ ...s, n: s.pages.filter(p => p.has).length })), n = sections.reduce((a, s) => a + s.n, 0), of = sections.reduce((a, s) => a + s.pages.length, 0)
   return { sections, n, of, titles: [...SHARES.map(([id, part, name]) => ({ id, name, from: tr('Book of Deeds'), at: n, of: Math.ceil(of * part) })), ...sections.map(s => ({ id: s.id, name: s.title, from: s.name, at: s.n, of: s.pages.length }))] }
 }
-const names = Object.fromEntries([...SHARES.map(([id, , name]) => [id, name]), ...found({ dig: null, water: null } as Game, { owned: new Set(), relics: {}, best: 1, trades: [] }).map(s => [s.id, s.title])]) as Record<string, string>
+const names = Object.fromEntries([...SHARES.map(([id, , name]) => [id, name]), ...found({ dig: null, water: null, hunt: null, start: '' } as unknown as Game, { owned: new Set(), relics: {}, best: 1, trades: [] }).map(s => [s.id, s.title])]) as Record<string, string>
 export const bynameOf = (g: Pick<Game, 'byname'>): string => names[g.byname ?? ''] ?? ''
 /** Puts a title on, or takes it off when it is already worn. Only one that was earned. */
 export const callHim = (g: Game, v: View, id: string): Game => g.byname === id ? { ...g, byname: '' } : bookOf(g, v).titles.some(t => t.id === id && t.at >= t.of) ? { ...g, byname: id } : g

@@ -15,48 +15,54 @@ const part = (t, a, b) => t < a || t >= b ? -1 : (t - a) / (b - a)
 
 // ---------------------------------------------------------------- who they are
 /* Handles: where it is, how far it reaches, the point it turns around, how much of it is stiff. eye: middle, half its size, its slant.
-   foot: where the ground is. nose, glint: where breath and light come from. pace: seconds for one breath. leap: how high it jumps. */
+   foot: where the ground is. nose, glint: where breath and light come from. lash: the colour of a shut eye, where it is not dark. pace: seconds for one breath. leap: how high it jumps. */
 const PETS = {
-  raven: { foot: 95, pace: 1.15, leap: 13, nose: [77, 50], glint: [59, 74], eyes: [[63.5, 41, 5.5, 4, .3]], parts: { head: [67, 39, 22, 25, 57, 50, .66], wing: [22, 43, 34, 26, 50, 44, .45], far: [88, 38, 17, 19, 75, 42, .4], tail: [42, 73, 14, 14, 50, 64, .4], feet: [58, 73, 11, 11, 57, 63, .6] } },
-  boar: { foot: 82, pace: 2.7, leap: 11, nose: [90, 63], glint: [66, 60], eyes: [[76, 52.5, 6, 4, .3], [86, 54, 3, 3, -.4]], parts: { head: [83, 53, 27, 27, 64, 47, .55], ear: [58, 37, 8, 8, 63, 43, .4], tail: [11, 36, 14, 12, 20, 41, .5], mane: [58, 26, 28, 13, 58, 38, .3], hoof: [80, 77, 13, 12, 74, 64, .55] } },
-  tortoise: { foot: 87, pace: 4.6, leap: 5, nose: [92, 74], glint: [15, 55], eyes: [[79, 65, 5, 3.5, .2]], parts: { head: [84, 65.5, 21, 19, 64, 64, .7], hoof: [57, 82, 14, 12, 55, 70, .5] } },
-  mimic: { foot: 88, pace: 2.2, leap: 12, nose: [92, 48], glint: [44, 47], eyes: [[67, 37.5, 7, 4.5, .25], [84, 38.5, 5, 4, -.4]], parts: { lid: [(x, y) => soft((46 + (x - 27) * .05 - y) / 5) * soft((x - 14) / 8), 26, 44], hoof: [89, 80, 14, 13, 82, 68, .5] } },
-  mole: { foot: 85, pace: 2.4, leap: 9, nose: [82, 50], glint: [73, 24], eyes: [[66.5, 41, 6, 4, .25]], parts: { head: [74, 38, 25, 25, 55, 48, .5], star: [80, 50, 11, 10, 78, 50, .45], claw: [57, 70, 14, 20, 46, 57, .75], hoof: [89, 68, 13, 19, 79, 56, .6], tail: [8, 37, 11, 11, 15, 44, .4] } },
-  phoenix: { foot: 97, pace: 1.5, leap: 14, nose: [76, 40], glint: [66, 48], eyes: [[66, 32, 4.5, 3.5, .35]], parts: { head: [63, 25, 24, 21, 60, 43, .6], wing: [22, 38, 33, 31, 50, 48, .45], far: [87, 43, 18, 23, 72, 46, .4], tail: [30, 79, 28, 17, 52, 65, .3], feet: [62, 71, 14, 10, 60, 62, .5] } }
+  raven: { foot: 95, pace: 1.15, leap: 13, nose: [74, 37], glint: [55, 70], eyes: [[61.5, 32.5, 5, 3, .25]], parts: { head: [58, 27, 21, 22, 55, 48, .6], wing: [19, 50, 30, 25, 46, 50, .45], far: [85, 50, 20, 22, 65, 50, .4], tail: [36, 76, 14, 14, 47, 62, .4], feet: [55, 68, 10, 11, 55, 58, .6] } },
+  boar: { foot: 85, pace: 2.4, leap: 12, nose: [90, 57], glint: [71, 73], eyes: [[72, 46, 6, 6.5, 0], [85, 45, 3.6, 5.5, 0]], parts: { head: [73, 44, 27, 30, 55, 60, .55], ear: [52, 41, 11, 9, 63, 36, .4], tail: [10, 49, 13, 13, 20, 52, .5], mane: [65, 20, 28, 13, 65, 36, .3], hoof: [81, 78, 11, 11, 79, 67, .55], scarf: [27, 32, 18, 14, 42, 39, .3] } },
+  tortoise: { foot: 91, pace: 4.6, leap: 5, nose: [97, 52], glint: [46, 28], eyes: [[79.5, 49, 4.6, 5, 0]], parts: { head: [82, 53, 24, 18, 62, 66, .6], hoof: [77, 86, 12, 11, 74, 74, .5], tree: [19, 27, 20, 19, 31, 44, .4], flag: [66, 22, 10, 7, 57, 21, .2] } },
+  mimic: { foot: 83, pace: 1.9, leap: 13, nose: [94, 50], glint: [59, 57], lash: '#c9f21a', eyes: [[64, 40, 4.8, 4.8, 0]], parts: { lid: [(x, y) => soft((42 - (x - 26) * .15 + 17 * soft((x - 50) / 9) - y) / 5) * soft((x - 19) / 6), 26, 43], tongue: [88, 60, 13, 14, 80, 52, .4], tail: [11, 37, 14, 17, 21, 46, .4], hoof: [80, 77, 11, 10, 79, 70, .55] } },
+  mole: { foot: 89, lash: '#e6c2ff', pace: 2.2, leap: 11, nose: [90, 59], glint: [42, 18], eyes: [[69.5, 53.5, 6, 6.5, 0]], parts: { head: [72, 47, 29, 31, 50, 62, .55], star: [88, 59, 9, 9, 83, 59, .6], claw: [52, 83, 13, 13, 50, 70, .6], hoof: [79, 84, 11, 10, 78, 74, .6], tail: [6, 52, 8, 10, 13, 56, .4], gems: [38, 28, 28, 22, 38, 48, .45] } },
+  phoenix: { foot: 99, pace: 1.5, leap: 13, nose: [71, 25], glint: [63, 40], eyes: [[62, 21.5, 4, 2.6, .2]], parts: { head: [59, 21, 19, 20, 59, 38, .6], wing: [23, 36, 31, 28, 50, 40, .45], far: [87, 36, 20, 25, 68, 40, .4], tail: [26, 74, 31, 22, 52, 57, .3], feet: [62, 60, 10, 9, 58, 53, .5] } }
 }
 /** What each may do now and then. s: how long it takes. do: moves the handles at a moment of it. at: what flies off, and when. */
 const sniff = { s: 2.3, do: (p, t, me) => { const h = hold(t, 0, .4, 1.8, 2.3); me.head(h * .25, h * 2, h * 4 + (h > .7 ? Math.sin(t * 27) * .9 : 0)); p.lean = h * .035; p.y0 = h * .03 }, at: [[.75, 'puff'], [1.15, 'puff'], [1.55, 'puff']] }
 const shake = { s: .95, do: (p, t, me) => { const h = hold(t, 0, .15, .55, .95) * Math.sin(t * 38); me.head(h * .1, h, 0); p.lean = h * .022; me.pull('tail', -h * .35); me.pull('mane', h * .1); me.pull('wing', h * .09); me.pull('far', -h * .09) } }
+/** Being loved: eyes shut, the head rubs along whoever is there, and hearts go up. */
+const nuzzle = { s: 2.6, glad: true, do: (p, t, me) => { const h = hold(t, 0, .3, 2.1, 2.6), k = Math.sin(t * 7) * h; me.head(h * .06 + k * .07, h * 2 + k * 1.5, h * 1.5); me.pull('tail', Math.sin(t * 24) * .32 * h); me.pull('ear', -h * .16 + k * .1); me.pull('star', 0, 0, 0, 1 + Math.sin(t * 14) * .08 * h); p.lean = k * .022; p.shut = h; p.y0 = h * .02 }, at: [[.4, 'heart'], [.9, 'heart'], [1.4, 'heart'], [1.9, 'heart']] }
 const leap = { s: 2.15, glad: true, do: (p, t, me) => {
   const h = me.is.leap, up = [part(t, .2, .56), part(t, .68, 1.04)].find(u => u >= 0) ?? -1
   p.y0 = .13 * hold(t, 0, .16, .18, .26) + .13 * hold(t, .54, .6, .62, .7) + .15 * hold(t, 1.02, 1.08, 1.1, 1.24)
   if (up >= 0) { p.z = h * 4 * up * (1 - up); p.y0 = -.06 * (1 - up); p.lean = mix(-.09, .07, up); me.pull('tail', .4 * (1 - 2 * up)); me.pull('ear', -.3 * (1 - up)); me.pull('lid', -.16 * up) }
   if (t > 1.14 && t < 1.85) { p.pose = 5; p.y0 = -.05 * hold(t, 1.14, 1.24, 1.6, 1.85); p.x = Math.sin(t * 70) * .7 * (1.85 - t) }
-}, at: [[.56, 'dust'], [1.04, 'dust'], [1.2, 'roar']] }
+}, at: [[.56, 'dust'], [1.04, 'dust'], [1.2, 'roar'], [1.35, 'heart']] }
 const soar = { s: 2.5, glad: true, do: (p, t, me) => {
   p.z = me.is.leap * hold(t, .1, .8, 1.5, 2.4); p.lean = -.07 * hold(t, .1, .5, .9, 1.2)
   if (t > .12 && t < 1.12) p.pose = Math.floor((t - .12) * 14) % 4; else if (t >= 1.12 && t < 1.8) { p.pose = 5; p.x = Math.sin(t * 66) * .7 * (1.8 - t) } else if (t >= 1.8 && t < 2.1) p.pose = Math.floor(t * 12) % 4
-}, at: [[.3, 'own'], [.7, 'own'], [1.16, 'roar']] }
+}, at: [[.3, 'own'], [.7, 'own'], [1.16, 'roar'], [1.4, 'heart']] }
 const ACTS = {
-  raven: { // greedy: it cannot leave its coin alone
+  raven: { // a thief king: it cannot leave its coin alone, and it carries a storm about
+    storm: { s: 1.9, do: (p, t, me) => { const h = hold(t, .3, .5, 1.1, 1.9), w = hold(t, 0, .25, .3, .45); me.pull('wing', h * .2 - w * .16, 0, 0, 1 + h * .08); me.pull('far', -h * .16 + w * .12, 0, 0, 1 + h * .08); me.head(-h * .1, 0, -h); p.glow = h * (.7 + .3 * Math.sin(t * 40)) }, at: [[.42, 'storm'], [.7, 'storm']] },
     coin: { s: 2.4, do: (p, t, me) => { const h = hold(t, 0, .35, 1.9, 2.4); me.head(h * .26, -h * 2, h * 2); me.pull('feet', -h * .16 + (h > .8 ? Math.sin(t * 11) * .07 : 0), h, -h * 2) }, at: [[.6, 'glint'], [1.3, 'glint']] },
     ruffle: { ...shake, at: [[.3, 'own'], [.5, 'own']] }, peer: { s: 2, do: (p, t, me) => { const a = hold(t, 0, .12, .8, .92), b = hold(t, .95, 1.07, 1.75, 2); me.head(-.17 * a + .14 * b, a * -2 + b * 2, 0) } }, joy: soar
   },
-  boar: { // a grudge that paws the ground
-    sniff, paw: { s: 2.1, do: (p, t, me) => { const h = hold(t, 0, .25, 1.7, 2.1), k = Math.max(0, Math.sin((t - .2) * 9)) * h; me.head(h * .11, -h, h * 1.5); me.pull('hoof', k * .42, -k * 3, -k * 2.5); me.pull('tail', Math.sin(t * 18) * .22 * h); p.lean = h * .015 }, at: [[.45, 'dirt'], [1.15, 'dirt'], [1.8, 'puff'], [1.85, 'puff']] },
+  boar: { // wants to be held, and says so
+    nuzzle, sniff, paw: { s: 2.1, do: (p, t, me) => { const h = hold(t, 0, .25, 1.7, 2.1), k = Math.max(0, Math.sin((t - .2) * 9)) * h; me.head(h * .11, -h, h * 1.5); me.pull('hoof', k * .42, -k * 3, -k * 2.5); me.pull('tail', Math.sin(t * 18) * .22 * h); p.lean = h * .015 }, at: [[.45, 'dirt'], [1.15, 'dirt'], [1.8, 'puff'], [1.85, 'puff']] },
     shake: { ...shake, at: [[.8, 'puff']] }, flick: { s: 1, do: (p, t, me) => { const h = hold(t, 0, .1, .7, 1); me.pull('ear', -Math.abs(Math.sin(t * 13)) * .5 * h); me.pull('tail', Math.sin(t * 20) * .4 * h) } }, joy: leap
   },
   tortoise: { // in no hurry
+    bloom: { s: 2.8, do: (p, t, me) => { const h = hold(t, 0, .4, 2.2, 2.8); me.pull('tree', Math.sin(t * 6) * .08 * h, 0, 0, 1 + h * .05); me.head(-h * .05, 0, -h * 1.5); p.shut = hold(t, .3, .7, 2, 2.5) }, at: [.3, .6, .9, 1.2, 1.6, 2].map(s => [s, 'petals']) },
     sniff: { ...sniff, s: 3.4, do: (p, t, me) => { const h = hold(t, 0, .9, 2.6, 3.4); me.head(h * .1, h * 4, h * 1.5 + (h > .9 ? Math.sin(t * 16) * .5 : 0)) }, at: [[1.3, 'puff'], [2.1, 'puff']] },
     hide: { s: 3.2, do: (p, t, me) => { const h = hold(t, 0, .35, 1.9, 3.1); me.head(-h * .04, -h * 4, -h * 1.5, 1 - h * .16); p.shut = hold(t, 0, .2, 2.1, 2.5); p.y0 = h * .035 }, at: [[.35, 'dust']] },
     stomp: { s: 1.7, do: (p, t, me) => { const k = hold(t, 0, .6, .72, .82); me.pull('hoof', -k * .1, 0, -k * 5); p.lean = -k * .018; p.y0 = .035 * hold(t, .8, .86, .88, 1.3) }, at: [[.82, 'dust']] }, joy: leap
   },
-  mimic: { // hungry, and it rattles
+  mimic: { // a puppy in the body of a chest
+    wag: { s: 2, glad: true, do: (p, t, me) => { const h = hold(t, 0, .2, 1.6, 2), k = Math.sin(t * 22) * h; me.pull('tail', k * .5); me.pull('tongue', Math.sin(t * 15) * .25 * h, 0, 0, 1 + h * .06); me.pull('lid', -.05 * h - Math.abs(Math.sin(t * 11)) * .04 * h); p.lean = k * .014 }, at: [[.5, 'heart'], [1.2, 'heart']] },
     chatter: { s: 1.7, do: (p, t, me) => { const h = hold(t, 0, .15, 1.3, 1.7); me.pull('lid', -Math.abs(Math.sin(t * 15)) * .1 * h); p.x = Math.sin(t * 30) * .3 * h }, at: [[.4, 'own']] },
     gulp: { s: 2, do: (p, t, me) => { me.pull('lid', -.1 * hold(t, 0, .3, 1.05, 1.2)); if (t > .3 && t < 1.08) p.pose = 5; p.y0 = .07 * hold(t, 1.1, 1.17, 1.2, 1.6) - .02 * hold(t, .1, .5, 1, 1.1); p.lean = -.04 * hold(t, 0, .5, 1.05, 1.15) }, at: [[.45, 'toss'], [1.14, 'dust']] },
     tap: { s: 1.6, do: (p, t, me) => { const h = hold(t, 0, .15, 1.3, 1.6); me.pull('hoof', 0, 0, -Math.max(0, Math.sin(t * 14)) * 3.5 * h); p.lean = h * .012 } }, joy: leap
   },
-  mole: { // all nose and claws
+  mole: { // shy, all nose, with a garden of crystals
+    nuzzle, shine: { s: 1.8, do: (p, t, me) => { const h = hold(t, 0, .3, 1.3, 1.8); me.pull('gems', Math.sin(t * 16) * .03 * h, 0, 0, 1 + h * .07); p.glow = h * .6; p.y0 = -.02 * h }, at: [[.3, 'gems'], [.7, 'gems'], [1.1, 'gems']] },
     sniff: { ...sniff, do: (p, t, me) => { const h = hold(t, 0, .35, 1.8, 2.3); me.head(-h * .13, h, -h * 1.5); if (h > .3) me.pull('star', Math.sin(t * 23) * .24 * h, 0, 0, 1 + Math.sin(t * 31) * .13 * h) }, at: [] },
     dig: { s: 2.2, do: (p, t, me) => { const h = hold(t, 0, .2, 1.8, 2.2), a = Math.sin(t * 13); me.pull('claw', -Math.max(0, a) * .3 * h, 0, -Math.max(0, a) * 4 * h); me.pull('hoof', -Math.max(0, -a) * .26 * h, 0, -Math.max(0, -a) * 4 * h); me.head(h * .1, 0, h * 1.5 + a * h * .6); p.lean = h * .02 }, at: [.35, .6, .85, 1.1, 1.35, 1.6].map(s => [s, 'dirt']) },
     shake: { ...shake, at: [[.5, 'glint']] }, joy: leap
@@ -67,7 +73,7 @@ const ACTS = {
   }
 }
 /** What hangs in the air about each of them: how often, and what. */
-const AIR = { raven: [4.5, 'glint'], boar: [2.7, 'puff'], tortoise: [3.4, 'leaf'], mimic: [.7, 'wisp'], mole: [3.6, 'glint'], phoenix: [.16, 'ember'] }
+const AIR = { raven: [.5, 'night'], boar: [3.4, 'puff'], tortoise: [.9, 'petal'], mimic: [1.3, 'shiny'], mole: [.8, 'gem'], phoenix: [.13, 'ember'] }
 
 // ---------------------------------------------------------------- the rubber sheet
 const N = 44, SPOTS = (N + 1) ** 2, AT = new Float32Array(SPOTS * 2), CELLS = new Uint16Array(N * N * 6)
@@ -104,6 +110,7 @@ function skin(s, id, still) {
 // ---------------------------------------------------------------- what flies about
 const LINE = '#0b0810'
 const star = (g, s) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8, l = i % 2 ? s * .24 : s; g.lineTo(Math.cos(a) * l, Math.sin(a) * l) } g.closePath(); g.fill() }
+const heart = (g, s) => { g.beginPath(); g.moveTo(0, s); g.bezierCurveTo(-s * 1.7, -s * .1, -s * .9, -s * 1.25, 0, -s * .4); g.bezierCurveTo(s * .9, -s * 1.25, s * 1.7, -s * .1, 0, s); g.fill() }
 const blade = (g, s, w) => { g.beginPath(); g.moveTo(0, -s); g.lineTo(s * w, s * .1); g.lineTo(0, s); g.lineTo(-s * w, s * .1); g.closePath(); g.fill() }
 /** Each: how long it lasts, how it falls (below zero it rises), and how it is drawn, u from 0 to 1 through its life. */
 const BITS = {
@@ -111,21 +118,24 @@ const BITS = {
   dust: { s: .6, g: -4, draw: (g, b, u) => { g.fillStyle = u < .4 ? '#b9a68c' : '#7d6c5a'; g.beginPath(); g.arc(0, 0, b.r * (.6 + u * .7) * (u > .5 ? (1 - u) * 2 : 1), 0, TAU); g.fill() } },
   dirt: { s: .7, g: 150, draw: (g, b, u) => { g.rotate(b.a + u * 6); const k = b.r * (u > .7 ? (1 - u) / .3 : 1); g.fillStyle = LINE; blade(g, k * 1.5, .8); g.fillStyle = '#7a5234'; blade(g, k, .8) } },
   coin: { s: 1, g: 120, draw: (g, b, u) => { const w = Math.abs(Math.cos(b.a + u * 11)) * .85 + .15; g.scale(w, 1); g.fillStyle = LINE; g.beginPath(); g.arc(0, 0, 3.5, 0, TAU); g.fill(); g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(0, 0, 2.6, 0, TAU); g.fill(); g.fillStyle = '#c97f12'; g.fillRect(-.7, -1.4, 1.4, 2.8) } },
-  glint: { s: .6, g: 0, draw: (g, b, u) => { g.rotate(u * .9); g.fillStyle = b.c; const k = Math.sin(u * Math.PI); star(g, 9 * k); g.fillStyle = '#fff'; star(g, 5 * k) } },
+  glint: { s: .6, g: 0, draw: (g, b, u) => { g.rotate(u * .9); g.fillStyle = b.c; const k = Math.sin(u * Math.PI) * (b.big ?? 1); star(g, 9 * k); g.fillStyle = '#fff'; star(g, 5 * k) } },
   spark: { s: .7, g: 20, draw: (g, b, u) => { g.rotate(b.a + u * 2); g.fillStyle = b.c; star(g, b.r * 2 * (1 - u)) } },
-  ember: { s: 1.5, g: -14, draw: (g, b, u) => { g.rotate(Math.sin(b.a + u * 7) * .5); const k = b.r * (1 - u); g.fillStyle = u < .5 ? '#ff7a1a' : '#d8321c'; blade(g, k * 1.5, .6); g.fillStyle = '#ffd84a'; blade(g, k * .8, .6) } },
-  wisp: { s: 1.1, g: -10, draw: (g, b, u) => { g.fillStyle = u < .5 ? '#a8f01e' : '#4f9a10'; blade(g, b.r * 1.3 * Math.sin(Math.min(1, u * 1.2) * Math.PI), .5) } },
-  leaf: { s: 2, g: 9, draw: (g, b, u) => { g.rotate(b.a + Math.sin(u * 9) * .8); const k = u > .85 ? (1 - u) / .15 : 1; g.fillStyle = LINE; blade(g, 3.6 * k, .55); g.fillStyle = '#7f9a35'; blade(g, 2.5 * k, .55) } },
-  plume: { s: 1.7, g: 13, draw: (g, b, u) => { g.rotate(b.a + Math.sin(u * 8) * .9); const k = u > .8 ? (1 - u) / .2 : 1; g.fillStyle = LINE; blade(g, 5 * k, .42); g.fillStyle = '#4a5a96'; blade(g, 3.7 * k, .38) } }
+  ember: { s: 1.5, g: -14, draw: (g, b, u) => { g.rotate(Math.sin(b.a + u * 7) * .5); const k = b.r * (1 - u); g.fillStyle = b.c; blade(g, k * 1.7, .6); g.fillStyle = '#ffe26a'; blade(g, k * .85, .6) } },
+  petal: { s: 2.6, g: 7, draw: (g, b, u) => { g.rotate(b.a + Math.sin(u * 9) * .8); const k = u > .85 ? (1 - u) / .15 : 1; g.fillStyle = LINE; blade(g, 3.8 * k, .7); g.fillStyle = b.c; blade(g, 2.7 * k, .7) } },
+  plume: { s: 1.7, g: 13, draw: (g, b, u) => { g.rotate(b.a + Math.sin(u * 8) * .9); const k = u > .8 ? (1 - u) / .2 : 1; g.fillStyle = LINE; blade(g, 5 * k, .42); g.fillStyle = b.c; blade(g, 3.7 * k, .38) } },
+  heart: { s: 1.5, g: -10, draw: (g, b, u) => { g.rotate(Math.sin(b.a + u * 6) * .25); const k = b.r * Math.min(1, u * 7) * (u > .75 ? (1 - u) * 4 : 1); g.fillStyle = LINE; heart(g, k * 1.35); g.fillStyle = b.c; heart(g, k); g.fillStyle = '#fff'; g.beginPath(); g.arc(k * .42, -k * .42, k * .2, 0, TAU); g.fill() } },
+  bolt: { s: .32, g: 0, draw: (g, b, u) => { g.rotate(b.a); const k = 1 - u * .5, w = (1 - u) * 2.2, zig = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); [[14, 0], [22, 4], [25, -3], [35, 1]].forEach(([x, y], i) => i ? g.lineTo(x * k + u * 10, y) : g.moveTo(x * k + u * 10, y)); g.stroke() }; g.lineJoin = 'miter'; zig(b.c, w * 1.9); zig('#fff', w * .8) } }
 }
-const GLINT = { raven: '#ffd45c', mole: '#59d4ff', boar: '#ffd45c', tortoise: '#ffd45c', mimic: '#ffd45c', phoenix: '#ffb02e' }
+const GLINT = { raven: '#58e6ff', mole: '#5ff5dc', boar: '#ffd45c', tortoise: '#ffe27a', mimic: '#ffd45c', phoenix: '#ffc23a' }
+/** The colours of what comes off each of them. */
+const HUES = { raven: ['#a62bff', '#22d8ff', '#5b3cf0'], boar: ['#ff5d8f', '#ff8a3c'], tortoise: ['#ff8fc0', '#ffc4de', '#ff6aa8'], mimic: ['#ffd45c', '#3fe0d0', '#ff4fc3'], mole: ['#ff5fb0', '#5ff5dc', '#8ff08a'], phoenix: ['#ff7a1a', '#f0286a', '#b02ae0'] }
 
 /** A pet by itself: step() moves it on, draw() paints it in the middle of a canvas that shows `view` hundredths across. */
 export class Pal {
   constructor(id, { calm = false } = {}) { this.id = id; this.is = PETS[id]; this.up = WINGED.has(id); this.calm = calm; this.t = r(0, 9); this.blink = r(1, 3); this.wait = calm ? r(2, 12) : r(.9, 1.6); this.act = null; this.last = ''; this.B = []; this.air = r(0, 1); this.p = {}; this.m = {}; this.pts = new Float32Array(SPOTS * 2); guests++; this.pose() }
   async ready() { const url = URLS[`../../assets/items/pet-${this.id}.webp`]; this.still = await createImageBitmap(await (await fetch(new URL(url, import.meta.url))).blob()); if (this.gone) return this.still.close(); need(petPieces(this.id)).catch(() => {}) }
   /** Something good happened: it shows it at once. */
-  cheer() { if (!this.act?.glad) this.start('joy') }
+  cheer() { this.throw('heart'); if (!this.act?.glad) this.start('joy') }
   start(name) { this.act = ACTS[this.id][name]; this.u = 0; this.last = name }
   head(turn, x = 0, y = 0, size = 1) { this.pull('head', turn, x, y, size) }
   /** Turns, moves or stretches one handle, on top of what it does already. */
@@ -141,22 +151,26 @@ export class Pal {
   bit(k, x, y, vx, vy, o) { if (this.B.length < 60) this.B.push({ k, x, y: y - (this.p.z || 0), vx, vy, t: 0, r: r(1.6, 3), a: r(0, TAU), c: GLINT[this.id], ...o }) }
   throw(what) {
     const { is, id } = this, [nx, ny] = is.nose, [x, y] = is.glint, low = is.foot + (this.p.z || 0), many = (n, f) => { for (let i = 0; i < n; i++) f(i) }
+    const hue = () => HUES[id][Math.floor(Math.random() * HUES[id].length)], tiny = (x, y, c = hue()) => this.bit('glint', x, y, r(-4, 4), r(-7, -1), { c, big: r(.45, .75) })
     if (what === 'own') what = { raven: 'plume', phoenix: 'blaze', mimic: 'coins' }[id]
     if (what === 'glint') this.bit('glint', x, y, 0, 0); else if (what === 'puff') this.bit('puff', nx + 2, ny + (this.m.head?.y || 0) + 1, r(9, 16), r(-1, 5), { r: r(1.5, 2.3) })
+    else if (what === 'heart') many(2, i => this.bit('heart', nx - 14 + i * 9 + r(-6, 6), ny - 26 + r(-5, 5), r(-7, 7), r(-15, -9), { r: r(2.6, 4.4), c: i ? '#ff4f86' : '#ff86b0' }))
     else if (what === 'dust') many(10, i => { const way = i % 2 ? 1 : -1; this.bit('dust', 50 + way * r(22, 44), low - r(-1, 2), way * r(6, 30), r(-14, -2), { r: r(1.6, 4.2) }) })
     else if (what === 'dirt') many(4, () => this.bit('dirt', r(74, 88), low - 3, r(-52, -14), r(-46, -20), { r: r(1.2, 2.2) }))
     else if (what === 'coins') many(3, i => this.bit('coin', 62 + i * 10, r(46, 52), 4 + i * 13, r(-66, -34))); else if (what === 'toss') this.bit('coin', 70, 46, 1, -46)
-    else if (what === 'leaf') this.bit('leaf', r(20, 75), r(28, 40), r(-5, 5), 2); else if (what === 'wisp') this.bit('wisp', r(60, 88), 35, r(-3, 3), -7)
-    else if (what === 'plume') many(2, () => this.bit('plume', r(18, 60), r(38, 56), r(-14, 14), r(-9, 3)))
-    else if (what === 'ember') { const tail = Math.random() < .45; this.bit('ember', tail ? r(16, 48) : r(10, 50), tail ? r(68, 84) : r(22, 50), r(-7, 3), r(-9, -2), { r: r(1.3, 2.8) }) }
-    else if (what === 'blaze') many(12, i => this.bit('ember', 50 + Math.cos(i) * 26, 48 + Math.sin(i) * 20, Math.cos(i) * r(12, 28), Math.sin(i) * 16 - 12, { r: r(2, 3.6) }))
-    else if (what === 'roar') { many(9, i => { const a = -1.2 + i * .28; this.bit('spark', nx + 6, ny, Math.cos(a) * r(34, 60), Math.sin(a) * r(34, 60)) }); if (id === 'mimic') this.throw('coins'); if (id === 'phoenix') this.throw('blaze') }
+    else if (what === 'petal') this.bit('petal', r(8, 42), r(18, 36), r(3, 14), 2, { c: hue() }); else if (what === 'petals') many(4, () => this.bit('petal', r(4, 40), r(14, 38), r(4, 26), r(-10, 4), { c: hue() }))
+    else if (what === 'night') tiny(r(6, 94), r(20, 74)); else if (what === 'shiny') tiny(r(28, 80), r(30, 52), '#ffe27a'); else if (what === 'gem') tiny(r(16, 58), r(10, 42)); else if (what === 'gems') many(4, () => tiny(r(12, 60), r(6, 42)))
+    else if (what === 'storm') { many(5, i => this.bit('bolt', 50, 46, 0, 0, { a: i * TAU / 5 + r(-.4, .4), c: i % 2 ? '#22d8ff' : '#b45cff' })); many(4, () => tiny(r(6, 94), r(14, 80))) }
+    else if (what === 'plume') many(2, () => this.bit('plume', r(18, 60), r(38, 56), r(-14, 14), r(-9, 3), { c: hue() }))
+    else if (what === 'ember') { const tail = Math.random() < .45; this.bit('ember', tail ? r(10, 48) : r(8, 92), tail ? r(62, 86) : r(22, 48), r(-7, 3), r(-9, -2), { r: r(1.3, 2.8), c: hue() }) }
+    else if (what === 'blaze') many(14, i => this.bit('ember', 50 + Math.cos(i) * 26, 44 + Math.sin(i) * 20, Math.cos(i) * r(12, 30), Math.sin(i) * 16 - 12, { r: r(2, 3.8), c: hue() }))
+    else if (what === 'roar') { many(11, i => { const a = -1.3 + i * .25; this.bit('spark', nx + 6, ny, Math.cos(a) * r(34, 60), Math.sin(a) * r(34, 60), { c: i % 3 ? hue() : GLINT[id] }) }); if (id === 'mimic') this.throw('coins'); if (id === 'phoenix') this.throw('blaze'); if (id === 'raven') this.throw('storm'); if (id === 'mole') this.throw('gems'); if (id === 'tortoise') this.throw('petals') }
   }
   /** Where everything is at this moment: first what never stops, then what it is doing. */
   pose() {
     const { is, t, id } = this, b = Math.sin(t * TAU / is.pace), late = Math.sin(t * TAU / is.pace - .9), slow = Math.sin(t * 1.3), p = this.p = { x: 0, z: 0, y0: 0, lean: 0, pose: -1, shut: 0, glow: 0 }; this.m = {}
     if (this.up) { p.z = 4 + b * -2.2 + slow; this.pull('wing', b * .17, 0, 0, 1 - Math.max(0, -b) * .05); this.pull('far', -b * .16); this.pull('tail', late * .09); this.pull('feet', late * .07); this.head(-late * .025, 0, late * .5) }
-    else { p.y0 = b * .012; this.head(late * .022, 0, late * .6); this.pull('tail', slow * .13); this.pull('mane', late * .025); if (id === 'mole') this.pull('star', 0, 0, 0, 1 + Math.sin(t * 6) * .035); if (id === 'mimic') this.pull('lid', -.018 - late * .018) }
+    else { p.y0 = b * .012; this.head(late * .022, 0, late * .6); this.pull('tail', slow * .13); this.pull('mane', late * .025); this.pull('scarf', Math.sin(t * 3.4) * .09, 0, Math.sin(t * 3.4 - .8)); this.pull('tree', Math.sin(t * 1.1) * .025); this.pull('flag', 0, 0, Math.sin(t * 5) * 1.1); this.pull('tongue', Math.sin(t * 4.2) * .08); if (id === 'mole') this.pull('star', 0, 0, 0, 1 + Math.sin(t * 6) * .035); if (id === 'mimic') this.pull('lid', -.018 - late * .018) }
     if (this.blink < 0) p.shut = 1; if (this.act) this.act.do(p, this.u, this)
   }
   /** Where a point of the painting ends up, before it is placed on the canvas. */
@@ -177,11 +191,16 @@ export class Pal {
     else { const s = surface(); if (s) this.warp(s, g, W, H, m, ox + X * k, oy + Y * k, fx, fy); else { place(); g.drawImage(this.still, 0, 0, 100, 100) } }
     for (const b of this.B) { g.setTransform(k, 0, 0, k, ox + b.x * k, oy + b.y * k); BITS[b.k].draw(g, b, b.t / BITS[b.k].s) } g.setTransform(1, 0, 0, 1, 0, 0)
   }
+  /** Shut eyes, as one bold stroke each: an arch when it is happy, a bow when it only blinks. It follows wherever the head has gone. */
+  lashes(g, W, H, k) {
+    const P = this.pts, spot = (x, y) => { const i = (Math.round(y / 100 * N) * (N + 1) + Math.round(x / 100 * N)) * 2; return [(P[i] + 1) / 2 * W, (1 - P[i + 1]) / 2 * H] }, way = this.act?.glad ? -1.3 : .8
+    g.strokeStyle = this.is.lash ?? LINE; g.lineCap = 'round'; for (const [x, y, rx, ry] of this.is.eyes) { const a = spot(x - rx, y), b = spot(x + rx, y), dip = ry * way * k; g.lineWidth = Math.max(1.4, ry * .42) * k; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + dip, ...b); g.stroke() }
+  }
   warp(s, g, W, H, m, x, y, fx, fy) {
     const { gl, cv } = s, P = this.bend(); if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, W); cv.height = Math.max(cv.height, H) }
     for (let i = 0; i < P.length; i += 2) { const a = P[i] - fx, b = P[i + 1] - fy; P[i] = (x + a * m[0] + b * m[2]) / W * 2 - 1; P[i + 1] = 1 - (y + a * m[1] + b * m[3]) / H * 2 }
     gl.viewport(0, 0, W, H); gl.scissor(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindTexture(gl.TEXTURE_2D, skin(s, this.id, this.still)); gl.bindBuffer(gl.ARRAY_BUFFER, s.at); gl.bufferSubData(gl.ARRAY_BUFFER, 0, P); gl.uniform1f(s.glow, this.p.glow * .3)
-    gl.drawElements(gl.TRIANGLES, CELLS.length, gl.UNSIGNED_SHORT, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, cv.height - H, W, H, 0, 0, W, H)
+    gl.drawElements(gl.TRIANGLES, CELLS.length, gl.UNSIGNED_SHORT, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, cv.height - H, W, H, 0, 0, W, H); if (this.p.shut > .6) this.lashes(g, W, H, Math.hypot(m[0], m[1]))
   }
   dispose() { if (this.gone) return; this.gone = true; this.still?.close(); this.still = null; if (--guests === 0 && chip) { const { gl, cv } = chip; chip = null; gl?.getExtension('WEBGL_lose_context')?.loseContext(); cv.width = cv.height = 0 } }
 }

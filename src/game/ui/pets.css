@@ -14,7 +14,7 @@
 /* Evolving: stones for its form, what the next one asks for, and the moment itself. */
 .stages { display: inline-flex; gap: 3px; } .stages i { width: 14px; height: 14px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: rgb(255 255 255 / .24); } .stages .on { background: #ffd45c; }
 .wants { width: 100%; display: grid; gap: 8px; } .hint.to { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; min-height: 66px; padding: 4px 10px; border-radius: var(--cut); corner-shape: bevel; background: rgb(0 0 0 / .26); font: 400 1.125rem/1 var(--pix); color: #fff; } .hint.to > span { display: inline-flex; align-items: center; gap: 5px; } .hint.to > .ok { color: #5fe87a; }
-.pets .signs em { font: 400 1rem/1 var(--pix); font-style: normal; color: #5fe87a; }
+.pets .signs em { font: 400 1rem/1 var(--pix); font-style: normal; color: #c6ffcd; }
 .rising .was { position: relative; animation: quake .16s linear infinite alternate, whiten 1.5s ease-in both; } @keyframes quake { from { transform: translateX(-4px) rotate(-1deg); } to { transform: translateX(4px) rotate(1deg); } } @keyframes whiten { 60% { filter: brightness(1); } to { filter: brightness(6) saturate(0); scale: 1.12; } }
 @media (min-width: 760px) { .pets { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 html[data-still] :is(.pet, .meeting) :is(.item, h3, .was) { animation: none; } @media (prefers-reduced-motion: reduce) { .pet .item, .meeting .item, .meeting h3 { animation: none; } }

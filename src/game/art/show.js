@@ -4,6 +4,7 @@ import { duelPieces, heroPieces, lairPieces, need, petPieces, sideOf } from './p
 import { FIGURE } from './heroes.js'
 import { sight } from './scenes.js'
 import { REEL } from './reel.js'
+import { Pot } from '../rules/coin'
 /** What a fight needs before it can show itself: him, the place, and the monsters of this realm. Soldiers come a moment later. */
 const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, kits, realm, pet, champ }, duel) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => heroPieces(hero, a.gear)) : heroPieces(hero, gear)), ...(champ ? heroPieces(FIGURE[champ.race] || 'wanderer', champ.gear) : duel ? duelPieces(realm) : [...petPieces(pet?.id), ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])])
 /* Runs one live fight on a canvas: the clock, what waits its turn, and how fine it is drawn on this phone. It is told things in plain
@@ -16,12 +17,13 @@ export class Show {
   /** look: who fights and where, in the words of Fight. size: { w, h, d } in screen units and pixels per unit. */
   constructor(cv, { look, size, wave, duel, still, started, told }) {
     this.still = still; this.told = told; this.size = size; this.queue = []; this.seen = true; watch(this, true)
-    const f = this.f = new (duel ? Duel : Fight)(cv, { app: true, calm: still, ...look, ...(still ? {} : known()), room: size }); if (duel) f.onsay = what => told?.('duel', what); else f.on(...wave); if (look.kits) Object.assign(f, f.suit(look.kits)); this.next = f.realm
+    const f = this.f = new (duel ? Duel : Fight)(cv, { app: true, calm: still, ...look, ...(still ? {} : known()), room: size }); if (duel) f.onsay = what => told?.('duel', what); else { f.on(...wave); f.onpaid = n => told?.('paid', String(n)) }; if (look.kits) Object.assign(f, f.suit(look.kits)); this.next = f.realm
     this.stocked = stock(look, duel).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); f.heard = []; started?.(); if (!still) this.run() })
   }
   /** He changed: other gear, more power, another realm. Shown once the pictures for it are there. The last word counts. */
   look(l) { const mine = this.newest = l; stock({ hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l, now = { ...o, ...(race ? { race, hero: FIGURE[race] || 'wanderer' } : {}), ...(o.kits ? this.f.suit(o.kits) : {}) }; this.next = realm; if (this.still) { Object.assign(this.f, now, { realm }); this.f.heel(1); this.f.draw() } else this.fit = { now, till: performance.now() + 3000 } }, e => console.warn(e)) }
   wave(...w) { this.f.on(...w); if (this.still) this.f.draw() }
+  gold(n, rate, fresh) { (this.f.pot ||= new Pot()).tell(n, rate, this.f.t, fresh) }
   /** Tells the fight at the end of a dungeon to begin or to skip to its end. It waits for the pictures. */
   act(name, ...a) { this.stocked.then(() => { if (this.over) return; this.f[name](...a); if (this.still) this.f.draw() }) }
   /** A big moment: cast, shout, surge, fell or levelup. They play one after another. */

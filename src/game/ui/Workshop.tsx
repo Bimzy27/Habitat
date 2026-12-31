@@ -3,10 +3,11 @@ import { ChevronsRight } from 'lucide-react'
 import { useDesk } from '../../lib/desk'
 import { labelled } from '../../lib/lab'
 import { sfx } from '../../lib/sound'
-import { locale, tr } from '../../lib/words'
+import { tr } from '../../lib/words'
 import { burst, isStill, punch } from '../../components/juice'
 import { HabitIcon } from '../../components/ui'
 import { levelFor, study, studyCost, studyHours } from '../rules/game'
+import { inCoins } from '../rules/coin'
 import { TUNING as T } from '../rules/tuning'
 import type { Game, Rarity, View } from '../rules/types'
 import { FLOORS, hangs, learnt, mastery, over, type Topic, TOPIC, TOPICS, topOf, under } from '../rules/workshop'
@@ -69,7 +70,7 @@ export function Workshop({ g, v, now }: { g: Game; v: View; now: number }) {
         {n < LINK && kids.length > 0 && <div className="below"><Chain n={n} /><b>{n}/{LINK}</b><span>{tr('Opens@workshop')}</span>{kids.map(x => <button key={x.id} aria-label={x.name} onClick={() => pick(x.id)}><ItemIcon id={x.icon} size={34} /></button>)}</div>}
         {g.lab && <Now className="now" {...(!mine && { onClick: () => pick(g.lab!.id) })}><ItemIcon id={TOPIC[g.lab.id]?.icon ?? 'layer-study'} size={30} /><span>{tr('{what}, ready in {time}', { what: TOPIC[g.lab.id]?.name ?? '', time: span(left) })}</span><em><HabitIcon name="tab-habits" size={22} />{tr('{n} h faster', { n: T.study.habitHours })}</em>{mine && <i style={{ width: `${Math.max(0, 1 - left / time) * 100}%` }} />}</Now>}
         {full ? <p className="done">{tr('Finished@workshop')}</p> : n >= cap ? <p className="done">{tr('Goes on at level {n}', { n: levelFor('study', n)! })}</p>
-          : !g.lab && <button className="pbtn main" disabled={g.gold < cost} onClick={e => { punch(e.currentTarget); sfx('forge'); burst(e.currentTarget, { n: 14, reach: 62 }); setFresh(''); play(x => study(x, id, Date.now())) }}>{span(time)}<Coin size={20} />{cost.toLocaleString(locale)}</button>}
+          : !g.lab && <button className="pbtn main" disabled={g.gold < cost} onClick={e => { punch(e.currentTarget); sfx('forge'); burst(e.currentTarget, { n: 14, reach: 62 }); setFresh(''); play(x => study(x, id, Date.now())) }}>{span(time)}<Coin size={20} />{inCoins(cost)}</button>}
       </> : <ul>{over(t).map(x => <li key={x.id}><button onClick={() => pick(x.id)}><ItemIcon id={x.icon} size={32} /><span>{x.name}</span><Chain n={learnt(g, x.id)} /><b className={learnt(g, x.id) >= LINK ? 'met' : ''}>{Math.min(LINK, learnt(g, x.id))}/{LINK}</b></button></li>)}</ul>}
     </div>
   </>

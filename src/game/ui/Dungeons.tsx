@@ -13,6 +13,7 @@ import { Ask, Gives } from '../../components/Hint'
 import { burst, isStill, party, punch } from '../../components/juice'
 import { HabitIcon, onBack } from '../../components/ui'
 import { gather } from '../rules/layers'
+import { inCoins } from '../rules/coin'
 import { fighter } from '../rules/game'
 import { type Bar as Life, blowsAt, blowsOf, BOON, type BoonId, delveAll, type Door, DOORS, doorsFor, enter, type Haul, leader, plainPicks, raidBoss, raidRealm, ROOMS, roomsOf, settleRaid, shareOf, weekOf } from '../rules/dungeon'
 import { lead } from '../rules/purse'
@@ -80,7 +81,7 @@ export function Dungeons({ s, v, go }: { s: State; v: View; go: Go }) {
       <div className="gauge"><span className={v.keys ? 'have' : ''}><ItemIcon id="key" size={30} />{tr('{n} key|{n} keys', { n: v.keys })}</span><span className={streak ? 'have' : ''}><HabitIcon name="tab-today" size={28} />{tr('Streak: {days}', { days: spell(streak, 'day') })}</span></div>
       <ol className="doors">{DOORS.map(d => { const free = streak >= d.days, n = blowsAt(d, v.power); return <li key={d.days} className={free ? '' : 'shut'}>
         <img src={realmStill(d.realm)} alt="" /><span className="gate" aria-hidden><ItemIcon id="layer-dungeons" size={62} hidden={!free} /><b>{d.days}</b></span>
-        <div><h3>{d.name}</h3>{free ? <><p className="pays"><span><ItemIcon id="runeblade" size={20} />{tr('{n} of {max} blows', { n, max: D.blows[1] })}</span><span><Coin size={17} />{tr('up to {n}', { n: num(Math.round(v.rate * d.hours)) })}</span></p></> : <><p>{tr('Opens with a streak of {days}', { days: spell(d.days, 'day') })}</p><Bar kind="wave" value={streak} max={d.days} label={tr('Way there')} /></>}</div>
+        <div><h3>{d.name}</h3>{free ? <><p className="pays"><span><ItemIcon id="runeblade" size={20} />{tr('{n} of {max} blows', { n, max: D.blows[1] })}</span><span><Coin size={17} />{tr('up to {n}', { n: inCoins(v.rate * d.hours) })}</span></p></> : <><p>{tr('Opens with a streak of {days}', { days: spell(d.days, 'day') })}</p><Bar kind="wave" value={streak} max={d.days} label={tr('Way there')} /></>}</div>
         {free && <PixelButton main={d === open.at(-1)} disabled={!v.keys} label={tr('Enter {place}', { place: d.name })} onClick={() => { setGot(null); setDoor(d) }}>{tr('Enter')}</PixelButton>}</li> })}</ol>
       <p className="says" role="status">{got ? <><span>{tr('{n} run done|{n} runs done', { n: got.n })}</span><Loot haul={got.haul} /></> : !streak ? tr('One habit today opens the first door') : v.keys ? '' : tr('Your habits bring new keys')}</p>
       {open.length > 0 && v.keys > 0 && <div className="prow"><PixelButton onClick={all}>{tr('Fight for me')}</PixelButton></div>}
@@ -88,7 +89,7 @@ export function Dungeons({ s, v, go }: { s: State; v: View; go: Go }) {
     {door && <Run key={door.days} s={s} v={v} door={door} streak={streak} week={week} onClose={() => setDoor(null)} />}
   </>
 }
-export const Loot = ({ haul }: { haul: Haul }) => <span className="haul">{haul.gold > 0 && <span><Coin size={20} />+{num(haul.gold)}</span>}{TRADES.map(t => { const n = haul.mats?.[t.id] ?? 0; return n > 0 && <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString(locale)}</span> })}</span>
+export const Loot = ({ haul }: { haul: Haul }) => <span className="haul">{haul.gold > 0 && <span><Coin size={20} />+{inCoins(haul.gold)}</span>}{TRADES.map(t => { const n = haul.mats?.[t.id] ?? 0; return n > 0 && <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString(locale)}</span> })}</span>
 
 /** One run over the whole screen: a choice in each room, then the boss. The key is only used when the last choice is made, and what was won is safe before the first blow. */
 function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: Door; streak: number; week: string; onClose: () => void }) {

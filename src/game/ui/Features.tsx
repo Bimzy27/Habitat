@@ -9,6 +9,7 @@ import { Ask, Gives, Hint } from '../../components/Hint'
 import { burst, punch } from '../../components/juice'
 import { Back, HabitIcon, Sheet } from '../../components/ui'
 import { capOf, levelFor, train, trainAll, trainCost, trying, upgradeAll, wearBest } from '../rules/game'
+import { coins, inCoins, inPurse } from '../rules/coin'
 import { habitBoost } from '../rules/layers'
 import { bookOf, bynameOf } from '../rules/book'
 import { type Opens, sworn, timeToGo } from '../rules/chapters'
@@ -58,7 +59,7 @@ import { list, locale, num, pct, tr } from '../../lib/words'
 
 
 type PageProps = { s: State; g: Game; v: View; now: number; go: Go }
-const Buy = ({ cost, g, wait, children, onClick }: { cost: number; g: Game; wait?: string | null; children: ReactNode; onClick: () => void }) => wait ? <span className="wait">{wait}</span> : <PixelButton spark disabled={g.gold < cost} onClick={onClick}>{children}<Coin />{cost.toLocaleString(locale)}</PixelButton>
+const Buy = ({ cost, g, wait, children, onClick }: { cost: number; g: Game; wait?: string | null; children: ReactNode; onClick: () => void }) => wait ? <span className="wait">{wait}</span> : <PixelButton spark disabled={g.gold < cost} onClick={onClick}>{children}<Coin />{inCoins(cost)}</PixelButton>
 const Pips = ({ n, of, label, kind = 'gold' }: { n: number; of: number; label: string; kind?: 'gold' | 'teal' }) => <i className={'steps10 ' + kind} role="img" aria-label={label}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</i>
 
 /** The big number. When it grows it glows, throws sparks and shows by how much. */
@@ -202,7 +203,7 @@ const short = (ms: number) => ms > 3600e3 ? tr('{n} h', { n: Math.round(ms / 360
 export function FeaturePage({ s, id, onBack, go }: { s: State; id: string; onBack: () => void; go: Go }) {
   const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!
   return <div className={'game page p-' + id} style={tint(art, v.realm)}>
-    <header className="top">{f.group && <Back onClick={onBack} />}<div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={Math.floor(g.gold)} bump /></span>}{['store', 'daily', 'pets', 'invite'].includes(id) && <span className="purse" aria-label={tr('{n} gem|{n} gems', { n: gemsOf(g) })}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
+    <header className="top">{f.group && <Back onClick={onBack} />}<div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={coins(g.gold)} show={inPurse} bump /></span>}{['store', 'daily', 'pets', 'invite'].includes(id) && <span className="purse" aria-label={tr('{n} gem|{n} gems', { n: gemsOf(g) })}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
     <Ascended g={g} page={id} /><Thanked g={g} page={id} />
     <f.Page s={s} g={g} v={v} now={now} go={go} />
     {id !== 'gear' && <PowerPop power={v.power} />}

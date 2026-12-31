@@ -9,12 +9,13 @@ import { useDesk } from '../../lib/desk'
 import { isOpen } from '../rules/chapters'
 import { gather } from '../rules/layers'
 import { formAt, forgeOath, lookOf, NAMES, OATHS, oathOf, type OathKind, STEPS, swearTo } from '../rules/oath'
+import { inCoins } from '../rules/coin'
 import { STANCES } from '../rules/stances'
 import { TUNING } from '../rules/tuning'
 import type { Game, View } from '../rules/types'
 import { Coin, ItemIcon, PixelButton, Portrait } from './bits'
 import { play } from './useGame'
-import { num, tr } from '../../lib/words'
+import { tr } from '../../lib/words'
 import { sfx, soon } from '../../lib/sound'
 
 import './oath.css'
@@ -44,7 +45,7 @@ export function OathPage({ s, g, v, go }: { s: State; g: Game; v: View; go: (id:
         <ul>
           <li className={now.days >= O.days ? 'ok' : ''}><HabitIcon name="tab-today" size={40} /><div><b>{tr('{n} full days', { n: O.days })}</b><span className="steps10 teal" role="img" aria-label={tr('{n} of {max}', { n: now.days, max: O.days })}>{Array.from({ length: O.days }, (_, i) => <i key={i} className={i < now.days ? 'on' : ''} />)}</span></div></li>
           <li className={now.met ? 'ok' : ''}><ItemIcon id={now.now.icon} size={40} /><div><b>{now.now.deed}</b></div>{now.met ? <Check className="met" size={26} strokeWidth={4} role="img" aria-label={tr('Done@deed')} /> : isOpen(g, now.now.needs) && <button className="pbtn go" onClick={() => go(now.now.to)}>{tr('Go@there')}</button>}</li>
-          <li className={g.gold >= now.gold ? 'ok' : ''}><Coin size={34} /><div><b>{num(now.gold)}</b></div>{g.gold >= now.gold && <Check className="met" size={26} strokeWidth={4} role="img" aria-label={tr('Done@deed')} />}</li>
+          <li className={g.gold >= now.gold ? 'ok' : ''}><Coin size={34} /><div><b>{inCoins(now.gold)}</b></div>{g.gold >= now.gold && <Check className="met" size={26} strokeWidth={4} role="img" aria-label={tr('Done@deed')} />}</li>
         </ul>
         <PixelButton main spark disabled={!now.can} onClick={forge}>{now.last ? tr('Wake it') : tr('Forge@oath')}</PixelButton>
       </div></>

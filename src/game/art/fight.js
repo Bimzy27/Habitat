@@ -16,6 +16,7 @@ import { edge, grade, haste, parried, struck, sure, ticking } from './procs.js'
 import { gather, gathered, Poser, settle, stand } from './poses.js'
 import { TIERS, FOE, LAIR, WEAK, RIVALS, REST, RUN, STANCE } from './figure.js'
 import { locale, tr } from '../../lib/words'
+import { say } from '../rules/coin'
 /* The live fight in the app: what happens, when, and with how much sparkle. */
 // How often a figure takes a new pose, a second. In between his picture moves along smoothly.
 const POSES = 24, STEPS = 10, BEAST_POSES = 16, ROUND = Math.round(1.848 * BEAST_POSES)
@@ -135,7 +136,9 @@ class Fight extends Fx {
   }
   kill(e, y, f) {
     this.ring(e.boss ? 'fell' : CRY[e.k] || 'die-ogre'); const R = f.r * e.s; this.dead.push({ e: { ...e, hit: 0 }, t: 0, a: $r(-.9, .5), x: e.x, z: e.z, life: e.boss ? 1.4 : .5, y }); for (let i = 0; i < (e.boss ? 60 : 15); i++) this.p({ k: 'ash', x: e.x + $r(-R, R) * .8, y: y + $r(-R, R) * .8, vx: $r(-30, 170), vy: $r(-190, 10), g: -20, s: $r(.08, .2) * R, vr: $r(-7, 7), life: $r(.5, 1.2) })
-    this.burst(e.x, y, R, e.boss); if (e.boss) { this.slow = .9; this.shake = 16; this.flash = .6; this.zoom = 1.6; this.won = 1.9 }
+    // In the app every kill pays, and says how much. pot: what he has earned and no foe has carried yet. Nothing flies when there is nothing to fly (rules/coin.ts).
+    const pay = this.pot?.take(this.t, this.E.filter(o => o !== e && o.hp > 0).length); if (pay?.coins) this.F.push({ x: e.x, y: y - R * .2, vx: 0, vy: e.boss ? -150 : -120, a: 0, t: 0, slow: .6, n: '+' + say(pay.coins), c: '#ffd45c' })
+    this.burst(e.x, y, R, e.boss, pay); if (e.boss) { this.slow = .9; this.shake = 16; this.flash = .6; this.zoom = 1.6; this.won = 1.9 }
   }
   strike(o = {}) {
     const reach = (64 + this.Q.L * .52) * this.size * (o.far || 1), hx = this.hx + this.c.ox * .7; let n = 0
@@ -196,7 +199,7 @@ class Fight extends Fx {
     if (this.ult) { const u = this.ult; u.t += raw / .5; if (!u.d && u.t > 1) { u.d = 1; this.ring('slam'); this.flash = .45; this.shake = 12; for (let i = 0; i < 15; i++) this.p({ k: 'cut', x: this.W * .56 + $r(-this.W * .28, this.W * .32), y: GY - $r(5, 210), rot: $r(TAU), s: $r(260, 480), life: .4, wait: i * .014 }); for (const e of live) if (e.x < this.W + 60) this.hurt(e, 7, { push: 140, up: 120 }) } if (u.t > 2) this.ult = null }
     for (const e of this.E) { const f = FOE[e.k]; if (!(e.ice > 0)) e.age += dt; if (e.boss && this.stage && e.hp > 0) e.hp = Math.max(.01, e.max * (1 - this.stage.part)); e.hit = Math.max(0, e.hit - dt); e.sq *= Math.exp(-dt * 11); e.vx *= Math.exp(-dt * 6); const away = e.x - this.hx, hold = away > (e.boss ? 150 : 60) && !(e.ice > 0); e.x += (e.vx - (hold ? f.v * (e.boss ? .9 : 1.3) + (away > 520 ? 170 : 0) : 0) - sc) * dt; if (f.fly) { e.off = damp(e.off ?? 0, 0, 3, dt) + e.vz * dt * .5; e.vz *= Math.exp(-dt * 5); e.z = f.fly + Math.sin(this.t * 3.4 + e.id) * 6 + e.off } else { e.vz -= 900 * dt; e.z = Math.max(0, e.z + e.vz * dt); if (!e.z) { if (e.vz < -120) e.sq = .7; e.vz = 0 } } if (e.x < 10) e.x = 10 }
     { const S = this.E.filter(e => !FOE[e.k].fly).sort((a, b) => a.x - b.x); for (let i = 1; i < S.length; i++) { const m = (FOE[S[i].k].r * S[i].s + FOE[S[i - 1].k].r * S[i - 1].s) * .82, d = S[i].x - S[i - 1].x; if (d < m) S[i].x += (m - d) * Math.min(1, dt * 10) } } this.E = this.E.filter(e => e.hp > 0); if (!this.E.length && !(this.won > 0) && !this.wipe) this.spawn()
-    for (const w of this.arcs) { w.t += dt; if (w.fly) { w.x += w.vx * dt; for (const e of this.E) if (!w.h.has(e) && Math.abs(e.x - w.x - w.r * .7) < 26) { w.h.add(e); this.hurt(e, 1.2, { push: 120 }) } } } this.arcs = this.arcs.filter(a => a.t < a.life); this.flying(dt); for (const o of this.dead) o.t += dt; this.dead = this.dead.filter(o => o.t < o.life); for (const o of this.ghosts) o.t += dt; for (const o of this.ghosts) if (o.t >= .2) this.echoes.push(o.c); this.ghosts = this.ghosts.filter(o => o.t < .2); for (const o of this.F) { o.t += raw; o.x += o.vx * raw; o.y += o.vy * raw; o.vy += 330 * raw } this.F = this.F.filter(o => o.t < .8); if (this.say && (this.say.t += raw) > 1.6) this.say = null; if (this.word && (this.word.t += raw) > 3) this.word = null
+    for (const w of this.arcs) { w.t += dt; if (w.fly) { w.x += w.vx * dt; for (const e of this.E) if (!w.h.has(e) && Math.abs(e.x - w.x - w.r * .7) < 26) { w.h.add(e); this.hurt(e, 1.2, { push: 120 }) } } } this.arcs = this.arcs.filter(a => a.t < a.life); this.flying(dt); for (const o of this.dead) o.t += dt; this.dead = this.dead.filter(o => o.t < o.life); for (const o of this.ghosts) o.t += dt; for (const o of this.ghosts) if (o.t >= .2) this.echoes.push(o.c); this.ghosts = this.ghosts.filter(o => o.t < .2); for (const o of this.F) { const h = raw * (o.slow || 1); o.t += h; o.x += o.vx * h; o.y += o.vy * h; o.vy += 330 * h } this.F = this.F.filter(o => o.t < .8); if (this.say && (this.say.t += raw) > 1.6) this.say = null; if (this.word && (this.word.t += raw) > 3) this.word = null
     this.drift(dt)
     this.shimmer(raw, dt); this.air(dt); this.embers(this.grand(), dt); if (this.Q.aura && Math.random() < dt * 34) this.p({ k: 'mote', x: this.hx + this.c.ox + $r(-20, 20), y: GY - $r(6), vy: -$r(40, 110), s: $r(1, 2.4), life: $r(.35, .8) })
     this.heel(dt); this.cloth(raw, sc)

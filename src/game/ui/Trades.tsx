@@ -5,6 +5,7 @@ import { Ask, Gives, Hint, Steps } from '../../components/Hint'
 import { burst, party } from '../../components/juice'
 import { HabitIcon } from '../../components/ui'
 import { capOf, dishCost, hallCost, levelFor, tradeAll, toolCost } from '../rules/game'
+import { inCoins } from '../rules/coin'
 import { REALMS } from '../rules/items'
 import { carve, TOTEMS, totemCost } from '../rules/grove'
 import { DISHES, dishOf, focusOf, HALLS, raise, season, sharpen, spotName, TRADE, TRADES, type TradeView } from '../rules/trades'
@@ -23,9 +24,9 @@ import { sfx } from '../../lib/sound'
 import { locale, low, num, pct, tr } from '../../lib/words'
 
 const big = (n: number) => n < 1e5 ? Math.floor(n).toLocaleString(locale) : new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
-/** A price in gold, ore, timber or fish. */
-export const Price = ({ n, icon }: { n: number; icon?: string }) => <span className="price">{icon ? <ItemIcon id={icon} size={22} /> : <Coin />}{big(n)}</span>
-const Buy = ({ cost, have, icon, wait, label, onClick }: { cost: number; have: number; icon?: string; wait: string | null; label: string; onClick: () => void }) => wait ? <span className="wait">{wait}</span> : <PixelButton spark label={`${label}, ${cost.toLocaleString(locale)}`} disabled={have < cost} onClick={onClick}><Price n={cost} icon={icon} /></PixelButton>
+/** A price in gold (as the rules count it), ore, timber or fish. */
+export const Price = ({ n, icon }: { n: number; icon?: string }) => <span className="price">{icon ? <ItemIcon id={icon} size={22} /> : <Coin />}{icon ? big(n) : inCoins(n)}</span>
+const Buy = ({ cost, have, icon, wait, label, onClick }: { cost: number; have: number; icon?: string; wait: string | null; label: string; onClick: () => void }) => wait ? <span className="wait">{wait}</span> : <PixelButton spark label={`${label}, ${icon ? cost.toLocaleString(locale) : inCoins(cost)}`} disabled={have < cost} onClick={onClick}><Price n={cost} icon={icon} /></PixelButton>
 
 // ---- keepsakes this device has shown already, so that a new one gets its moment. Only costs the moment if it is lost.
 const KEY = labelled('streakbound-finds')

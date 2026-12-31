@@ -1,5 +1,6 @@
 import { useState, type ButtonHTMLAttributes } from 'react'
 import { lookOf } from '../rules/oath'
+import { inCoins } from '../rules/coin'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { Beside, useHover } from '../../components/Hint'
@@ -65,7 +66,7 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
       <PowerPop power={v.power} inside /><Tooltip item={item} g={g} level={v.level} />
       {has ? <>
         {!at && <Compare g={g} item={item} pos={pos} level={v.level} />}
-        {wait ? <p className="dim signs"><ItemIcon id="lock" size={28} /><Level n={need!} /></p> : need !== null && (g.gold < cost || dug < ore) && <p className="dim signs short">{g.gold < cost && <span className="bonus"><Coin size={22} />{num(Math.floor(g.gold))}/{num(cost)}</span>}{dug < ore && (v.trades[0].open ? <span className="bonus"><ItemIcon id="mat-ore" size={26} />{num(dug)}/{num(ore)}</span> : tr('Ore comes from mining, which opens at wave {n}.', { n: TRADE.mine.opens }))}</p>}
+        {wait ? <p className="dim signs"><ItemIcon id="lock" size={28} /><Level n={need!} /></p> : need !== null && (g.gold < cost || dug < ore) && <p className="dim signs short">{g.gold < cost && <span className="bonus"><Coin size={22} />{inCoins(g.gold)}/{inCoins(cost)}</span>}{dug < ore && (v.trades[0].open ? <span className="bonus"><ItemIcon id="mat-ore" size={26} />{num(dug)}/{num(ore)}</span> : tr('Ore comes from mining, which opens at wave {n}.', { n: TRADE.mine.opens }))}</p>}
       </> : <p className="dim">{item.realm !== undefined ? tr('Not found yet. A boss of {realm} guards it.', { realm: REALMS[item.realm].name }) : tr('Not found yet. It is in one of your chests.')}</p>}
     </div>
   </Sheet>

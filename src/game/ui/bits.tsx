@@ -72,13 +72,13 @@ export function Rank({ worn, title }: Pick<Game, 'worn' | 'title'>) {
 export const PixelButton = ({ children, onClick, main, disabled, label, spark }: { children: ReactNode; onClick: () => void; main?: boolean; disabled?: boolean; label?: string; spark?: boolean }) => <button aria-label={label} className={'pbtn' + (main ? ' main' : '')} onClick={e => { punch(e.currentTarget); if (spark) { sfx('forge'); burst(e.currentTarget, { n: 14, reach: 62 }) } onClick() }} disabled={disabled}>{children}</button>
 
 /** A number that runs up to its new value, so a jump is seen. With bump it also hops when it jumps by a good deal, and climbs calmly while it only trickles in:
- *  gold comes in every second, and every step lays out the page again. */
-export function Count({ to, from, bump }: { to: number; from?: number; bump?: boolean }) {
+ *  gold comes in with every kill, and every step lays out the page again. show: how to write it. */
+export function Count({ to, from, bump, show }: { to: number; from?: number; bump?: boolean; show?: (n: number) => string }) {
   const [n, setN] = useState(() => from !== undefined && !isStill() ? from : to), ref = useRef<HTMLElement>(null), was = useRef(to), goal = useRef({ to, at: 0 }), slow = useRef(false)
   if (goal.current.to !== to) { const by = to - goal.current.to, now = performance.now(); slow.current = !!bump && by <= to * (now - goal.current.at < 3000 ? .2 : .015); goal.current = { to, at: now } }
   useEffect(() => { const by = to - was.current; was.current = to; if (bump && !slow.current && by >= 5 && by > to * .015) { punch(ref.current, 1.32, 460); flash(ref.current) } }, [to, bump])
   useEffect(() => { if (n === to) return; if (to < n || isStill()) return setN(to); const h = setTimeout(() => setN(Math.min(to, n + Math.max(1, Math.ceil((to - n) / (slow.current ? 3 : 7))))), slow.current ? 260 : 45); return () => clearTimeout(h) }, [n, to])
-  return <em ref={ref} className="count">{n.toLocaleString(locale)}</em>
+  return <em ref={ref} className="count">{show ? show(n) : n.toLocaleString(locale)}</em>
 }
 /** Shows what a choice was worth, wherever on the page it was made: "+217 power" rising over the new total. */
 export function PowerPop({ power, hidden, inside }: { power: number; hidden?: boolean; inside?: boolean }) {

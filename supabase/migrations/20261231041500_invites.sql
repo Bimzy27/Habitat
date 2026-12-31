@@ -48,7 +48,7 @@ begin
   return private.shown_name(host);
 end $$;
 
--- Asked each time the app opens. Notes that a friend was here today and how far their streak is, and answers with the player's own code and the friends that count: the first ten.
+-- Asked each time the app opens. Notes that a friend was here today and how far their streak is, and answers with the player's own code and the friends who came.
 -- The inviter sees a name only if it is on the leaderboard anyway, and the marks, never the streak itself or anything about habits.
 create function public.invite_news(streak integer default 0) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare who uuid := auth.uid(); today date := (now() at time zone 'utc')::date;

@@ -46,6 +46,8 @@ class Figure {
   get angry() { return !!(this.atk && this.atk.t < .7) || this.fierce } get shut() { return this.blink < 0 && !this.angry }
   /** How he fights, read from what he holds. */
   get way() { return ART[this.gear.weapon]?.way || (ART[this.gear.off]?.held === 'shield' ? 'shield' : 'blade') }
+  /** How much of its length a weapon really has in front of the fist: staves are held near the middle. */
+  get fore() { return 1 }
   get far() { const w = this.way; return w === 'bow' || w === 'staff' }
   tone(k) { return TONE['t' + this.realm + k] ||= blend(k.length < 7 ? '#ffffff' : k, this.R.body, .02) }
   get INK() { return TONE['i' + this.realm] ||= blend(this.R.body, '#160d12', .88) }
@@ -79,7 +81,7 @@ class Figure {
     return { x, hip, sh, hd, hand, dx, dy, fl: c.fl, lean: lt, rot: c.rot, pl: c.pl, sy, f1: foot(0), f2: foot(.5), neck: [sh[0] - 5, sh[1] - 2], mid: [x, GY - 44 + J], base: GY + J }
   }
   spot(p, a) { const z = this.Z.rig.z || 1; let [x, y] = a; y = p.base + (y - p.base) * p.sy * z; x = p.x + (x - p.x) * (2 - p.sy) * z; if (p.rot) { const c = Math.cos(p.rot), s = Math.sin(p.rot), dx = x - p.mid[0], dy = y - p.mid[1]; x = p.mid[0] + dx * c - dy * s; y = p.mid[1] + dx * s + dy * c } return [x, y] }
-  look(p) { const L = this.Q.L * this.size * (this.Z.len || 1) * (ART[this.gear.weapon]?.long || 1) * grow('weapon', this.gear.weapon), f = this.atk?.m.fly; if (f && this.atk.t > f[0] && this.atk.t < f[1]) { const u = (this.atk.t - f[0]) / (f[1] - f[0]), a = u * 34, c = [this.hx + 26 + Math.sin(u * Math.PI) ** .7 * Math.min(190, this.W - this.hx - 50), GY - 44 - Math.sin(u * TAU) * 16], d = [Math.cos(a), Math.sin(a) * .5]; return { loose: 1, hand: [c[0] - d[0] * L * .5, c[1] - d[1] * L * .5], d, tip: [c[0] + d[0] * L * .5, c[1] + d[1] * L * .5], L } } return { hand: p.hand, d: [p.dx, p.dy], tip: this.spot(p, [p.hand[0] + p.dx * L, p.hand[1] + p.dy * L]), L } }
+  look(p) { const L = this.Q.L * this.size * (this.Z.len || 1) * (ART[this.gear.weapon]?.long || 1) * grow('weapon', this.gear.weapon), f = this.atk?.m.fly; if (f && this.atk.t > f[0] && this.atk.t < f[1]) { const u = (this.atk.t - f[0]) / (f[1] - f[0]), a = u * 34, c = [this.hx + 26 + Math.sin(u * Math.PI) ** .7 * Math.min(190, this.W - this.hx - 50), GY - 44 - Math.sin(u * TAU) * 16], d = [Math.cos(a), Math.sin(a) * .5]; return { loose: 1, hand: [c[0] - d[0] * L * .5, c[1] - d[1] * L * .5], d, tip: [c[0] + d[0] * L * .5, c[1] + d[1] * L * .5], L } } return { hand: p.hand, d: [p.dx, p.dy], tip: this.spot(p, [p.hand[0] + p.dx * L * this.fore, p.hand[1] + p.dy * L * this.fore]), L } }
   ink(age) { const p = this.pose(), s = this.look(p), b = s.loose ? s.hand : this.spot(p, [p.hand[0] + p.dx * s.L * .34, p.hand[1] + p.dy * s.L * .34]); this.trail.push({ x: s.tip[0], y: s.tip[1], bx: b[0], by: b[1], t: -age }) }
 
   // ---- drawing

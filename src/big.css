@@ -29,6 +29,7 @@ html[data-big] {
   .offers, .trade, .flow .box, .flow .end { grid-template-columns: minmax(0, 1fr); } .flow .box { gap: 12px; } .flow .end { justify-items: center; text-align: center; } .offer { min-height: 0; }
   .marks-got, .app .p-stats .built .rows { grid-template-columns: minmax(0, 1fr); } .mult { grid-template-columns: 26px minmax(0, 1fr) auto; } .mult p > i { grid-row: auto; display: none; } .bosslife small { display: none; }
   .versus > .hint .warflag { display: none; } .versus > .hint { display: block; } .versus > .hint.maw { text-align: right; }
+  .beasts li { grid-template-columns: minmax(0, 1fr); } .beast { min-height: 190px; } .beast canvas { width: 190px; left: calc(50% - 95px); } .hunt header { flex-wrap: wrap; } .beasts .to { flex-wrap: wrap; }
   .folk { grid-template-columns: minmax(0, 1fr); } .folk button { display: flex; justify-content: flex-start; align-items: center; gap: 12px; padding-left: 12px; }
   .panel.work { position: static; } .work header, .work .below, .work .now, .work li button { flex-wrap: wrap; } .work header > div, .work li span, .work .now > span { flex: 1 1 60%; } .works > button > b { font-size: calc(.875rem / var(--big)); }
   .finds.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -2,12 +2,14 @@
 import { REALMS } from './realms.js'
 import { ART } from './gear.js'
 import { FIGURE } from './heroes.js'
-import { heroPieces, need } from './painted.js'
+import { foePieces, heroPieces, need } from './painted.js'
 import { Pal } from './pets.js'
 import { Fight } from './fight.js'
 import { Show } from './show.js'
 import { REEL } from './reel.js'
 import { GY, HZ } from './util.js'
+import { wreath } from './wreath.js'
+import { FOE } from './figure.js'
 import { drop, paintScene, sight, TW } from './scenes.js'
 
 let shared = null
@@ -16,6 +18,12 @@ const ITEMS = import.meta.glob('../../assets/items/*.webp', { eager: true, query
 const drawItem = async (cv, id) => {
   const url = ITEMS[`../../assets/items/${id}.webp`]; if (url) { const c = await createImageBitmap(await (await fetch(new URL(url, import.meta.url))).blob()), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, cv.width, cv.height); c.close(); return }
   shared ??= new Fight(document.createElement('canvas'), { fixed: 1, app: true }); shared.t = 1; shared.icon(cv, id)
+}
+/** An enemy of a realm on guard, in the light its rank in the bestiary gives it, as it stands in the fight. dark: only its shadow, for one that was never met. */
+const drawFoe = async (cv, id, realm, rank, dark) => {
+  await need(foePieces('dawn', id, false, realm)); shared ??= new Fight(document.createElement('canvas'), { fixed: 1, app: true }); const g = cv.getContext('2d'), was = [shared.g, shared.realm], e = { k: id, id: 0, age: .4, s: 1, x: 0, z: FOE[id].fly ? 16 : 0 }, k = cv.width / 118
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, cv.width / 2, cv.height - 17 * k - GY * k); if (dark) g.filter = 'brightness(0) opacity(.55)'; g.imageSmoothingQuality = 'high'
+  shared.g = g; shared.realm = realm; shared.t = .3; if (rank) wreath(shared, e, rank, FOE[id]); shared.creature(e, 0, 1, true); [shared.g, shared.realm] = was; g.filter = 'none'
 }
 /** Gets everything ready to draw this hero in this gear. */
 const dress = (race, worn) => need(heroPieces(FIGURE[race] || 'wanderer', worn))
@@ -31,4 +39,4 @@ const backdrop = async (cv, realm, { s, feet }) => {
   for (const c of [...S.layers, ...S.floor]) over(c, -90, c.y, c.h); g.restore(); drop(S)
 }
 const palette = REALMS.map(r => ({ dark: r.body, panel: r.body2, rim: r.rim, hot: r.blade[2] }))
-export { ART, backdrop, Fight, Pal, REEL, Show, dress, drawItem, palette, stand }
+export { ART, backdrop, Fight, Pal, REEL, Show, dress, drawFoe, drawItem, palette, stand }

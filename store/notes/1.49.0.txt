@@ -1,0 +1,112 @@
+<en-US>
+• Clan battles: every week your clan meets one of the other side. Keep your habits, march along and watch both armies clash.
+• Design your clan's banner. More emblems open with each battle.
+• War chests, ranks, seasons and gems for the best clans.
+• New: the bestiary. Every habit brings spoils from the enemies of the realm you are in and raises their rank.
+• The higher the rank, the more light they stand in, and the more they pay.
+</en-US>
+<de-DE>
+• Clanschlachten: Jede Woche trifft dein Clan auf einen der anderen Seite. Bleib bei deinen Gewohnheiten, zieh mit und sieh zu, wie die Heere aufeinandertreffen.
+• Gestalte das Banner deines Clans. Mit jeder Schlacht kommen Embleme dazu.
+• Kriegstruhen, Ränge, Saisons und Edelsteine für die besten Clans.
+• Neu: das Bestiarium. Jede Gewohnheit bringt Beute von den Gegnern des Reichs, in dem du bist, und hebt ihren Rang.
+• Je höher der Rang, desto mehr leuchten sie und desto mehr bringen sie ein.
+</de-DE>
+<es-ES>
+• Batallas de clanes: cada semana tu clan se enfrenta a uno del otro bando. Cumple tus hábitos, marcha y mira cómo chocan los ejércitos.
+• Diseña el estandarte de tu clan. Con las batallas se abren más emblemas.
+• Cofres de guerra, rangos, temporadas y gemas para los mejores clanes.
+• Nuevo: el bestiario. Cada hábito trae botín de los enemigos del reino en el que estás y sube su rango.
+• Cuanto más alto el rango, más brillan y más dan.
+</es-ES>
+<fr-FR>
+• Batailles de clans : chaque semaine, ton clan en affronte un de l’autre camp. Tiens tes habitudes, marche avec lui et regarde les armées s’affronter.
+• Crée la bannière de ton clan. Les batailles ouvrent d’autres emblèmes.
+• Coffres de guerre, rangs, saisons et gemmes pour les meilleurs clans.
+• Nouveau : le bestiaire. Chaque habitude rapporte du butin des ennemis du royaume où tu es et élève leur rang.
+• Plus le rang est haut, plus ils brillent et plus ils rapportent.
+</fr-FR>
+<it-IT>
+• Battaglie tra clan: ogni settimana il tuo clan ne affronta uno dell’altra fazione. Segui le tue abitudini, marcia e guarda gli eserciti scontrarsi.
+• Crea lo stendardo del tuo clan. Con le battaglie si aprono altri emblemi.
+• Forzieri di guerra, gradi, stagioni e gemme per i clan migliori.
+• Novità: il bestiario. Ogni abitudine porta bottino dai nemici del regno in cui sei e alza il loro rango.
+• Più alto è il rango, più brillano e più rendono.
+</it-IT>
+<pt-BR>
+• Batalhas de clãs: toda semana seu clã enfrenta um do outro lado. Cumpra seus hábitos, marche e veja os exércitos se enfrentarem.
+• Crie o estandarte do seu clã. As batalhas abrem mais emblemas.
+• Baús de guerra, níveis, temporadas e gemas para os melhores clãs.
+• Novo: o bestiário. Cada hábito traz espólios dos inimigos do reino em que você está e sobe a patente deles.
+• Quanto maior a patente, mais eles brilham e mais rendem.
+</pt-BR>
+<pl-PL>
+• Bitwy klanów: co tydzień twój klan staje przeciw klanowi drugiej strony. Trzymaj się nawyków, maszeruj i patrz, jak ścierają się armie.
+• Zaprojektuj sztandar klanu. Kolejne bitwy otwierają nowe godła.
+• Skrzynie wojenne, rangi, sezony i klejnoty dla najlepszych klanów.
+• Nowość: bestiariusz. Każdy nawyk przynosi łupy od wrogów krainy, w której jesteś, i podnosi ich rangę.
+• Im wyższa ranga, tym mocniej świecą i tym więcej dają.
+</pl-PL>
+<ru-RU>
+• Битвы кланов: каждую неделю твой клан встречает клан другой стороны. Держись привычек, иди в поход и смотри, как сходятся армии.
+• Создай знамя своего клана. С битвами открываются новые эмблемы.
+• Военные сундуки, ранги, сезоны и самоцветы для лучших кланов.
+• Новое: бестиарий. Каждая привычка приносит трофеи с врагов края, где ты сейчас, и повышает их ранг.
+• Чем выше ранг, тем ярче они светятся и тем больше дают.
+</ru-RU>
+<tr-TR>
+• Klan savaşları: Klanın her hafta karşı taraftan bir klanla karşılaşır. Alışkanlıklarını sürdür, yürüyüşe katıl ve orduların çarpışmasını izle.
+• Klanının sancağını tasarla. Savaştıkça yeni amblemler açılır.
+• Savaş sandıkları, rütbeler, sezonlar ve en iyi klanlara mücevher.
+• Yeni: yaratık kitabı. Her alışkanlık bulunduğun diyarın düşmanlarından ganimet getirir ve rütbelerini yükseltir.
+• Rütbe yükseldikçe daha çok parlar, daha çok kazandırırlar.
+</tr-TR>
+<id>
+• Pertempuran klan: setiap minggu klanmu bertemu klan dari pihak lain. Jaga kebiasaanmu, ikut maju, dan tonton kedua pasukan beradu.
+• Rancang panji klanmu. Lambang baru terbuka lewat pertempuran.
+• Peti perang, peringkat, musim, dan permata untuk klan terbaik.
+• Baru: bestiarium. Tiap kebiasaan membawa rampasan dari musuh di alam tempatmu berada dan menaikkan peringkat mereka.
+• Makin tinggi peringkatnya, makin terang mereka dan makin besar hasilnya.
+</id>
+<vi>
+• Trận chiến bang: mỗi tuần bang của bạn gặp một bang phe kia. Giữ thói quen, ra trận và xem hai đạo quân giao tranh.
+• Thiết kế lá cờ của bang. Thêm biểu tượng mở ra sau các trận chiến.
+• Rương chiến tranh, hạng, mùa giải và ngọc cho các bang giỏi nhất.
+• Mới: sách quái thú. Mỗi thói quen mang về chiến lợi phẩm từ kẻ địch của vương quốc bạn đang ở và nâng bậc của chúng.
+• Bậc càng cao, chúng càng sáng và càng trả nhiều.
+</vi>
+<hi-IN>
+• कुलों की लड़ाइयाँ: हर हफ़्ते आपका कुल दूसरे पक्ष के एक कुल से भिड़ता है। अपनी आदतें निभाएँ, साथ चलें और सेनाओं को टकराते देखें।
+• अपने कुल का ध्वज बनाएँ। लड़ाइयों के साथ नए प्रतीक खुलते हैं।
+• युद्ध के संदूक, दर्जे, सीज़न और सबसे अच्छे कुलों के लिए रत्न।
+• नया: जीव ग्रंथ। हर आदत उस लोक के दुश्मनों से लूट लाती है जिसमें आप हैं, और उनका दर्जा बढ़ाती है।
+• दर्जा जितना ऊँचा, उतनी ज़्यादा रोशनी और उतनी ज़्यादा कमाई।
+</hi-IN>
+<ja-JP>
+• クラン戦：毎週、敵陣営のクランと対戦します。習慣を守って出陣し、両軍の激突を見届けましょう。
+• クランの旗をデザインできます。戦うたびに新しい紋章が増えていきます。
+• 戦の宝箱、ランク、シーズン、そして上位クランには宝石を。
+• 新機能：魔物図鑑。習慣をこなすたびに、今いる領域の敵から戦利品が手に入り、敵のランクが上がります。
+• ランクが高いほど敵は輝き、見返りも増えます。
+</ja-JP>
+<ko-KR>
+• 클랜 전투: 매주 상대 진영의 클랜과 맞붙어요. 습관을 지키며 출전하고 두 군대의 격돌을 지켜보세요.
+• 클랜 깃발을 직접 꾸며 보세요. 전투를 치를수록 새 문장이 열려요.
+• 전쟁 상자, 등급, 시즌, 그리고 최고의 클랜을 위한 보석.
+• 새로운 기능: 괴물 도감. 습관마다 지금 있는 영역의 적에게서 전리품을 얻고 적의 등급이 올라가요.
+• 등급이 높을수록 더 빛나고 더 많이 줘요.
+</ko-KR>
+<zh-CN>
+• 战队之战：你的战队每周迎战另一阵营的战队。坚持习惯，一同出征，观看两军交锋。
+• 设计战队旗帜，参加战斗会解锁更多徽记。
+• 战争宝箱、段位、赛季，顶尖战队还有宝石。
+• 新增：怪物图鉴。每个习惯都会从你所在领域的敌人那里带来战利品，并提升它们的等阶。
+• 等阶越高，它们的光芒越盛，给得也越多。
+</zh-CN>
+<zh-TW>
+• 戰隊之戰：你的戰隊每週迎戰另一陣營的戰隊。堅持習慣，一同出征，觀看兩軍交鋒。
+• 設計戰隊旗幟，參加戰鬥會解鎖更多徽記。
+• 戰爭寶箱、段位、賽季，頂尖戰隊還有寶石。
+• 新增：怪物圖鑑。每個習慣都會從你所在領域的敵人那裡帶來戰利品，並提升牠們的等階。
+• 等階越高，牠們的光芒越盛，給得也越多。
+</zh-TW>

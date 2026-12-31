@@ -13,6 +13,7 @@ import { bookStars, FISH } from '../game/rules/water'
 import { LATER } from '../game/rules/chapters'
 import { growAll, loose, NODES, skillsOf } from '../game/rules/tree'
 import { gather } from '../game/rules/layers'
+import { FOES, foundIn, RANKS, ranksOf } from '../game/rules/spoils'
 import { petOf, PETS } from '../game/rules/pets'
 import { ARMS } from '../game/rules/stances'
 import { teaches, TRACKS } from '../game/rules/drills'
@@ -96,6 +97,9 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
 
   // Pets: the first after a week or so, the shown ones within weeks, and growing one all the way takes a while.
   if (s) { const l = s.s.game.pets?.own ?? {}, n = s.lines.at(-1)?.n ?? 0, first = Math.min(...Object.values(l).map(x => range(s.s.game.start!, keyOf(new Date(x.at))).length)), v = PETS.filter(p => l[p.id]).map(p => ({ name: p.name, level: petOf(gather(s.s.game, today), p.id).level, day: range(s.s.game.start!, keyOf(new Date(l[p.id].at))).length })), top = Math.max(0, ...v.map(x => x.level)); add('Pets turn up one by one and grow', n < 14 ? null : first <= 10 && v.length >= Math.min(6, n / 10) && (n >= 40 || v.some(x => x.level < T.pets.max)) && top >= Math.min(8, n / 8), `${s.bot.name} has ${v.length} of ${PETS.length} after ${n} days: ${v.map(x => `${x.name} on day ${x.day}, level ${x.level}`).join(', ')}. Wanted: the first within 10 days, another every 10 days, and not all fully grown before day 40.`) }
+
+  // The bestiary: a rank every day or two at first, the top of it only after a long time, and spoils from more than one realm.
+  if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, r = g.hunt ? ranksOf(g) : 0, seen = FOES.filter((_, i) => foundIn(g, i) > 0).length; add('The bestiary fills up slowly', n < 14 ? null : r >= Math.min(12, n / 5) && (n > 150 || r < RANKS * .8) && (n < 45 || seen >= 3), `${s.bot.name} has ${r} of ${RANKS} ranks after ${n} days, with spoils from ${seen} realms. Wanted: one every five days at least up to 12, spoils from three realms after 45 days, and not nearly all of them before five months.`) }
 
   // Three stances and their spells: a found weapon in each within two weeks, stars after a few weeks, and never everything at once.
   if (s) { const n = s.lines.at(-1)?.n ?? 0, v = view(s.s.game, [], today), arms = ARMS.filter(a => ITEM[s.s.game.worn[a] ?? '']?.rarity !== 'poor').length, known = v.spells.filter(x => x.known), stars = known.reduce((a, x) => a + x.stars, 0), p = Object.values(v.stances).map(x => x.power); add('Every stance grows', n < 14 ? null : arms === 3 && known.length >= 5 && (n < 30 || stars >= known.length) && (n > 120 || stars < 90) && Math.max(...p) / Math.min(...p) < 2.5, `${s.bot.name} has ${arms} real weapons, ${known.length} of ${v.spells.length} spells with ${stars} stars and ${v.scrolls} scrolls left after ${n} days. The strongest stance has ${times(Math.max(...p) / Math.min(...p))} the power of the weakest. Wanted: three weapons and five spells in two weeks, a star for each in a month, all within 2.5x: a better weapon arrives in one stance before the others.`) }

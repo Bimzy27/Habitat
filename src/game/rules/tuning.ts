@@ -17,7 +17,7 @@ export const TUNING = {
 
   // Every attribute starts at `attribute` and grows by `perLevel`, and past level growsFrom + 1 faster and faster (levelGrows). Gear comes on top: about ten times the Power after a month, where it once was 35.
   // With more of `gear` or gearGrows it dwarfs every other system again: a test in lab.test.ts and the bots both watch that.
-  power: { attribute: 21.5, perLevel: 2.1, levelGrows: 0.15, growsFrom: 5, unworn: 0.08, perForge: 0.07, perRealm: 0.05, gear: 0.19, gearGrows: 0.065 },
+  power: { attribute: 21.5, perLevel: 2.1, levelGrows: 0.15, growsFrom: 5, unworn: 0.08, perForge: 0.07, perRealm: 0.05, gear: 0.19, gearGrows: 0.05 },
   // Points an item brings at full weight, and its item level. The sixteen other slots are why this is less than half of what four slots once gave.
   // Each quality is worth about half as much again as the one before, so a better colour is always felt.
   itemPoints: { poor: 1.5, common: 5, uncommon: 8, rare: 12, epic: 18, legendary: 27 } as Record<Rarity, number>,
@@ -54,7 +54,7 @@ export const TUNING = {
   spirit: { today: 0.15, perFlame: 0.01 },
   heart: 0.025, stone: 0.03, horn: 0.015, // all attributes, per level of these relics
   // The wave that brings each system in, one at a time. Whoever opened something under earlier numbers keeps it (keptOf in chapters.ts).
-  opens: { spells: 11, feathers: 31, relics: 51, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551 },
+  opens: { spells: 11, feathers: 31, hunt: 41, relics: 51, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551 },
   later: { hand: 28, table: 45, old: 60, twin: 84 }, // and what comes after that, in full days of habits (LATER in chapters.ts)
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
   cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2), spell: (level: number) => 3 + Math.floor(level * .6) },
@@ -124,6 +124,10 @@ export const TUNING = {
   // The rest is what one level is worth: habits push further, gold, hours away, dungeon runs, professions, power against bosses. ravenFalls: bosses that have to fall for good.
   pets: { effort: 50, start: 3, max: 10, next: (level: number) => 10 + 10 * level, treat: 5, love: { full: 4, active: 4, bosses: 0.5, runs: 2, work: 0.25, falls: 2 }, beside: 2, boarDays: 7, tortoiseDays: 30, ravenFalls: 4,
     surge: 0.02, gold: 0.03, away: 1, haul: 0.05, work: 0.02, boss: 0.02 },
+
+  // Spoils (spoils.ts). effort: what a hunt takes, start: hunts to begin with, two: how often one leaves two. ranks: what a kind has to have left behind for each rank.
+  // What a rank adds: gold in the waves of that kind, push: how far habits push in its realm, more: the chance that it leaves one more.
+  hunt: { effort: 10, start: 5, two: 0.35, ranks: [5, 15, 35, 70, 120], gold: 0.1, push: 0.01, more: 0.15 },
 
   // The Book of Deeds: the share of it that is filled, in percent, and the bonus that brings for good. They add up.
   marks: [[10, { gold: 0.1 }], [25, { all: 0.03 }], [50, { work: 0.15 }], [100, { all: 0.1 }]] as [number, { gold?: number; all?: number; work?: number }][],

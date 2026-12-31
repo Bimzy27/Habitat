@@ -15,6 +15,7 @@ import type { PetId, PetView } from './pets'
  *   mine.ts, grove.ts, water.ts  effort -> stones, totems, records   what is played in each profession, and what only it can give
  *   dungeon.ts  streak + effort     ->  runs, goods   doors that ask for a streak, and what a run does to the boss both sides race for
  *   pets.ts     deeds + effort ->  pets, treats  each found by one deed, each pushing along something that is there already. Never Power
+ *   spoils.ts   effort + the realm he is in -> spoils, ranks  what the enemies of a realm leave behind, and how much more each kind pays. Never Power
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
  *   weekly.ts   days + rewards     ->  sigils        a theme each week, won with habits, for the nameplate. Only for show
  *   patron.ts   packs bought           ->  tiers         an optional thank you for supporting the app: small bonuses for what is there already. Never Power
@@ -81,6 +82,8 @@ export interface Rivals { seen: DateKey; beat: number; wins: number; won?: numbe
 export interface Weekly { from: DateKey; won: Record<string, DateKey[]>; wear?: string; seen?: number; shut?: DateKey }
 /** Pets. from: the effort from which treats are counted, pal: who walks beside him, own: when each was found, how much of what it loves had been done by then, its treats, and whether he has seen it. */
 export interface Pets { from: number; pal: string; own: Record<string, { at: number; n: number; fed: number; met?: 1 }> }
+/** Spoils. e: the effort made in each realm, by its place in REALMS (spoils.ts). */
+export interface Hunt { e: number[] }
 /** part: 0 to 1 through this wave. At a boss it is what habits have wounded it by, which stays. f: seconds into the fight with the boss, or since it threw him back. down: it did, and he fights in the waves before it until he is strong enough. */
 export interface Run { wave: number; part: number; f?: number; down?: boolean }
 export interface Lab { id: string; until: number }
@@ -125,6 +128,7 @@ export interface Game {
   rivals: Rivals | null // the champions of the other side
   weekly: Weekly | null // the weekly challenge and its sigils
   pets: Pets | null // empty until the first one is found
+  hunt: Hunt | null // the bestiary and what enemies of a realm leave behind
   focus: string; feast: string // the profession that works harder, and the dish on the table. Empty for the first one
   rules?: number // which rules dressed him last
   title?: number // the highest title an outfit has given him (TUNING.ranks). The strongest outfit is not always the rarest, and nothing earned is taken away

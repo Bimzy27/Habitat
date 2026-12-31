@@ -13,7 +13,7 @@ import { pct, tr } from '../../lib/words'
 
 /** Everything he has met on one page, and the titles it brings. What is still missing stands there as a shadow with its name, so there is something to look for. */
 export function Book({ g, v }: { g: Game; v: View }) {
-  const [open, setOpen] = useState<Section | null>(null), art = useArt(), b = useMemo(() => bookOf(g, v), [g.water, g.dig, g.pets, g.chapters, v.owned.size, v.best, JSON.stringify(v.relics), v.trades.map(t => t.found).join()])
+  const [open, setOpen] = useState<Section | null>(null), art = useArt(), b = useMemo(() => bookOf(g, v), [g.water, g.dig, g.pets, g.hunt, g.chapters, v.owned.size, v.best, JSON.stringify(v.relics), v.trades.map(t => t.found).join()])
   return <>
     <div className="panel center"><b className="huge">{pct(Math.floor(b.n / b.of * 100) / 100)}</b><Bar kind="xp" value={b.n} max={b.of} label={tr('Book of Deeds')} /><small>{tr('{n} of {max} found', { n: b.n, max: b.of })}</small></div>
     <section><h2><Seal at={g.deeds || MARKS[0].at} size={28} />{tr('Bonuses')}<Ask say={tr('What the marks are for')} title={tr('Bonuses')} tip={<Gives list={[{ art: <ItemIcon id="of-tome" size={44} />, big: tr('For good'), small: tr('a mark you reached is never lost') }, { art: <Seal at={g.deeds || MARKS[0].at} size={44} />, big: tr('For all to see'), small: tr('beside your name on the leaderboard') }]} />} /></h2>

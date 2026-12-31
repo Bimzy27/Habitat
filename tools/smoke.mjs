@@ -17,6 +17,7 @@
      npm run smoke -- --walk march   the Long March: the map, a stop, a siege and a fortress that falls, in the test lab
      npm run smoke -- --walk oath    the Oath Weapon: choosing one, its steps, its name and how the hero holds it, in the test lab
      npm run smoke -- --walk weekly  the weekly challenge: the goal, the sigil it brings, and wearing it, in the test lab
+     npm run smoke -- --walk hunt    the bestiary: ranks, the light around enemies that grows with them, spoils that fall in the fight, in the test lab
      npm run smoke -- --walk invite  inviting friends: the packs and the nameplate in the test lab, then arriving through a link, with a pretend account service
      npm run smoke -- --walk rivals  the rivals: a duel that waits, the fight, the third win and its trophy, in the test lab
      npm run smoke -- --walk pets    goals and riddles, meeting a new pet, treats, and each pet in the fight, in the test lab
@@ -525,6 +526,18 @@ const WALKS = {
     await tools('Win this week'); check(await page.locator('.prize-of.won').count() === 1, 'The week does not count as won'); await look('weekly-won', true)
     await tools('All sigils'); check(await page.locator('.sigil-rack .has').count() === await rack.count(), 'Not every sigil is there'); await rack.last().click(); await button('Wear it').click(); await pause(500); check(/Sigil: The Oak/.test(await plate.getAttribute('aria-label')), 'The chosen sigil is not on the nameplate'); await look('weekly-all', true); await button('Take off').click(); await button('Wear it').waitFor()
     if (process.argv.includes('--wide')) { await page.setViewportSize({ width: 1024, height: 700 }); await pause(500); await look('weekly-1024') }
+  },
+  /** The bestiary: the first spoils, a rank that is reached, every rank, a realm that is still shut, and what falls and glows in the fight. */
+  async hunt() {
+    const lab = page.getByRole('dialog', { name: 'Test lab' }), tools = async (...names) => { await button('Test lab').click(); await lab.getByRole('radio', { name: 'Hero' }).click(); for (const n of names) { await lab.getByRole('button', { name: n, exact: true }).first().click(); await pause(150) } await close(); await pause(900) }, stones = () => page.locator('.beasts .stones i[style]').count(), into = async () => { await page.locator('.gtiles').getByRole('button', { name: /^Bestiary/ }).click(); await page.locator('.beasts canvas').nth(2).waitFor(); await pause(900) }
+    await page.goto(url + '?debug'); await lab.waitFor(); await Promise.all([page.waitForEvent('load', { timeout: 30000 }), button('Load Second realm').click()]); await button('Test lab').waitFor(); await pause(600); await tab('Game'); await letter(); await pause(700)
+    await tools('Forget them all'); await into(); check(await stones() === 0, 'A rank without spoils'); await look('hunt-first', true); await hint('How spoils work', 'hunt-how'); await hint('What its rank does', 'hunt-pays')
+    await tools('50 hunts here'); const some = await stones(); check(some > 2, 'Fifty hunts brought no ranks'); await look('hunt-some', true)
+    const drawn = await page.locator('.beasts canvas').evaluateAll(l => l.map(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n / (d.length / 4) })); check(drawn.every(n => n > .1), 'An enemy is not drawn in the bestiary')
+    const open = page.locator('.lands button:enabled'), shut = page.locator('.lands button:disabled'); check(await open.count() && await shut.count(), 'Realms that were never reached are open, or none is'); if (await open.count() > 1) { await page.locator('.lands button:enabled:not(.here)').first().click(); await pause(600); await look('hunt-other') }
+    await tools('All at rank 5'); check(await stones() === 15, 'Not every rank is there'); await look('hunt-all', true)
+    if (process.argv.includes('--wide')) { await page.setViewportSize({ width: 1024, height: 700 }); await pause(500); await look('hunt-1024') }
+    await button('Back').click(); await pause(2500); await tools('5 hunts here'); await pause(2500); for (let i = 0; i < 4; i++) { await page.locator('.stage').screenshot({ path: `shots/hunt-fight-${i}.png` }); await pause(900) } await fighting('with a bestiary')
   },
   /** Rivals: locked, the first one, a duel that waits, the third win with its trophy, all six, in the test lab. */
   async rivals() {

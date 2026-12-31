@@ -126,6 +126,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
     <header className="top"><Back onClick={onBack} /><div><h1>{tr('Settings')}</h1><p>{LAB ? tr('Test lab') : account ? tr('Synced with your account') : tr('Everything is stored on this device')}</p></div></header>
     <div className="board plain">
       {cloudReady && <div className="w"><AccountCard s={s} /></div>}
+      <div className="w"><SoundCard s={s} /></div>
       {LAB && <div className="w"><LabCard /></div>}
       {!LAB && !isIOS && <div className="w"><Connections s={s} /></div>}
       {isAndroid && !LAB && <div className="w"><Card title={tr('Home screen widget')}><WidgetCard /></Card></div>}
@@ -138,7 +139,6 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPending(await f.text()) }} />
       </Card></div>}
       {!LAB && <div className="w"><Reset onBackup={backup} onDone={onBack} /></div>}
-      <div className="w"><SoundCard s={s} /></div>
       <div className="w"><Card title={tr('Appearance')}><Pick label={tr('Theme')} value={s.settings.theme === 'light' ? 'light' : 'dark'} options={[{ v: 'dark', label: tr('Dark') }, { v: 'light', label: tr('Light') }]} onChange={theme => patchSettings({ theme })} />
         <LanguagePick />
         <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />{tr('Animate the hero')}</label>

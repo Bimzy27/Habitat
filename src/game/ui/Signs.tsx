@@ -26,7 +26,7 @@ export const RelicSign = ({ size = 28 }: { size?: number }) => <span className="
 /** What a bonus is good for. */
 const GIFTS: Record<Gift, (size: number) => ReactNode> = {
   attrs: n => <ItemIcon id="sign-attrs" size={n} />, gear: n => <ItemIcon id="layer-gear" size={n} />, boss: n => <ItemIcon id="sign-boss" size={n} />, fullday: n => <HabitIcon name="tab-habits" size={n} />, habits: n => <HabitIcon name="tab-habits" size={n} />,
-  push: n => <ItemIcon id="skill-road" size={n} />, xp: n => <HabitIcon name="star" size={n} />, gold: n => <Coin size={n * .84} />, away: n => <HabitIcon name="moon" size={n} />, odds: n => <Chest grade="chest" size={n} />
+  push: n => <ItemIcon id="skill-road" size={n} />, xp: n => <HabitIcon name="star" size={n} />, gold: n => <Coin size={n * .84} />, off: n => <ItemIcon id="ax-doom" size={n} />, tough: n => <ItemIcon id="sh-iron" size={n} />, works: n => <ItemIcon id="layer-study" size={n} />, away: n => <HabitIcon name="moon" size={n} />, odds: n => <Chest grade="chest" size={n} />
 }
 type Short = { by: string; to: Gift[] }
 const Bonus = ({ short, size = 24 }: { short: Short; size?: number }) => <span className="bonus">{short.by}{short.to.map(k => <span key={k} className="sign">{GIFTS[k](size)}</span>)}</span>

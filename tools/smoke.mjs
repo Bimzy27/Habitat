@@ -11,6 +11,7 @@
      npm run smoke -- --walk stances three weapons, spells and their stars, and the weapon that follows the enemy, in the test lab
      npm run smoke -- --walk lab     the test lab: profiles, cheats, the clock, and that the real hero stays as it was
      npm run smoke -- --walk chapters  ascending, vows, the skill tree, the Book of Deeds and the report on coming back, in the test lab
+     npm run smoke -- --walk workshop   the workshop: a locked upgrade, five levels that open the one below, and the last one, in the test lab
      npm run smoke -- --walk march   the Long March: the map, a stop, a siege and a fortress that falls, in the test lab
      npm run smoke -- --walk oath    the Oath Weapon: choosing one, its steps, its name and how the hero holds it, in the test lab
      npm run smoke -- --walk weekly  the weekly challenge: the goal, the sigil it brings, and wearing it, in the test lab
@@ -374,6 +375,19 @@ const WALKS = {
     await tools('20 steps'); for (let i = 0; i < 12; i++) { const plain = page.locator('.stop.next:not(.captain):not(.shrine)'); if (await plain.count()) await plain.first().evaluate(e => e.click()); await button(/^March/).click(); await pause(200) }
     await pause(900); await look('march-walls', true); check(await button('Lay siege').count(), 'The walls fall to the poorest road at once'); await button('Lay siege').click(); await pause(400); await look('march-siege', true)
     if (arg('wide') || process.argv.includes('--wide')) { await page.setViewportSize({ width: 1024, height: 700 }); await pause(500); await look('march-1024') }
+  },
+  /** The workshop: what a locked upgrade asks for, five levels that open the one below, and the last one, in the test lab. */
+  async workshop() {
+    const lab = page.getByRole('dialog', { name: 'Test lab' }), tools = async (...names) => { await button('Test lab').click(); await lab.getByRole('radio', { name: 'Hero' }).click(); for (const n of names) { await lab.getByRole('button', { name: n, exact: true }).first().click(); await pause(150) } await close(); await pause(500) }
+    await page.goto(url + '?debug'); await lab.waitFor(); await Promise.all([page.waitForEvent('load', { timeout: 30000 }), button('Load Endgame').click()]); await button('Test lab').waitFor(); await pause(600); await tab('Game'); await letter(); await pause(700)
+    await tools('Empty the workshop'); await page.locator('.gtiles').getByRole('button', { name: /^Workshop/ }).click(); await page.locator('.works').waitFor(); await pause(600); await look('workshop-start', true); check(await page.locator('.works > button').count() === 25, 'The workshop does not have 25 upgrades'); check(await page.locator('.works > button.on').count() === 5, 'Not five upgrades are open at first')
+    const node = n => page.locator('.works').getByRole('button', { name: new RegExp('^' + n) }), chosen = () => page.locator('.work h2').innerText(), go = page.locator('.work .pbtn.main')
+    await node('Spellbrewing').click(); await pause(200); check(await page.locator('.work li').count() === 2, 'Below a wider row an upgrade does not ask for two'); check(!await go.count(), 'A locked upgrade can be started'); await look('workshop-two')
+    await node('Rune scribing').click(); await pause(200); check(await page.locator('.work li').count() === 1, 'Below a row as wide as its own an upgrade does not ask for one'); await look('workshop-one'); await page.locator('.work li button').click(); check(await chosen() === 'Enchanting', 'What is missing cannot be tapped')
+    for (let i = 0; i < 5; i++) { await go.click(); await pause(250); check(await page.locator('.works .busy').count() === 1, 'Nothing is being worked on'); if (i === 3) { await pause(700); await look('workshop-busy') } await tools('Finish the work now') }
+    await pause(900); check(await chosen() === 'Rune scribing' && await page.locator('.work .tag').count() === 1, 'Level 5 does not open the one below'); await look('workshop-open')
+    await tools('Down to the last one'); await pause(900); check(await chosen() === 'Masterwork', 'The last one does not open'); await look('workshop-last', true); await go.click(); await pause(900); await look('workshop-master')
+    if (process.argv.includes('--wide')) { await page.setViewportSize({ width: 1024, height: 700 }); await pause(500); await look('workshop-1024') }
   },
   /** The Oath Weapon: locked, choosing one, a step, the last step with its name, what the hero holds, in the test lab. */
   async oath() {

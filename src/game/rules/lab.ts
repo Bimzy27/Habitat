@@ -1,13 +1,14 @@
 import { SPELLS } from './spells'
+import { hangs, topOf, TOPICS } from './workshop'
 import type { DateKey, State } from '../../lib/types'
 import { addDays, keyOf } from '../../lib/dates'
 import { blank, fromTemplate, TEMPLATES } from '../../lib/store'
 import { TRACKS } from './drills'
-import { spellAll, ascend, bank, begin, blankGame, delve, forgeCost, forgeOf, open, settle, study, tradeAll, train, trainCost, upgrade, view, wearBest, workAll } from './game'
+import { spellAll, ascend, bank, begin, blankGame, delve, forgeCost, forgeOf, open, settle, study, studyHours, tradeAll, train, trainCost, upgrade, view, wearBest, workAll } from './game'
 import { isFull, offers } from './chapters'
 import { growAll, NODES } from './tree'
 import { ownedItems } from './gear'
-import { ITEM, ITEMS, KINDS, REALMS, RELICS, STARTER, TOPICS } from './items'
+import { ITEM, ITEMS, KINDS, REALMS, RELICS, STARTER } from './items'
 import { gather } from './layers'
 import type { RaceId } from './races'
 import { deedsOn, streaksOf } from './signals'
@@ -107,6 +108,8 @@ export const toFull = (g: Game, today: DateKey): Game => ({ ...g, from: Math.min
 /** The chapter he is in. The ones before it count as full. */
 export const toChapter = (g: Game, n: number): Game => { const climb = Math.max(0, n - 1), old = (g.chapters ?? []).filter(c => c.c < climb && isFull(c)); return { ...g, climb, tops: Array.from({ length: climb }, (_, i) => g.tops[i] ?? Math.max(1, ...g.tops)), chapters: old, vow: climb ? g.vow : [] } }
 export const finishWork = (g: Game): Game => g.lab ? { ...g, lab: null, study: { ...g.study, [g.lab.id]: (g.study[g.lab.id] ?? 0) + 1 } } : g
+/** Every upgrade in the workshop above the last one just far enough to open it. */
+export const toLast = (g: Game): Game => ({ ...g, lab: null, study: Object.fromEntries(TOPICS.map(t => [t.id, t.id === 'master' ? 0 : T.study.link])) })
 /** Every spell at this level, whatever it cost. */
 export const toSpells = (g: Game, level: number): Game => ({ ...g, spells: Object.fromEntries(SPELLS.map(s => [s.id, level - 1])) })
 /** Everything there is, for looking at the far end of the game. */
@@ -120,7 +123,7 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   const all = (l: { id: string }[], v: number) => Object.fromEntries(l.map(x => [x.id, v])); n = { ...n, tools: all(TRADES, 20), halls: all(HALLS, T.cap.hall(60)), dishes: all(DISHES, T.cap.hall(60)) }
   n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
   n = toSigil(n, today, true); n = toRival(allOaths(toFort(n, today, FORTRESSES.length), now), today, 6)
-  n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, T.cap.study(60)])), spells: Object.fromEntries(SPELLS.map(s => [s.id, T.spells.max - 1])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
+  n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, topOf(t)])), spells: Object.fromEntries(SPELLS.map(s => [s.id, T.spells.max - 1])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
   return mark(gather(allPets(wearBest(learnAll(n, 60), today), today, now), today))
 }
 /** Every pet, at its best. */
@@ -136,12 +139,18 @@ type Streaks = Parameters<typeof view>[1]
 /** Monday's chest without the server: as if this week were over. */
 export const toSpoils = (g: Game, now: number, won: boolean): Game => settleRaid(g, [{ week: Array.from({ length: 99 }, (_, i) => weekOf(now - (i + 1) * 7 * 86400e3)).find(w => !g.delve?.weeks?.[w] && !g.loot[`raid-${w}`])!, share: won ? 1.1 : .7, won }])
 export function openAll(g: Game, streaks: Streaks, today: DateKey, now: number): Game { for (const r of view(g, streaks, today).rewards) g = open(g, r, now); return g }
+/** What a sensible player has worked on next: the quickest one that opens something, then whatever is lowest. */
+export function workOn(g: Game, now: number): Game {
+  const n = (id: string) => g.study[id] ?? 0, late = (id: string) => n(id) >= T.study.link ? 1 : 0
+  for (const t of TOPICS.filter(t => hangs(g, t)).sort((a, b) => late(a.id) - late(b.id) || studyHours(n(a.id), g, a.row) - studyHours(n(b.id), g, b.row) || n(a.id) - n(b.id))) { const next = study(g, t.id, now); if (next !== g) return next }
+  return g
+}
 /** Spends like a sensible player: talents, the best outfit, a profession, then whatever upgrade is cheapest. */
 export function spend(g: Game, today: DateKey, now: number): Game {
   const level = gather(g, today).level; g = wearBest(learnAll(g, level), today)
   // The Oath Weapon comes before upgrades, or there would never be gold left for it.
   { const f = gather(g, today), kind = OATHS.find(k => g.oath && !g.oath.done[k.id]); g = f.g.oath?.kind ? forgeOath({ ...f, g }, view(g, [], today).rate, now) : kind ? swearTo({ ...f, g }, kind.id, now) : g }
-  if (view(g, [], today).layers.find(l => l.id === 'study')?.open) g = study(g, [...TOPICS].sort((a, b) => (g.study[a.id] ?? 0) - (g.study[b.id] ?? 0))[0].id, now)
+  if (view(g, [], today).layers.find(l => l.id === 'study')?.open) g = workOn(g, now)
   for (let i = 0; i < 2000; i++) {
     const offers = [...TRACKS.map(t => ({ cost: trainCost(g.train[t.id] ?? 0, g, t.id), buy: () => train(g, t.id) })), ...Object.values(g.worn).filter(id => !!id).map(id => ({ cost: forgeCost(ITEM[id!], forgeOf(g, id!), g), buy: () => upgrade(g, id!) }))].filter(o => o.cost <= g.gold && o.buy() !== g).sort((a, b) => a.cost - b.cost)
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n

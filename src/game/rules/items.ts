@@ -8,19 +8,14 @@ export const REALMS = [
   { name: tr('Dawnwood'), bosses: [tr('Bramble'), tr('The Tusked One'), tr('Old Mossback')], set: tr('Woodwarden'), school: 'nature' as School }, { name: tr('Tidefall'), bosses: [tr('Saltjaw'), tr('The Pale Diver'), tr('The Undertow')], set: tr('Deepdiver'), school: 'frost' as School }, { name: tr('Dustreach'), bosses: [tr('Rattlebones'), tr('The Sun Eater'), tr('Bonepicker')], set: tr('Sunbleached'), school: 'fire' as School }, { name: tr('Gloamhollow'), bosses: [tr('Sporeling King'), tr('The Damp'), tr('Mother Morel')], set: tr('Sporekeeper'), school: 'shadow' as School },
   { name: tr('Frostspire'), bosses: [tr('Icemaw'), tr('The White Hush'), tr('The Long Winter')], set: tr('Longwinter'), school: 'frost' as School }, { name: tr('Cinder'), bosses: [tr('Slagfist'), tr('The Bellows'), tr('The Kiln King')], set: tr('Kilnforged'), school: 'fire' as School }, { name: tr('Last Eclipse'), bosses: [tr('The Hollow Star'), tr('Dusk'), tr('Your Shadow')], set: tr('Eclipsed'), school: 'arcane' as School }
 ]
-const p = (n: number) => ({ p: pct(n / 100) })
+export const p = (n: number) => ({ p: pct(n / 100) })
 /** The same said with signs: how much, and what it is good for (`GIFTS` in ui/Signs.tsx). */
-const up = (each: number, ...to: Gift[]) => (n: number) => ({ by: `+${pct(n * each / 100)}`, to })
+export const up = (each: number, ...to: Gift[]) => (n: number) => ({ by: `+${pct(n * each / 100)}`, to })
 /** Relics fall from bosses. A second one of the same kind raises its level. */
 export const RELICS = [
   { id: 'heart', name: tr('Ember Heart'), short: up(2.5, 'attrs'), effect: (n: number) => tr('+{p} all attributes', p(n * 2.5)) }, { id: 'stone', name: tr('Whetstone'), short: up(3, 'gear'), effect: (n: number) => tr('+{p} stats from gear', p(n * 3)) }, { id: 'tooth', name: tr("Giant's Tooth"), short: up(10, 'boss'), effect: (n: number) => tr('+{p} power against bosses', p(n * 10)) },
   { id: 'horn', name: tr('War Horn'), short: up(1.5, 'attrs', 'fullday'), effect: (n: number) => tr('+{p} attributes on a full day', p(n * 1.5)) }, { id: 'glass', name: tr('Hourglass'), short: up(10, 'habits', 'push'), effect: (n: number) => tr('Habits push you {p} further', p(n * 10)) }, { id: 'quill', name: tr('Owl Quill'), short: up(4, 'xp'), effect: (n: number) => tr('+{p} XP', p(n * 4)) },
   { id: 'coin', name: tr("Miser's Coin"), short: up(10, 'gold'), effect: (n: number) => tr('+{p} gold', p(n * 10)) }, { id: 'lantern', name: tr('Camp Lantern'), short: (n: number) => ({ by: `+${tr('{n} h', { n: Math.min(24, n * 2) })}`, to: ['away'] as Gift[] }), effect: (n: number) => tr('Fights alone {n} hours longer', { n: Math.min(24, n * 2) }) }, { id: 'clover', name: tr('Iron Clover'), short: (n: number) => ({ by: `+${n}`, to: ['odds'] as Gift[] }), effect: (n: number) => tr('Better odds in chests, step {n}', { n }) }
-]
-/** The workshop, worked on one at a time. The ids are saved, the names are not. */
-export const TOPICS = [
-  { id: 'blade', name: tr('Enchanting'), short: up(2.5, 'attrs'), effect: (n: number) => tr('+{p} all attributes', p(n * 2.5)) }, { id: 'smith', name: tr('Blacksmithing'), short: up(2, 'gear'), effect: (n: number) => tr('+{p} stats from gear', p(n * 2)) }, { id: 'lore', name: tr('Alchemy'), short: up(10, 'boss'), effect: (n: number) => tr('+{p} power against bosses', p(n * 10)) },
-  { id: 'breath', name: tr('Banner weaving'), short: up(10, 'habits', 'push'), effect: (n: number) => tr('Habits push you {p} further', p(n * 10)) }, { id: 'trade', name: tr('Trading'), short: up(10, 'gold'), effect: (n: number) => tr('+{p} gold', p(n * 10)) }
 ]
 /** Which attribute each kind of habit builds, for good. */
 export const BUILDS_UP: Record<Kind, Attr> = { gym: 'str', stretch: 'agi', move: 'sta', food: 'sta', focus: 'int', water: 'spi', rest: 'spi' }

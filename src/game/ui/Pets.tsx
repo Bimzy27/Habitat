@@ -48,7 +48,7 @@ function Alive({ id, size, joy = 0, calm }: { id: PetId; size: number; joy?: num
 function Meeting({ p, onDone }: { p: PetView; onDone: () => void }) {
   const { pet } = p; useEffect(() => { party(); sfx('legend') }, [])
   return <Sheet title={tr('A new pet')} onClose={onDone} foot={<div className="prow game"><PixelButton onClick={onDone}>{tr('Later')}</PixelButton><PixelButton main onClick={() => { play(g => walkWith(g, pet.id)); onDone() }}>{tr('Walk with me')}</PixelButton></div>}>
-    <div className="game itemview meeting"><div className="den"><Glory color="#ffc83c" level={3} /><Alive id={pet.id} size={190} /></div>
+    <div className={`game itemview meeting of-${pet.id}`}><div className="den"><Glory color="#ffc83c" level={3} /><Alive id={pet.id} size={190} /></div>
       <h3>{pet.name}</h3><p className="kind">{pet.kind}</p><p>{pet.line}</p><p className="deed">✓ {pet.goal}</p></div>
   </Sheet>
 }
@@ -60,8 +60,8 @@ export function Pets({ s, g, v }: { s: State; g: Game; v: View }) {
   const worth = (level: number) => pet.effect(worthOf(level, p.beside, p.jewels))
   const give = (all: boolean) => { const was = petOf(facts(g), id).level; play(x => (all ? feedUp : feed)(facts(x), id)); setJoy(n => n + 1); const e = document.querySelector('.pet .den'); if (petOf(facts(s.game), id).level > was) sfx('levelup'); burst(e, { n: 12, reach: 70 }) }
   return <>
-    <section className="panel pet">
-      <div className="den" key={id}><Face p={p} size={168} joy={joy} /></div>
+    <section className={`panel pet${p.found ? ` of-${id}` : ''}`}>
+      <div className="den" key={id}><Face p={p} size={p.found ? 196 : 168} joy={joy} /></div>
       <div className="who"><h3>{p.found || !pet.secret ? pet.name : tr('Secret pet')}</h3>{(p.found || !pet.secret) && <small className="signs">{pet.kind}{p.found && <Level n={p.level} />}</small>}</div>
       {p.found ? <>
         <p className="line">{pet.line}</p>
@@ -74,7 +74,7 @@ export function Pets({ s, g, v }: { s: State; g: Game; v: View }) {
         <div className="helps"><small>{tr('{what} at level 1', { what: pet.effect(1) })}</small></div></>}
     </section>
     {found > 0 && <p className="cap treats"><ItemIcon id="treat" size={28} /><b>{tr('{n} treat|{n} treats', { n: v.treats })}</b><Ask say={tr('Where treats come from')} title={tr('Treats')} tip={<Gives list={[{ art: <HabitIcon name="tab-habits" size={44} />, big: tr('Full day'), small: tr('brings {n} treat|brings {n} treats', { n: Math.round(TUNING.fullDay / P.effort) }) }, { art: <ItemIcon id="treat" size={46} />, big: tr('Any pet'), small: tr('grows faster with treats') }, { art: <ItemIcon id="layer-pets" size={46} />, big: tr('Every pet'), small: tr('helps, the one beside you twice') }]} />} /></p>}
-    <ul className="pets">{v.pets.map(x => { const a = x.found || x.pet.secret ? null : goal(x), name = x.found || !x.pet.secret ? x.pet.name : tr('Secret pet'); return <li key={x.pet.id}><button className={(x.found ? 'has' : '') + (x.beside ? ' beside' : '')} aria-pressed={x.pet.id === id} onClick={() => { setPick(x.pet.id); scrollTo({ top: 0, behavior: isStill() ? 'auto' : 'smooth' }) }}><Face p={x} size={72} calm /><b>{name}</b>{x.found ? <Level n={x.level} /> : a ? <small>{num(a.n)}/{num(a.of)}</small> : <small>{tr('Riddle')}</small>}</button></li> })}</ul>
+    <ul className="pets">{v.pets.map(x => { const a = x.found || x.pet.secret ? null : goal(x), name = x.found || !x.pet.secret ? x.pet.name : tr('Secret pet'); return <li key={x.pet.id}><button className={(x.found ? `has of-${x.pet.id}` : '') + (x.beside ? ' beside' : '')} aria-pressed={x.pet.id === id} onClick={() => { setPick(x.pet.id); scrollTo({ top: 0, behavior: isStill() ? 'auto' : 'smooth' }) }}><Face p={x} size={72} calm /><b>{name}</b>{x.found ? <Level n={x.level} /> : a ? <small>{num(a.n)}/{num(a.of)}</small> : <small>{tr('Riddle')}</small>}</button></li> })}</ul>
     {fresh && <div style={tint(art, v.realm)}><Meeting key={fresh.pet.id} p={fresh} onDone={() => { setPick(fresh.pet.id); play(x => meet(x, fresh.pet.id)) }} /></div>}
   </>
 }

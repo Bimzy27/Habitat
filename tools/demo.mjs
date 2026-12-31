@@ -74,6 +74,7 @@ const ACTS = [
     ['Open the first chests', async () => { await tap(/Open \d+ chests?/, 500); await unseal(); if (await button('Open the next').count()) { await tap('Open the next', 300); await page.locator('.trove.at-done').waitFor({ timeout: 25000 }); await wait(1000) } await page.keyboard.press('Escape'); await wait(500) }],
     ['Log a meal', async () => { await tap('Log food', 900); await tap('Type', 500); await type(dialog().locator('textarea'), 'Two eggs on toast'); await tap('Work out calories', 1000); await tap(/^Save .* kcal/, 1300) }],
     ['The game side', async () => { await tab('Game', 2200); await roam(420, 1000) }],
+    ['The settings, from the game', async () => { await top(); await tap('Settings', 1100); await back(); await page.locator('.camp').waitFor() }],
     ['Put on what was found', async () => { await tile('Gear'); await tap(/^Wear strongest/, 1300); await back() }]
   ] },
   { id: 'chapter', name: 'The first evening', says: 'Bosses, and Ascension', ready: async () => { await load('Third boss', 'orc'); await tools('Hero', p => p('Next boss')); await tab('Game', 1500) }, steps: [

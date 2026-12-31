@@ -33,7 +33,7 @@ html[data-big] {
   .panel.work { position: static; } .work header, .work .below, .work .now, .work li button { flex-wrap: wrap; } .work header > div, .work li span, .work .now > span { flex: 1 1 60%; } .works > button > b { font-size: calc(.875rem / var(--big)); }
   .finds.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* What a chest held scrolls together with what to do with it, or there is no room left for either. */
-  .trove .many { grid-template-columns: minmax(0, 1fr); } .trove.at-done .in { overflow: hidden auto; } .trove.at-done .show { flex: none; overflow: visible; }
+  .trove.at-out .show { padding-inline: 32px; } /* a long name springs out a little wider than it stays */ .trove .many { grid-template-columns: minmax(0, 1fr); } .trove.at-done .in { overflow: hidden auto; } .trove.at-done .show { flex: none; overflow: visible; }
   /* Names on the leaderboard are read whole, with the score below. */
   .np .in { grid-template-columns: 30px 48px minmax(0, 1fr); } .np .score { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } .who2 strong { white-space: normal; overflow-wrap: anywhere; }
   /* Clans and their battles: the two clans, the ways to fight and the rows of the list go below each other. */

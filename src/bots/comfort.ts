@@ -20,8 +20,8 @@ import { type Check, keptOf, type Played } from './report'
  */
 type Edge = [low: number, high: number]
 /** The range on some days, and a straight line between them. */
-const LEVEL: [day: number, ...Edge][] = [[1, 1, 3], [3, 2, 5], [7, 5, 9], [14, 8, 13], [21, 11, 18], [30, 14, 23], [45, 18, 30], [60, 22, 37], [90, 28, 48], [180, 42, 75]]
-const WAVE: [day: number, ...Edge][] = [[1, 70, 130], [3, 100, 160], [7, 140, 270], [14, 250, 700], [21, 480, 1150], [30, 750, 1500], [45, 1050, 1950], [60, 1300, 2400], [90, 1750, 3100], [180, 2700, 5000]]
+const LEVEL: [day: number, ...Edge][] = [[1, 1, 3], [3, 2, 5], [7, 5, 9], [14, 8, 13], [21, 11, 18], [30, 13, 23], [45, 18, 30], [60, 22, 37], [90, 28, 48], [180, 42, 75]]
+const WAVE: [day: number, ...Edge][] = [[1, 70, 130], [3, 100, 160], [7, 140, 270], [14, 250, 700], [21, 480, 1150], [30, 640, 1500], [45, 930, 1950], [60, 1150, 2400], [90, 1550, 3100], [180, 2400, 5000]]
 /** The first and the last day on which a regular player should get each outfit name. */
 const RANK: Edge[] = [[1, 1], [1, 8], [4, 16], [9, 26], [16, 40], [22, 65]]
 const between = (l: [number, ...Edge][], n: number, i: 1 | 2) => { const k = l.findIndex(x => x[0] >= n); if (k < 0) return l.at(-1)![i]; if (!k) return l[0][i]; const a = l[k - 1], b = l[k]; return a[i] + (b[i] - a[i]) * (n - a[0]) / (b[0] - a[0]) }
@@ -52,14 +52,16 @@ export function rangeOf(m: Measure, n: number): Edge {
 
 /** The progression systems: when they should turn up for a regular player, and one number for how far somebody is in each. */
 interface System { id: string; name: string; layer?: string; unit: string; opens: Edge; at: (s: State, day: DateKey, v: ReturnType<typeof view>) => number | null }
-const byWave = (w: number): Edge => [dayOf(w, 2), dayOf(w, 1)]
+/** What is there from the start may take until the third day to be found. */
+const SOON = 3
+const byWave = (w: number): Edge => [dayOf(w, 2), Math.max(SOON, dayOf(w, 1))]
 /** By full days of habits: at the earliest a little more than one a day. Somebody who keeps half waits for the weeks instead. */
 const byDays = (full: number, weeks: readonly number[]): Edge => [Math.ceil(full * .9), Math.max(weeks[0] * 7, weeks[1] * 2) + 1]
 const sum = (l: Record<string, number> | undefined) => Object.values(l ?? {}).reduce((a, b) => a + b, 0)
 const trade = (id: string) => (_: State, __: DateKey, v: ReturnType<typeof view>) => { const t = v.trades.find(x => x.id === id); return t?.open ? t.level : null }
 export const SYSTEMS: System[] = [
-  { id: 'gear', name: 'Gear', layer: 'gear', unit: 'items found', opens: [1, 1], at: (_, __, v) => v.owned.size },
-  { id: 'train', name: 'Trainer', layer: 'train', unit: 'drills open', opens: [1, 1], at: s => TRACKS.filter(t => teaches(s.game, t)).length },
+  { id: 'gear', name: 'Gear', layer: 'gear', unit: 'items found', opens: [1, SOON], at: (_, __, v) => v.owned.size },
+  { id: 'train', name: 'Trainer', layer: 'train', unit: 'drills open', opens: [1, SOON], at: s => TRACKS.filter(t => teaches(s.game, t)).length },
   { id: 'talents', name: 'Talents', layer: 'talents', unit: 'points spent', opens: [1, 5], at: (s, _, v) => sum(s.game.talents) + v.points ? sum(s.game.talents) : null },
   { id: 'spells', name: 'Spells', layer: 'spells', unit: 'known', opens: byWave(T.opens.spells), at: (s, _, v) => v.best >= T.opens.spells ? v.spells.filter(x => x.known).length : null },
   { id: 'feathers', name: 'Ascension', layer: 'feathers', unit: 'times ascended', opens: byWave(T.opens.feathers), at: (s, _, v) => v.best >= T.opens.feathers ? s.game.climb : null },
@@ -137,10 +139,12 @@ export function comfort(all: Lived[], live: Played[], checks: Check[], now: numb
   const today = keyOf(new Date(now)), most = Math.max(...all.map(p => p.lines.at(-1)?.n ?? 1), 30)
   const bots = all.filter(p => p.lines.length).map(p => {
     const kept = keptOf(p, today), fresh = news(p), days = p.lines.map((_, i) => judge(p, i, kept, fresh)), v = days.at(-1)!, l = p.lines.at(-1)!, real = live.find(x => x.bot.id === p.bot.id)?.lines.at(-1), gone = range(l.day, today).length - 1
-    // Since when it has been like this, so a new one stands out from one that is known.
-    let since = l.n; for (let i = days.length - 1; i >= 0 && days[i].state === v.state; i--) since = p.lines[i].n
+    // Back inside today does not mean all is well: it stays flagged while a good part of the last two weeks was outside. So a flag does not come and go every day either.
+    const rough = days.filter((d, i) => d.state === 'look' && p.lines[i].n > l.n - DAYS), again = v.state === 'fine' && rough.length >= 5, state = again ? 'look' : v.state, side = again ? rough.every(d => d.side === rough[0].side) ? rough[0].side : 'mixed' : v.side
+    // Since when it has been like this, so a new one stands out from one that is known. Up to four other days between do not end it.
+    let since = l.n, other = 0; for (let i = days.length - 1; i >= 0 && other < 5; i--) if (days[i].state === state) { since = p.lines[i].n; other = 0 } else other++
     return {
-      id: p.bot.id, name: p.bot.name, who: p.bot.who, race: p.bot.race, kept: +kept.toFixed(3), last: l.day, state: gone > 3 ? 'gone' : v.state, side: v.side, because: v.because, out: v.out, since,
+      id: p.bot.id, name: p.bot.name, who: p.bot.who, race: p.bot.race, kept: +kept.toFixed(3), last: l.day, state: gone > 3 ? 'gone' : state, side, because: again ? `was outside on ${rough.length} of the last ${DAYS} days` : v.because, out: v.out, since,
       n: p.lines.map(x => x.n), level: p.lines.map(x => x.level), wave: p.lines.map(x => x.wave), power: p.lines.map(x => round(x.power)), rank: p.lines.map(x => x.rank), days: days.map(x => x.state),
       systems: SYSTEMS.map((_, k) => p.lines.map(x => p.had[x.day][k])), mult: Object.fromEntries(SYSTEMS.filter(x => x.layer && p.mult[x.layer]).map(x => [x.id, +p.mult[x.layer!].toFixed(2)])),
       live: real ? { n: real.n, day: real.day, level: real.level, wave: real.wave, power: round(real.power), rank: real.rank, climb: real.climb, streak: real.streak } : null

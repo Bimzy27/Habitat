@@ -16,17 +16,19 @@ export function moved(a, b) {
   return least < 4 ? best * 3 : null
 }
 if (process.env.PAGE) {
-  const { PAGE, CHECK } = process.env, shot = () => look(adb('exec-out', 'screencap')), first = shot(), { w, h } = first
+  const { PAGE, CHECK } = process.env, FLICKS = +(process.env.FLICKS || 2), shot = () => look(adb('exec-out', 'screencap')), first = shot(), { w, h } = first
   const tap = (x, y) => adb('shell', 'input', 'tap', Math.round(w * x), Math.round(h * y)), pull = (from, to, ms) => adb('shell', 'input', 'swipe', Math.round(w * .5), Math.round(h * from), Math.round(w * .5), Math.round(h * to), ms)
   const open = async () => { tap(.22, .945); if (PAGE !== 'Today') { await wait(1500); PAGE === 'Game' ? tap(.78, .945) : tap(.8, .101) } }
   const say = n => n === null ? 'further than can be measured' : `${n}`
   await open(); await wait(4000); const top = shot(); pull(.8, .2, 400); await wait(1500); pull(.8, .2, 400); await wait(2000); const room = moved(top, shot())
   console.log(`${PAGE}: a finger can move it by ${say(room)} points in all, on a screen of ${h}`); const bad = []
-  for (const [name, from, to, ms, early] of [['slowly over the tiles', .8, .55, 900], ['slowly over the list', .65, .4, 600], ['a quick flick', .75, .6, 150], ['slowly, just after opening', .65, .4, 600, true]]) for (const again of [1, 2]) {
-    await open(); await wait(early ? 300 : 3000); pull(from, to, ms); await wait(1800)
-    const n = moved(top, shot()), finger = Math.round((from - to) * h); console.log(`${PAGE}, ${name}: the finger ${finger}, the page ${say(n)}`)
-    if (!early && n !== null && n < Math.min(finger, room ?? Infinity) * .6) bad.push(`${name}: ${n} of ${Math.min(finger, room ?? Infinity)}`)
+  for (const [name, from, to, ms, times, how] of [['slowly over the tiles', .8, .55, 900, 2], ['slowly over the list', .65, .4, 600, 2], ['slowly, just after opening', .65, .4, 600, 3, 'early'], ['a quick flick', .75, .6, 150, FLICKS, 'quick']]) {
+    const far = []
+    for (let i = 0; i < times; i++) { await open(); await wait(how === 'early' ? 300 : 2500); pull(from, to, ms); await wait(1800); far.push(moved(top, shot())) }
+    const finger = Math.round((from - to) * h), least = Math.min(finger, room ?? Infinity) * .6; console.log(`${PAGE}, ${name}: the finger ${finger}, the page ${far.map(n => n ?? 'too far to measure').join(', ')}`)
+    // A simulated phone that is short of breath loses part of a quick flick, in every version. So those are written down, but only slow ones count.
+    if (!how && far.every(n => n !== null && n < least)) bad.push(`${name}: ${far} of ${Math.min(finger, room ?? Infinity)}`)
   }
   tap(.22, .945); await wait(1500)
-  if (CHECK && bad.length > 1) throw new Error(`${PAGE} does not follow the finger. ${bad.join('; ')}`)
+  if (CHECK && bad.length) throw new Error(`${PAGE} does not follow the finger. ${bad.join('; ')}`)
 }

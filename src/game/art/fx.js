@@ -56,10 +56,11 @@ class Fx extends Painted {
     this.many(crit ? 14 : 7, () => ({ k: 'spark', x, y, vx: $r(40, 380), vy: $r(-300, 90), g: 520, s: $r(1, 2.4), life: $r(.18, .45) })); this.many(crit ? 9 : 4, () => ({ k: 'twinkle', x: x + $r(-R, R), y: y + $r(-R, R), c: Math.random() < .6 ? B[2] : '#ffffff', s: $r(5, crit ? 17 : 11), vx: $r(-160, 460), vy: $r(-420, 140), d: 5, life: $r(.3, .7), rot: $r(-.4, .4) }))
     if (crit && !this.P.some(p => p.k === 'rays' && p.t < .1)) { this.p({ k: 'rays', x, y, c: B[1], s: R * 4.2, life: .26, rot: $r(TAU), n: 11 }); this.p({ k: 'ring', x, y, s: R * .5, life: .3 }); this.many(6, () => ({ k: 'shard', x, y, c: B[2], vx: $r(-60, 320), vy: $r(-320, -60), g: 760, s: $r(3, 6.5), vr: $r(-14, 14), rot: $r(TAU), life: $r(.4, .8) })); this.zoom = Math.max(this.zoom, .7); this.shake = Math.max(this.shake, 6) }
   }
-  burst(x, y, R, boss) {
+  // pay: what he carried (rules/coin.ts). Without it, outside the app's own fight, the coins are only for show.
+  burst(x, y, R, boss, pay) {
     const B = this.fx; this.p({ k: 'glow', x, y, c: B[2], s: R * (boss ? 9 : 4.4), life: boss ? .9 : .35 }); this.p({ k: 'ring', x, y, s: R * .7, life: boss ? .7 : .32 }); this.many(boss ? 12 : 5, i => ({ k: 'puff', x: x + $r(-R, R) * .6, y: y + $r(-R, R) * .7, vx: $r(-60, 60), vy: $r(-70, 10), s: R * $r(.22, .5), life: $r(.35, .7) }))
     this.many(boss ? 40 : 9, () => { const a = $r(TAU), v = $r(120, boss ? 1100 : 560); return { k: 'twinkle', x, y, c: Math.random() < .5 ? B[2] : GOLD[2], vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 90, d: 4.2, s: $r(6, boss ? 22 : 13), life: $r(.4, boss ? 1.3 : .8), rot: $r(-.4, .4), vr: $r(-3, 3) } })
-    this.many(boss ? 34 : 3, i => ({ k: 'coin', x, y, vx: $r(-110, 170) * (boss ? 1.5 : 1), vy: $r(-330, -170) * (boss ? 1.25 : 1), g: 820, s: $r(4.6, 6.2), rot: $r(TAU), hold: $r(.45, .8) + i * .02, life: 2.4 }))
+    this.many(pay ? Math.min(pay.coins, boss ? 34 : 3) : boss ? 34 : 3, i => ({ k: 'coin', total: pay?.total, x, y, vx: $r(-110, 170) * (boss ? 1.5 : 1), vy: $r(-330, -170) * (boss ? 1.25 : 1), g: 820, s: $r(4.6, 6.2), rot: $r(TAU), hold: $r(.45, .8) + i * .02, life: 2.4 }))
     if (boss) { for (let i = 0; i < 3; i++) this.p({ k: 'rays', x, y, c: i % 2 ? GOLD[1] : B[2], s: 210 - i * 40, life: .9 + i * .15, rot: $r(TAU), vr: i % 2 ? .8 : -.8, n: 9 + i * 2, wait: i * .1 }); this.p({ k: 'beam', x, y: GY, c: GOLD[1], s: 46, life: 1.1 }); this.p({ k: 'shock', x, y: GY, s: 20, life: .7 }); this.confetti(60) }
   }
   crater(x, big) { this.p({ k: 'glow', x, y: GY - 10, c: this.fx[2], s: big ? 170 : 90, life: .4 }); this.many(big ? 18 : 8, () => ({ k: 'shard', x: x + $r(-30, 30), y: GY - 4, c: Math.random() < .5 ? this.R.turf : this.fx[2], vx: $r(-220, 260), vy: $r(-420, -120), g: 900, s: $r(3, 8), rot: $r(TAU), vr: $r(-12, 12), life: $r(.5, 1) })); this.zoom = Math.max(this.zoom, big ? 1.4 : .8); if (big) this.p({ k: 'rays', x, y: GY - 6, c: this.fx[1], s: 230, life: .4, rot: $r(TAU), n: 13 }) }
@@ -75,7 +76,7 @@ class Fx extends Painted {
     if (this.aura) { const a = this.aura; a.t += raw; if (a.t > a.life) this.aura = null; else this.many(Math.random() < raw * 60 ? 1 : 0, () => ({ k: 'twinkle', x: this.hx + $r(-46, 46), y: GY - $r(2, 14), c: Math.random() < .7 ? a.c[2] : '#ffffff', vy: -$r(70, 200), s: $r(6, 14), life: $r(.5, 1), rot: $r(-.4, .4) })) }
   }
   // Coins bounce, wait a moment, then fly to the purse in the corner.
-  pay(p, dt) { p.hold -= dt; if (p.hold > 0) { if (p.y > GY - 5 && p.vy > 0) { p.y = GY - 5; p.vy *= -.5; p.vx *= .6 } return } p.g = 0; const tx = this.W - 34 / ZOOM, ty = TOP + 26 / ZOOM, d = Math.hypot(tx - p.x, ty - p.y), v = p.v = Math.min(1400, (p.v || 60) + 2300 * dt); p.vx = (tx - p.x) / d * v; p.vy = (ty - p.y) / d * v; if (d < 16 || p.t > 2.2) { p.t = p.life; this.ring?.('coin'); if (Math.random() < .7) this.twinkle(tx, ty, GOLD[2], 12) } }
+  pay(p, dt) { p.hold -= dt; if (p.hold > 0) { if (p.y > GY - 5 && p.vy > 0) { p.y = GY - 5; p.vy *= -.5; p.vx *= .6 } return } p.g = 0; const tx = this.W - 34 / ZOOM, ty = TOP + 26 / ZOOM, d = Math.hypot(tx - p.x, ty - p.y), v = p.v = Math.min(1400, (p.v || 60) + 2300 * dt); p.vx = (tx - p.x) / d * v; p.vy = (ty - p.y) / d * v; if (d < 16 || p.t > 2.2) { p.t = p.life; this.ring?.('coin'); if (p.total) this.onpaid?.(p.total); if (Math.random() < .7) this.twinkle(tx, ty, GOLD[2], 12) } }
 
   // ---- big moments
   spell(h, label) {

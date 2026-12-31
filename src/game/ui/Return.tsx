@@ -4,6 +4,7 @@ import { get } from '../../lib/store'
 import { labelled } from '../../lib/lab'
 import { HabitIcon, Sheet } from '../../components/ui'
 import { TOPIC } from '../rules/workshop'
+import { coins, inPurse } from '../rules/coin'
 import { LAYERS } from '../rules/layers'
 import { TRACK } from '../rules/drills'
 import { PET, type PetId } from '../rules/pets'
@@ -48,7 +49,7 @@ function Report({ s, was, onClose }: { s: State; was: Glimpse; onClose: () => vo
         {news.habits > 0 && <Row art={<HabitIcon name="tab-habits" size={34} />} name={tr('Habits done')}><i className="teal">+{news.habits}</i></Row>}
         {news.power && <Row art={<ItemIcon id="runeblade" size={34} />} name={tr('Power')}><Step by={news.power} /></Row>}
         {news.bosses > 0 && <Row art={<ItemIcon id="relic-tooth" size={34} />} name={tr('Bosses beaten')}>+{news.bosses}</Row>}
-        {news.gold > 0 && <Row art={<Coin size={30} />} name={tr('Gold')}>+<Count from={0} to={news.gold} /></Row>}
+        {news.gold > 0 && <Row art={<Coin size={30} />} name={tr('Gold')}>+<Count from={0} to={coins(news.gold)} show={inPurse} /></Row>}
         {news.trades.map(t => <Row key={t.id} art={<ItemIcon id={TRADE[t.id].icon} size={34} />} name={TRADE[t.id].name}>{t.level ? <Step by={t.level} /> : null}{t.stock > 0 && <small>+{t.stock.toLocaleString(locale)} {TRADE[t.id].stuff}</small>}</Row>)}
         {news.study.map(id => <Row key={id} art={<ItemIcon id={TOPIC[id].icon} size={34} />} name={TOPIC[id].name}><Step by={[was.study[id] ?? 0, s.game.study[id] ?? now!.study[id]]} /></Row>)}
         {news.pets.map(p => <Row key={p.id} art={<ItemIcon id={`pet-${p.id}`} size={34} />} name={PET[p.id as PetId].name}><Step by={p.level} /></Row>)}

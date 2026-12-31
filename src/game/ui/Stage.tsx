@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { lookOf } from '../rules/oath'
+import { coins, COINS, inPurse } from '../rules/coin'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { toast } from '../../components/ui'
@@ -30,10 +31,22 @@ const SEEN = labelled('streakbound-cast')
 const readSeen = (): string[] => { try { const x = JSON.parse(localStorage.getItem(SEEN) ?? ''); return x.d === today() ? x.ids : [] } catch { return [] } }
 const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stringify({ d: today(), ids })) } catch { /* only costs a repeat */ } }
 
+const WAITS = 75_000 // a boss can stand for a minute, and then he pays for all of it
+/** His gold on the stage. It goes up when the coins of a fallen foe land in it, by what that foe dropped. Whatever comes from elsewhere (a chest, a habit, time away) or is spent shows at once, and so does everything when no fight is there to carry it. */
+function Purse({ has, rate, of, still, fight, landed }: { has: number; rate: number; of: object; still: boolean; fight: RefObject<Live | null>; landed: RefObject<(n: number) => void> }) {
+  const [shown, show] = useState(has), now = useRef(has), was = useRef({ of, at: 0, paid: 0 }); now.current = has
+  useEffect(() => { landed.current = n => { was.current.paid = Date.now(); show(x => Math.max(x, Math.min(n, now.current))) } }, [landed])
+  useEffect(() => {
+    const w = was.current, t = Date.now(), fresh = still || w.of !== of || t - w.at > 5000 || t - w.paid > WAITS; w.of = of; w.at = t; if (fresh) w.paid = t
+    show(x => fresh ? has : Math.min(x, has)); fight.current?.gold(has, rate, fresh)
+  }, [has, rate, of, still, fight])
+  return <span className="purse"><Coin /><Count to={shown} show={inPurse} bump /></span>
+}
+
 /** The hero, fighting on his own. Finished habits fire their power here. Tapping his level opens the page about him. camp: on the front page of the game, where a lost fight can be taken up again. */
 export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?: boolean }) {
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Live | null>(null), seen = useRef(true), level = useRef(v.level)
-  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(0), covered = useRef(false), peek = useRef(() => {}), shown = useRef(v.realm)
+  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(0), covered = useRef(false), landed = useRef<(n: number) => void>(() => {}), peek = useRef(() => {}), shown = useRef(v.realm)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
   const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) { toast(text); if (m[0] === 'levelup') sfx('levelup'); else if (m[0] === 'fell') sfx('victory') } else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
   // A boss shows the health it has left in this fight, everything else how far through the wave he is.
@@ -48,7 +61,7 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   // The fight itself runs beside the page (live.ts). From here it is only told what changed.
   useEffect(() => {
     const el = cv.current; if (!el) return
-    const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: devicePixelRatio || 1 }), f = fight.current = start(el, { look, size: size(), wave: scene, still }, () => {})
+    const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: devicePixelRatio || 1 }), f = fight.current = start(el, { look, size: size(), wave: scene, still }, () => {}, n => landed.current(+n))
     let on = true; const see = peek.current = () => { const now = seen.current && !document.hidden && !covered.current; if (now !== on) f.see(on = now) }
     // Some WebViews say too late, or never, that the stage is on screen again. So it also looks for itself now and then, or the fight would rest in plain sight.
     const here = () => { const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight }, check = setInterval(() => { if (!document.hidden && seen.current !== here()) { note(`stage was taken for ${seen.current ? 'visible' : 'hidden'}`); seen.current = here() } see() }, 1000)
@@ -83,7 +96,7 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
     <div className="live" ref={cv} role="img" aria-label={tr('Your hero fighting through {realm}', { realm: realm.name })} />
     <div className="hud">
       <button className="lvl" onClick={onHero} aria-label={tr('Level {n}, {power} power', { n: v.level, power: v.power })}>{badge}</button>
-      <span className="purse"><Coin /><Count to={Math.floor(g.gold)} bump /></span>
+      <Purse has={coins(g.gold)} rate={v.rate * COINS / 3600} of={s.game} still={still} fight={fight} landed={landed} />
       <Road v={v} />
     </div>
     <div className="prow acts">

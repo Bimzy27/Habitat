@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { TOPICS } from '../rules/workshop'
+import { coins, COINS } from '../rules/coin'
 import { firstOath } from '../rules/oath'
 import type { State } from '../../lib/types'
 import { fmt, today } from '../../lib/dates'
@@ -71,7 +72,7 @@ function Hero({ s }: { s: State }) {
       <div className="prow"><PixelButton onClick={() => play(x => toWave(x, Math.ceil(x.run.wave / 10) * 10 + (x.run.wave % 10 ? 0 : 10)))}>Next boss</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / per + 1) * per + 1))}>Next boss chest</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / realm + 1) * realm + 1))}>Next realm</PixelButton></div>
       <div className="prow"><PixelButton disabled={!v.boss} onClick={() => play(toLoss)}>Lose to this boss</PixelButton><PixelButton disabled={!g.run.down} onClick={() => play(retry)}>Fight it again</PixelButton></div>
       <div className="prow">{JUMPS.map(([n, name]) => <PixelButton key={n} onClick={() => play(x => toWave(x, n))}>{name} {n}</PixelButton>)}</div></Part>
-    <Part title="Hero"><ul className="rows"><Dial name="Level" value={v.level} min={1} max={150} set={n => play(x => toLevel(x, d, n))} /><Dial name="Gold" value={Math.floor(g.gold)} step={1000} max={1e12} set={n => play(x => ({ ...x, gold: n }))} /><Dial name="Feathers" value={g.feathers} step={10} max={9999} set={n => play(x => ({ ...x, feathers: n }))} /></ul>
+    <Part title="Hero"><ul className="rows"><Dial name="Level" value={v.level} min={1} max={150} set={n => play(x => toLevel(x, d, n))} /><Dial name="Gold" value={coins(g.gold)} step={100000} max={1e15} set={n => play(x => ({ ...x, gold: n / COINS }))} /><Dial name="Feathers" value={g.feathers} step={10} max={9999} set={n => play(x => ({ ...x, feathers: n }))} /></ul>
       <p>A level comes with the effort behind it, so raising it fills chests too. Habits of the last week always count.</p>
       <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton onClick={() => play(x => ({ ...x, race: undefined }))}>Create hero again</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>
     <Part title="Ascension"><ul className="rows"><Dial name="Climb" value={g.climb + 1} min={1} max={60} set={n => play(x => toChapter(x, n))} /></ul>
@@ -112,7 +113,7 @@ function Tools({ s, onClose }: { s: State; onClose: () => void }) {
   return <Sheet title="Test lab" onClose={onClose}>
     <div className="game itemview lab-tools" style={tint(art, v.realm)}>
       <div className="slots" role="radiogroup" aria-label="Tools">{TABS.map(([k, n]) => <button key={k} role="radio" aria-checked={tab === k} onClick={() => setTab(k)}>{n}</button>)}</div>
-      <p className="now">{fmt(today(), { weekday: 'short', day: 'numeric', month: 'short' })}, {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}<br />Level {v.level}, wave {v.wave.toLocaleString()}, {v.power.toLocaleString()} power, {Math.floor(g.gold).toLocaleString()} gold</p>
+      <p className="now">{fmt(today(), { weekday: 'short', day: 'numeric', month: 'short' })}, {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}<br />Level {v.level}, wave {v.wave.toLocaleString()}, {v.power.toLocaleString()} power, {coins(g.gold).toLocaleString()} gold</p>
       {err && <p className="callout" role="alert">{err}</p>}
       {tab === 'profiles' && <Profiles busy={busy} run={run} />}{tab === 'time' && <Time busy={busy} run={run} />}{tab === 'hero' && <Hero s={s} />}{tab === 'items' && <Items s={s} />}
     </div>

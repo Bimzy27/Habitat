@@ -19,7 +19,7 @@ export type Moment = ['cast', Kind, string] | ['shout', string] | ['levelup', st
 export type Act = ['begin', { text: string; top: boolean }[]] | ['skip']
 export interface Opening { look: Look; size: Size; wave: Wave; still: boolean; /** The fight at the end of a dungeon (art/duel.js), which waits for act('begin'). */ duel?: boolean }
 /** What a screen can tell a running fight. It never answers, so it does not matter where it runs. */
-export interface Live { look(l: Look): void; wave(...w: Wave): void; moment(...m: Moment): void; act(...a: Act): void; resize(s: Size): void; see(on: boolean): void; stop(): void }
+export interface Live { look(l: Look): void; wave(...w: Wave): void; /** The coins he has now, and how many come in a second. fresh: he has seen them already, so no foe carries them. 'paid' is what the fight answers. */ gold(coins: number, rate: number, fresh: boolean): void; moment(...m: Moment): void; act(...a: Act): void; resize(s: Size): void; see(on: boolean): void; stop(): void }
 
 let worker: Worker | null | undefined, count = 0
 const heard = new Map<number, (m: { on?: boolean; error?: string; told?: string; text?: string; at?: number }) => void>()
@@ -51,14 +51,14 @@ function thread(): Worker | null {
     return w
   } catch { return worker = null }
 }
-const verbs = ['look', 'wave', 'moment', 'act', 'resize', 'see'] as const
+const verbs = ['look', 'wave', 'gold', 'moment', 'act', 'resize', 'see'] as const
 
 /**
  * Starts a fight inside this box and calls on() with its first picture. It runs beside the page where the browser allows it. If that ever fails,
- * it starts again on the page itself, and what it was told last still holds. hear: what a duel has to say, 'blow 3' or 'over'.
+ * it starts again on the page itself, and what it was told last still holds. hear: what a duel has to say, 'blow 3' or 'over', and from any other fight how many coins he has once some have landed in the purse.
  */
 export function start(box: HTMLElement, o: Opening, on: () => void, hear?: (what: string) => void): Live {
-  const say: typeof told = (what, text, at) => what === 'duel' ? hear?.(text ?? '') : told(what, text, at)
+  const say: typeof told = (what, text, at) => what === 'duel' || what === 'paid' ? hear?.(text ?? '') : told(what, text, at)
   const id = ++count, now = { ...o }; let seen = true; let cv: HTMLCanvasElement, old: HTMLCanvasElement | undefined, tell: (say: string, a: unknown[]) => void = () => {}, over = false
   const canvas = () => { old = cv; if (old) old.style.cssText = 'position: absolute; inset: 0' /* its last picture stays until the new one is there */; cv = document.createElement('canvas'); box.append(cv) }, shown = () => { if (!over) { cv.dataset.on = ''; if (old) setTimeout(() => old?.remove(), 300); on() } }
   const here = () => { canvas(); loadArt().then((art: Art) => { if (over) return; const show = new art.Show(cv, { ...now, started: shown, told: say }) as unknown as Record<string, (...a: unknown[]) => void>; tell = (say, a) => show[say](...a); if (!seen) tell('see', [false]); if (!now.still && !painter) hire(port => art.REEL.hire(port)) }).catch(e => { console.warn('The fight could not start', e); fault('fight', e) }) }

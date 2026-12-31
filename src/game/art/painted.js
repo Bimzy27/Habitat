@@ -65,7 +65,8 @@ const names = (test, cut = 0) => Object.keys(T).filter(k => test.test(k)).map(k 
 const HATS = slot('head'), CHESTS = slot('body'), SLEEVE = names(/^sleeve-.*[^0]$/, 7), PACKS = Object.keys(ART).filter(k => ART[k].slot === 'back' && ART[k].pack).concat('banner') // stiff things on his back. Everything else there is a cape.
 /* Helmets are painted on one plain turned head, so they all fit it as they come. These leave ears and temples free: under them he keeps his hair, lying flat. Under every other one he shows no hair at all, and long ears are tucked away. */
 const OPEN = new Set(['icecrown', 'visor', 'wizard', 'crown', 'rotcap'])
-const SCALE = { 'oa-staff-1': .84, 'oa-staff-2': .82, 'oa-staff-3': .74, 'oa-bow-1': 1.1, 'oa-bow-2': 1.2, 'oa-bow-3': 1.3, 'st-ember': .6, 'bo-wind': 1, kiln: .84, dragon: .92, maul: .9, anchor: .9, 'ax-doom': .7, black: .95, breaker: .84, bell: .84, 'st-tree': .8, cleaver: .82, meteor: .88, 'da-shiv': .9 }
+/* Staves are as long as their hero is tall, foot above the ground, and no thicker than fits his fist: about half of what a blade gets, because they are held near the middle. */
+const SCALE = { 'oa-staff-1': .52, 'oa-staff-2': .48, 'oa-staff-3': .46, 'oa-bow-1': 1.1, 'oa-bow-2': 1.2, 'oa-bow-3': 1.3, 'st-twig': .6, 'st-oak': .58, 'st-moon': .49, 'st-ember': .44, 'bo-wind': 1, kiln: .84, dragon: .92, maul: .9, anchor: .9, 'ax-doom': .7, black: .95, breaker: .84, bell: .84, 'st-tree': .47, cleaver: .82, meteor: .88, 'da-shiv': .9 }
 const art = id => T[id] ? id : '', armed = gear => T['w-' + gear.weapon] ? gear.weapon : 'club', TWO = id => !!ITEM[id]?.two, STAFF = id => /^(st-|oa-st)/.test(id)
 /** How far up a weapon the fist closes, from its foot to its tip. */
 /** How a weapon is carried between blows: its angle, and where the fist is from the shoulder. Daggers hang low with the point behind him (REAR).
@@ -107,6 +108,7 @@ export const sideOf = hero => new Figure({ hero }).side
 
 export class Painted extends Figure {
   /** The angle he comes back to after a move. */
+  get fore() { const id = armed(this.gear); return STAFF(id) ? SCALE[id] || 1 : 1 }
   get holdAt() { const w = this.way; return w === 'bow' ? .5 : LOW.has(armed(this.gear)) ? -2.45 : LEAN[armed(this.gear)] || (w === 'staff' ? -1.32 : FRONT[0]) }
   pose(...a) {
     const w = this.way, at = this.atk, low0 = LOW.has(armed(this.gear)), [rest0, hx, hy] = low0 ? REAR : [this.holdAt, FRONT[1], FRONT[2]], from0 = this.holdAt; let c = a[0] || this.c, under = 0

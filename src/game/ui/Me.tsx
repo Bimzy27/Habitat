@@ -5,7 +5,8 @@ import type { Go, Tab } from '../../App'
 import { fmt, today } from '../../lib/dates'
 import { LAB } from '../../lib/lab'
 import { cloudReady } from '../../lib/cloud'
-import { loadBoard, useAccount, useBoard } from '../../lib/ranks'
+import { loadBoard, sendNow, useAccount, useBoard } from '../../lib/ranks'
+import { get } from '../../lib/store'
 import { HabitIcon } from '../../components/ui'
 import { bookOf } from '../rules/book'
 import { isOpen } from '../rules/chapters'
@@ -14,6 +15,7 @@ import { renownOf, standing, type Player } from '../rules/standing'
 import { spent } from '../rules/talents'
 import { TRADE } from '../rules/trades'
 import type { Game, View } from '../rules/types'
+import { Reshape } from './Allegiance'
 import { Bar, ItemIcon, PixelButton, Rank, RealmArt } from './bits'
 import { days, Nameplate } from './Nameplate'
 import { NamePicker, Poster, Profile } from './Ranks'
@@ -37,7 +39,10 @@ export function Card({ s, v, go }: Props) {
     <h2><HabitIcon name="tab-ranks" size={28} />{tr('What other players see')}</h2>
     <Poster s={s} p={p} />
     <Nameplate p={p} onClick={named ? () => setOpen(true) : undefined} />
-    <ShareHero p={p} named={named} realm={v.realm} />
+    <ShareHero p={p} named={named} realm={v.realm}>
+      {/* The leaderboard hears of it at once. If that fails, it goes along the next time his numbers are sent. */}
+      <Reshape s={s} className="pbtn" full onDone={() => { if (user && named && !LAB) sendNow(user, standing(get(), today(), Date.now())).catch(() => {}) }} />
+    </ShareHero>
     {named ? p.listed === false && <p className="callout">{tr('You are hidden, so nobody sees you on the board. Turn it back on in your profile.')}</p>
       : cloudReady && !LAB && (!user || known) && <div className="unnamed"><p>{tr('Choose a name to join. Until you do, nobody can see you.')}</p><PixelButton main onClick={() => user ? setNaming(true) : go('ranks')}>{user ? tr('Choose your name') : tr('Take your place')}</PixelButton></div>}
     {open && named && <Profile s={s} p={p} onClose={() => setOpen(false)} />}

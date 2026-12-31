@@ -22,7 +22,6 @@ import { TRADES } from '../rules/trades'
 import { bestFor, canLearn, forget, inPath, learn, learnAll, PATHS, rank, ROW, spent, TALENT } from '../rules/talents'
 import { TUNING } from '../rules/tuning'
 import type { Game, Kind, Slot, View } from '../rules/types'
-import { Reshape } from './Allegiance'
 import { Bar, Chest, Coin, Count, Gem, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RealmArt, tint } from './bits'
 import { RelicSigns } from './Signs'
 import { Crest } from './Nameplate'
@@ -110,7 +109,7 @@ function Gear({ s, g, v, go }: PageProps) {
   // He celebrates what the person chose, or a new level, not the small steps the fight makes by itself.
   const joy = `${g.acted}/${v.level}`, cheer = useRef({ joy, n: 0, power: v.power }); if (cheer.current.joy !== joy) cheer.current = { joy, power: v.power, n: cheer.current.n + (v.power > cheer.current.power ? 1 : 0) }; else cheer.current.power = v.power
   return <>
-    <div className={'plate ' + race.side}><Crest side={race.side} size={44} /><b><Seal at={g.deeds ?? 0} size={24} />{name ? `${name}, ` : ''}{race.name}<Rose n={g.climb} /><Torch g={g} />{bynameOf(g) && <small>{bynameOf(g)}</small>}</b><Ask say={tr('What decides how you fight')} title={tr('The enemy decides the weapon')} tip={<StanceTip now={v.stance} />} /><Reshape s={s} className="pbtn" /></div>
+    <div className={'plate ' + race.side}><Crest side={race.side} size={44} /><b><Seal at={g.deeds ?? 0} size={24} />{name ? `${name}, ` : ''}{race.name}<Rose n={g.climb} /><Torch g={g} />{bynameOf(g) && <small>{bynameOf(g)}</small>}</b><Ask say={tr('What decides how you fight')} title={tr('The enemy decides the weapon')} tip={<StanceTip now={v.stance} />} /></div>
     <section className="sheet-hero">
       <Stances v={v} at={at} onPick={setAt} />
       <PaperDoll s={s} g={g} v={v} stance={at} cheer={cheer.current.n} {...(desk && { picked: pos, onPick: (k: Slot) => setPos(pos === k ? null : k) })} />

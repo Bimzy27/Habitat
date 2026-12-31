@@ -46,7 +46,7 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
 /** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in oath.ts). sigil: the one on his nameplate (weekly.ts), which only the leaderboard gets. Never saved with the outfit. */
-export type Look = Worn & { oath?: string; sigil?: string }
+export type Look = Worn & { oath?: string; sigil?: string; plate?: string }
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 /** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */

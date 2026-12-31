@@ -44,6 +44,7 @@ import { lookOf } from '../rules/oath'
 import { Rivals } from './Rivals'
 import { Weekly } from './Weekly'
 import { weeklyOf } from '../rules/weekly'
+import { Invite } from './Invite'
 import { RanksScreen } from './Ranks'
 import { ClansScreen } from './Clans'
 import { asking } from '../../lib/clans'
@@ -191,6 +192,7 @@ export const FEATURES: Feature[] = [
   { id: 'relics', name: tr('Relics'), icon: 'relic-heart', group: 'explore', opens: 'relics', brings: () => [{ art: <Chest grade="boss" size={48} />, big: tr('Every {n} waves', { n: TUNING.wave.perFall }), small: tr('a boss drops a relic') }, { art: <ItemIcon id="relic-heart" size={46} />, big: RELICS[0].name, small: RELICS[0].effect(1) }], Page: Relics },
   { id: 'book', name: tr('Book of Deeds'), icon: 'of-tome', group: 'explore', badge: (g, v) => { const b = bookOf(g, v); return pct(Math.floor(b.n / b.of * 100) / 100) }, Page: Book },
   { id: 'ranks', name: tr('Ranks'), icon: 'tab-ranks', group: 'explore', Page: ({ s }) => <RanksScreen s={s} /> },
+  { id: 'invite', name: tr('Invite friends'), icon: 'layer-invite', group: 'explore', Page: ({ s, g, go }) => <Invite s={s} g={g} go={go} /> },
   { id: 'clans', name: tr('Clans'), icon: 'layer-clans', group: 'explore', badge: () => asking() ? num(asking()) : '', Page: ({ s }) => <ClansScreen s={s} /> },
   { id: 'stats', name: tr('Character'), icon: 'layer-mastery', group: 'explore', Page: About },
   { id: 'store', name: tr('Store'), icon: 'gem', Page: ({ g }) => <Store g={g} /> }
@@ -200,7 +202,7 @@ const short = (ms: number) => ms > 3600e3 ? tr('{n} h', { n: Math.round(ms / 360
 export function FeaturePage({ s, id, onBack, go }: { s: State; id: string; onBack: () => void; go: Go }) {
   const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!
   return <div className={'game page p-' + id} style={tint(art, v.realm)}>
-    <header className="top">{f.group && <Back onClick={onBack} />}<div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={Math.floor(g.gold)} bump /></span>}{['store', 'daily', 'pets'].includes(id) && <span className="purse" aria-label={tr('{n} gem|{n} gems', { n: gemsOf(g) })}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
+    <header className="top">{f.group && <Back onClick={onBack} />}<div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={Math.floor(g.gold)} bump /></span>}{['store', 'daily', 'pets', 'invite'].includes(id) && <span className="purse" aria-label={tr('{n} gem|{n} gems', { n: gemsOf(g) })}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
     <Ascended g={g} page={id} /><Thanked g={g} page={id} />
     <f.Page s={s} g={g} v={v} now={now} go={go} />
     {id !== 'gear' && <PowerPop power={v.power} />}

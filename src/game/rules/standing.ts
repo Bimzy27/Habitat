@@ -8,6 +8,7 @@ import { raceOf, RACES, type RaceId, type Side } from './races'
 import { streaksOf } from './signals'
 import { type Arm, isArm } from './stances'
 import { lookOf, readOath } from './oath'
+import { plateOf, readPlate } from './invite'
 import { readSigil, sigilOf } from './weekly'
 import type { Look, Slot } from './types'
 
@@ -31,9 +32,9 @@ export function bestStreak(s: State, today: DateKey) {
 /** Before there were stances the way of fighting stood beside the name. The server still asks for one and older apps still show it, so everyone sends this. */
 const STYLE = 'heavy'
 export function standing(s: State, today: DateKey, now: number): Standing & { style: string } {
-  const g = bank(s.game, Math.max(now, s.game.at)).game, v = view(g, streaksOf(s), today), k = bestStreak(s, today), sigil = sigilOf(g)
+  const g = bank(s.game, Math.max(now, s.game.at)).game, v = view(g, streaksOf(s), today), k = bestStreak(s, today), sigil = sigilOf(g), plate = plateOf(g)
   // A day of grace: a habit that ticks itself is only seen the next time the app opens.
-  return { race: raceOf(g.race).id, style: STYLE, level: v.level, power: v.power, wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: { ...lookOf(g), ...(sigil && { sigil }) }, book: g.deeds ?? 0 }
+  return { race: raceOf(g.race).id, style: STYLE, level: v.level, power: v.power, wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: { ...lookOf(g), ...(sigil && { sigil }), ...(plate && { plate }) }, book: g.deeds ?? 0 }
 }
 
 /** The same sum as private.renown in the database: evenly rising with real strength, plus 1% for each day of the streak, up to 100. */
@@ -47,5 +48,6 @@ export function readPlayer(x: Record<string, unknown> | null | undefined): Playe
   for (const [k, id] of Object.entries((x.worn ?? {}) as Record<string, unknown>)) if (typeof id === 'string' && Object.hasOwn(ITEM, id)) { if (slotsFor(ITEM[id]).includes(k as Slot)) worn[k as Slot] = id; else if (k === 'weapon' && isArm(ITEM[id].slot)) worn[ITEM[id].slot as Arm] ??= id } // older apps have one place for every weapon
   const oath = readOath((x.worn as Look | undefined)?.oath); if (oath) worn.oath = oath
   const sigil = readSigil((x.worn as Look | undefined)?.sigil); if (sigil) worn.sigil = sigil
+  const plate = readPlate((x.worn as Look | undefined)?.plate); if (plate) worn.plate = plate
   return { name: x.name, race: race.id, side: race.side, level: count(x.level) || 1, power: count(x.power), wave: count(x.wave) || 1, streak: count(x.streak), best: count(x.best), renown: count(x.renown), place: count(x.place) || null, joined: String(x.joined ?? ''), me: x.me === true, listed: x.listed !== false, bot: x.bot === true, worn, book: markAt(count(x.book)) }
 }

@@ -7,3 +7,6 @@ steps:
   - tap: { text: { matches: '^Game' } }
   - await: { visible: { text: Fed by your habits }, timeout: 60000 }
   - assert: { hidden: { text: The game hit a problem } }
+  # A page has to follow a finger (Game is left out, there a simulated phone is too slow to tell, in every version). The tour through the pages does not scroll, so this is where it would show.
+  - script: { path: ../../scripts/scroll.mjs, timeout: 280000, env: { PAGE: Today, CHECK: 'yes' } }
+  - script: { path: ../../scripts/scroll.mjs, timeout: 280000, env: { PAGE: Your habits, CHECK: 'yes' } }

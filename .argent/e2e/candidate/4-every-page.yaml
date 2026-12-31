@@ -7,11 +7,12 @@ steps:
   - echo: Keep track of food
   - tap: { text: { equals: Edit habits } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
-  # It begins right behind the footer, where a tap would open the game, so go down to the end of the page first.
-  # A page that just opened still jumps to its top on a slow phone, which would undo a swipe that came too early.
+  # A page that just opened still jumps to its top on a slow phone, so it gets a moment.
+  # Argent stops scrolling as soon as something is on the screen, also when the footer lies over it, and would then tap the footer. So the page always goes up a little further.
   - wait: 3000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - scroll-to: { target: { text: { matches: '^Food' }, role: checkbox } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^Food' }, role: checkbox }
   # Argent cannot read whether it is ticked: the tile for food on Today proves it. The page has scrolled, so Back is up there somewhere.
   - swipe: { by: { y: 0.6 }, duration: 600 }
@@ -19,42 +20,41 @@ steps:
   - scroll-to: { target: { text: { equals: Your habits } }, direction: up }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
-  # Argent takes a tile behind the footer for visible and would tap the footer. At the end of the page every tile stands clear of it.
   - echo: Food
-  - wait: 1000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - wait: 2000
   - scroll-to: { target: { text: { matches: '^Food' } } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^Food' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Body
-  - wait: 1000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - wait: 2000
   - scroll-to: { target: { text: { matches: '^Body' } } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^Body' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Calendar
-  - wait: 1000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - wait: 2000
   - scroll-to: { target: { text: { matches: '^Calendar' } } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^Calendar' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - echo: Trends
-  - wait: 1000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - wait: 2000
   - scroll-to: { target: { text: { matches: '^Trends' } } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^Trends' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
@@ -91,50 +91,50 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Daily chest
-  - wait: 1000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - wait: 2000
   - scroll-to: { target: { text: { matches: '^Daily chest' } } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^Daily chest' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Pets
-  - wait: 1000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - wait: 2000
   - scroll-to: { target: { text: { matches: '^Pets' } } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^Pets' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Journey
-  - wait: 1000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - wait: 2000
   - scroll-to: { target: { text: { matches: '^Journey' } } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^Journey' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Book of Deeds
-  - wait: 1000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - wait: 2000
   - scroll-to: { target: { text: { matches: '^Book of Deeds' } } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^Book of Deeds' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   - echo: Ranks
-  - wait: 1000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - wait: 2000
   - scroll-to: { target: { text: { matches: '^Ranks' } } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^Ranks' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
@@ -142,10 +142,10 @@ steps:
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   # It was called Stats until 1.41.
   - echo: Character
-  - wait: 1000
-  - swipe: { by: { y: -0.6 }, duration: 600 }
-  - swipe: { by: { y: -0.6 }, duration: 600 }
+  - wait: 2000
   - scroll-to: { target: { text: { matches: '^(Stats|Character)' } } }
+  - swipe: { by: { y: -0.3 }, duration: 600 }
+  - wait: 1000
   - tap: { text: { matches: '^(Stats|Character)' } }
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }

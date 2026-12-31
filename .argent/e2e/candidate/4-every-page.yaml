@@ -10,8 +10,7 @@ steps:
   # It begins right behind the footer, where a tap would open the game, so go down to the end of the page first.
   - swipe: { by: { y: -0.6 }, duration: 600 }
   - tap: { text: { matches: '^Food' }, role: checkbox }
-  - await: { visible: { text: { matches: '^Food' }, role: checkbox, checked: true }, timeout: 45000 }
-  # The page has scrolled, so Back is up there somewhere.
+  # Argent cannot read whether it is ticked: the tile for food on Today proves it. The page has scrolled, so Back is up there somewhere.
   - swipe: { by: { y: 0.6 }, duration: 600 }
   - swipe: { by: { y: 0.6 }, duration: 600 }
   - scroll-to: { target: { text: { equals: Your habits } }, direction: up }

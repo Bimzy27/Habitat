@@ -1,0 +1,284 @@
+{
+ "__inputs": [
+  {
+   "name": "DS_STREAKBOUND",
+   "label": "Streakbound database",
+   "description": "The PostgreSQL connection to Supabase",
+   "type": "datasource",
+   "pluginId": "grafana-postgresql-datasource",
+   "pluginName": "PostgreSQL"
+  }
+ ],
+ "uid": "streakbound-links",
+ "title": "Streakbound links",
+ "tags": [
+  "streakbound"
+ ],
+ "editable": true,
+ "schemaVersion": 39,
+ "version": 1,
+ "timezone": "Australia/Adelaide",
+ "refresh": "",
+ "time": {
+  "from": "now-30d",
+  "to": "now"
+ },
+ "graphTooltip": 0,
+ "templating": {
+  "list": []
+ },
+ "annotations": {
+  "list": []
+ },
+ "links": [],
+ "panels": [
+  {
+   "id": 1,
+   "type": "table",
+   "title": "Which platform brings players",
+   "description": "Everyone who opened streakbound.com/tiktok and so on. The four on top are always listed, the others once somebody came from there. Somebody who opens a link twice is two clicks.",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 8
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "filterable": false
+     },
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Made a hero, of clicks"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Came back, of heroes"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "select p.name as \"Platform\", coalesce(sum(l.clicks), 0) as \"Clicks\", coalesce(sum(l.heroes), 0) as \"Made a hero\", round(100.0 * sum(l.heroes) / nullif(sum(l.clicks), 0)) as \"Made a hero, of clicks\",\n  coalesce(sum(l.accounts), 0) as \"Made an account\", coalesce(sum(l.back), 0) as \"Came back\", round(100.0 * sum(l.back) / nullif(sum(l.heroes), 0)) as \"Came back, of heroes\"\nfrom (values (1, 'tiktok', 'TikTok'), (2, 'instagram', 'Instagram'), (3, 'youtube', 'YouTube'), (4, 'x', 'X'), (5, 'facebook', 'Facebook'), (6, 'threads', 'Threads'), (7, 'reddit', 'Reddit'), (8, 'discord', 'Discord')) as p(o, id, name) left join private.links l on l.source = p.id and l.day between ($__timeFrom()::timestamptz at time zone 'Australia/Adelaide')::date and ($__timeTo()::timestamptz at time zone 'Australia/Adelaide')::date\ngroup by p.o, p.name having p.o <= 4 or sum(l.clicks) > 0 order by coalesce(sum(l.clicks), 0) desc, p.o"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Clicks each day",
+   "description": "The four platforms we post on.",
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "always",
+      "pointSize": 8,
+      "spanNulls": false,
+      "axisBorderShow": false
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "TikTok"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#2f86ff"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Instagram"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#f2682a"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "YouTube"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#00ad8a"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "X"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d48c00"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "time_series",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "select d.day::timestamp as time, coalesce(sum(l.clicks) filter (where l.source = 'tiktok'), 0) as \"TikTok\", coalesce(sum(l.clicks) filter (where l.source = 'instagram'), 0) as \"Instagram\", coalesce(sum(l.clicks) filter (where l.source = 'youtube'), 0) as \"YouTube\", coalesce(sum(l.clicks) filter (where l.source = 'x'), 0) as \"X\"\nfrom generate_series(greatest(($__timeFrom()::timestamptz at time zone 'Australia/Adelaide')::date, date '2026-12-31'), ($__timeTo()::timestamptz at time zone 'Australia/Adelaide')::date, interval '1 day') as d(day) left join private.links l on l.day = d.day::date group by d.day order by d.day"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "table",
+   "title": "Single posts",
+   "description": "Only links with a name behind them, such as streakbound.com/youtube/day-one.",
+   "gridPos": {
+    "x": 12,
+    "y": 8,
+    "w": 12,
+    "h": 9
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "filterable": false
+     },
+     "noValue": "–"
+    },
+    "overrides": []
+   },
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "${DS_STREAKBOUND}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "${DS_STREAKBOUND}"
+     },
+     "format": "table",
+     "rawQuery": true,
+     "editorMode": "code",
+     "rawSql": "select p.name as \"Platform\", l.post as \"Post\", sum(l.clicks) as \"Clicks\", sum(l.heroes) as \"Made a hero\", sum(l.accounts) as \"Made an account\", sum(l.back) as \"Came back\"\nfrom private.links l join (values (1, 'tiktok', 'TikTok'), (2, 'instagram', 'Instagram'), (3, 'youtube', 'YouTube'), (4, 'x', 'X'), (5, 'facebook', 'Facebook'), (6, 'threads', 'Threads'), (7, 'reddit', 'Reddit'), (8, 'discord', 'Discord')) as p(o, id, name) on p.id = l.source where l.post <> '' and l.day between ($__timeFrom()::timestamptz at time zone 'Australia/Adelaide')::date and ($__timeTo()::timestamptz at time zone 'Australia/Adelaide')::date\ngroup by p.name, l.post order by 3 desc, 2 limit 100"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "text",
+   "title": "",
+   "description": "",
+   "gridPos": {
+    "x": 0,
+    "y": 17,
+    "w": 24,
+    "h": 3
+   },
+   "options": {
+    "mode": "markdown",
+    "content": "Clicks are counted by the link itself, previews made by the platforms left out. The other steps are counted once for each new player, on the web version only: whoever goes on to install the Android app is not followed there."
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   }
+  }
+ ]
+}

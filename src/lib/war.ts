@@ -17,7 +17,7 @@ export const useWar = () => useSyncExternalStore(f => { subs.add(f); return () =
 export const clearWar = () => { ask++; turn++; w = none(); subs.forEach(f => f()) }
 
 const SAYS: Record<string, string> = {
-  other_side: tr('Your hero is on the other side, so you cannot march with this clan.'), not_member: tr('You are not in this clan any more.'), no_battle: tr('This battle cannot be watched any more.')
+  not_member: tr('You are not in this clan any more.'), no_battle: tr('This battle cannot be watched any more.')
 }
 /** Asks how things stand, and hands in the week of whoever marches. When a battle is due, the server is asked to fight it first. False when nothing came back. */
 export async function loadWar(user: string, numbers: { week: string; done: number; usual: number } | null = null): Promise<boolean> {

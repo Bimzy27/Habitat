@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { type Call, type Clan, type Found, readClans, readFound } from '../game/rules/clan'
 import type { Flag } from '../game/rules/banner'
+import type { Side } from '../game/rules/races'
 import { readPlayer, type Player } from '../game/rules/standing'
 import { today } from './dates'
 import { call, type Sort } from './ranks'
@@ -42,6 +43,7 @@ const then = async (name: string, args: object, pick?: string) => { const got = 
 export const makeClan = (name: string) => then('clan_make', { wanted: name })
 export const renameClan = (id: string, name: string) => then('clan_rename', { which: id, wanted: name })
 export const setBanner = (id: string, banner: Flag) => then('clan_banner', { which: id, banner })
+export const setSide = (id: string, wanted: Side) => then('clan_side', { which: id, wanted })
 export const lookClan = async (code: string): Promise<Found | null> => readFound(await ask('clan_look', { invite: code }))
 export const joinClan = (code: string) => then('clan_join', { invite: code })
 export const answerClan = (id: string, yes: boolean) => then('clan_answer', { which: id, yes }, yes ? id : undefined)

@@ -1,4 +1,4 @@
-import { TAU, H, GY, ZOOM, TOP, $r, mix, clamp, EASE } from './util.js'
+import { TAU, H, GY, ZOOM, TOP, $r, mix, clamp, EASE, hash, band, blend, BEAST } from './util.js'
 import { form, oval, poly } from './brush.js'
 import { Painted, picture } from './painted.js'
 import { ART } from './gear.js'
@@ -12,7 +12,7 @@ const KIND = { // what each kind of habit looks like when it fires: [core, light
   water: ['#ffffff', '#dcfaff', '#4fd8ff', '#1a7fe8'], rest: ['#ffffff', '#efe6ff', '#b99aff', '#6a48e0'], focus: ['#ffffff', '#ffe2fa', '#ff74d8', '#a52be0']
 }
 const GOLD = ['#ffffff', '#fff6c8', '#ffd24a', '#f0921a'], PARTY = ['#ffd24a', '#ff6b8a', '#5de2ff', '#7df29a', '#c79bff', '#ffffff']
-const SPRITES = {}, UNIT = { dot: 46, coin: 36, shard: 44, leaf: 27 }
+const INK = '#0d0716', SPRITES = {}, UNIT = { dot: 46, coin: 36, shard: 44, leaf: 27, rock: 34 }
 const rgba = (c, a) => `rgba(${[1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join()},${a})`
 const sprite = (kind, c) => SPRITES[kind + c] ||= (() => {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), N = 96, m = N / 2; cv.width = cv.height = N; g.translate(m, m)
@@ -23,6 +23,7 @@ const sprite = (kind, c) => SPRITES[kind + c] ||= (() => {
   else if (kind === 'dot') round(0, 0, UNIT.dot, c)
   else if (kind === 'coin') { const s = UNIT.coin; round(0, 0, s * 1.24, '#7a430a'); round(0, 0, s, '#ffb92e'); round(-s * .1, -s * .14, s * .7, '#ffe27a'); round(-s * .36, -s * .4, s * .2, '#ffffff') }
   else if (kind === 'shard') { const s = UNIT.shard; g.fillStyle = c; g.fill(poly([[-s, s * .4], [s * .2, -s], [s, s * .5]], s * .11)); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill(poly([[-s * .4, 0], [s * .2, -s], [s * .3, 0]], s * .06)) }
+  else if (kind === 'rock') { const s = UNIT.rock, all = [[-s, s * .25], [-s * .55, -s * .7], [s * .2, -s], [s * .95, -s * .3], [s * .7, s * .7], [-s * .45, s * .8]]; g.fillStyle = g.strokeStyle = INK; g.lineJoin = 'round'; g.lineWidth = s * .36; g.stroke(poly(all)); g.fillStyle = blend(c, '#fff3d6', .1); g.fill(poly(all)); g.fillStyle = blend(c, '#fff3d6', .48); g.fill(poly([[-s * .55, -s * .7], [s * .2, -s], [s * .95, -s * .3], [s * .1, -s * .05]])) }
   else if (kind === 'leaf') { const s = UNIT.leaf; g.fillStyle = c; g.fill(form([[-s * 1.7, 0, 1], [0, -s * .8], [s * 1.7, 0, 1], [0, s * .8]])) }
   else { glow(m * .6, .42); const star = (R, w, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, b = a + Math.PI / 4; i ? g.lineTo(Math.cos(a) * R, Math.sin(a) * R) : g.moveTo(R, 0); g.quadraticCurveTo(Math.cos(b) * w * .4, Math.sin(b) * w * .4, Math.cos(a + Math.PI / 2) * R, Math.sin(a + Math.PI / 2) * R) } g.fill() }; star(m * .98, m * .24, c); star(m * .5, m * .1, '#ffffff'); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, m * .09, 0, TAU); g.fill() }
   return cv
@@ -52,16 +53,21 @@ class Fx extends Painted {
   many(n, fn) { for (let i = 0; i < (this.lite ? Math.ceil(n * .45) : n); i++) this.p(fn(i)) }
   twinkle(x, y, c, s = 9, o = {}) { this.p({ k: 'twinkle', x, y, c, s: s * $r(.6, 1.3), life: $r(.3, .7), rot: $r(-.4, .4), vr: $r(-1.4, 1.4), ...o }) }
   impact(x, y, R, crit) {
-    const B = this.fx; this.p({ k: 'flare', x, y: y + $r(-6, 6), s: R * (crit ? 1.7 : 1.1), life: crit ? .18 : .13, rot: $r(-.6, .6) }); if (this.P.filter(p => p.k === 'glow' && p.t < .1).length < 2) this.p({ k: 'glow', x, y, c: B[2], s: R * (crit ? 5 : 3.2), life: .22 })
+    const B = this.fx, heavy = crit && !this.P.some(p => p.k === 'crit' && p.t < .1); if (!crit) this.p({ k: 'flare', x, y: y + $r(-6, 6), s: R * .85, life: .12, rot: $r(-.6, .6) }); if (this.P.filter(p => p.k === 'glow' && p.t < .1).length < 2) this.p({ k: 'glow', x, y, c: B[2], s: R * (crit ? 4.4 : 2.6), life: .22 })
     this.many(crit ? 14 : 7, () => ({ k: 'spark', x, y, vx: $r(40, 380), vy: $r(-300, 90), g: 520, s: $r(1, 2.4), life: $r(.18, .45) })); this.many(crit ? 9 : 4, () => ({ k: 'twinkle', x: x + $r(-R, R), y: y + $r(-R, R), c: Math.random() < .6 ? B[2] : '#ffffff', s: $r(5, crit ? 17 : 11), vx: $r(-160, 460), vy: $r(-420, 140), d: 5, life: $r(.3, .7), rot: $r(-.4, .4) }))
-    if (crit && !this.P.some(p => p.k === 'rays' && p.t < .1)) { this.p({ k: 'rays', x, y, c: B[1], s: R * 4.2, life: .26, rot: $r(TAU), n: 11 }); this.p({ k: 'ring', x, y, s: R * .5, life: .3 }); this.many(6, () => ({ k: 'shard', x, y, c: B[2], vx: $r(-60, 320), vy: $r(-320, -60), g: 760, s: $r(3, 6.5), vr: $r(-14, 14), rot: $r(TAU), life: $r(.4, .8) })); this.zoom = Math.max(this.zoom, .7); this.shake = Math.max(this.shake, 6) }
+    if (heavy) { this.p({ k: 'crit', x, y, c: B, s: clamp(R * 1.5, 40, 62), life: .34, rot: $r(-.75, .1), seed: $r(9) }); this.many(6, () => ({ k: 'shard', x, y, c: B[2], vx: $r(-60, 320), vy: $r(-320, -60), g: 760, s: $r(3, 6.5), vr: $r(-14, 14), rot: $r(TAU), life: $r(.4, .8) })); this.zoom = Math.max(this.zoom, .7); this.shake = Math.max(this.shake, 6) }
+  }
+  /** Something heavy meets the ground: a low wall of dust rolls out to both sides and chunks of it fly. k: how heavy, about 1. */
+  heave(x, k = 1) {
+    this.p({ k: 'wave', x, y: GY + 3, s: k, life: .5 + k * .16, lo: blend(this.R.turf, INK, .25), hi: blend(this.R.turf, '#fff3d6', .26), seed: $r(99) })
+    this.many(5 + k * 6, i => { const d = i % 2 ? 1 : -1; return { k: 'rock', x: x + d * $r(6, 30), y: GY - 4, c: this.R.turf, vx: d * $r(90, 330) * k, vy: -$r(120, 330) * k, g: 980, s: $r(3, 7.5) * k ** .5, rot: $r(TAU), vr: d * $r(4, 13), life: $r(.55, 1) } })
   }
   // pay: what he carried (rules/coin.ts). Without it, outside the app's own fight, the coins are only for show.
   burst(x, y, R, boss, pay, rank = 0) {
-    const B = this.fx; this.p({ k: 'glow', x, y, c: B[2], s: R * (boss ? 9 : 4.4), life: boss ? .9 : .35 }); this.p({ k: 'ring', x, y, s: R * .7, life: boss ? .7 : .32 }); this.many(boss ? 12 : 5, i => ({ k: 'puff', x: x + $r(-R, R) * .6, y: y + $r(-R, R) * .7, vx: $r(-60, 60), vy: $r(-70, 10), s: R * $r(.22, .5), life: $r(.35, .7) }))
+    const B = this.fx; this.p({ k: 'glow', x, y, c: B[2], s: R * (boss ? 6 : 4.4), life: boss ? .7 : .35 }); this.p({ k: 'ring', x, y, s: R * .7, life: boss ? .7 : .32 }); this.many(boss ? 3 : 5, i => ({ k: 'puff', x: x + $r(-R, R) * .6, y: y + $r(-R, R) * .7, vx: $r(-60, 60), vy: $r(-70, 10), s: R * $r(.22, .5), life: $r(.35, .7) }))
     this.many(boss ? 40 : 9, () => { const a = $r(TAU), v = $r(120, boss ? 1100 : 560); return { k: 'twinkle', x, y, c: Math.random() < .5 ? B[2] : GOLD[2], vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 90, d: 4.2, s: $r(6, boss ? 22 : 13), life: $r(.4, boss ? 1.3 : .8), rot: $r(-.4, .4), vr: $r(-3, 3) } })
     this.many(pay ? Math.min(pay.coins, boss ? 34 : 3 + rank * 2) : boss ? 34 : 3, i => ({ k: 'coin', total: pay?.total, x, y, vx: $r(-110, 170) * (boss ? 1.5 : 1), vy: $r(-330, -170) * (boss ? 1.25 : 1), g: 820, s: $r(4.6, 6.2), rot: $r(TAU), hold: $r(.45, .8) + i * .02, life: 2.4 }))
-    if (boss) { for (let i = 0; i < 3; i++) this.p({ k: 'rays', x, y, c: i % 2 ? GOLD[1] : B[2], s: 210 - i * 40, life: .9 + i * .15, rot: $r(TAU), vr: i % 2 ? .8 : -.8, n: 9 + i * 2, wait: i * .1 }); this.p({ k: 'beam', x, y: GY, c: GOLD[1], s: 46, life: 1.1 }); this.p({ k: 'shock', x, y: GY, s: 20, life: .7 }); this.confetti(60) }
+    if (boss) { for (let i = 0; i < 3; i++) this.p({ k: 'rays', x, y, c: i % 2 ? GOLD[1] : B[2], s: 210 - i * 40, life: .9 + i * .15, rot: $r(TAU), vr: i % 2 ? .8 : -.8, n: 9 + i * 2, wait: i * .1 }); this.p({ k: 'beam', x, y: GY, c: GOLD[1], s: 46, life: 1.1 }); this.heave(x, 1.1); this.many(12, () => ({ k: 'rock', x: x + $r(-R, R), y: y + $r(-R, R), c: BEAST[this.R.id][0], vx: $r(-240, 340), vy: $r(-420, -60), g: 620, s: $r(4, 10), rot: $r(TAU), vr: $r(-9, 9), life: $r(1, 1.6) })); this.confetti(60) }
   }
   crater(x, big) { this.p({ k: 'glow', x, y: GY - 10, c: this.fx[2], s: big ? 170 : 90, life: .4 }); this.many(big ? 18 : 8, () => ({ k: 'shard', x: x + $r(-30, 30), y: GY - 4, c: Math.random() < .5 ? this.R.turf : this.fx[2], vx: $r(-220, 260), vy: $r(-420, -120), g: 900, s: $r(3, 8), rot: $r(TAU), vr: $r(-12, 12), life: $r(.5, 1) })); this.zoom = Math.max(this.zoom, big ? 1.4 : .8); if (big) this.p({ k: 'rays', x, y: GY - 6, c: this.fx[1], s: 230, life: .4, rot: $r(TAU), n: 13 }) }
   confetti(n) { this.many(n, () => ({ k: 'confetti', x: $r(this.W), y: $r(TOP - 60, TOP + 60), c: PARTY[$r(PARTY.length) | 0], vx: $r(-40, 40), vy: $r(60, 210), g: 60, s: $r(4, 7.5), rot: $r(TAU), vr: $r(-7, 7), life: $r(1.8, 3.2) })) }
@@ -98,7 +104,7 @@ class Fx extends Painted {
   /** One of the small solid things (UNIT), s its size. Squeezed to w of its width, turned by rot. */
   chip(kind, c, x, y, s, rot = 0, w = 1) { const g = this.g, d = 96 / UNIT[kind] * s; if (!rot && w === 1) return void g.drawImage(sprite(kind, c), x - d / 2, y - d / 2, d, d); g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(w, 1); g.drawImage(sprite(kind, c), -d / 2, -d / 2, d, d); g.restore() }
   spark(p) {
-    const g = this.g, u = p.t / p.life, f = 1 - u, a = g.globalAlpha; if (this.emit) return ['twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc', 'spoil'].includes(p.k)
+    const g = this.g, u = p.t / p.life, f = 1 - u, a = g.globalAlpha; if (this.emit) return ['twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc', 'spoil', 'rock', 'wave', 'breath', 'crit'].includes(p.k)
     switch (p.k) {
       case 'skill': drawSkill(g, p); break
       case 'proc': drawProc(g, p); break
@@ -111,6 +117,15 @@ class Fx extends Painted {
       case 'spoil': { const c = picture(p.id); if (c) { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.drawImage(c, -p.s / 2, -p.s / 2, p.s, p.s); g.restore() } break }
       case 'coin': this.chip('coin', '', p.x, p.y, p.s, 0, Math.max(.16, Math.abs(Math.cos(p.t * 9 + p.rot)))); break
       case 'shard': g.globalAlpha = clamp(f * 3); this.chip('shard', p.c, p.x, p.y, p.s, p.rot); break
+      case 'rock': g.globalAlpha = clamp(f * 5); this.chip('rock', p.c, p.x, p.y, p.s, p.rot); break
+      case 'wave': { // puffs of dust that roll outwards, big in front, and shrink away. Stamps, two tones
+        const go = EASE.o(u), d = (22 + go * 172) * p.s; for (const [c, k, up] of [[p.lo, 1, 0], [p.hi, .68, .3]]) for (const q of [-1, 1]) for (let i = 0; i < 7; i++) { const h = hash(p.seed + i * 3 + q), v = i / 6, r = (i ? 9 + h * 9 - v * 3 : 21) * p.s * Math.sin(Math.PI * clamp(.24 + u * .76 + v * .2)); if (r > .6) this.chip('dot', c, p.x + q * d * (1 - v * .7 - h * .07) + r * up * .5, p.y - r * (.35 + up) - h * 20 * go * (1 - v * .4) * p.s * (i ? 1 : .2), r * k) } break }
+      case 'breath': { g.fillStyle = p.c; for (let i = 0; i < 4; i++) { const t = clamp(u * 1.5 - i * .15); if (t <= 0 || t >= 1) continue; const r = 40 + t * 640, w = (1 - t) * (9 - i), half = .5 - t * .14, o = [], n = []; for (let j = 0; j <= 10; j++) { const v = j / 10 * 2 - 1, b = Math.PI + v * half, h = w * (1 - v * v); o.push([Math.cos(b) * (r + h), Math.sin(b) * (r + h)]); n.unshift([Math.cos(b) * (r - h), Math.sin(b) * (r - h)]) } g.globalAlpha = .7 * (1 - t); g.save(); g.translate(p.x, p.y); g.fill(band(o, n)); g.restore() } break }
+      case 'crit': { // one picture of pure contrast, ink and white, then the colour of his blade bursting open. Long towards where the blow went
+        const first = p.t < .05, z = first ? 1 : 1 - EASE.s(clamp((u - .15) / .6)), s = p.s, R = [2, .5, .95, .42, .78, .5, 1.05, .46, 1.2, .5, .9, .4, 1, .52, 1.25, .6], star = (k, hole) => poly(R.map((r, i) => { const b = i / 16 * TAU, d = s * (i % 2 ? .4 * hole : r * (.86 + .22 * Math.sin(p.seed * 7 + i * 3)) * k); return [Math.cos(b) * d, Math.sin(b) * d] })), lay = (c, k, h) => { g.fillStyle = c; g.fill(star(k, h)) }
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.lineJoin = 'miter'; g.miterLimit = 4
+        if (first) { lay(INK, 1.15, 1.3); lay('#ffffff', .6, .8) } else if (z > .02) { g.strokeStyle = INK; g.lineWidth = 7 * z; const o = star(.5 + .6 * z, z); g.stroke(o); g.fillStyle = p.c[3]; g.fill(o); lay(p.c[2], .84 * (.4 + .6 * z), .82 * z); lay(p.c[0], .5 * z, .5 * z) }
+        if (!first) { const w = 1 - u, go = EASE.o(u); for (const [b, l] of [[0, 1], [.8, .55], [-.85, .6], [2.5, .4], [-2.4, .42]]) { g.save(); g.rotate(b); const d = s * (.75 + go * 1.5 * l), q = s * (.3 + l * .5) * w; g.fillStyle = INK; g.fill(poly([[d - q - 5, 0], [d, -7 * w - 2], [d + q + 7, 0], [d, 7 * w + 2]])); g.fillStyle = b ? p.c[2] : p.c[1]; g.fill(poly([[d - q, 0], [d, -5 * w], [d + q, 0], [d, 5 * w]])); g.restore() } } g.restore(); break }
       case 'confetti': g.save(); g.translate(p.x + Math.sin(p.t * 3 + p.s * 9) * 9, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.t * 8 + p.s * 5)); g.globalAlpha = clamp(f * 3); g.fillStyle = p.c; g.fillRect(-p.s * .5, -p.s, p.s, p.s * 2); g.restore(); break
       case 'puff': g.globalAlpha = f * .8; this.chip('dot', '#ffffff', p.x, p.y, p.s * (.7 + EASE.o(u) * .9) * (1 - u * .35)); break
       default: return false

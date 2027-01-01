@@ -51,12 +51,22 @@ const STILLS = import.meta.glob<string>('../../assets/realms/*.webp', { eager: t
 /** The still picture of a realm, made from its scenery with `npm run art -- realms --save all`. */
 export const realmStill = (realm: number) => STILLS[`../../assets/realms/${realm}.webp`]
 export function RealmArt({ i }: { i: number }) { return <img className="realm-art" src={realmStill(i)} alt="" /> }
+const PLACES = import.meta.glob<string>('../../assets/places/*.webp', { eager: true, import: 'default', query: '?url' })
+/** Where he fishes in a realm, and what the mine is made of there: four blocks side by side. */
+export const waterOf = (realm: number) => PLACES[`../../assets/places/water-${realm}.webp`]
+export const rockOf = (realm: number) => PLACES[`../../assets/places/rock-${realm}.webp`]
 export const tint = (art: Art | null, realm: number) => { const p = art?.palette[realm] ?? { dark: '#0c2423', panel: '#1a4740', rim: '#f4ffb4', hot: '#a4ee6c' }; return { '--g-dark': p.dark, '--g-panel': p.panel, '--g-rim': p.rim, '--g-hot': p.hot } as React.CSSProperties }
 
 /** A chest, closed. The big one that opens is played by trove.ts. */
 export const Chest = ({ grade, size = 40 }: { grade: Grade; size?: number }) => <img className="chest" src={closed(grade)} width={size} height={size * BOX.h / BOX.w} alt="" aria-hidden draggable={false} />
-export const Coin = ({ size = 16 }: { size?: number }) => <svg className="coin" width={size} height={size} viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="10.500" fill="#f2a81d" stroke="#6b3d08" strokeWidth="2" /><circle cx="11.400" cy="11.200" r="7.600" fill="#ffd34d" /><path d="M12 6.500l1.600 3.500 3.800.400-2.800 2.600.800 3.800-3.400-1.900-3.400 1.900.800-3.800L6.600 10.400l3.800-.400z" fill="#f2a81d" /><path d="M6 8a7 7 0 0 1 4-3.200" stroke="#fff6cf" strokeWidth="1.800" strokeLinecap="round" fill="none" /></svg>
-export const Gem = ({ size = 16 }: { size?: number }) => <svg className="coin" width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="M6.500 3h11L23 9.500 12 22 1 9.500z" fill="#d61f56" stroke="#3d0620" strokeWidth="2" strokeLinejoin="round" /><path d="M2.500 9.500H8L12 20z" fill="#8a0f3e" /><path d="M7 4.200h10l-1 5.300H8z" fill="#ff5c86" /><path d="M17 4.200l4.500 5.300H16z" fill="#ffb3c6" /></svg>
+/** Something painted as a plain picture, for what has to be there before the art engine is. */
+const PLAIN = import.meta.glob<string>('../../assets/items/{coin,gem,float,soil,seal-*}.webp', { eager: true, import: 'default', query: '?url' })
+export const plain = (id: string) => PLAIN[`../../assets/items/${id}.webp`]
+export const Plain = ({ id, size, className = '' }: { id: string; size: number; className?: string }) => <img className={className} src={plain(id)} width={size} height={size} alt="" aria-hidden draggable={false} />
+/** Large coins and gems are painted. Beside a number they are so small that a painting would only be a blur, so there they stay drawn. */
+const LARGE = 30
+export const Coin = ({ size = 16 }: { size?: number }) => size >= LARGE ? <Plain className="coin" id="coin" size={size} /> : <svg className="coin" width={size} height={size} viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="10.500" fill="#f2a81d" stroke="#6b3d08" strokeWidth="2" /><circle cx="11.400" cy="11.200" r="7.600" fill="#ffd34d" /><path d="M12 6.500l1.600 3.500 3.800.400-2.800 2.600.800 3.800-3.400-1.900-3.400 1.900.800-3.800L6.600 10.400l3.800-.400z" fill="#f2a81d" /><path d="M6 8a7 7 0 0 1 4-3.200" stroke="#fff6cf" strokeWidth="1.800" strokeLinecap="round" fill="none" /></svg>
+export const Gem = ({ size = 16 }: { size?: number }) => size >= LARGE ? <Plain className="coin" id="gem" size={size} /> : <svg className="coin" width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="M6.500 3h11L23 9.500 12 22 1 9.500z" fill="#d61f56" stroke="#3d0620" strokeWidth="2" strokeLinejoin="round" /><path d="M2.500 9.500H8L12 20z" fill="#8a0f3e" /><path d="M7 4.200h10l-1 5.300H8z" fill="#ff5c86" /><path d="M17 4.200l4.500 5.300H16z" fill="#ffb3c6" /></svg>
 /** The fill slides in from the left, so its round tip keeps its shape. It flashes when a bar is filled or starts over. */
 export function Bar({ value, max, label, kind }: { value: number; max: number; label: string; kind: 'xp' | 'boss' | 'wave' | 'life' }) {
   const ref = useRef<HTMLDivElement>(null), at = max ? Math.min(1, Math.max(0, value / max)) : 0, was = useRef(at)

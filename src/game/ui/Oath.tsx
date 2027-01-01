@@ -24,7 +24,7 @@ import './oath.css'
 const O = TUNING.oath, art = (k: OathKind, form: number) => `oa-${k}-${form}`
 const nameOf = (k: OathKind) => OATHS.find(o => o.id === k)!.name
 const stanceOf = (k: OathKind) => STANCES.find(s => s.arm === OATHS.find(o => o.id === k)!.arm)!.id
-const Rules = () => <Gives list={[{ art: <HabitIcon name="tab-today" size={46} />, big: tr('{n} full days', { n: O.days }), small: tr('for each of six steps') }, { art: <ItemIcon id="layer-mine" size={46} />, big: tr('A deed'), small: tr('a different one every time') }, { art: <ItemIcon id={art('blade', 3)} size={46} />, big: tr('It grows'), small: tr('in your hand, for all to see') }]} />
+const Rules = () => <Gives list={[{ art: <HabitIcon name="tab-today" size={46} />, big: tr('{n} full days', { n: O.days }), small: tr('for each of six steps') }, { art: <ItemIcon id="tool-mine" size={46} />, big: tr('A deed'), small: tr('a different one every time') }, { art: <ItemIcon id={art('blade', 3)} size={46} />, big: tr('It grows'), small: tr('in your hand, for all to see') }]} />
 
 /** The three shapes, the ones to come in the dark. */
 const Shapes = ({ kind, form }: { kind: OathKind; form: number }) => <div className="shapes" aria-hidden>{[1, 2, 3].map(n => <span key={n} className={n <= form ? 'on' : ''}><ItemIcon id={art(kind, n)} size={n === 3 ? 92 : 78} /></span>)}</div>

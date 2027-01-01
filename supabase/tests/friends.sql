@@ -8,6 +8,9 @@ set request.uid = '00000000-0000-0000-0000-0000000000f2'; select public.claim_na
 set request.uid = '00000000-0000-0000-0000-0000000000f3'; select public.claim_name('PalXThree', t.hero('orc', 900, 5));
 select t.is('found by the start, but not who is hidden, and _ is only a letter', t.names(public.find_players('pal_')), 'Pal_One'); select t.is('the whole name finds anyone', t.names(public.find_players('pal_two')), 'Pal_Two'); select t.is('two letters are too few', public.find_players('pa'), '[]'::jsonb);
 select t.is('strangers see no week and no habits', (select x ? 'week' or x ? 'habits' from jsonb_array_elements(public.find_players('pal_two')) x), false);
+-- By the code of their link, also who is hidden, in any case of letters, and nobody by half of one.
+set request.uid = '00000000-0000-0000-0000-0000000000f2'; select set_config('t.pal', public.invite_news(0) ->> 'code', false); select t.is('not oneself', public.find_players(current_setting('t.pal')), '[]'::jsonb); set request.uid = '00000000-0000-0000-0000-0000000000f1';
+select t.is('the code finds its player', t.names(public.find_players(upper(current_setting('t.pal')))), 'Pal_Two'); select t.is('half a code finds nobody', public.find_players(left(current_setting('t.pal'), 7)), '[]'::jsonb);
 -- One asks, and nothing is seen until the other says yes.
 set request.uid = '00000000-0000-0000-0000-0000000000f1'; select t.fails('select public.ask_friend(''Pal_One'')', 'no_player'), t.fails('select public.ask_friend(''Nobody'')', 'no_player'); select t.is('asked', public.ask_friend('pal_two'), 'asked'); select t.is('asked twice is once', public.ask_friend('Pal_Two'), 'asked');
 select t.is('waiting', t.names(public.friends() -> 'asked') || '/' || t.names(public.friends() -> 'friends'), 'Pal_Two/'); select t.fails('select public.answer_friend(''Pal_Two'', true)', 'no_player');

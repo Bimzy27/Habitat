@@ -86,6 +86,7 @@ export function Invite({ s, g, go }: { s: State; g: Game; go: Go }) {
       <ul className={guests.length ? '' : 'nobody'}>{(guests.length ? guests : [{ id: '', reached: 0, name: tr('Your first friend'), race: null }]).map(f => <Row key={f.id} g={g} f={f} />)}</ul></section>
     {news.by && <p className="since">{news.by.name ? tr('{name} invited you', { name: news.by.name }) : tr('A friend invited you')}</p>}
     {user && news.open && <Code user={user} streak={streak} />}
+    {user && named && <button className="link" onClick={() => go('friends')}>{tr('Add a friend')}</button>}
     {user && !named && <button className="link" onClick={() => go('ranks')}>{tr('Choose a name, so friends know who invites them')}</button>}
     {enter && <SignIn first={enter} onClose={() => setEnter(null)} />}
   </div>

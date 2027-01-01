@@ -1,7 +1,15 @@
+import { App } from '@capacitor/app'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 export const isAndroid = Capacitor.getPlatform() === 'android', isIOS = Capacitor.getPlatform() === 'ios'
 /** The app on a phone, as opposed to the web version. */
 export const isPhone = isAndroid || isIOS
+const opened: string[] = [], ears = new Set<(url: string) => void>()
+/** Every address the app was opened with, also those from before anybody listened. Use this and never the plugin itself: it hands the one that started the app to whoever asks first, and to nobody else. */
+export function onOpened(f: (url: string) => void) {
+  if (!isPhone) return
+  if (!ears.size) App.addListener('appUrlOpen', o => { opened.push(o.url); ears.forEach(g => g(o.url)) })
+  ears.add(f); opened.forEach(f)
+}
 export interface PhoneApp { name: string; packageName: string }
 interface AppUsagePlugin {
   hasAccess(): Promise<{ granted: boolean }>

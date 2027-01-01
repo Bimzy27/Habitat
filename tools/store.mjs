@@ -4,7 +4,8 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
 const iphone = !!arg('iphone'), out = arg('out') || (iphone ? 'out/store/iphone' : 'out/store'), raw = out + '/raw', only = arg('only') ? String(arg('only')).split(',').map(Number) : null, take = Object.fromEntries(String(arg('take') || '').split(',').filter(Boolean).map(x => x.split('=')))
 mkdirSync(raw, { recursive: true }); mkdirSync(out, { recursive: true })
-const url = await serve('dev'), b = await browser(), wait = ms => new Promise(r => setTimeout(r, ms))
+// From the finished app (npm run build first): a dev server hands out each painting on its own, and with so many of them Chrome gives up and the fight stays empty.
+const url = await serve('preview'), b = await browser(), wait = ms => new Promise(r => setTimeout(r, ms))
 const tab = (page, n) => page.locator('nav').getByRole('button', { name: n }).click(), feature = async (page, n) => { await tab(page, 'Game'); await wait(1500); await page.locator('.gtiles').getByRole('button', { name: new RegExp('^' + n) }).click(); await page.locator('.page').waitFor(); await wait(2500); await page.keyboard.press('Escape'); await wait(500) }
 /** A pet that was just found stands in the way of the picture. */
 const met = async page => { const x = page.getByRole('button', { name: /followed you home/ }); if (!await x.count()) return; await x.click(); const d = page.getByRole('dialog', { name: 'A new pet' }), yes = d.getByRole('button', { name: 'Walk with me' }); await d.waitFor(); while (await yes.count()) { await yes.click(); await wait(900) } await page.keyboard.press('Escape'); await wait(600); const back = page.getByRole('button', { name: 'Back', exact: true }); if (await back.count()) await back.first().click(); await wait(2500) }
@@ -39,7 +40,7 @@ for (const [i, [race, profile, words, get, wave = 0]] of SHOTS.entries()) {
     } catch (e) { bad++; console.log(`✕ ${n} ${words.join(' ')}: ${String(e).slice(0, 300)}`); await page.screenshot({ path: `${raw}/${n}-failed.png` }).catch(() => {}); await c.close(); continue }
     await c.close()
   }
-  const p = await b.newPage({ viewport: iphone ? { width: 1320, height: 2868 } : { width: 1080, height: 1920 } }); await p.goto(url + 'tools/caption.html')
+  const p = await b.newPage({ viewport: iphone ? { width: 1320, height: 2868 } : { width: 1080, height: 1920 } }); await p.route(u => u.href.startsWith(url), r => r.fulfill({ path: '.' + new URL(r.request().url()).pathname })) /* the finished app does not carry the caption */; await p.goto(url + 'tools/caption.html')
   await p.evaluate(async ([[one, two], d, as]) => { const s = document.createElement('section'), h = document.createElement('h1'), box = document.createElement('div'), gold = document.createElement('b'), img = new Image(); s.className = as; gold.textContent = two; box.append(one, document.createElement('br'), gold); h.append(box); img.src = d; s.append(h, document.createElement('hr'), img); document.body.append(s); await img.decode(); await document.fonts.load('92px L'); await document.fonts.ready }, [words, 'data:image/png;base64,' + readFileSync(file(take[n] ?? 1), 'base64'), iphone ? 'iphone' : ''])
   await p.screenshot({ path: `${out}/screenshot-${n}.png` })
   // The App Store wants the middle size and takes the large one beside it: the same picture, a little smaller.

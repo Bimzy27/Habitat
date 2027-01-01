@@ -8,6 +8,11 @@ steps:
   # The button rises into place. Tapped too early, the plate below it is hit, which leads to the game.
   - wait: 2000
   - tap: { text: Open 2 chests }
+  - wait: 5000
+  - when: { hidden: { text: { equals: Open the chest } } }
+    steps:
+      - echo: The tap got lost, tapping again
+      - tap: { text: Open 2 chests }
   - await: { visible: { text: { equals: Open the chest } }, timeout: 60000 }
   - tap: { text: { equals: Open the chest } }
   - await: { visible: { text: Ember Heart }, timeout: 120000 }

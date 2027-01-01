@@ -64,7 +64,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Pets | `npm run smoke -- --walk pets --narrow --big` | `shots/pet*.png`, each of them in the fight. For how they live on their page `npm run art -- pets`, their greater forms `pets-2` and `pets-3` |
 | Asking for a rating (`lib/rating.ts`) | `npm run smoke -- --walk android --play`, and once without `--play` | nothing if green. Google's own card only shows in a copy installed from Google Play |
 | Sound and music (`lib/sound.ts`) | `npm run smoke -- --walk sound` | it checks what plays where, not whether it is nice: only ears can |
-| `lib/faults.ts`, error reports | `npm run smoke -- --walk faults` | it catches the reports before they leave |
+| `lib/faults.ts`, error reports, `lib/again.ts` (a page that does not open) | `npm run smoke -- --walk faults` | it catches the reports before they leave |
 | Leaderboard, profiles, account, the page Character (`ui/Me.tsx`) | `npm run smoke -- --walk ranks` | it uses a pretend account service |
 | Clans (`rules/clan.ts`, `lib/clans.ts`, `ui/Clans.tsx`) | `npm run smoke -- --walk clans --narrow --big`, and `--wide` | `shots/clans-*.png`. It uses a pretend account service |
 | Friends, what they see, copying habits (`screens/Friends.tsx`, `lib/together.ts`, `lib/friends.ts`) | `npm run smoke -- --walk friends --access`, and `--wide` | `shots/friends-*.png`. It uses a pretend account service |
@@ -181,6 +181,8 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - Nothing a person typed may be in one. `clean` drops whatever stands in quotes and errors from a server are cut to their code, so never put a name into an error message without quotes. A new field needs a line in the privacy policy and the Data safety form, and the test that lists the fields.
   - Call `fault('where', e)` only for what should not happen: no lost connection, no wrong password. Every new kind of error sends the owner an alert.
   - The dashboard "Streakbound errors" (`supabase/errors.json`) and two alert rules are in the Grafana folder Streakbound: an error not seen for two weeks, and errors in 10 openings within an hour. Both look only at `production`, so simulated phones stay out.
+  - `lib/again.ts` opens the app from `main.tsx`: a file that does not arrive is asked for again past the browser's memory, then the page loads once more, and only then it says so (fault `open`). Never give `/assets/*` a long life in `.github/site/_headers`: Cloudflare puts it on "no such file" too, and one such answer shut people out for good.
+  - `FightMoved` is no fault to mend: on Android the fight's thread is not told to draw, and the fight goes on by itself on the page. Every simulated phone reports it once.
   - `npm run trace -- <version> <file:line:column>` turns a place from a report into the line in the source.
 - `src/lib/ai.ts` Claude and Gemini calls. Keys are the user's own, stay on the device and are left out of backups. Never put a key in the repo. Anthropic does not let apps like this use a Claude plan's login or usage, so do not add a claude.ai sign-in for estimates. Max and Ultra plans include API credits that work with a key.
 - `src/lib/memory.ts` keeps AI use low: remembered meals, foods learned from the log, spending totals. `look.ts` compares photos on the device. Its threshold was measured on real food photos, so measure again before changing it. Never reuse a photo match without asking the person.

@@ -1,6 +1,7 @@
 // Google Play without Play Console, in GitHub Actions only. PLAY_KEY is the key of a service account that may release this app (RUNBOOK.md, Google Play key).
 //   node tools/play.mjs send <app.aab> <version> <version there now> <subjects.txt>   to internal testing and to everybody, and in for review
 //   node tools/play.mjs ask <version>                                                 prints how far that version is: review, live or rejected
+//   node tools/play.mjs key <version>                                                 prints the fingerprint of the key Google signs the app with (ANDROID in .github/site/links.mjs)
 import { createSign } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -60,6 +61,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const call = await open()
     if (what === 'send') await send(call, ...rest)
+    else if (what === 'key') console.log([...new Set((await call('GET', `/androidpublisher/v3/applications/${APP}/generatedApks/${codeOf(rest[0])}`)).generatedApks?.map((a) => a.certificateSha256Hash))].join('\n'))
     else console.log(stateOf((await call('GET', `/androidpublisher/v3/applications/${APP}/tracks/production/releases`)).releases, rest[0]))
   } catch (e) { console.error(`::error title=Google Play::${e.message}`); process.exit(1) }
 }

@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 A = 'src/game/art/'; T = json.load(open(A + 'pieces.json')); P = 'src/assets/pieces/'; OUT = A + 'hats.json'
 HEADS = [k[:-5] for k in T if k.endswith('-bald')]
-OPEN = {'icecrown', 'visor', 'wizard', 'crown', 'rotcap'}
+OPEN = {'icecrown', 'wizard', 'crown', 'rotcap'}
 gear = open(A + 'gear.js').read(); HATS = [w.split(':')[0] for w in re.search(r"head: '([^']+)'", gear)[1].split()]; HATS = [h for h in HATS if h in T]
 Z = 2; X0, Y0, X1, Y1 = -42, -50, 46, 34; W, H = (X1 - X0) * Z, (Y1 - Y0) * Z
 gx, gy = np.meshgrid((np.arange(W) + .5) / Z + X0, (np.arange(H) + .5) / Z + Y0)

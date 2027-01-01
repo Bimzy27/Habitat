@@ -17,7 +17,7 @@
      npm run smoke -- --walk march   the Long March: the map, a stop, a siege and a fortress that falls, in the test lab
      npm run smoke -- --walk oath    the Oath Weapon: choosing one, its steps, its name and how the hero holds it, in the test lab
      npm run smoke -- --walk weekly  the weekly challenge: the goal, the sigil it brings, and wearing it, in the test lab
-     npm run smoke -- --walk hunt    the bestiary: ranks, the light around enemies that grows with them, spoils that fall in the fight, in the test lab
+     npm run smoke -- --walk hunt    the bestiary: ranks, enemies that fall the louder the higher theirs is, spoils that fall in the fight, in the test lab
      npm run smoke -- --walk invite  inviting friends: the packs and the nameplate in the test lab, then arriving through a link, with a pretend account service
      npm run smoke -- --walk rivals  the rivals: a duel that waits, the fight, the third win and its trophy, in the test lab
      npm run smoke -- --walk pets    goals and riddles, meeting a new pet, treats, and each pet in the fight, in the test lab

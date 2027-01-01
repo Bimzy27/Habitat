@@ -6,7 +6,7 @@ const INK = '#0d0716'
 /** By rank: [core, light, main, deep], the colours of the qualities from common to legendary. */
 export const RANKS = [null, ['#ffffff', '#f4f7ff', '#c3cde4', '#5b6684'], ['#ffffff', '#d6ffc9', '#4fdd5a', '#136b2a'], ['#ffffff', '#d3e9ff', '#4f9dff', '#1b3f96'], ['#ffffff', '#f0d6ff', '#bd78ff', '#5a1fa0'], ['#ffffff', '#fff0b0', '#ffa02e', '#b0380c']]
 const out = (t, at, d) => { const u = clamp((t - at) / d) - 1; return t <= at ? 0 : 1 + 2.2 * u * u * u + 1.2 * u * u }
-export function slain(f, e, x, y, r, rank) {
+export function slain(f, x, y, r, rank) {
   const c = RANKS[rank], z = clamp(r / 30, .8, 1.3)
   f.p({ k: 'skill', id: 'slain', x, y: GY, h: GY - y, rank, s: z, seed: $r(9), life: [0, .42, .5, .62, .85, 1.05][rank] })
   f.many(7 + rank * 2, () => { const a = $r(-Math.PI, .3), v = $r(150, 260 + rank * 60); return { k: 'shard', x: x + $r(-r, r) * .4, y: y + $r(-r, r) * .5, c: c[Math.random() < .6 ? 2 : Math.random() < .5 ? 1 : 3], vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, g: 820, s: $r(5, 7 + rank), rot: $r(TAU), vr: $r(-14, 14), life: $r(.5, .8 + rank * .06) } })

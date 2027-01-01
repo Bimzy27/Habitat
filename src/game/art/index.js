@@ -8,7 +8,6 @@ import { Fight } from './fight.js'
 import { Show } from './show.js'
 import { REEL } from './reel.js'
 import { GY, HZ } from './util.js'
-import { wreath } from './wreath.js'
 import { FOE } from './figure.js'
 import { drop, paintScene, sight, TW } from './scenes.js'
 
@@ -20,10 +19,10 @@ const drawItem = async (cv, id) => {
   shared ??= new Fight(document.createElement('canvas'), { fixed: 1, app: true }); shared.t = 1; shared.icon(cv, id)
 }
 /** An enemy of a realm on guard, in the light its rank in the bestiary gives it, as it stands in the fight. dark: only its shadow, for one that was never met. */
-const drawFoe = async (cv, id, realm, rank, dark) => {
+const drawFoe = async (cv, id, realm, dark) => {
   await need(foePieces('dawn', id, false, realm)); shared ??= new Fight(document.createElement('canvas'), { fixed: 1, app: true }); const g = cv.getContext('2d'), was = [shared.g, shared.realm], e = { k: id, id: 0, age: .4, s: 1, x: 0, z: FOE[id].fly ? 16 : 0 }, k = cv.width / 118
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, cv.width / 2, cv.height - 17 * k - GY * k); if (dark) g.filter = 'brightness(0) opacity(.55)'; g.imageSmoothingQuality = 'high'
-  shared.g = g; shared.realm = realm; shared.t = .3; if (rank) wreath(shared, e, rank, FOE[id], 57); shared.creature(e, 0, 1, true); [shared.g, shared.realm] = was; g.filter = 'none'
+  shared.g = g; shared.realm = realm; shared.t = .3; shared.creature(e, 0, 1, true); [shared.g, shared.realm] = was; g.filter = 'none'
 }
 /** Gets everything ready to draw this hero in this gear. */
 const dress = (race, worn) => need(heroPieces(FIGURE[race] || 'wanderer', worn))

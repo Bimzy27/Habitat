@@ -118,10 +118,10 @@ const SHOWS = {
     for (const race of [undefined, 'orc']) for (const k of ['scout', 'warrior', 'caster']) for (let r = 0; r < 7; r++) await show(race, k, false, r, 175, 190, [[true, r * .16]])
     for (let r = 0; r < 7; r++) await show(undefined, 'boss', true, r, 330, 260, [[false, .1], [false, .5], [true, .4], [true, 1.06]])
   },
-  /** The light around an enemy by its rank in the bestiary: without one and with all five, for the three of each realm. Then what a fall looks like at each rank, a moment after. */
-  wreaths: async () => {
-    for (const [r, l] of LAIR.entries()) { await sight(r); await need(l.own.flatMap(k => foePieces('dawn', k, false, r))); for (const rank of r ? [1, 3, 5] : [0, 1, 2, 3, 4, 5]) { const f = new Fight(mk(440, 330), { fixed: 1, app: true, tier: 1, realm: r }); await need(heroPieces(hero(), {})); f.ranks = Object.fromEntries(l.own.map(k => [k, rank])); f.stage = { wave: 1, part: .4, boss: false }; f.E = l.own.map((k, i) => ({ k, id: i, x: f.hx + 70 + i * 80, z: FOE[k].fly || 0, vz: 0, vx: 0, age: .4, s: 1, hp: 9, max: 9, hit: 0, sq: 0 })); f.P = []; f.t = 1.3; f.card = 0; f.draw() } }
-    for (let rank = 0; rank < 6; rank++) { const f = new Fight(mk(440, 330), { fixed: 1, app: true, tier: 1, realm: 0 }), pot = { take: () => ({ coins: 100 * (1 + rank * .3), n: 6 }) }; await need(['spoil-0']); f.ranks = { stag: rank }; f.pot = pot; f.stage = { wave: 1, part: .4, boss: false }; f.E = [{ k: 'stag', id: 0, x: f.hx + 110, z: 0, vz: 0, vx: 0, age: .4, s: 1, hp: 0, max: 9, hit: 0, sq: 0 }]; f.P = []; f.card = 0; f.bring([{ k: 'stag', id: 'spoil-0', n: 1 + (rank > 3), name: 'Heartbark' }]); f.kill(f.E[0], 262 - 40, FOE.stag); f.E = []; for (let i = 0; i < 16; i++) f.drift(1 / 60); f.draw() }
+  /** How an enemy falls by its rank in the bestiary: a row for none and for each of the five, moment by moment. */
+  falls: async () => {
+    await sight(0); await need(['spoil-0', ...heroPieces(hero(), {}), ...foePieces('dawn', 'stag', false, 0)])
+    for (let rank = 0; rank < 6; rank++) for (const at of [.04, .1, .2, .34, .52, .75]) { const f = new Fight(mk(300, 300), { fixed: 1, app: true, tier: 1, realm: 0 }); f.ranks = { stag: rank }; f.pot = { take: () => ({ coins: 100 * (1 + rank * .3), n: 6 }) }; f.stage = { wave: 1, part: .4, boss: false }; f.P = []; f.E = []; f.card = 0; f.bring([{ k: 'stag', id: 'spoil-0', n: 1 + (rank > 3), name: 'Heartbark' }]); f.kill({ k: 'stag', id: 0, x: f.hx + 90, z: 0, vz: 0, vx: 0, age: .4, s: 1, hp: 0, max: 9, hit: 0, sq: 0 }, 262 - 40, FOE.stag); for (let i = 0; i < at * 60; i++) f.drift(1 / 60); f.draw() }
   },
   /** A chest opening, moment by moment: a plain one, a rare one from a streak, a legend from a boss, and gems from a full day. */
   chests: async () => {

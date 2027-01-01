@@ -138,7 +138,7 @@ class Fight extends Fx {
   }
   kill(e, y, f) {
     this.ring(e.boss ? 'fell' : CRY[e.k] || 'die-ogre'); const R = f.r * e.s; this.dead.push({ e: { ...e, hit: 0 }, t: 0, a: $r(-.9, .5), x: e.x, z: e.z, life: e.boss ? 1.4 : .5, y }); for (let i = 0; i < (e.boss ? 60 : 15); i++) this.p({ k: 'ash', x: e.x + $r(-R, R) * .8, y: y + $r(-R, R) * .8, vx: $r(-30, 170), vy: $r(-190, 10), g: -20, s: $r(.08, .2) * R, vr: $r(-7, 7), life: $r(.5, 1.2) })
-    const rank = this.rankOf(e); if (rank) slain(this, e, e.x, y, R, rank); if (this.finds?.length && !e.boss) this.find(e, y)
+    const rank = this.rankOf(e); if (rank) slain(this, e.x, y, R, rank); if (this.finds?.length && !e.boss) this.find(e, y)
     // In the app every kill pays, and says how much. A kind he knows well (rank) carries more of it. pot: what he has earned and no foe has carried yet. Nothing flies when there is nothing to fly (rules/coin.ts).
     const pay = this.pot?.take(this.t, this.E.filter(o => o !== e && o.hp > 0).length, 1 + rank * .3); if (pay?.coins) this.F.push({ x: e.x, y: y - R * .2, vx: 0, vy: e.boss ? -150 : -120, a: 0, t: 0, slow: .6, big: rank, n: '+' + say(pay.coins), c: '#ffd45c' })
     this.burst(e.x, y, R, e.boss, pay, rank); if (e.boss) { this.slow = .9; this.shake = 16; this.flash = .6; this.zoom = 1.6; this.won = 1.9 }

@@ -3,6 +3,6 @@
 .game .sign-level > b, .pop .sign-level > b { color: #2a1608; margin-top: .1em; } .game .sign-ilvl > b, .pop .sign-ilvl > b { color: #fff; margin-top: -.1em; }
 .signs { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 7px; } .signs em { font-style: normal; } .bonus { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .hint.signs { min-height: 44px; padding: 2px 8px; color: inherit; background: none; font: inherit; } .hint.signs .bonus { font: 400 1rem/1 var(--pix); }
-.trove .signs { font: 400 1.0625rem/1 var(--pix); } .trove .signs em { color: var(--r); } .rows .hint.signs { justify-content: flex-start; padding-left: 0; } .fits .signs, .spells .signs { justify-content: flex-start; }
+.trove .signs { font: 400 1.0625rem/1 var(--pix); } .trove .signs em { color: var(--r); } .trove .hint.signs { margin-block: -6px; padding-inline: 0; } .rows .hint.signs { justify-content: flex-start; padding-left: 0; } .fits .signs, .spells .signs { justify-content: flex-start; }
 .itip .il { display: flex; align-items: center; gap: 7px; min-height: 34px; } .relics .hint.signs { padding: 2px 0; }
 .trove .show .sign > b { text-shadow: none; }

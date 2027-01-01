@@ -185,6 +185,10 @@ import sys
 from PIL import Image
 w, h = Image.open('shots/4-turned.png').size; print(f'Turned on its side, the screen is {w} x {h}'); sys.exit(w > h)" || { echo "::error::The app turns sideways with the phone"; why; exit 1; }
 adb shell settings put system user_rotation 0; sleep 2; wait_for "Stretch"
+# A friend's link opens the app, closed or running, and it knows who sent it. Signing in, which adding them needs, cannot be done here.
+link() { adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://streakbound.com/join?friend=$1" -p "$APP"; wait_for "$1 wants to be friends"; }
+adb shell am force-stop "$APP"; link Lyra; shot 4-link; adb shell input keyevent KEYCODE_BACK; wait_for "Stretch"; link Grommash
+adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; wait_for "Stretch"
 opens; wait_for "Stretch"; mem start
 fi
 if [ "$PART" != app ]; then
@@ -205,7 +209,14 @@ wait_for "com.google.android.apps.nexuslauncher"; shot 7-asked; tap "Add to home
 # Android may have put it on the second page. It shows that page once, then goes back to the first.
 adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3
 page=2; for _ in 1 2 3 4; do if screen | grep -qF "Log food by voice"; then page=1; break; fi; sleep 1; done # several looks, because a single one can fail
-home() { adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 2 ]; then adb shell input swipe 900 1300 150 1300 200; sleep 2; fi; }
+# A slow home screen can take the swipe to the second page for a long press: then it stays on the first page, with its menu open. Gmail stands only there.
+home() {
+  for _ in 1 2 3 4; do
+    adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 1 ]; then return 0; fi
+    adb shell input swipe 900 1300 150 1300 200; sleep 2
+    if screen | grep -qE 'text="(Gmail|Home settings)"'; then echo "Still on the first page, swiping again"; else return 0; fi
+  done
+}
 home
 # A slow home screen may still have been showing the second page when it was looked at, or swallow the swipe. Then it is on the other one.
 for _ in 1 2 3 4; do if screen | grep -qF "Log food with a photo"; then break; fi; page=$((3 - page)); echo "Not here, looking on page $page"; home; done

@@ -50,7 +50,9 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
 /** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in wardrobe.ts). artifact: his artifact weapon and its shape, "axe-3", and "axe-3-x" when another look lies over it, so only its aura shows. sigil: the one on his nameplate (weekly.ts), which only the leaderboard gets. Never saved with the outfit. */
-export type Look = Worn & { oath?: string; artifact?: string; sigil?: string; plate?: string; frame?: string }
+export type Look = Worn & { oath?: string; artifact?: string; sigil?: string; plate?: string; frame?: string; as?: As }
+/** A man or a woman. Every people has both, and nothing but the looks follows from it. */
+export type As = 'm' | 'f'
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 /** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */
@@ -145,6 +147,7 @@ export interface Game {
   rules?: number // which rules dressed him last
   title?: number // the highest title an outfit has given him (TUNING.ranks). The strongest outfit is not always the rarest, and nothing earned is taken away
   race?: string // who he is, chosen once when the hero is created. Without it the app asks before anything else
+  as?: As // man or woman. Without it, whichever the people began with (bornAs in races.ts)
   remade?: number // how often he became someone else, each time for a streak pause
   reset?: number // when everything was wiped to start over. Tells records from before apart from the new hero, on every device
 }

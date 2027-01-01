@@ -1,118 +1,144 @@
 <en-US>
-• New: the wardrobe. Wear the look of anything you have found over your gear, keep five outfits, and earn bonuses for what you collect.
-• New: artifact weapons. From wave 1801 you choose one of three. Your habits raise its level, and it has a tree of its own.
-• 66 new items: 30 in chests, and 36 to chase in mining, woodcutting and fishing.
-• Clan battles: every week your clan meets one of the other side. Keep your habits, march along and watch both armies clash.
+• Six new peoples, and every one as a man or a woman. Already playing? Change once for free.
+• Clan battles: every week your clan meets one of the other side. Your habits decide.
+• Artifact weapons: from wave 1801 choose one of three.
+• The wardrobe: wear the look of anything you have found, and keep five outfits.
+• 182 new items, 152 of them to chase in every part of the game.
+• Pets take on greater forms, and spells take on elements.
+• New paintings, new music and a calmer fight to listen to.
 </en-US>
 <de-DE>
-• Neu: die Garderobe. Zeig alles, was du gefunden hast, über deiner Ausrüstung, behalte fünf Outfits und verdiene Boni fürs Sammeln.
-• Neu: Artefaktwaffen. Ab Welle 1801 wählst du eine von drei. Deine Gewohnheiten erhöhen ihre Stufe, und sie hat ihren eigenen Baum.
-• 66 neue Gegenstände: 30 in Truhen und 36, die du beim Bergbau, Holzfällen und Angeln jagst.
+• Sechs neue Völker, jedes männlich oder weiblich. Du spielst schon? Wechsle einmal kostenlos.
+• Clanschlachten: Jede Woche trifft dein Clan auf einen der anderen Seite. Deine Gewohnheiten entscheiden.
+• Artefaktwaffen: Ab Welle 1801 wählst du eine von drei.
+• Die Garderobe: Zeig alles, was du gefunden hast, und behalte fünf Outfits.
+• 182 neue Gegenstände, 152 davon überall im Spiel zu erjagen.
+• Größere Formen für Gefährten, Elemente für Zauber.
+• Neue Bilder, neue Musik und ruhigere Kämpfe.
 </de-DE>
 <es-ES>
-• Nuevo: el vestuario. Muestra sobre tu equipo todo lo que has encontrado, guarda cinco conjuntos y gana ventajas por coleccionar.
-• Nuevo: armas artefacto. Desde la oleada 1801 eliges una de tres. Tus hábitos suben su nivel y tiene su propio árbol.
-• 66 objetos nuevos: 30 en cofres y 36 por conseguir en minería, tala y pesca.
-• Batallas de clanes: cada semana tu clan se enfrenta a uno del otro bando. Cumple tus hábitos, marcha y mira cómo chocan los ejércitos.
+• Seis pueblos nuevos, todos en masculino o femenino. ¿Ya juegas? Cambia una vez gratis.
+• Batallas de clanes: cada semana contra un clan del otro bando. Tus hábitos deciden.
+• Armas artefacto: desde la oleada 1801 eliges una de tres.
+• El vestuario: muestra todo lo que has encontrado y guarda cinco conjuntos.
+• 182 objetos nuevos, 152 repartidos por todo el juego.
+• Formas superiores para las mascotas y elementos para los hechizos.
+• Ilustraciones y música nuevas.
 </es-ES>
 <fr-FR>
-• Nouveau : la garde-robe. Montre tout ce que tu as trouvé par-dessus ton équipement, garde cinq tenues et gagne des bonus.
-• Nouveau : les armes artefacts. Dès la vague 1801, choisis-en une sur trois. Tes habitudes font monter son niveau.
-• 66 nouveaux objets : 30 dans les coffres et 36 à dénicher à la mine, au bois et à la pêche.
-• Batailles de clans : chaque semaine, ton clan en affronte un de l’autre camp. Tiens tes habitudes, marche avec lui et regarde les armées s’affronter.
+• Six nouveaux peuples, tous au masculin ou au féminin. Tu joues déjà ? Change une fois gratuitement.
+• Batailles de clans : chaque semaine contre un clan de l’autre camp. Tes habitudes décident.
+• Armes artefacts : dès la vague 1801, choisis-en une sur trois.
+• La garde-robe : montre tout ce que tu as trouvé et garde cinq tenues.
+• 182 nouveaux objets, dont 152 à chasser partout dans le jeu.
+• Formes supérieures pour les familiers, éléments pour les sorts.
+• Nouvelles images et musiques.
 </fr-FR>
 <it-IT>
-• Novità: il guardaroba. Mostra sopra l’equipaggiamento tutto ciò che hai trovato, conserva cinque completi e ottieni bonus.
-• Novità: le armi artefatto. Dall’ondata 1801 ne scegli una su tre. Le tue abitudini alzano il suo livello.
-• 66 nuovi oggetti: 30 nei forzieri e 36 da inseguire tra miniera, legna e pesca.
-• Battaglie tra clan: ogni settimana il tuo clan ne affronta uno dell’altra fazione. Segui le tue abitudini, marcia e guarda gli eserciti scontrarsi.
+• Sei nuovi popoli, tutti al maschile o al femminile. Giochi già? Cambia una volta gratis.
+• Battaglie tra clan: ogni settimana contro un clan dell’altra fazione. Decidono le tue abitudini.
+• Armi artefatto: dall’ondata 1801 ne scegli una su tre.
+• Il guardaroba: mostra tutto ciò che hai trovato e conserva cinque completi.
+• 182 nuovi oggetti, 152 in ogni angolo del gioco.
+• Forme superiori per i famigli, elementi per gli incantesimi.
+• Nuove illustrazioni e musiche.
 </it-IT>
 <pt-BR>
-• Novo: o guarda-roupa. Mostre por cima do equipamento tudo o que encontrou, guarde cinco trajes e ganhe bônus por colecionar.
-• Novo: armas artefato. A partir da onda 1801, escolha uma de três. Seus hábitos sobem o nível dela.
-• 66 itens novos: 30 em baús e 36 para buscar na mineração, no corte de lenha e na pesca.
-• Batalhas de clãs: toda semana seu clã enfrenta um do outro lado. Cumpra seus hábitos, marche e veja os exércitos se enfrentarem.
+• Seis povos novos, todos no masculino ou feminino. Já joga? Mude uma vez de graça.
+• Batalhas de clãs: toda semana contra um clã do outro lado. Seus hábitos decidem.
+• Armas artefato: a partir da onda 1801, escolha uma de três.
+• O guarda-roupa: mostre tudo o que encontrou e guarde cinco trajes.
+• 182 itens novos, 152 deles espalhados por todo o jogo.
+• Formas superiores para os mascotes e elementos para os feitiços.
+• Novas ilustrações, nova música e lutas mais calmas de ouvir.
 </pt-BR>
 <pl-PL>
-• Nowość: garderoba. Pokaż na ekwipunku wszystko, co udało się znaleźć, zachowaj pięć strojów i zdobywaj premie za kolekcję.
-• Nowość: bronie artefakty. Od fali 1801 wybierasz jedną z trzech. Nawyki podnoszą jej poziom.
-• 66 nowych przedmiotów: 30 w skrzyniach i 36 do zdobycia w górnictwie, drwalstwie i wędkarstwie.
-• Bitwy klanów: co tydzień twój klan staje przeciw klanowi drugiej strony. Trzymaj się nawyków, maszeruj i patrz, jak ścierają się armie.
+• Sześć nowych ludów, każdy w postaci męskiej i żeńskiej. Już grasz? Raz zmienisz lud za darmo.
+• Bitwy klanów: co tydzień przeciw klanowi drugiej strony. Decydują nawyki.
+• Bronie artefakty: od fali 1801 wybierasz jedną z trzech.
+• Garderoba: pokaż wszystko, co udało się znaleźć, i zachowaj pięć strojów.
+• 182 nowe przedmioty, w tym 152 do zdobycia w całej grze.
+• Wyższe formy zwierzaków i żywioły dla zaklęć.
+• Nowe ilustracje, nowa muzyka i spokojniejsze dźwięki walki.
 </pl-PL>
 <ru-RU>
-• Новое: гардероб. Покажи поверх снаряжения всё, что найдено, сохрани пять нарядов и получай бонусы за коллекцию.
-• Новое: артефактное оружие. С волны 1801 выбери одно из трёх. Привычки повышают его уровень.
-• 66 новых предметов: 30 в сундуках и 36 в горном деле, рубке леса и рыбалке.
-• Битвы кланов: каждую неделю твой клан встречает клан другой стороны. Держись привычек, иди в поход и смотри, как сходятся армии.
-• Создай знамя своего клана. С битвами открываются новые эмблемы.
+• Шесть новых народов, у каждого мужской и женский облик. Уже играешь? Один раз смени народ бесплатно.
+• Битвы кланов: каждую неделю против клана другой стороны. Решают привычки.
+• Артефактное оружие: с волны 1801 выбери одно из трёх. Привычки повышают его уровень.
+• Гардероб: покажи всё, что найдено, и сохрани пять нарядов.
+• 182 новых предмета, из них 152 спрятаны по всей игре.
+• Высшие формы питомцев и стихии для заклинаний.
+• Новые рисунки, новая музыка и более спокойные звуки боя.
 </ru-RU>
 <tr-TR>
-• Yeni: gardırop. Bulduğun her şeyi ekipmanının üstünde göster, beş kıyafet sakla ve topladıkça bonus kazan.
-• Yeni: kadim silahlar. 1801. dalgadan itibaren üçünden birini seç. Alışkanlıkların seviyesini yükseltir.
-• 66 yeni eşya: 30’u sandıklarda, 36’sı madencilik, odunculuk ve balıkçılıkta.
-• Klan savaşları: Klanın her hafta karşı taraftan bir klanla karşılaşır. Alışkanlıklarını sürdür, yürüyüşe katıl ve orduların çarpışmasını izle.
+• Altı yeni halk, hepsinin erkek ve kadın hâli var. Zaten oynuyor musun? Bir kez ücretsiz değiştir.
+• Klan savaşları: Her hafta karşı taraftan bir klana karşı. Alışkanlıkların belirler.
+• Kadim silahlar: 1801. dalgadan itibaren üçünden birini seç. Alışkanlıkların seviyesini yükseltir.
+• Gardırop: Bulduğun her şeyi göster ve beş kıyafet sakla.
+• 182 yeni eşya, 152’si oyunun dört bir yanında.
+• Yoldaşlara üstün biçimler, büyülere elementler.
+• Yeni çizimler, yeni müzik ve daha sakin dövüş sesleri.
 </tr-TR>
 <id>
-• Baru: lemari busana. Tampilkan apa pun yang kamu temukan di atas perlengkapanmu, simpan lima setelan, dan raih bonus koleksi.
-• Baru: senjata artefak. Mulai gelombang 1801, pilih satu dari tiga. Kebiasaanmu menaikkan levelnya.
-• 66 barang baru: 30 di peti dan 36 untuk diburu saat menambang, menebang, dan memancing.
-• Pertempuran klan: setiap minggu klanmu bertemu klan dari pihak lain. Jaga kebiasaanmu, ikut maju, dan tonton kedua pasukan beradu.
+• Enam kaum baru, semuanya bisa laki-laki atau perempuan. Sudah bermain? Pindah sekali gratis.
+• Pertempuran klan: setiap minggu melawan klan dari pihak lain. Kebiasaanmu yang menentukan.
+• Senjata artefak: mulai gelombang 1801, pilih satu dari tiga.
+• Lemari busana: tampilkan apa pun yang kamu temukan dan simpan lima setelan.
+• 182 barang baru, 152 di antaranya tersebar di seluruh permainan.
+• Wujud lebih hebat untuk peliharaan, elemen untuk mantra.
+• Gambar baru dan musik baru.
 </id>
 <vi>
-• Mới: tủ trang phục. Hiện mọi món bạn đã tìm thấy bên ngoài trang bị, giữ năm bộ đồ và nhận thưởng khi sưu tầm.
-• Mới: vũ khí cổ vật. Từ đợt 1801, chọn một trong ba. Thói quen của bạn nâng cấp của nó.
-• 66 món mới: 30 trong rương, 36 món săn khi đào mỏ, đốn gỗ và câu cá.
-• Trận chiến bang: mỗi tuần bang của bạn gặp một bang phe kia. Giữ thói quen, ra trận và xem hai đạo quân giao tranh.
-• Thiết kế lá cờ của bang. Thêm biểu tượng mở ra sau các trận chiến.
+• Sáu tộc mới, tộc nào cũng có nam và nữ. Bạn đang chơi? Đổi tộc miễn phí một lần.
+• Trận chiến bang: mỗi tuần đấu một bang phe kia. Thói quen của bạn quyết định.
+• Vũ khí cổ vật: từ đợt 1801, chọn một trong ba. Thói quen của bạn nâng cấp của nó.
+• Tủ trang phục: khoác lên mọi món bạn đã tìm thấy và giữ năm bộ đồ.
+• 182 món mới, trong đó 152 món nằm khắp trò chơi.
+• Dạng vĩ đại hơn cho thú cưng, nguyên tố cho phép.
+• Tranh mới, nhạc mới và âm thanh trận đấu êm dịu hơn.
 </vi>
 <hi-IN>
-• नया: वेशागार। मिली हुई हर चीज़ को अपने साज़-सामान के ऊपर दिखाएँ, पाँच पोशाकें रखें और संग्रह पर बोनस पाएँ।
-• नया: आर्टिफ़ैक्ट हथियार। लहर 1801 से तीन में से एक चुनें। आपकी आदतें इसका लेवल बढ़ाती हैं।
-• 66 नई वस्तुएँ: 30 संदूकों में और 36 खनन, लकड़ी कटाई और मछली पकड़ने में।
-• कुलों की लड़ाइयाँ: हर हफ़्ते आपका कुल दूसरे पक्ष के एक कुल से भिड़ता है। अपनी आदतें निभाएँ, साथ चलें और सेनाओं को टकराते देखें।
-• अपने कुल का ध्वज बनाएँ। लड़ाइयों के साथ नए प्रतीक खुलते हैं।
+• छह नई जातियाँ, हर एक पुरुष और स्त्री रूप में। पहले से खेल रहे हैं? एक बार मुफ़्त में बदलें।
+• कुलों की लड़ाइयाँ: हर हफ़्ते दूसरे पक्ष के एक कुल से। फ़ैसला आपकी आदतें करती हैं।
+• आर्टिफ़ैक्ट हथियार: लहर 1801 से तीन में से एक चुनें। आपकी आदतें इसका लेवल बढ़ाती हैं।
+• वेशागार: मिली हुई हर चीज़ पहनकर दिखाएँ और पाँच पोशाकें रखें।
+• 182 नई वस्तुएँ, जिनमें 152 पूरे खेल में बिखरी हैं।
+• साथी जीवों के बड़े रूप और मंत्रों के लिए तत्व।
+• नए चित्र, नया संगीत और लड़ाई की शांत आवाज़ें।
 </hi-IN>
 <ja-JP>
-• 新登場：衣装部屋。見つけたものを何でも装備の上に重ねて見せられます。コーデは5つまで保存でき、集めるほどボーナスも。
-• 新機能：アーティファクト武器。ウェーブ1801から3つのうち1つを選択。習慣がレベルを上げます。
-• 新アイテム66個：宝箱から30個、採掘・伐採・釣りで追い求める36個。
-• クラン戦：毎週、敵陣営のクランと対戦します。習慣を守って出陣し、両軍の激突を見届けましょう。
-• クランの旗をデザインできます。戦うたびに新しい紋章が増えていきます。
-• 戦の宝箱、ランク、シーズン、そして上位クランには宝石を。
-• 新機能:呪文に属性。レベル10から、戦利品と引き換えに自然・氷・炎・影・秘術の力をまといます。
-• 新機能:相棒が進化します。それぞれに合う領域の戦利品で、さらなる姿が二つ。
-• 新機能：魔物図鑑。習慣をこなすたびに、今いる領域の敵から戦利品が手に入り、敵のランクが上がります。
+• 六つの新しい種族。どの種族も男性と女性を選べます。すでに遊んでいる方は一度だけ無料で種族を変えられます。
+• クラン戦：毎週、敵陣営のクランと対戦します。習慣を守って、両軍の激突を見届けましょう。
+• アーティファクト武器：ウェーブ1801から3つのうち1つを選択。習慣がレベルを上げます。
+• 衣装部屋：見つけたものを何でも重ねて見せられ、コーデは5つまで保存できます。
+• 新アイテム182個。うち152個はゲームのあちこちで手に入ります。
+• 相棒にはさらなる姿、呪文には属性。
+• 新しいイラストと音楽、より落ち着いた戦闘音。
 </ja-JP>
 <ko-KR>
-• 신규: 옷장. 찾아낸 것은 무엇이든 장비 위에 겉모습으로 보이고, 의상 다섯 벌을 보관하고, 모을수록 보너스를 받으세요.
-• 새 기능: 유물 무기. 1801웨이브부터 셋 중 하나를 골라요. 습관이 레벨을 올려요.
-• 새 아이템 66개: 상자에서 30개, 채광·벌목·낚시로 쫓는 36개.
-• 클랜 전투: 매주 상대 진영의 클랜과 맞붙어요. 습관을 지키며 출전하고 두 군대의 격돌을 지켜보세요.
-• 클랜 깃발을 직접 꾸며 보세요. 전투를 치를수록 새 문장이 열려요.
-• 전쟁 상자, 등급, 시즌, 그리고 최고의 클랜을 위한 보석.
-• 새 기능: 주문에 원소를. 10레벨부터 전리품으로 자연, 얼음, 불, 그림자, 비전의 힘을 입혀요.
-• 새 기능: 동료 동물이 진화해요. 저마다 어울리는 영역의 전리품으로 두 번 더 위대한 모습이 돼요.
-• 새로운 기능: 괴물 도감. 습관마다 지금 있는 영역의 적에게서 전리품을 얻고 적의 등급이 올라가요.
+• 새로운 여섯 종족, 모두 남성 또는 여성으로. 이미 플레이 중이라면 한 번 무료로 바꿀 수 있어요.
+• 클랜 전투: 매주 상대 진영의 클랜과 맞붙어요. 습관을 지키며 두 군대의 격돌을 지켜보세요.
+• 유물 무기: 1801웨이브부터 셋 중 하나를 골라요. 습관이 레벨을 올려요.
+• 옷장: 찾아낸 것은 무엇이든 겉모습으로 보이고, 의상 다섯 벌을 보관하세요.
+• 새 아이템 182개, 그중 152개는 게임 곳곳에서 얻어요.
+• 동료 동물의 더 위대한 모습과 주문의 원소.
+• 새 그림과 새 음악, 더 차분해진 전투 소리.
 </ko-KR>
 <zh-CN>
-• 新增：衣橱。把找到的任何物品盖在装备外面显示，保存五套搭配，收集越多奖励越多。
-• 新增：神器武器。从第1801波起三选一，你的习惯提升它的等级。
-• 66件新物品：30件来自宝箱，36件要在采矿、伐木和钓鱼中追寻。
-• 战队之战：你的战队每周迎战另一阵营的战队。坚持习惯，一同出征，观看两军交锋。
-• 设计战队旗帜，参加战斗会解锁更多徽记。
-• 战争宝箱、段位、赛季，顶尖战队还有宝石。
-• 新增:法术元素。法术到10级后,可用战利品获得自然、冰霜、火焰、暗影或奥术之力。
-• 新增:伙伴可以进化。用适合它的领域的战利品,每个伙伴都有两种更强的形态。
-• 新增：怪物图鉴。每个习惯都会从你所在领域的敌人那里带来战利品，并提升它们的等阶。
+• 新增六个种族，每个种族都有男性和女性。已经在玩了？可以免费更换一次种族。
+• 战队之战：你的战队每周迎战另一阵营的战队。坚持习惯，观看两军交锋。
+• 神器武器：从第1801波起三选一，你的习惯提升它的等级。
+• 衣橱：展示你找到的任何物品，保存五套搭配。
+• 182件新物品，其中152件散布在游戏各处。
+• 伙伴有更强的形态，法术有元素之力。
+• 全新画面、全新音乐，战斗音效更柔和。
 </zh-CN>
 <zh-TW>
-• 新增：衣櫥。把找到的任何物品蓋在裝備外面顯示，儲存五套搭配，收集越多獎勵越多。
-• 新增：神器武器。從第1801波起三選一，你的習慣提升它的等級。
-• 66件新物品：30件來自寶箱，36件要在採礦、伐木和釣魚中追尋。
-• 戰隊之戰：你的戰隊每週迎戰另一陣營的戰隊。堅持習慣，一同出征，觀看兩軍交鋒。
-• 設計戰隊旗幟，參加戰鬥會解鎖更多徽記。
-• 戰爭寶箱、段位、賽季，頂尖戰隊還有寶石。
-• 新增:法術元素。法術到10級後,可用戰利品獲得自然、冰霜、火焰、暗影或奧術之力。
-• 新增:夥伴可以進化。用適合牠的領域的戰利品,每個夥伴都有兩種更強的型態。
-• 新增：怪物圖鑑。每個習慣都會從你所在領域的敵人那裡帶來戰利品，並提升牠們的等階。
+• 新增六個種族，每個種族都有男性和女性。已經在玩了？可以免費更換一次種族。
+• 戰隊之戰：你的戰隊每週迎戰另一陣營的戰隊。堅持習慣，觀看兩軍交鋒。
+• 神器武器：從第1801波起三選一，你的習慣提升它的等級。
+• 衣櫥：展示你找到的任何物品，儲存五套搭配。
+• 182件新物品，其中152件散布在遊戲各處。
+• 夥伴有更強的型態，法術有元素之力。
+• 全新畫面、全新音樂，戰鬥音效更柔和。
 </zh-TW>

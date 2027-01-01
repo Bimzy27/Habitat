@@ -27,13 +27,19 @@ test('previews and checks are sent on without being counted', async () => {
   for (const ua of ['Twitterbot/1.0', 'facebookexternalhit/1.1', 'Mozilla/5.0 (compatible; Bytespider; x)', 'TelegramBot (like TwitterBot)', 'curl/8', 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)']) expect(await open('/x', { headers: { 'user-agent': ua } })).toEqual({ to: 'https://streakbound.com/?from=x', calls: [] })
   expect((await open('/x', { method: 'HEAD' })).calls).toEqual([])
 })
+test('a link of a friend opens the app that is installed, and the game for everybody else', async () => {
+  for (const ua of [Droid, iPhone, Chrome]) expect(await open('/join?friend=Lyra&invite=abcd2345', { headers: { 'user-agent': ua } })).toEqual({ to: 'https://streakbound.com/?friend=Lyra&invite=abcd2345', calls: [] })
+  vi.stubGlobal('fetch', async () => new Response('the website')); const r = await links.fetch(new Request('https://streakbound.com/.well-known/assetlinks.json'), { CLOUD_URL: '', CLOUD_KEY: '' }, { waitUntil() {} }), [x] = await r.json()
+  expect(r.headers.get('content-type')).toBe('application/json'); expect(x.target.package_name).toBe('com.bimzy27.streakbound'); expect(x.target.sha256_cert_fingerprints.length).toBe(4); for (const k of x.target.sha256_cert_fingerprints) expect(k).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/)
+  const filter = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8').match(/<intent-filter android:autoVerify="true">[\s\S]*?<\/intent-filter>/)![0]; expect(filter).toContain('android:scheme="https" android:host="streakbound.com" android:path="/join"')
+})
 test('any other address is left to the website', async () => {
-  for (const p of ['/xylophone', '/constructor', '/tiktok/a/b', '/']) expect(await open(p)).toEqual({ to: null, calls: [['https://streakbound.com' + p, undefined]] })
+  for (const p of ['/joiner', '/xylophone', '/constructor', '/tiktok/a/b', '/']) expect(await open(p)).toEqual({ to: null, calls: [['https://streakbound.com' + p, undefined]] })
 })
 test('the platforms are the same everywhere, and no file of the website lies under one', () => {
   const read = (f: string) => readFileSync(f, 'utf8'), names = [...read('.github/site/links.mjs').match(/NAMES = \{(.*?)\}/)![1].matchAll(/(\w+): '(\w+)'/g)], sql = read('supabase/migrations/' + readdirSync('supabase/migrations').find(f => f.endsWith('_links_to_play.sql')))
   expect([...new Set(names.map(x => x[2]))]).toEqual([...SOURCES]); expect([...sql.match(/source in \((.*?)\)/)![1].matchAll(/'(\w+)'/g)].map(x => x[1])).toEqual([...SOURCES])
-  const routes = [...read('.github/site/links.jsonc').matchAll(/streakbound\.com\/(\w+)\*/g)].map(x => x[1]); expect(routes).toEqual(names.map(x => x[1]))
+  const routes = [...read('.github/site/links.jsonc').matchAll(/streakbound\.com\/(\w+)\*/g)].map(x => x[1]); expect(routes).toEqual([...names.map(x => x[1]), 'join'])
   for (const f of ['assets', 'press', 'version.txt', 'index.html', ...readdirSync('public')]) expect(routes.filter(r => f.startsWith(r)), f).toEqual([])
 })
 test('who came through a link is counted once at each step', () => {

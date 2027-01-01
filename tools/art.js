@@ -9,7 +9,7 @@ import { rivalsOf } from '/src/game/rules/rivals.ts'
 import { Poser } from '/src/game/art/poses.js'
 import PIECES from '/src/game/art/pieces.json'
 import { duelPieces, grip, heroPieces, lairPieces, LOW, foePieces, need, petPieces, sideOf } from '/src/game/art/painted.js'
-import { FIGURE } from '/src/game/art/heroes.js'
+import { figure } from '/src/game/art/heroes.js'
 import { drawItem } from '/src/game/art/index.js'
 import { moves, Pal } from '/src/game/art/pets.js'
 import { sight } from '/src/game/art/scenes.js'
@@ -29,11 +29,13 @@ const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; 
 const PAINTED = Object.keys(import.meta.glob('/src/assets/items/*.webp')).map(f => f.replace(/.*\/|\.webp/g, '')), some = r => PAINTED.filter(k => r.test(k))
 const ARM = i => ['weapon', 'ranged', 'magic'].includes(i.slot) // whatever the stance, a figure holds it as its weapon
 const ITEMS = [...CHESTS, ...HUNTED], CHASED_BODIES = HUNTED.filter(i => i.slot === 'body')
-const RACES = [undefined, 'dwarf', 'elf', 'orc', 'goblin', 'ogre'], SET = n => Object.fromEntries(ITEMS.filter(i => i.realm === n).map(i => [i.slot === 'ring' ? 'ring1' : i.slot === 'trinket' ? 'trinket1' : ARM(i) ? 'weapon' : i.slot, i.id])), FIRST = [{ weapon: 'runeblade' }, { weapon: 'knight', off: 'of-kite' }, { weapon: 'bo-long' }, { weapon: 'st-moon' }]
+/** The smallest and the biggest, for what would take too long with everyone. */
+const PAIR = new URLSearchParams(location.search).has('new') ? ['whisker', 'minotaur'] : ['goblin', 'orc']
+const RACES = new URLSearchParams(location.search).has('new') ? ['stoneborn', 'whisker', 'thornwood', 'minotaur', 'troll', 'hollow'] : ['human', 'dwarf', 'elf', 'orc', 'goblin', 'ogre'], SET = n => Object.fromEntries(ITEMS.filter(i => i.realm === n).map(i => [i.slot === 'ring' ? 'ring1' : i.slot === 'trinket' ? 'trinket1' : ARM(i) ? 'weapon' : i.slot, i.id])), FIRST = [{ weapon: 'runeblade' }, { weapon: 'knight', off: 'of-kite' }, { weapon: 'bo-long' }, { weapon: 'st-moon' }]
 const has = id => ITEMS.some(i => i.id === id), arms = [FIRST[0], FIRST[1], ...['Bow', 'Staff', 'Dagger'].map(t => ({ weapon: ITEMS.find(i => i.type === t && ARM(i) && i.realm === undefined)?.id }))].filter(x => has(x.weapon))
-const hero = race => FIGURE[race] || 'wanderer'
-async function stand(race, gear, realm = 0) {
-  const c = mk(330, 330); await need(heroPieces(hero(race), gear)); const f = new Fight(c, { tier: 1, realm, fixed: 1, app: true, race, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [1.45, -6, -66]; f.c = { ...f.c, sw: w === 'bow' ? .1 : f.holdAt, re: w === 'bow' ? 17 : w === 'staff' ? 15 : 9 }
+const hero = (race, gear) => { const f = figure(race, gear); return new URLSearchParams(location.search).has('other') && !f.endsWith('2') ? f + '2' : f }
+async function stand(race, gear, realm = 0, size = 330) {
+  const c = mk(size, size); await need(heroPieces(hero(race, gear), gear)); const f = new Fight(c, { tier: 1, realm, fixed: 1, app: true, race, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [1.45, -6, -66]; f.c = { ...f.c, sw: w === 'bow' ? .1 : f.holdAt, re: w === 'bow' ? 17 : w === 'staff' ? 15 : 9 }
   for (let i = 0; i < 90; i++) f.idle(1 / 60); f.blink = 1; f.draw()
 }
 async function battle(race, gear, realm, boss, steps = 70) {
@@ -60,6 +62,8 @@ const SHOWS = {
   },
   /** Every race, bare and in a full set. */
   heroes: async () => { for (const r of RACES) await stand(r, {}); for (const [i, r] of RACES.entries()) await stand(r, SET(i)) },
+  /** Man and woman of every people side by side: bare, in an open helmet, in a closed one, and in two sets. */
+  kin: async () => { for (const gear of [{}, { head: 'icecrown', body: 'squire' }, SET(1), SET(5), { ...SET(3), weapon: 'bo-long', off: undefined }]) for (const r of RACES) for (const as of ['m', 'f']) await stand(r, { ...gear, as }, 0, 330) },
   /** From the first day to the last: rags, one outfit for each quality, then the last realms. */
   progress: async () => {
     const SLOT = ['weapon', 'head', 'shoulder', 'body', 'back', 'wrist', 'hands', 'waist', 'legs', 'feet'], of = q => Object.fromEntries(SLOT.map(s => [s, (ITEMS.find(i => i.slot === s && i.rarity === q && i.realm === undefined) || ITEMS.find(i => i.slot === s && i.rarity === q))?.id]).filter(x => x[1]))
@@ -83,10 +87,10 @@ const SHOWS = {
   /** Everything that is worn, on the smallest and the biggest, running and striking: where boots, gloves, plates and capes would come loose from the limb under them. Fails when a cape does not stream out behind. */
   moving: async () => {
     const CAPES = ['traveller', 'royal', 'leaf', 'manta', 'icicle', 'flame', 'ba-vein', 'ba-amber', 'ba-wreck'], with0 = { weapon: 'knight', body: 'squire', legs: 'le-wool', feet: 'fe-shoes' }, draw = async (race, gear, job, c) => { const g = c.getContext('2d', { willReadFrequently: true }), f = new Poser(); await need(heroPieces(hero(race), gear)); Object.assign(f, { hero: hero(race), gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f.g = g; f[job.pose](job); const p = f.pose(); g.setTransform(1.35, 0, 0, 1.35, 78, 150); g.translate(-p.x, -262); f.man(p); return g.getImageData(0, 0, c.width, c.height).data }
-    for (const s of ['back', 'feet', 'hands', 'legs', 'shoulder', 'wrist', 'body', 'waist', 'head', 'off']) for (const { id } of ITEMS.filter(i => i.slot === s)) for (const r of ['goblin', 'orc']) for (const j of [{ pose: 'breath', u: .2 }, { pose: 'steps', u: .1 }, { pose: 'steps', u: .4 }, { pose: 'move', n: 'chop', t: .3 }, { pose: 'move', n: 'chop', t: .44 }]) {
+    for (const s of ['back', 'feet', 'hands', 'legs', 'shoulder', 'wrist', 'body', 'waist', 'head', 'off']) for (const { id } of ITEMS.filter(i => i.slot === s)) for (const r of PAIR) for (const j of [{ pose: 'breath', u: .2 }, { pose: 'steps', u: .1 }, { pose: 'steps', u: .4 }, { pose: 'move', n: 'chop', t: .3 }, { pose: 'move', n: 'chop', t: .44 }]) {
       const gear = { ...with0, ...(s === 'off' && { weapon: 'da-shiv' }), [s]: id }, on = await draw(r, gear, j, mk(160, 165)); if (!CAPES.includes(id)) continue
       const off = await draw(r, with0, j, Object.assign(document.createElement('canvas'), { width: 160, height: 165 })); let back = 0, front = 0; for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) + Math.abs(on[i + 3] - off[i + 3]) > 60) i / 4 % 160 < 78 ? back++ : front++
-      if (back < 900 || front > back * .12) throw Error(`${id} does not stream out behind the ${r}: ${back} of it behind, ${front} in front`)
+      if (back < (r === 'whisker' ? 550 : 900) || front > back * .12) throw Error(`${id} does not stream out behind the ${r}: ${back} of it behind, ${front} in front`)
     }
   },
   /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle, when a handle is too thick for the fist, when a staff is longer than its hero is tall, or when anything longer than a dagger is not held upright in front of him. */
@@ -95,8 +99,8 @@ const SHOWS = {
     const at = (n, t) => ({ pose: 'move', n, t }), rest = { pose: 'breath', u: .2 }, all = [...ITEMS.filter(ARM), ...OATHS, ...ARTIFACTS]
     // Small icons blown up to a weapon have handles thicker than an arm and lines twice as heavy as the hero's.
     for (const { id } of all) { const wide = await grasp(id); if (!wide) continue; const f = new Poser(); await need(heroPieces(hero('human'), { weapon: id })); Object.assign(f, { hero: hero('human'), gear: { weapon: id }, buff: { swift: 0, fuel: 0 }, tier: 1 }); f.breath({ u: .2 }); const thick = wide * Math.abs(f.arms(f.pose()).sy); if (thick > 20) throw Error(`The handle of ${id} is ${thick.toFixed(1)} thick, more than a fist holds: paint it longer and slimmer`) }
-    for (const { id } of all) { const moves = /^((oa|aw)-)?bo/.test(id) ? [at('shot', .4), at('sky', .42)] : /^((oa|aw)-)?(st|wd)/.test(id) ? [at('cast', .42), at('cast', .56)] : [at('chop', .3), at('chop', .44)]; for (const r of ['goblin', 'orc']) for (const j of [rest, ...moves]) await pose(r, { weapon: id }, j) }
-    for (const [i, r] of RACES.entries()) for (const j of [rest, ...[0, .25, .5, .75].map(u => ({ pose: 'steps', u })), at('chop', .3), at('chop', .44), at('rise', .44), at('spin', .5), at('sweep', .3), at('thrust', .44), at('dash', .4)]) await pose(r, { ...SET(i), off: undefined }, j, 1.2)
+    for (const { id } of all) { const moves = /^((oa|aw)-)?bo/.test(id) ? [at('shot', .4), at('sky', .42)] : /^((oa|aw)-)?(st|wd)/.test(id) ? [at('cast', .42), at('cast', .56)] : [at('chop', .3), at('chop', .44)]; for (const r of PAIR) for (const j of [rest, ...moves]) await pose(r, { weapon: id }, j) }
+    for (const gear of [SET, () => ({ weapon: 'runeblade' })]) for (const [i, r] of RACES.entries()) for (const j of [rest, ...[0, .25, .5, .75].map(u => ({ pose: 'steps', u })), at('chop', .3), at('chop', .44), at('rise', .44), at('spin', .5), at('sweep', .3), at('thrust', .44), at('dash', .4)]) await pose(r, { ...gear(i), off: undefined }, j, 1.2)
   },
   /** The artifact weapons in the fight: each form standing, then the last one running and striking, and its big move in two moments. Fails when there is nothing around the last form. */
   artifacts: async () => {

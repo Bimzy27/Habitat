@@ -1,6 +1,6 @@
 /* Shows a battle between two clans: the camera, both armies with their banners, and what flies between them. The fight itself is ../rules/battle.ts, which this only follows.
    Every fighter is a member in their own gear. muster.js draws the poses of each once, before it begins, and from then on they are only shown. */
-import { FIGURE } from './heroes.js'
+import { figure } from './heroes.js'
 import { backdrop } from './index.js'
 import { bannerSheet } from './banner.js'
 import { GY, HZ } from './util.js'
@@ -99,7 +99,7 @@ const load = url => fetch(url).then(r => r.blob()).then(createImageBitmap)
 /** What common soldiers wear, by side and stance. */
 const COMMON = { dawn: { melee: { head: 'visor', body: 'squire', weapon: 'knight', off: 'of-kite' }, ranged: { head: 'hood', body: 'squire', weapon: 'bo-short' }, magic: { body: 'squire', weapon: 'st-oak' } }, maw: { melee: { head: 'viking', body: 'wolf', weapon: 'cleaver', off: 'of-round' }, ranged: { head: 'hood', body: 'wolf', weapon: 'bo-short' }, magic: { body: 'wolf', weapon: 'st-oak' } } }
 /** Whose picture a fighter needs: the same people in the same gear share one. */
-const lookOf = (f, side) => ({ hero: FIGURE[f.r], st: f.s, gear: f.n || Object.keys(f.w).length ? held(f.w, f.s) : COMMON[side][f.s] })
+const lookOf = (f, side) => ({ hero: figure(f.r, f.w), st: f.s, gear: f.n || Object.keys(f.w).length ? held(f.w, f.s) : COMMON[side][f.s] })
 /**
  * Brings everything one battle needs. banners: [flag, side, trim] of both clans. z: how large the fighters are drawn, far() tells how much is there, from 0 to 1. over() says that nobody waits any more.
  * Two threads draw, so the page goes on. Where they cannot, it is done here.

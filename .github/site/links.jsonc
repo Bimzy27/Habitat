@@ -1,4 +1,5 @@
 // The addresses for our profiles and posts, such as streakbound.com/tiktok (links.mjs). It stands in front of the website for these paths only, so visits to the game itself run no code.
+// /join and assetlinks.json are for links that open the Android app.
 // Published by .github/workflows/links.yml, apart from releases. A star at the end, because TikTok and others add words of their own to a link.
 {
   "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
@@ -22,6 +23,8 @@
     { "pattern": "streakbound.com/threads*", "zone_name": "streakbound.com" },
     { "pattern": "streakbound.com/reddit*", "zone_name": "streakbound.com" },
     { "pattern": "streakbound.com/discord*", "zone_name": "streakbound.com" },
-    { "pattern": "streakbound.com/play*", "zone_name": "streakbound.com" }
+    { "pattern": "streakbound.com/play*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/join*", "zone_name": "streakbound.com" },
+    { "pattern": "streakbound.com/.well-known/assetlinks.json", "zone_name": "streakbound.com" }
   ]
 }

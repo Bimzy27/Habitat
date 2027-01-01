@@ -9,7 +9,7 @@ import { fmt, today } from '../../lib/dates'
 import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab'
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
-import { allPets, build, doToday, findPet, finishWork, toLast, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, allOaths, findAll, toFort, toFriends, toOath, toRival, toArtifact, artifactLevel, toRunes, toSigil, toChapter, toCrafts, toFull, toForms, toHunt, toRanks, toStock, toTrade, toLevel, toLoss, toMastery, toPurse, toRelic, toSpells, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
+import { allPets, build, doToday, findPet, finishWork, toLast, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, allOaths, findAll, toFort, toFriends, toOath, toRival, toArtifact, artifactLevel, toRunes, toSigil, toSwap, toChapter, toCrafts, toFull, toForms, toHunt, toRanks, toStock, toTrade, toLevel, toLoss, toMastery, toPurse, toRelic, toSpells, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
 import { MARKS } from '../rules/deeds'
 import { sworn, VOWS } from '../rules/chapters'
 import { TRADES } from '../rules/trades'
@@ -78,7 +78,7 @@ function Hero({ s }: { s: State }) {
       <div className="prow">{JUMPS.map(([n, name]) => <PixelButton key={n} onClick={() => play(x => toWave(x, n))}>{name} {n}</PixelButton>)}</div></Part>
     <Part title="Hero"><ul className="rows"><Dial name="Level" value={v.level} min={1} max={150} set={n => play(x => toLevel(x, d, n))} /><Dial name="Gold" value={coins(g.gold)} step={100000} max={1e15} set={n => play(x => ({ ...x, gold: n / COINS }))} /><Dial name="Feathers" value={g.feathers} step={10} max={9999} set={n => play(x => ({ ...x, feathers: n }))} /></ul>
       <p>A level comes with the effort behind it, so raising it fills chests too. Habits of the last week always count.</p>
-      <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton onClick={() => play(x => ({ ...x, race: undefined }))}>Create hero again</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>
+      <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton onClick={() => play(x => ({ ...x, race: undefined }))}>Create hero again</PixelButton><PixelButton onClick={() => play(toSwap)}>Free race swap</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>
     <Part title="Ascension"><ul className="rows"><Dial name="Climb" value={g.climb + 1} min={1} max={60} set={n => play(x => toChapter(x, n))} /></ul>
       <div className="prow"><PixelButton onClick={() => play(x => toFull(x, d))}>Make this climb full</PixelButton><PixelButton onClick={() => play(x => ({ ...x, tree: undefined }))}>Take all feathers back</PixelButton></div>
       <div className="prow">{VOWS.map(o => <PixelButton key={o.id} main={sworn(g, o.id)} onClick={() => play(x => ({ ...x, vow: sworn(x, o.id) ? x.vow!.filter(y => y !== o.id) : [...x.vow ?? [], o.id] }))}>{o.name}</PixelButton>)}</div></Part>

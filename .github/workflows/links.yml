@@ -35,6 +35,6 @@ jobs:
           # curl counts as a robot there, so this adds no visit.
           for i in $(seq 18); do
             TO=$(curl -sS -m 10 -o /dev/null -w '%{redirect_url}' 'https://streakbound.com/tiktok/check?x=1' || true)
-            [ "$TO" = 'https://streakbound.com/?from=tiktok&post=check' ] && [ "$(curl -sS -m 10 -o /dev/null -w '%{http_code}' https://streakbound.com/)" = 200 ] && { echo "The links work"; exit 0; }; sleep 10
+            [ "$TO" = 'https://streakbound.com/?from=tiktok&post=check' ] && [ "$(curl -sS -m 10 -o /dev/null -w '%{http_code}' https://streakbound.com/)" = 200 ] && [ "$(curl -sS -m 10 -o /dev/null -w '%{redirect_url}' 'https://streakbound.com/join?friend=Check')" = 'https://streakbound.com/?friend=Check' ] && curl -fsS -m 10 https://streakbound.com/.well-known/assetlinks.json | jq -e '.[0].target.sha256_cert_fingerprints | length > 1' > /dev/null && { echo "The links work"; exit 0; }; sleep 10
           done
           echo "::error::streakbound.com/tiktok leads to '${TO:-nowhere}'"; exit 1

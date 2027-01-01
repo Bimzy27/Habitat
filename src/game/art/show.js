@@ -1,13 +1,15 @@
 import { Fight } from './fight.js'
 import { Duel } from './duel.js'
 import { duelPieces, heroPieces, lairPieces, need, petPieces, sideOf } from './painted.js'
-import { FIGURE } from './heroes.js'
+import { figure } from './heroes.js'
 import { sight } from './scenes.js'
 import { REEL } from './reel.js'
 import { auraPieces } from './artifact.js'
 import { Pot } from '../rules/coin'
 /** What a fight needs before it can show itself: him, the place, and the monsters of this realm. Soldiers come a moment later. */
-const stock = ({ race, hero = FIGURE[race] || 'wanderer', gear, kits, realm, pet, champ }, duel) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => [...heroPieces(hero, a.gear), ...auraPieces(a.gear)]) : [...heroPieces(hero, gear), ...auraPieces(gear)]), ...(champ ? heroPieces(FIGURE[champ.race] || 'wanderer', champ.gear) : duel ? duelPieces(realm) : [...petPieces(pet?.id), `spoil-${realm}`, ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])])
+/** Who a look is of. Three kits are the same hero with other weapons. */
+const whose = ({ race, gear, kits }) => figure(race, gear || Object.values(kits || {})[0]?.gear)
+const stock = ({ race, gear, kits, hero = whose({ race, gear, kits }), realm, pet, champ }, duel) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => [...heroPieces(hero, a.gear), ...auraPieces(a.gear)]) : [...heroPieces(hero, gear), ...auraPieces(gear)]), ...(champ ? heroPieces(figure(champ.race, champ.gear), champ.gear) : duel ? duelPieces(realm) : [...petPieces(pet?.id), `spoil-${realm}`, ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])])
 /* Runs one live fight on a canvas: the clock, what waits its turn, and how fine it is drawn on this phone. It is told things in plain
    messages and never asked anything back, so it works the same in a thread of its own (show-worker.js) as on the page. */
 const WATCHED = new Set(), watch = (show, on) => { if (on) WATCHED.add(show); else WATCHED.delete(show); REEL.hush(!WATCHED.size) }
@@ -22,7 +24,7 @@ export class Show {
     this.stocked = stock(look, duel).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); f.heard = []; started?.(); if (!still) this.run() })
   }
   /** He changed: other gear, more power, another realm. Shown once the pictures for it are there. The last word counts. */
-  look(l) { const mine = this.newest = l; stock({ hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l, now = { ...o, ...(race ? { race, hero: FIGURE[race] || 'wanderer' } : {}), ...(o.kits ? this.f.suit(o.kits) : {}) }; this.next = realm; if (this.still) { Object.assign(this.f, now, { realm }); this.f.heel(1); this.f.draw() } else this.fit = { now, till: performance.now() + 3000 } }, e => console.warn(e)) }
+  look(l) { const mine = this.newest = l; stock(l.race ? l : { hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l, now = { ...o, ...(race ? { race, hero: whose(l) } : {}), ...(o.kits ? this.f.suit(o.kits) : {}) }; this.next = realm; if (this.still) { Object.assign(this.f, now, { realm }); this.f.heel(1); this.f.draw() } else this.fit = { now, till: performance.now() + 3000 } }, e => console.warn(e)) }
   wave(...w) { this.f.on(...w); if (this.still) this.f.draw() }
   gold(n, rate, fresh) { (this.f.pot ||= new Pot()).tell(n, rate, this.f.t, fresh) }
   /** Tells the fight at the end of a dungeon to begin or to skip to its end. It waits for the pictures. */

@@ -7,7 +7,8 @@ import { today } from '../lib/dates'
 import { LAB } from '../lib/lab'
 import { useAccount } from '../lib/cloud'
 import { report, useBoard } from '../lib/ranks'
-import { letGo, linkWith, shareLink, useCarried } from '../lib/invite'
+import { isCode, letGo, linkWith, myCode, shareLink, useCarried, useLinks } from '../lib/invite'
+import { useNews } from '../lib/news'
 import { answerFriend, askFriend, blockPlayer, clearFriends, dropFriend, findPlayers, loadFriends, nextTell, tell, tellNow, useFriends, type Friend } from '../lib/friends'
 import { byHand, hasHabit, leaves, takeOver, type Theirs } from '../lib/together'
 import { Back, Field, HabitIcon, Sheet, toast } from '../components/ui'
@@ -23,9 +24,12 @@ import '../friends.css'
 const oops = (e: unknown) => toast((e as Error).message)
 const told = (name: string, now: 'asked' | 'friends') => toast(now === 'friends' ? tr('You and {name} are friends now', { name }) : tr('{name} has been asked', { name }))
 
+let followed = 0 // links that opened the app and were followed here already
 /** Keeps the list of friends fresh, sends what this player shows, and asks about a link that somebody sent. */
-export function FriendsKeeper({ s }: { s: State }) {
-  const user = useAccount().user?.id, named = !!useBoard().me, f = useFriends(), from = useCarried('friend')
+export function FriendsKeeper({ s, go }: { s: State; go: Go }) {
+  const user = useAccount().user?.id, named = !!useBoard().me, f = useFriends(), from = useCarried('friend'), link = useLinks()
+  // A friend's link that opened the app leads to this page, which also says what is missing when there is no account yet.
+  useEffect(() => { if (link <= followed) return; followed = link; if (from) go('friends') }, [link])
   useEffect(() => {
     if (!user || !named) return clearFriends()
     const load = () => { if (!document.hidden) loadFriends(user) }
@@ -47,21 +51,22 @@ export function AddFriend({ p }: { p: Player }) {
   return <>{err && <p className="callout" role="alert">{err}</p>}<button className="btn full" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await askFriend(p.name) } catch (e) { setErr((e as Error).message) } setBusy(false) }}><Plus size={18} />{f.asking.some(x => x.name === p.name) ? tr('Accept as a friend') : tr('Add as a friend')}</button></>
 }
 
-const Who = ({ p, children }: { p: Player; children?: React.ReactNode }) => <><span className={'pal ' + p.side}><Face race={p.race} size={48} /></span><span className="palname"><b>{p.name}</b><small>{calling(p)}</small>{children}</span></>
+const Who = ({ p, children }: { p: Player; children?: React.ReactNode }) => <><span className={'pal ' + p.side}><Face race={p.race} as={p.worn.as} size={48} /></span><span className="palname"><b>{p.name}</b><small>{calling(p)}</small>{children}</span></>
 
-/** Looking for a player by name, or sending a link. */
+/** Looking for a player by name or by the code they gave, or sending a link. The code is the one under Invite friends, and find_players knows it. */
 function Find({ me, onClose }: { me: string; onClose: () => void }) {
-  const [name, setName] = useState(''), [list, setList] = useState<Player[] | null>(null), [err, setErr] = useState(''), [copied, setCopied] = useState(false), n = name.trim(), turn = useRef(0)
+  const [name, setName] = useState(''), [list, setList] = useState<Player[] | null>(null), [err, setErr] = useState(''), [copied, setCopied] = useState(false), n = name.trim(), turn = useRef(0), fresh = useNews().code, mine = fresh ?? myCode()
   useEffect(() => {
     const t = ++turn.current; setErr(''); if (n.length < 3) return setList(null)
     const h = setTimeout(() => findPlayers(n).then(r => { if (t === turn.current) setList(r) }, e => { if (t === turn.current) setErr((e as Error).message) }), 350); return () => clearTimeout(h)
   }, [n])
   const send = async () => { try { if (await shareLink(linkWith({ friend: me }), tr('Be my friend on Streakbound. I am {name}.', { name: me })) === 'copied') setCopied(true) } catch { setErr(tr('That did not work. Try again in a moment.')) } }
   return <Sheet title={tr('Add a friend')} onClose={onClose} foot={<button className="btn full" onClick={send}>{copied ? <Check size={18} /> : <Link2 size={18} />}{copied ? tr('Link copied') : tr('Send a link instead')}</button>}>
-    <Field label={tr('Player name')}><input value={name} maxLength={16} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} autoFocus onChange={e => setName(e.target.value)} /></Field>
+    <Field label={tr('Player name or code')}><input value={name} maxLength={16} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} autoFocus onChange={e => setName(e.target.value)} /></Field>
     {err && <p className="callout" role="alert">{err}</p>}
-    <div role="status">{list && !list.length && <p className="note">{tr('Nobody has that name. Check how it is written.')}</p>}</div>
+    <div role="status">{list && !list.length && <p className="note">{isCode(n) ? tr('Nobody has that code. Look at it once more.') : tr('Nobody has that name. Check how it is written.')}</p>}</div>
     {!!list?.length && <ul className="pals">{list.map(p => <li key={p.name}><div className="palrow"><Who p={p} /></div><AddFriend p={p} /></li>)}</ul>}
+    {mine && <p className="owncode">{tr('Your code')} <b>{mine}</b></p>}
   </Sheet>
 }
 

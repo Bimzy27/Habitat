@@ -33,6 +33,15 @@
                 <data android:scheme="com.bimzy27.streakbound" android:host="signed-in" />
             </intent-filter>
 
+            <!-- Links of friends and clans open the app, once Android has found its key on streakbound.com (.github/site/links.mjs). Only /join: the way back from
+                 signing in on the website and links in emails go to other addresses there and belong in the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="streakbound.com" android:path="/join" />
+            </intent-filter>
+
         </activity>
 
         <!-- The home screen widget. Nothing here is open to other apps. -->

@@ -29,7 +29,7 @@ export const edge = (f, e) => { const p = f.procs, part = e.boss && f.stage ? 1 
 /** After every hit of his own. crit: 0 to 3, fresh: the enemy was unhurt. */
 export function struck(f, e, { crit, fresh }) {
   const p = f.procs, x = e.x, dead = e.hp <= 0, y = mid(e); if (!p || f.calm) return
-  if (crit > 1) { const c = crit > 2 ? VOID : GOLD; f.ring(crit > 2 ? 'slam' : 'crit'); f.shake = Math.max(f.shake, crit > 2 ? 13 : 7); f.flash = Math.max(f.flash, crit > 2 ? .3 : .12); f.zoom = Math.max(f.zoom, crit > 2 ? 1.2 : .5); show(f, 'burst', x, y, crit > 2 ? .5 : .34, { c, s: crit > 2 ? 1.7 : 1 }); spray(f, crit > 2 ? 22 : 10, x, y, crit > 2 ? 640 : 420, c); if (crit > 2) f.p({ k: 'shock', x, y: GY, s: 26, life: .5 }) }
+  if (crit > 1) { const c = crit > 2 ? VOID : GOLD; f.ring(crit > 2 ? 'slam' : 'crit'); f.shake = Math.max(f.shake, crit > 2 ? 13 : 7); f.flash = Math.max(f.flash, crit > 2 ? .22 : 0); f.zoom = Math.max(f.zoom, crit > 2 ? 1.2 : .5); show(f, 'burst', x, y, crit > 2 ? .5 : .34, { c, s: crit > 2 ? 1.7 : 1 }); spray(f, crit > 2 ? 22 : 10, x, y, crit > 2 ? 640 : 420, c); if (crit > 2) f.p({ k: 'shock', x, y: GY, s: 26, life: .5 }) }
   if (p.frenzy) f.heat = Math.min(1, (f.heat ?? 0) + .12)
   if (fresh && p.first && roll(f, 'first', .6)) show(f, 'first', x, y, .32)
   if (dead && p.exec && roll(f, 'exec', .5)) show(f, 'skull', x, y - 10, .7)
@@ -51,7 +51,7 @@ export function struck(f, e, { crit, fresh }) {
   if (roll(f, 'double')) later(f, .09, () => { const s = f.tipAt(); f.ring('bow'); f.shots.push({ k: 'arrow', x: s[0], y: s[1] - 7, vx: 900, vy: 0, a: 0, t: 0, life: .7, d: 1, proc: 1, h: new Set() }) })
   if (roll(f, 'blast')) { f.ring('boom'); show(f, 'blast', x, y, .42); f.shake = Math.max(f.shake, 7); around(f, x, -70, 90, DMG.blast, { up: 170, push: 90 }); spray(f, 9, x, y, 420, FIRE); f.dust(x, 5) }
   if (roll(f, 'pierce')) { f.ring('crit'); show(f, 'pierce', f.hx + 26, GY - 52, .42); f.shake = Math.max(f.shake, 8); f.flash = Math.max(f.flash, .14); around(f, f.hx, 0, 900, 5, { push: 170 }) }
-  if (!dead) { if (roll(f, 'venom')) hurtOver(e, 'venom', 5); if (roll(f, 'burn')) { f.ring('bolt'); hurtOver(e, 'burn', 5) } if (roll(f, 'frost')) { e.ice = e.boss ? .6 : 1.3; f.ring('block'); show(f, 'ice', x, GY, e.ice, { of: e, s: e.s * (e.boss ? 1.5 : 1) * FOE[e.k].h / 34 }); spray(f, 7, x, y, 260, ICE) } }
+  if (!dead) { if (roll(f, 'venom')) hurtOver(e, 'venom', 5); if (roll(f, 'burn')) { f.ring('bolt'); hurtOver(e, 'burn', 5) } if (roll(f, 'frost')) { e.ice = e.boss ? .6 : 1.3; f.ring('spell-frost'); show(f, 'ice', x, GY, e.ice, { of: e, s: e.s * (e.boss ? 1.5 : 1) * FOE[e.k].h / 34 }); spray(f, 7, x, y, 260, ICE) } }
 }
 /** He has dodged or parried. */
 export function parried(f, e, dodged) {
@@ -62,15 +62,15 @@ export function parried(f, e, dodged) {
 export const again = f => !!f.procs?.echo && Math.random() < f.procs.echo
 
 function lightning(f, e) {
-  const p = f.procs, hit = (x, o, from) => { f.ring('bolt'); show(f, 'bolt', x, GY, .34, from ? { from } : {}); f.shake = Math.max(f.shake, 4); f.flash = Math.max(f.flash, .1); if (o.hp > 0) f.hurt(o, DMG.bolt, { proc: 1, shot: 'bolt', push: 30, up: 70 }); f.p({ k: 'ring', x, y: from ? mid(o) : GY - 6, c: SKY[2], s: 8, life: .3 }); spray(f, 7, x, from ? mid(o) : GY - 20, 380, SKY) }
+  const p = f.procs, hit = (x, o, from) => { f.ring('spell-storm'); show(f, 'bolt', x, GY, .34, from ? { from } : {}); f.shake = Math.max(f.shake, 2.5); if (o.hp > 0) f.hurt(o, DMG.bolt, { proc: 1, shot: 'bolt', push: 30, up: 70 }); f.p({ k: 'ring', x, y: from ? mid(o) : GY - 6, c: SKY[2], s: 8, life: .3 }); spray(f, 7, x, from ? mid(o) : GY - 20, 380, SKY) }
   const go = () => { hit(e.x, e); let at = e; const been = [e]; for (let i = 0; i < 3; i++) { if (!p.chain || Math.random() >= p.chain) break; const o = next(f, at, been); if (!o) break; const was = at; been.push(o); at = o; later(f, .1 * (i + 1), () => { if (o.hp > 0) hit(o.x, o, [was.x, mid(was)]) }) } }
   later(f, .03, go); if (p.god && Math.random() < p.god) later(f, .22, go)
 }
-function star(f, x) { show(f, 'star', x, GY, .75); f.ring('bolt'); later(f, .34, () => { f.ring('slam'); f.shake = Math.max(f.shake, 10); f.flash = Math.max(f.flash, .16); around(f, x, -70, 90, DMG.star, { up: 220, push: 60 }); f.p({ k: 'shock', x, y: GY, s: 20, life: .45 }); spray(f, 14, x, GY - 20, 480, VOID); f.dust(x, 9) }) }
-function quake(f, x) { f.ring('slam'); f.shake = Math.max(f.shake, 8); for (let i = 0; i < 5; i++) f.p({ k: 'spike', x: x - 24 + i * 22, y: GY + 2, s: $r(30, 58), life: .55, wait: i * .03, rot: $r(-.25, .3) }); f.p({ k: 'shock', x, y: GY, s: 20, life: .4 }); around(f, x, -50, 110, DMG.quake, { up: 200 }); f.dust(x, 8) }
-function titan(f, x) { show(f, 'fist', x, GY, .7); later(f, .2, () => { f.ring('slam'); f.shake = Math.max(f.shake, 15); f.flash = Math.max(f.flash, .24); f.p({ k: 'shock', x, y: GY, s: 34, life: .55 }); around(f, x, -90, 130, DMG.titan, { up: 280, push: 120 }); f.crater(x, true); f.dust(x, 14) }) }
+function star(f, x) { show(f, 'star', x, GY, .75); f.ring('bolt'); later(f, .34, () => { f.ring('slam'); f.shake = Math.max(f.shake, 10); f.flash = Math.max(f.flash, .16); around(f, x, -70, 90, DMG.star, { up: 220, push: 60 }); spray(f, 14, x, GY - 20, 480, VOID); f.heave(x, .9) }) }
+function quake(f, x) { f.ring('spell-earth'); f.shake = Math.max(f.shake, 8); for (let i = 0; i < 5; i++) f.p({ k: 'spike', x: x - 24 + i * 22, y: GY + 2, s: $r(30, 58), life: .55, wait: i * .03, rot: $r(-.25, .3) }); around(f, x, -50, 110, DMG.quake, { up: 200 }); f.heave(x, .75) }
+function titan(f, x) { show(f, 'fist', x, GY, .7); later(f, .2, () => { f.ring('slam'); f.shake = Math.max(f.shake, 15); f.flash = Math.max(f.flash, .24); around(f, x, -90, 130, DMG.titan, { up: 280, push: 120 }); f.crater(x, true); f.heave(x, 1.3) }) }
 function rain(f, x) { f.ring('bow'); for (let i = 0; i < 9; i++) f.shots.push({ k: 'arrow', x: x + $r(-60, 100) - 170, y: TOP - 20 - i * 30, vx: 260, vy: 760, a: 1.24, t: 0, life: 1.4, d: .7, s: .8, proc: 1, h: new Set() }) }
-function hole(f, x) { show(f, 'void', x, GY - 56, .95); f.ring('bolt'); for (let i = 1; i < 6; i++) later(f, i * .1, () => { for (const e of f.E) if (e.hp > 0 && !e.boss && Math.abs(e.x - x) < 170) e.vx += (x - e.x) * 1.6 }); later(f, .62, () => { f.ring('slam'); f.shake = Math.max(f.shake, 11); f.flash = Math.max(f.flash, .16); around(f, x, -110, 130, 3, { up: 140 }); spray(f, 16, x, GY - 56, 560, VOID) }) }
+function hole(f, x) { show(f, 'void', x, GY - 56, .95); f.ring('bolt'); for (let i = 1; i < 6; i++) later(f, i * .1, () => { for (const e of f.E) if (e.hp > 0 && !e.boss && Math.abs(e.x - x) < 170) e.vx += (x - e.x) * 1.6 }); later(f, .62, () => { f.ring('spell-arcane'); f.shake = Math.max(f.shake, 11); f.flash = Math.max(f.flash, .16); around(f, x, -110, 130, 3, { up: 140 }); spray(f, 16, x, GY - 56, 560, VOID) }) }
 const soul = (f, x, y, c) => f.many(2, () => ({ k: 'orb', x, y, c, vx: $r(-60, 110), vy: $r(-240, -120), g: 620, s: $r(3.6, 5), life: 1.5 }))
 const hurtOver = (e, k, n) => { e.ails = { ...e.ails, [k]: { n, t: .25 } } }
 const AIL = { bleed: BLOOD, venom: VENOM, burn: FIRE }

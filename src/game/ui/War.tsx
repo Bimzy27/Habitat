@@ -24,7 +24,7 @@ import type { Field, Gathered } from '../art/battle'
 import { Chest, Gem, ItemIcon, PixelButton, realmStill, span } from './bits'
 import { Crest } from './Nameplate'
 import { locale, num, tr } from '../../lib/words'
-import { borrow, sfx, soon } from '../../lib/sound'
+import { borrow, fought, sfx, soon } from '../../lib/sound'
 import './war.css'
 
 const why = (e: unknown) => toast((e as Error).message)
@@ -144,12 +144,12 @@ export function BattleView({ id, replay: given, own, cards, result, onClose }: {
   const end = useRef(finish); end.current = finish
   useLayoutEffect(() => { const d = box.current!; d.showModal(); soon('hit', 'crit', 'bow', 'bolt', 'slam', 'swing', 'victory'); const back = onBack(onClose), quiet = borrow('boss'); return () => { back(); quiet() } }, [])
   useEffect(() => {
-    let gone = false, art: Gathered | null = null, frame = 0, last = 0, rang = 0
+    let gone = false, art: Gathered | null = null, frame = 0, last = 0
     const RING: Record<string, string> = { melee: 'hit', ranged: 'bow', magic: 'bolt', crit: 'crit', clash: 'slam' }
     const tick = (t: number) => {
       frame = requestAnimationFrame(tick); const f = field.current!, dt = Math.min(.1, (t - last) / 1000); last = t; if (document.hidden) return
       if (!run.current.paused) f.go(dt * (run.current.fast ? 2.5 : 1)); f.draw(true); setLeft(l => l[0] === f.w.left[0] && l[1] === f.w.left[1] ? l : [...f.w.left])
-      if (f.heard.length && t - rang > 110) { rang = t; const n = f.heard.includes('clash') ? 'clash' : f.heard.includes('crit') ? 'crit' : f.heard[0]; sfx(RING[n], { vol: .55, rate: .92 + Math.random() * .16 }) } f.heard.length = 0
+      if (f.heard.length) { fought(f.heard.map(n => RING[n]).join(' ')); f.heard.length = 0 }
       if (f.w.over !== null && f.w.t - f.w.end > 1.6 && !over.current) end.current()
     }
     ;(async () => {

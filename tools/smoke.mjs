@@ -2,6 +2,7 @@
    the phone, text cut off in a button and a fight that stands still. Pictures go to shots/, so look at the ones you changed.
      npm run smoke                 a new player, about 30 s
      npm run smoke -- --walk old   a hero saved by version 1.5, with everything open
+     npm run smoke -- --walk carried a hero saved by 1.53.621: same Power, same look, and looks that are items now
      npm run smoke -- --walk ranks   the leaderboard and profiles, with a pretend account service
      npm run smoke -- --walk clans   clans: starting one, inviting, a link somebody followed, their leaderboard, leading and leaving, with a pretend account service
      npm run smoke -- --walk friends asking, answering, what friends see, and copying their habits, with a pretend account service
@@ -190,6 +191,19 @@ const WALKS = {
     const reset = async () => { await button('Settings').click(); await button('Reset my progress').scrollIntoViewIfNeeded(); await pause(300); await look('settings-reset'); await button('Reset my progress').click(); await page.getByRole('dialog').waitFor(); await pause(400) }
     await reset(); await look('reset'); await button('Keep my progress').click(); await pause(300); await button('Back').click(); await button(/4 of 4 habits done/).waitFor(); await reset(); await button('Erase everything and start over').click(); await button('Create your hero').waitFor(); await pause(500); await look('reset-done')
     await page.reload(); await button('Create your hero').click(); await create('Unbroken', 'Human'); await pause(700); await page.reload(); /* whoever closes the app here goes on with the habits */ await settle(); await button(/0 of 3 habits done/).waitFor(); await pause(1500); await look('reset-today')
+  },
+  /** A hero from the version before chased items could be worn. */
+  async carried() {
+    await start()
+    // A save made by 1.53.621, moved to today: the look that was chosen still shows, nothing found is gone, and what were only looks can be worn.
+    const { was, state } = JSON.parse(readFileSync('tools/saves/1.53.621.json', 'utf8')); await pause(700); await page.goto(new URL('privacypolicy.html', url).href)
+    // The clock goes to the evening of that day, or other weekdays would turn kept days into missed ones.
+    const by = new Date(was.day + 'T20:00:00') - Date.now(); await page.addInitScript(by => { const Real = Date; globalThis.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + by) } static now() { return Real.now() + by } } }, by)
+    await page.evaluate(async ({ state, by }) => { state.game.at = state.game.acted = Date.now() + by - 6e4; const db = await new Promise(r => { const o = indexedDB.open('streakbound', 1); o.onsuccess = () => r(o.result) }), t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(state, 'state'); await new Promise(r => t.oncomplete = r); db.close() }, { state, by })
+    await page.goto(url); await page.locator('.app').waitFor(); await pause(1200); await tab('Game'); await pause(900); for (const n of ['Later', 'Close', 'Continue']) while (await page.getByRole('dialog').count() && await button(n).count()) { await button(n).first().click(); await pause(600) }
+    await page.locator('.gtiles').getByRole('button', { name: /^Gear/ }).click(); await page.locator('.doll').waitFor(); await pause(900); const strength = +(await page.locator('.might strong').innerText()).replace(/\D/g, ''); check(strength >= was.power * .99, `A hero from 1.53.621 went from ${was.power} to ${strength} Power`); await look('old-621-gear', true)
+    await page.locator('.doll').getByRole('button', { name: /^Hands: / }).click(); await page.locator('.fits').getByRole('button', { name: /Amberheart Grips/ }).click(); await pause(900); await look('old-621-item'); await button('Equip').click(); await pause(500); while (await page.getByRole('dialog').count()) await close(); check(await page.locator('.doll').getByRole('button', { name: /^Hands: Amberheart Grips/ }).count() === 1, 'What was a look cannot be worn'); await button('Back').click()
+    await page.locator('.gtiles').getByRole('button', { name: /^Wardrobe/ }).click(); await page.locator('.fitting').waitFor(); check(await page.locator('.fitting').getByRole('radio', { name: /^Hands: Amberheart Grips/ }).count() === 1, 'The look chosen in 1.53.621 is gone')
   },
   async old() {
     await start()

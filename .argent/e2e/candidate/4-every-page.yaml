@@ -167,9 +167,12 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
   # It was called Stats until 1.41.
+  # With everything small this page shows some 600 things at once beside a hero that moves, and on Android 16 Argent gives up reading them after 12 seconds, with every version alike.
+  # So this one is looked at in the size people see it in.
   - echo: Character
   - tap: { text: { matches: '^(Stats|Character)' } }
   - wait: 2000
+  - script: { path: ../../scripts/size.mjs, env: { SIZE: normal } }
   - when: { hidden: { text: { equals: Back } } }
     steps:
       - echo: The tap got lost, tapping again
@@ -177,6 +180,7 @@ steps:
   - await: { visible: { text: { equals: Back } }, timeout: 45000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
+  - script: { path: ../../scripts/size.mjs, env: { SIZE: small } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
 shutdown:
   - script: { path: ../../scripts/size.mjs, env: { SIZE: normal } }

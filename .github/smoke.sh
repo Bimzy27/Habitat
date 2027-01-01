@@ -209,7 +209,14 @@ wait_for "com.google.android.apps.nexuslauncher"; shot 7-asked; tap "Add to home
 # Android may have put it on the second page. It shows that page once, then goes back to the first.
 adb shell input keyevent KEYCODE_HOME; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 3
 page=2; for _ in 1 2 3 4; do if screen | grep -qF "Log food by voice"; then page=1; break; fi; sleep 1; done # several looks, because a single one can fail
-home() { adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 2 ]; then adb shell input swipe 900 1300 150 1300 200; sleep 2; fi; }
+# A slow home screen can take the swipe to the second page for a long press: then it stays on the first page, with its menu open. Gmail stands only there.
+home() {
+  for _ in 1 2 3 4; do
+    adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_HOME; sleep 2; if [ $page = 1 ]; then return 0; fi
+    adb shell input swipe 900 1300 150 1300 200; sleep 2
+    if screen | grep -qE 'text="(Gmail|Home settings)"'; then echo "Still on the first page, swiping again"; else return 0; fi
+  done
+}
 home
 # A slow home screen may still have been showing the second page when it was looked at, or swallow the swipe. Then it is on the other one.
 for _ in 1 2 3 4; do if screen | grep -qF "Log food with a photo"; then break; fi; page=$((3 - page)); echo "Not here, looking on page $page"; home; done

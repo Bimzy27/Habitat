@@ -19,6 +19,7 @@
     "db": "bash tools/db.sh",
     "bots": "node tools/bots.mjs",
     "words": "node tools/words.mjs",
+    "listen": "node tools/listen.mjs",
     "trace": "node tools/trace.mjs"
   },
   "dependencies": {

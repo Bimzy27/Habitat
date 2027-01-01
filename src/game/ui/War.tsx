@@ -23,7 +23,8 @@ import { bannerSheet, emblem } from '../art/banner.js'
 import type { Field, Gathered } from '../art/battle'
 import { Chest, Gem, ItemIcon, PixelButton, realmStill, span } from './bits'
 import { Crest } from './Nameplate'
-import { locale, num, tr } from '../../lib/words'
+import { pct, locale, num, tr } from '../../lib/words'
+import { TUNING } from '../rules/tuning'
 import { borrow, fought, sfx, soon } from '../../lib/sound'
 import './war.css'
 
@@ -107,7 +108,7 @@ export function WarPanel({ s, clan, onWatch }: { s: State; clan: Clan; onWatch: 
   const go = async (yes: boolean, way: Way) => { setBusy(true); try { await march(user, clan.id, yes, way, mine); setAsk(false); if (yes && !marches) sfx('surge') } catch (e) { why(e) } setBusy(false) }
   const people = (n: number) => tr('{n} marching', { n: num(n) })
   return <section className="war">
-    <h2><ItemIcon id="runeblade" size={28} /><span>{tr('Clan battle')}</span><Ask say={tr('How battles work')} title={tr('Clan battles')} tip={<Gives list={[{ art: <ItemIcon id="runeblade" size={44} />, big: tr('Your habits are your strength'), small: tr('as many full days as usual, and you fight at your best') }, { art: <Chest grade="raid" size={48} />, big: tr('A war chest for everyone who fought'), small: tr('and half as much again for a win') }, { art: <Gem size={40} />, big: tr('Gems for each new rank'), small: tr('and more when a season ends among the best') }]} />} /></h2>
+    <h2><ItemIcon id="runeblade" size={28} /><span>{tr('Clan battle')}</span><Ask say={tr('How battles work')} title={tr('Clan battles')} what={tr('Every week your clan fights another clan')} tip={<Gives list={[{ art: <ItemIcon id="runeblade" size={44} />, big: tr('Do your habits'), small: tr('as many full days as usual let you fight at full strength') }, { art: <Chest grade="raid" size={48} />, big: tr('Get a chest'), small: tr('everyone who fights gets one, with {p} more after a win', { p: pct(TUNING.war.win) }) }, { art: <Gem size={40} />, big: tr('Earn gems'), small: tr('for each new clan rank, and more for top clans when a season ends') }]} />} /></h2>
     {news && last && <div className="fought"><p>{tr('The battle against {name} is over.', { name: last.cards[1 - last.own].name })}</p><PixelButton main spark onClick={() => onWatch(last)}>{last.watch ? tr('Watch the battle') : tr('See the result')}</PixelButton></div>}
     {b ? <div className={`versus-clans ${clan.side}`}><img src={realmStill(b.id.charCodeAt(0) % 2 ? 4 : 2)} alt="" aria-hidden /><Side_ c={untold({ ...b.cards[b.own], id: clan.id, wins: 0 })} own n={people(own.marching.length)} /><span className="vs" aria-hidden>{tr('VS')}</span><Side_ c={b.cards[1 - b.own]} n={b.cards[1 - b.own].bot ? tr('ready to fight') : people(b.foes)} />
       <p className="clock">{over ? tr('The armies are meeting now.') : <><b>{tr('{time} left', { time: span((f.at - now) / 1000) })}</b> <span>{when(f.at - f.skew)}</span></>}</p></div>

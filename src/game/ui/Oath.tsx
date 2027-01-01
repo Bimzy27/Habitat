@@ -24,7 +24,7 @@ import './oath.css'
 const O = TUNING.oath, art = (k: OathKind, form: number) => `oa-${k}-${form}`
 const nameOf = (k: OathKind) => OATHS.find(o => o.id === k)!.name
 const stanceOf = (k: OathKind) => STANCES.find(s => s.arm === OATHS.find(o => o.id === k)!.arm)!.id
-const Rules = () => <Gives list={[{ art: <HabitIcon name="tab-today" size={46} />, big: tr('{n} full days', { n: O.days }), small: tr('for each of six steps') }, { art: <ItemIcon id="tool-mine" size={46} />, big: tr('A deed'), small: tr('a different one every time') }, { art: <ItemIcon id={art('blade', 3)} size={46} />, big: tr('It grows'), small: tr('in your hand, for all to see') }]} />
+const Rules = () => <Gives list={[{ art: <HabitIcon name="tab-today" size={46} />, big: tr('{n} full days', { n: O.days }), small: tr('for each of six steps') }, { art: <ItemIcon id="tool-mine" size={46} />, big: tr('A special task'), small: tr('a different one for each step, plus gold') }, { art: <ItemIcon id={art('blade', 3)} size={46} />, big: tr('A new look'), small: tr('it changes how your weapon looks, not its power') }]} />
 
 /** The three shapes, the ones to come in the dark. */
 const Shapes = ({ kind, form }: { kind: OathKind; form: number }) => <div className="shapes" aria-hidden>{[1, 2, 3].map(n => <span key={n} className={n <= form ? 'on' : ''}><ItemIcon id={art(kind, n)} size={n === 3 ? 92 : 78} /></span>)}</div>
@@ -36,7 +36,7 @@ export function OathPage({ s, g, v, go }: { s: State; g: Game; v: View; go: (id:
   const named = (n: number) => { const k = now!.kind; play(y => forgeOath(gather(y, today()), v.rate, Date.now(), n)); setNaming(false); setBorn({ kind: k, name: NAMES[n] }) }
   const done = OATHS.filter(k => o.done[k.id]), seen = done.length > 0 || !!now && formAt(o.step) > 0
   return <>
-    {kind && <section className="craft smithy"><h2><ItemIcon id={art(kind, 3)} size={28} /><span>{now ? nameOf(kind) : tr('Choose your weapon')}</span><Ask say={tr('How an Oath Weapon is made')} title={tr('One weapon, forged by your habits')} tip={<Rules />} /></h2>
+    {kind && <section className="craft smithy"><h2><ItemIcon id={art(kind, 3)} size={28} /><span>{now ? nameOf(kind) : tr('Choose your weapon')}</span><Ask say={tr('How an Oath Weapon is made')} title={tr('How an Oath Weapon is made')} tip={<Rules />} /></h2>
       {now ? <Portrait className="big-hero" worn={lookOf({ ...g, looks: null, artifact: null, oath: { ...o, hide: undefined, done: {} } })} stance={stanceOf(kind)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} />
         : <div className="pick3" role="radiogroup" aria-label={tr('Choose your weapon')}>{left.map(k => <button key={k.id} role="radio" aria-checked={k.id === kind} onClick={() => setPick(k.id)}><ItemIcon id={art(k.id, 3)} size={96} /><b>{k.name}</b></button>)}</div>}
       <Shapes kind={kind} form={now ? formAt(o.step) : 0} /></section>}

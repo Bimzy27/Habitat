@@ -22,7 +22,7 @@ import { sfx, soon } from '../../lib/sound'
 import './artifact.css'
 
 const A = TUNING.artifact, LAST = A.forms.length, art = (k: ArtKind, form: number) => paintingOf({ artifact: `${k}-${form}` })!
-const Rules = () => <Gives list={[{ art: <HabitIcon name="tab-today" size={46} />, big: tr('Your habits'), small: tr('raise its level') }, { art: <ItemIcon id="art-crown" size={46} />, big: tr('Every level'), small: tr('a point for its own tree') }, { art: <ItemIcon id="aw-axe-4" size={46} />, big: tr('Only one'), small: tr('another one costs a streak pause') }]} />
+const Rules = () => <Gives list={[{ art: <HabitIcon name="tab-today" size={46} />, big: tr('Do your habits'), small: tr('they raise its level') }, { art: <ItemIcon id="art-crown" size={46} />, big: tr('Every level'), small: tr('gives a point for its talents') }, { art: <ItemIcon id="aw-axe-4" size={46} />, big: tr('Only one'), small: tr('switching to another costs a streak pause') }]} />
 
 /** A fight of its own, in which he carries this weapon in this form. Every few seconds he makes its big move. */
 function Tryout({ s, g, v, kind, form }: { s: State; g: Game; v: View; kind: ArtKind; form: number }) {
@@ -49,7 +49,7 @@ export function ArtifactPage({ s, g, v }: { s: State; g: Game; v: View }) {
   const was = useRef(a?.form); useEffect(() => { if (a && was.current && a.form > was.current) { setSeen(null); party(); sfx('found-3') } was.current = a?.form }, [a?.form])
   const yours = () => { play(y => take(gather(y, today()), pick, Date.now())); setSheet(null); setSeen(null); party(); sfx('legend') }
   return <>
-    <section className="craft relicarm"><h2><ItemIcon id={`stance-${w.stance}`} size={28} /><span>{w.name}</span><Ask say={tr('How an artifact weapon grows')} title={tr('The last weapon you need')} tip={<Rules />} /></h2>
+    <section className="craft relicarm"><h2><ItemIcon id={`stance-${w.stance}`} size={28} /><span>{w.name}</span><Ask say={tr('How an artifact weapon grows')} title={tr('How an artifact weapon grows')} tip={<Rules />} /></h2>
       <Tryout s={s} g={g} v={v} kind={kind} form={form} />
       <Forms kind={kind} has={a?.form ?? 0} at={form} onPick={setSeen} />
       {a && <div className="xp"><Level n={a.level} size={54} /><div><Bar kind="wave" value={a.into} max={a.need} label={tr('Level progress')} /><small>{num(a.into)}/{num(a.need)} {tr('XP')}</small></div></div>}
@@ -59,7 +59,7 @@ export function ArtifactPage({ s, g, v }: { s: State; g: Game; v: View }) {
         <div className="panel about"><Move kind={kind} /><ul>{w.branches.map((b, i) => <li key={b}><ItemIcon id={BRANCH_ICONS(kind)[i]} size={40} /><div><b>{b}</b><small>{TREE[kind].filter(t => t.branch === i && t.kind === 'great').map(t => t.name).join(' · ')}</small></div></li>)}</ul></div>
         <PixelButton main spark onClick={() => setSheet('take')}>{tr('Take it up')}</PixelButton></section>}
     {sheet === 'take' && <Sheet title={w.name} onClose={() => setSheet(null)} foot={<div className="game"><PixelButton main onClick={yours}>{tr('Take it up')}</PixelButton></div>}>
-      <div className="game naming"><ItemIcon id={art(kind, LAST)} size={150} /></div><Gives list={[{ art: <ItemIcon id={art(kind, 1)} size={46} />, big: tr('Only one'), small: tr('the other two stay behind') }, { art: <ItemIcon id="pause" size={46} />, big: tr('1 streak pause'), small: tr('changes it later, its level stays') }]} /></Sheet>}
+      <div className="game naming"><ItemIcon id={art(kind, LAST)} size={150} /></div><Gives list={[{ art: <ItemIcon id={art(kind, 1)} size={46} />, big: tr('Only one'), small: tr('you can carry one artifact weapon') }, { art: <ItemIcon id="pause" size={46} />, big: tr('1 streak pause'), small: tr('switches to another one later and keeps the level') }]} /></Sheet>}
     {sheet === 'swap' && a && <Swap g={g} a={a} onClose={done => { setSheet(null); if (done) { setSeen(null); party(); sfx('legend') } }} />}
   </>
 }
@@ -82,7 +82,7 @@ function Tree({ s, g, a, onSwap }: { s: State; g: Game; a: ArtView; onSwap: () =
     <div className="panel lab talent" ref={panel}><header><ItemIcon id={t.icon} size={48} /><div><b>{name(t)}</b><small>{tr('{n} of {max}', { n, max: t.max })}</small></div><PixelButton main spark disabled={!can} onClick={() => { play(y => imbue(y, t.id, a.level)); punch(panel.current, 1.03); if (t.kind !== 'small') { party(); sfx(t.kind === 'crown' ? 'legend' : 'found-3') } }}>{tr('Learn')}</PixelButton></header>
       {n > 0 && <p>{t.says(t.each * n)}</p>}{n < t.max && <p className="green">{n ? tr('Next: {what}', { what: t.says(t.each * (n + 1)) }) : t.says(t.each)}</p>}{!opened(g, t) && <p className="dim">{t.kind === 'crown' ? tr('Opens when all three branches are full') : tr('Opens when the one above is full')}</p>}</div>
     <div className="prow">{a.left > 1 && <PixelButton spark onClick={() => play(y => imbueAll(y, a.level))}>{tr('Spend all for me')}</PixelButton>}{a.spent > 0 && <PixelButton onClick={() => play(unbind)}>{tr('Reset, free')}</PixelButton>}
-      {tokensOf(g, 'pause') ? <PixelButton onClick={onSwap}><ItemIcon id="pause" size={26} />{tr('Change your weapon')}</PixelButton> : <Hint className="pbtn locked" say={tr('Change your weapon')} title={tr('Another one costs a streak pause')} tip={<NextPause s={s} plain />}><ItemIcon id="lock" size={26} />{tr('Change your weapon')}</Hint>}</div></section>
+      {tokensOf(g, 'pause') ? <PixelButton onClick={onSwap}><ItemIcon id="pause" size={26} />{tr('Change your weapon')}</PixelButton> : <Hint className="pbtn locked" say={tr('Change your weapon')} title={tr('Switching costs a streak pause')} tip={<NextPause s={s} plain />}><ItemIcon id="lock" size={26} />{tr('Change your weapon')}</Hint>}</div></section>
 }
 /** Above what is worn in its stance, on the page Gear. */
 export const LiesOver = ({ v, onOpen }: { v: View; onOpen?: () => void }) => { const a = v.artifact; return a && <button className="liesover" style={{ ['--r' as string]: GLEAM } as CSSProperties} onClick={onOpen} disabled={!onOpen}><ItemIcon id={art(a.kind, a.form)} size={60} /><span><b>{a.weapon.name}</b><small className="signs"><Level n={a.level} size={28} />{tr('Artifact weapon')}</small></span><em>{tr('Worn')}</em></button> }

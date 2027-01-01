@@ -3,7 +3,7 @@ import { REALMS } from './realms.js'
 import { ART } from './gear.js'
 import { FIGURE } from './heroes.js'
 import { foePieces, heroPieces, need } from './painted.js'
-import { Pal } from './pets.js'
+import { Pal, traits } from './pets.js'
 import { Fight } from './fight.js'
 import { Show } from './show.js'
 import { REEL } from './reel.js'
@@ -39,4 +39,4 @@ const backdrop = async (cv, realm, { s, feet }) => {
   for (const c of [...S.layers, ...S.floor]) over(c, -90, c.y, c.h); g.restore(); drop(S)
 }
 const palette = REALMS.map(r => ({ dark: r.body, panel: r.body2, rim: r.rim, hot: r.blade[2] }))
-export { ART, backdrop, Fight, Pal, REEL, Show, dress, drawFoe, drawItem, palette, stand }
+export { ART, backdrop, Fight, Pal, traits, REEL, Show, dress, drawFoe, drawItem, palette, stand }

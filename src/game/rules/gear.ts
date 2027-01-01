@@ -68,9 +68,9 @@ export function wear(g: Game, id: string, at?: Slot): Game {
 export const takeOff = (g: Game, at: Slot): Game => { const worn = { ...g.worn }; if (STARTER[at]) worn[at] = STARTER[at]; else delete worn[at]; return { ...g, worn } }
 export const wornItems = (worn: Game['worn']) => POSITIONS.flatMap(p => ITEM[worn[p] ?? ''] ? [ITEM[worn[p]!]] : [])
 
-/** What the whole outfit makes of him, from its average quality. next runs from 0 to 1 on the way to the title after it. had: the highest title so far, which he keeps whatever he wears. */
+/** What the whole outfit makes of him, from its average quality. Chased items count as legendary: whoever wears a whole set of them is no less of a legend. next runs from 0 to 1 on the way to the title after it. had: the highest title so far, which he keeps whatever he wears. */
 export function rankOf(worn: Game['worn'], had = 0): { n: number; name: string; next: number; to?: string } {
-  const two = ITEM[worn.weapon ?? '']?.two, q = POSITIONS.reduce((a, p) => a + Math.max(0, RARITIES.indexOf(ITEM[worn[p] ?? (p === 'off' && two ? worn.weapon! : '')]?.rarity)), 0) / POSITIONS.length, l = T.ranks
+  const two = ITEM[worn.weapon ?? '']?.two, q = POSITIONS.reduce((a, p) => a + Math.max(0, isChased(worn[p] ?? '') ? RARITIES.length - 1 : RARITIES.indexOf(ITEM[worn[p] ?? (p === 'off' && two ? worn.weapon! : '')]?.rarity)), 0) / POSITIONS.length, l = T.ranks
   let n = 0; while (l[n + 1] && q >= l[n + 1][1]) n++
   n = Math.min(l.length - 1, Math.max(n, had))
   return { n, name: l[n][0], next: l[n + 1] ? Math.max(0, q - l[n][1]) / (l[n + 1][1] - l[n][1]) : 1, to: l[n + 1]?.[0] }

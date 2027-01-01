@@ -28,7 +28,6 @@ export const STEPS: Step[] = [
 /** Names to choose from when it is done. Saved by their place here, so only ever add to the end. */
 export const NAMES = [tr('Daybreaker'), tr('The Last Promise'), tr('Ironvow'), tr('Grudgebearer'), tr('The Unbroken Word'), tr('Stormvow'), tr('Winterbane'), tr('Embertongue'), tr('Hundred Dawns'), tr('Quiet Thunder'), tr('Nightfall'), tr('Old Faithful')]
 
-export const oathOpens = (effort: number, days: number) => { const full = effort / T.fullDay; return full >= O.opens || days >= O.weeks[0] * 7 && full >= O.weeks[1] }
 export const firstOath = (): Oath => ({ kind: '', step: 0, from: 0, base: 0, at: 0, done: {} })
 /** Which of its three shapes it has after so many steps. 0: nothing to show yet. */
 export const formAt = (step: number) => Math.floor(step / 2)

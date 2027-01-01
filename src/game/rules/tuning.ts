@@ -53,9 +53,9 @@ export const TUNING = {
   // Power for the rest of the day from today's habits, and from momentum
   spirit: { today: 0.15, perFlame: 0.01 },
   heart: 0.025, stone: 0.03, horn: 0.015, // all attributes, per level of these relics
-  // The wave that brings each system in, one at a time. Whoever opened something under earlier numbers keeps it (keptOf in chapters.ts).
-  opens: { spells: 11, feathers: 31, hunt: 41, relics: 51, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551 },
-  later: { hand: 28, table: 45, old: 60, twin: 84 }, // and what comes after that, in full days of habits (LATER in chapters.ts)
+  // The wave that brings each system in, one at a time, and after them the later vows (LATER in chapters.ts). Always a wave, never a number of days, asked for by the owner.
+  // Whoever opened something under earlier numbers keeps it (keptOf in chapters.ts). A steady player is at 700 after two weeks, 1100 after three or four, 1400 after a month and 2000 after six to eight weeks. 1801 is kept free for the artifact weapons.
+  opens: { spells: 11, feathers: 31, hunt: 41, relics: 51, weekly: 111, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551, march: 701, hand: 901, oath: 1101, table: 1301, rivals: 1401, old: 1551, twin: 2001 },
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
   cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2), spell: (level: number) => 3 + Math.floor(level * .6) },
   // The trainer (drills.ts). each: of its attribute, per lesson. drills: the wave that opens one, what a lesson adds, and how many times the plain price it costs.
@@ -111,15 +111,15 @@ export const TUNING = {
   delve: { effort: 50, start: 2, blows: [3, 8], par: 4, step: 4, doors: [{ needs: 300, worth: 1, hours: 2 }, { needs: 1500, worth: 1.4, hours: 3 }, { needs: 10_000, worth: 2, hours: 5 }, { needs: 5_000_000, worth: 3, hours: 8 }],
     edge: 0.3, flurry: 2, finish: 3, opening: 2.5, rising: 0.12, twin: 0.6, chest: [0.4, 0.6], bonus: 0.25, least: 3, weeks: 9 },
 
-  // The Long March (march.ts). opens: full days of habits, or so many weeks of play with at least so many full days. start: steps to begin with. rows: stops on a map, captain: what one takes in steps.
+  // The Long March (march.ts). start: steps to begin with. rows: stops on a map, captain: what one takes in steps.
   // blows, walls, stronger, strongest: the fight for the fortress. gold, goods: hours that a stop is worth, captainLoot times that for a captain, fortress: hours for taking one.
   // The Oath Weapon: six steps of so many full days, with gold for that many hours and one deed each. score: what a dungeon run has to reach for the fourth.
-  oath: { opens: 35, weeks: [8, 12], days: 5, gold: 24, score: 80 },
-  // The weekly challenge (weekly.ts). opens: full days of habits. A goal is what the last three weeks usually held, at least `least`, and at most `most` days, `row` in a row, `daily` chests or `runs`. back: how many weeks later one is still counted.
-  weekly: { opens: 3, least: 2, most: 5, row: 3, daily: 4, runs: 3, back: 2 },
+  oath: { days: 5, gold: 24, score: 80 },
+  // The weekly challenge (weekly.ts). A goal is what the last three weeks usually held, at least `least`, and at most `most` days, `row` in a row, `daily` chests or `runs`. back: how many weeks later one is still counted.
+  weekly: { least: 2, most: 5, row: 3, daily: 4, runs: 3, back: 2 },
   // Rivals: a duel every Sunday, won with `less` full days fewer than usual, between least and most. wins: how many beat a rival. won and beaten: hours of gold and goods.
-  rivals: { opens: 52, weeks: [12, 18], less: 1, least: 1, most: 5, wins: 3, won: 18, beaten: 48 },
-  march: { opens: 21, weeks: [5, 7], start: 1, rows: 12, captain: 2, captains: 5, blows: 3, walls: 10, stronger: 0.04, strongest: 6, gold: 6, goods: 18, captainLoot: 2.5, fortress: 36 },
+  rivals: { less: 1, least: 1, most: 5, wins: 3, won: 18, beaten: 48 },
+  march: { start: 1, rows: 12, captain: 2, captains: 5, blows: 3, walls: 10, stronger: 0.04, strongest: 6, gold: 6, goods: 18, captainLoot: 2.5, fortress: 36 },
 
   // Pets. effort: what a treat takes, start: treats that come with the first pet. next: growth from a level to the one after, treat: growth in one treat.
   // love: growth for each thing a pet loves, chosen so that every one brings about four a day. beside: how much more the one that walks along counts.

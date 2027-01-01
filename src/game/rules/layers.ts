@@ -120,15 +120,24 @@ export function powerOf(f: Facts): Strength { const t = totalOf(f), d = sums(f, 
 /** Each system with how much stronger it makes him, for the board. */
 export const layersOf = (f: Facts, power: number): LayerView[] => LAYERS.map(l => ({ id: l.id, name: l.name, open: isOpen(f.g, l.id), opens: l.opens, mult: isOpen(f.g, l.id) && l.id !== 'level' ? power / Math.max(1, meanPower(sums(f, totalOf(f, l.id), l.id))) : 1 }))
 
-/** Power in any outfit, quickly: everything but the gear is only worked out once. */
-export function fitting(f: Facts): (worn: Game['worn']) => number {
+/** Power in any outfit, quickly: everything but the gear is only worked out once. skip: 'artifact' for what it is without the artifact weapon. */
+export function fitting(f: Facts, skip?: string): (worn: Game['worn']) => number {
   const rest = totalOf(f, 'gear'), read = reader(f.g, f.owned, f.level, gearBoost(f))
-  return worn => meanPower(raised(f, each(({ id }) => { const t = copy(rest[id]); wearing(t, read(worn, id)); return sum(f, t, id) })))
+  return worn => meanPower(raised(f, each(({ id }) => { const t = copy(rest[id]); wearing(t, read(worn, id)); return sum(f, t, id) }), skip))
 }
-/** The strongest outfit from what he has found, over all three stances. Tries what he wears now, and each set he has begun, and improves it piece by piece. */
+/**
+ * The strongest outfit from what he has found, over all three stances.
+ * An artifact weapon lifts the stances that are behind, so what he holds there hardly counts any more and a common shield can win by a hair.
+ * Such a near tie goes to the outfit that is the strongest without it: his best weapons stay in his hands.
+ */
 export function strongest(f: Facts): Game['worn'] {
+  const fit = fitting(f), top = searched(f, fit); if (!levelIn(f)) return top
+  const own = searched(f, fitting(f, 'artifact')); return fit(own) >= fit(top) * (1 - T.artifact.tie) ? own : top
+}
+/** Tries what he wears now, and each set he has begun, and improves it piece by piece. */
+function searched(f: Facts, fit: (worn: Game['worn']) => number): Game['worn'] {
   // The search comes back to the same outfits again and again, so each one is only measured once.
-  const fit = fitting(f), known = new Map<string, number>(), score = (w: Game['worn']) => { const k = POSITIONS.map(p => w[p] ?? '').join(); let n = known.get(k); if (n === undefined) known.set(k, n = fit(w)); return n }
+  const known = new Map<string, number>(), score = (w: Game['worn']) => { const k = POSITIONS.map(p => w[p] ?? '').join(); let n = known.get(k); if (n === undefined) known.set(k, n = fit(w)); return n }
   const have = [...f.owned].map(id => ITEM[id]), offs = have.filter(i => i.slot === 'off'), begun = [...new Set(have.flatMap(i => i.realm ?? []))].filter(r => have.filter(i => i.realm === r).length > 3)
   const from = [f.g.worn, ...begun.map(r => have.filter(i => i.realm === r).reduce((g, i) => wear(g, i.id), f.g).worn).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)]
   let best = f.g.worn, top = score(best)

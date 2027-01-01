@@ -18,7 +18,8 @@ import { Bar, Coin, Count, ItemIcon, PixelButton, RealmArt } from './bits'
 import { MineFace } from './Mine'
 import { GroveField } from './Grove'
 import { WaterSide } from './Water'
-import { Chase } from './Chase'
+import { Found as ItemFound } from './Chase'
+import { spot } from './spot'
 import { play } from './useGame'
 import './trades.css'
 import { sfx } from '../../lib/sound'
@@ -56,7 +57,8 @@ const HOW: Record<TradeId, { art: ReactNode; big: string; small: string }[]> = {
 }
 /** Mining, woodcutting and fishing: one tab each, with the place, what is played there (Mine, Grove, Water), what comes in and what it is for. */
 export function Trades({ g, v, gear, motion }: { g: Game; v: View; gear: () => void; motion: boolean }) {
-  const [id, setId] = useState<TradeId>(focusOf(g)), t = v.trades.find(x => x.id === id)!, d = TRADE[id], busy = focusOf(g) === id, tools = capOf(g, 'tool'), cap = capOf(g, 'hall'), know = { level: v.level, best: v.best }, next = TUNING.trades.spots[t.spot + 1], jewels = jewelsOf(g, id)
+  const [id, setId] = useState<TradeId>(spot.trade ?? focusOf(g)), t = v.trades.find(x => x.id === id)!, d = TRADE[id], busy = focusOf(g) === id, tools = capOf(g, 'tool'), cap = capOf(g, 'hall'), know = { level: v.level, best: v.best }, next = TUNING.trades.spots[t.spot + 1], jewels = jewelsOf(g, id)
+  useEffect(() => { spot.trade = undefined }, [])
   const late = (what: 'tool' | 'hall', n: number, top: number) => n >= top ? tr('Lv {n}', { n: levelFor(what, n)! }) : null
   return <>
     <div className="slots trade-tabs" role="tablist" aria-label={tr('Professions')}>{TRADES.map(x => { const w = v.trades.find(y => y.id === x.id)!; return <button key={x.id} role="tab" aria-selected={id === x.id} disabled={!w.open} aria-label={w.open ? tr('{what}, level {n}', { what: x.name, n: w.level }) + (v.crafts[x.id] ? `, ${tr('{n} to do', { n: v.crafts[x.id] })}` : '') : tr('{what}, opens at wave {n}', { what: x.name, n: x.opens })} onClick={() => setId(x.id)}><ItemIcon id={w.open ? `tool-${x.id}` : 'lock'} size={34} /><span>{w.open ? x.name : tr('Wave {n}', { n: x.opens })}</span>{w.open && v.crafts[x.id] > 0 && <em aria-hidden>{Math.min(99, v.crafts[x.id])}</em>}</button> })}</div>
@@ -69,7 +71,7 @@ export function Trades({ g, v, gear, motion }: { g: Game; v: View; gear: () => v
     <Hint key={id} first={`trade-${id}`} className="cap" say={[t.capped ? tr('Level {n}', { n: v.level + 1 }) : tr('Full day'), t.capped ? `${d.name} ${t.level + 1}` : GIVEN[id].says, tr('How it works')].join(', ')} title={d.name} tip={<Steps list={HOW[id]} />}><span className="teal"><HabitIcon name={t.capped ? 'star' : 'tab-habits'} size={24} />{t.capped ? tr('Level {n}', { n: v.level + 1 }) : tr('Full day')}</span><ChevronsRight size={20} />{t.capped ? <span>{d.name} {t.level + 1}</span> : <span className="brings"><ItemIcon id={GIVEN[id].icon} size={26} />{GIVEN[id].says}</span>}<i className="ask" aria-hidden>?</i></Hint></div>
     {id === 'mine' ? <MineFace g={g} spot={t.spot} /> : id === 'wood' ? <GroveField g={g} /> : <WaterSide g={g} />}
     <div className="bench-rest">
-    <Chase key={'c' + id} g={g} v={v} set={id} motion={motion} />
+    {id !== 'wood' && <ItemFound key={'c' + id} g={g} v={v} set={id} motion={motion} />}
     <h2><ItemIcon id={d.icon} size={28} />{tr('While you are away')}<Ask say={`${tr('While you are away')}, ${tr('How it works')}`} title={tr('While you are away')} tip={<Gives list={[{ art: <ItemIcon id={`tool-${id}`} size={44} />, big: tr('All three work'), small: tr('even with the app closed') }, { art: <ItemIcon id={d.icon} size={44} />, big: `x${TUNING.trades.focus}`, small: tr('speed for the one you choose') }, { art: <HabitIcon name="tab-habits" size={44} />, big: tr('+{n} h', { n: TUNING.trades.habit }), small: tr('of work for a full day of habits') }]} />} /></h2>
     <div className="prow two">{busy ? <span className="infocus">{tr('Twice as fast')}</span> : <PixelButton onClick={() => play(x => ({ ...x, focus: id }))}>{tr('Work here twice as fast')}</PixelButton>}
       <Hint className="perk" say={tr('{what} gives {p} {bonus}', { what: d.name, p: pct(t.level * TUNING.trades.skill), bonus: d.bonus })} title={`${d.name} ${t.level}`} tip={<Gives list={[{ art: <ItemIcon id={`tool-${id}`} size={44} />, big: `+${pct(TUNING.trades.skill)}`, small: tr('{bonus} each level', { bonus: d.bonus }) }, ...(next ? [{ art: <ItemIcon id={d.icon} size={44} />, big: tr('Level {n}', { n: next }), small: tr('opens a richer spot') }] : []), { art: <HabitIcon name="star" size={44} />, big: tr('Up to {n}', { n: v.level + TUNING.trades.ahead }), small: tr('raise your own level to go higher') }]} />}>{tr('+{p} {bonus}', { p: pct(t.level * TUNING.trades.skill), bonus: d.bonus })}</Hint></div>

@@ -7,6 +7,7 @@ import type { Go } from '../../App'
 import { Gives, Hint } from '../../components/Hint'
 import { HabitIcon } from '../../components/ui'
 import { Glyph } from '../../components/Glyph'
+import { canCut } from '../rules/chase'
 import { isOpen } from '../rules/chapters'
 import { monday } from '../rules/rivals'
 import { themeOf } from '../rules/weekly'
@@ -34,7 +35,7 @@ export const Shut = ({ art, ...o }: { v: View; name: string; wave: number; what?
 /** The game's own front page: the fight, what habits brought in, and a tile for every feature. */
 export function Camp({ s, go }: { s: State; go: Go }) {
   const { g, v, now, daily } = useToday(s, true), art = useArt(), [help, setHelp] = useState(false), packs = packsFor(g, useNews().friends), next = v.next && !FEATURES.some(f => f.opens === v.next!.id) ? v.next : null
-  const tile = (f: Feature) => { if (!isOpen(g, f.opens ?? f.id)) return <Shut key={f.id} v={v} name={f.name} wave={opening(f)} what={f.what} brings={f.brings} art={face(f, v)} />; const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : f.id === 'invite' ? packs.length > 0 : v.ready[f.id]; return <button key={f.id} onClick={() => go(f.id as 'gear')} aria-label={ready ? tr('{what}, ready', { what: f.name }) : f.name}><span className="pic">{face(f, v)}</span><b>{f.name}</b>{badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" />}</button> }
+  const tile = (f: Feature) => { if (!isOpen(g, f.opens ?? f.id)) return <Shut key={f.id} v={v} name={f.name} wave={opening(f)} what={f.what} brings={f.brings} art={face(f, v)} />; const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : f.id === 'invite' ? packs.length > 0 : f.id === 'book' ? !!g.grove?.aim && canCut(g, g.grove.aim) : v.ready[f.id]; return <button key={f.id} onClick={() => go(f.id as 'gear')} aria-label={ready ? tr('{what}, ready', { what: f.name }) : f.name}><span className="pic">{face(f, v)}</span><b>{f.name}</b>{badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" />}</button> }
   const group = (id: Feature['group'], title: string, icon: ReactNode, end?: ReactNode) => <section><h2>{icon}{title}</h2><div className="gtiles">{FEATURES.filter(f => f.group === id).map(tile)}{end}</div></section>
   return <div className="game camp" style={tint(art, v.realm)}>
     <header className="top only-phone"><div><h1>{tr('Game')}</h1></div><button className="icon-btn" aria-label={tr('Settings')} onClick={() => go('settings', 'hero')}><Glyph name="settings" /></button></header>

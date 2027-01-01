@@ -1,4 +1,3 @@
-import { Chase } from './Chase'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { toHeading } from '../../lib/access'
@@ -88,7 +87,6 @@ export function Dungeons({ s, v, go }: { s: State; v: View; go: Go }) {
       <p className="says" role="status">{got ? <><span>{tr('{n} run done|{n} runs done', { n: got.n })}</span><Loot haul={got.haul} /></> : !streak ? tr('One habit today opens the first door') : v.keys ? '' : tr('Your habits bring new keys')}</p>
       {open.length > 0 && v.keys > 0 && <div className="prow"><PixelButton onClick={all}>{tr('Fight for me')}</PixelButton></div>}
     </section>
-    <Chase g={s.game} v={v} set="delve" motion={s.settings.motion} />
     {door && <Run key={door.days} s={s} v={v} door={door} streak={streak} week={week} onClose={() => setDoor(null)} />}
   </>
 }

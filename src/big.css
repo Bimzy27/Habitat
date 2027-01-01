@@ -47,3 +47,5 @@ html[data-big] {
 }
 /* The packs of an invited friend: the lock goes below the gems, where it covers nothing. */
 [data-big] .guests ol li > svg:last-child { position: static; }
+/* The item sets in the Book of Deeds: words before pictures in the list. */
+[data-big] .sets li > button > .item { display: none; } [data-big] .sets li > button { flex-wrap: wrap; } [data-big] .sets li > button > .wide { flex: 1 0 100%; } [data-big] .sets li > button > small { margin-right: auto; }

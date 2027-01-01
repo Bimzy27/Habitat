@@ -6,7 +6,7 @@ import { get, set } from '../../lib/store'
 import { fault } from '../../lib/faults'
 import { toHeading } from '../../lib/access'
 import { useAccount } from '../../lib/cloud'
-import { reportClan, setBanner, useClans } from '../../lib/clans'
+import { reportClan, setBanner, setSide, useClans } from '../../lib/clans'
 import { useBoard } from '../../lib/ranks'
 import { clearWar, loadClanRanks, loadReplay, loadWar, march, sawBattle, unseen, untold, useWar } from '../../lib/war'
 import { isStill, party } from '../../components/juice'
@@ -15,7 +15,7 @@ import { onBack, Sheet, toast } from '../../components/ui'
 import { type Flag, LISTS, missing, type Part, PARTS, saysFlag, TRIMS } from '../rules/banner'
 import type { War, Way } from '../rules/battle'
 import type { Clan } from '../rules/clan'
-import { raceOf, SIDES, type Side } from '../rules/races'
+import { SIDES, type Side } from '../rules/races'
 import { readWorn } from '../rules/standing'
 import { STANCES } from '../rules/stances'
 import { type Battle, type Card, RANKS, rankAt, type Ranked, type Replay, settleWar, weekFor } from '../rules/war'
@@ -23,7 +23,8 @@ import { bannerSheet, emblem } from '../art/banner.js'
 import type { Field, Gathered } from '../art/battle'
 import { Chest, Gem, ItemIcon, PixelButton, realmStill, span } from './bits'
 import { Crest } from './Nameplate'
-import { locale, num, tr } from '../../lib/words'
+import { pct, locale, num, tr } from '../../lib/words'
+import { TUNING } from '../rules/tuning'
 import { borrow, fought, sfx, soon } from '../../lib/sound'
 import './war.css'
 
@@ -81,6 +82,18 @@ function Emblem({ side, n }: { side: Side; n: number }) {
   return <canvas ref={ref} aria-hidden />
 }
 
+/** Which side the clan is on. Its members may be of either, so this only decides the banner and who it meets. While a battle waits the change comes after it. */
+export function Siding({ clan, onClose }: { clan: Clan; onClose: () => void }) {
+  const [to, setTo] = useState<Side>(clan.turn ?? clan.side), [busy, setBusy] = useState(false), [err, setErr] = useState(''), waits = !!useWar().front?.clans[clan.id]?.battles.some(b => b.won === null)
+  const save = async () => { setBusy(true); try { await setSide(clan.id, to); sfx('equip'); onClose() } catch (e) { setErr((e as Error).message); setBusy(false) } }
+  return <Sheet title={tr('Side of the clan')} onClose={onClose} foot={<button className="btn solid full" disabled={busy || to === (clan.turn ?? clan.side)} onClick={save}>{busy ? tr('One moment…') : tr('Change the side')}</button>}>
+    <div className="game sidings" role="radiogroup" aria-label={tr('Side of the clan')}>{(['dawn', 'maw'] as Side[]).map(x => <button key={x} role="radio" aria-checked={to === x} className={x} onClick={() => setTo(x)}><Banderole b={clan.banner} side={x} trim={trimOf(clan)} size={110} /><b>{SIDES[x].name}</b></button>)}</div>
+    <p className="note">{tr('The side decides the banner and who you meet in battle. Heroes of both sides can march with the clan.')}</p>
+    {waits && to !== clan.side && <p className="callout" role="status">{tr('This week the clan still fights for {side}. The change comes right after the battle.', { side: SIDES[clan.side].name })}</p>}
+    {err && <p className="callout" role="alert">{err}</p>}
+  </Sheet>
+}
+
 // ---- this week
 const when = (t: number) => new Date(t).toLocaleString(locale, { weekday: 'long', hour: 'numeric', minute: '2-digit' })
 const Side_ = ({ c, own, n, sum }: { c: Card; own?: boolean; n: string; sum?: string }) => <div className={`warcamp ${c.side}${own ? ' us' : ''}`}><Banderole b={c.banner} side={c.side} trim={trimOf(c)} size={96} label={saysFlag(c.banner, c.side)} /><b>{c.name}</b><span className="tags"><RankPlate c={c} />{c.bot && <i className="bot">{tr('Bots')}</i>}</span><small>{n}</small>{sum && <small>{sum}</small>}</div>
@@ -91,17 +104,16 @@ export function WarPanel({ s, clan, onWatch }: { s: State; clan: Clan; onWatch: 
   const mine = weekFor(s.game, today()); useEffect(() => { if (user && f && !own) loadWar(user, mine) }, [user, clan.id])
   if (!user) return null
   if (!f || !own) return <section className="war"><h2><ItemIcon id="runeblade" size={28} />{tr('Clan battle')}</h2><p className="wait" role="status">{w.bad ? tr('No word from the battlefield. It comes back when you are connected.') : tr('Calling the heralds…')}</p></section>
-  const now = Date.now() + f.skew, b = own.battles.find(x => x.won === null && x.week === f.week), last = own.battles.find(x => x.won !== null), marches = f.march?.clan === clan.id ? f.march : null, right = raceOf(s.game.race).side === clan.side, news = last && last.came[last.own] > 0 && !w.seen.includes(last.id), over = now >= f.at, pips = Math.min(5, mine.usual), full = Math.min(1, mine.done / mine.usual)
+  const now = Date.now() + f.skew, b = own.battles.find(x => x.won === null && x.week === f.week), last = own.battles.find(x => x.won !== null), marches = f.march?.clan === clan.id ? f.march : null, news = last && last.came[last.own] > 0 && !w.seen.includes(last.id), over = now >= f.at, pips = Math.min(5, mine.usual), full = Math.min(1, mine.done / mine.usual)
   const go = async (yes: boolean, way: Way) => { setBusy(true); try { await march(user, clan.id, yes, way, mine); setAsk(false); if (yes && !marches) sfx('surge') } catch (e) { why(e) } setBusy(false) }
   const people = (n: number) => tr('{n} marching', { n: num(n) })
   return <section className="war">
-    <h2><ItemIcon id="runeblade" size={28} /><span>{tr('Clan battle')}</span><Ask say={tr('How battles work')} title={tr('Clan battles')} tip={<Gives list={[{ art: <ItemIcon id="runeblade" size={44} />, big: tr('Your habits are your strength'), small: tr('as many full days as usual, and you fight at your best') }, { art: <Chest grade="raid" size={48} />, big: tr('A war chest for everyone who fought'), small: tr('and half as much again for a win') }, { art: <Gem size={40} />, big: tr('Gems for each new rank'), small: tr('and more when a season ends among the best') }]} />} /></h2>
+    <h2><ItemIcon id="runeblade" size={28} /><span>{tr('Clan battle')}</span><Ask say={tr('How battles work')} title={tr('Clan battles')} what={tr('Every week your clan fights another clan')} tip={<Gives list={[{ art: <ItemIcon id="runeblade" size={44} />, big: tr('Do your habits'), small: tr('as many full days as usual let you fight at full strength') }, { art: <Chest grade="raid" size={48} />, big: tr('Get a chest'), small: tr('everyone who fights gets one, with {p} more after a win', { p: pct(TUNING.war.win) }) }, { art: <Gem size={40} />, big: tr('Earn gems'), small: tr('for each new clan rank, and more for top clans when a season ends') }]} />} /></h2>
     {news && last && <div className="fought"><p>{tr('The battle against {name} is over.', { name: last.cards[1 - last.own].name })}</p><PixelButton main spark onClick={() => onWatch(last)}>{last.watch ? tr('Watch the battle') : tr('See the result')}</PixelButton></div>}
     {b ? <div className={`versus-clans ${clan.side}`}><img src={realmStill(b.id.charCodeAt(0) % 2 ? 4 : 2)} alt="" aria-hidden /><Side_ c={untold({ ...b.cards[b.own], id: clan.id, wins: 0 })} own n={people(own.marching.length)} /><span className="vs" aria-hidden>{tr('VS')}</span><Side_ c={b.cards[1 - b.own]} n={b.cards[1 - b.own].bot ? tr('ready to fight') : people(b.foes)} />
       <p className="clock">{over ? tr('The armies are meeting now.') : <><b>{tr('{time} left', { time: span((f.at - now) / 1000) })}</b> <span>{when(f.at - f.skew)}</span></>}</p></div>
       : <p className="rest">{own.marching.length ? over ? tr('The next battle is drawn on Monday.') : tr('No clan to meet yet. The next one is drawn on Monday.') : tr('Nobody marches yet. The first one to step forward calls the clan to battle.')}</p>}
-    {!right ? <p className="note">{tr('This clan fights for {side}. Only heroes of that side march with it.', { side: SIDES[clan.side].name })}</p>
-      : marches ? <div className="myweek"><div><b>{marches.now ? tr('You march with this clan') : tr('You march from Monday on')}</b><span className="pips" role="img" aria-label={tr('{done} of {all} full days', { done: num(mine.done), all: num(pips) })}>{Array.from({ length: pips }, (_, i) => <i key={i} className={mine.done / mine.usual * pips >= i + .999 ? 'on' : ''} />)}</span><small>{full >= 1 ? tr('You fight at full strength') : mine.done < 1 ? tr('One full day of habits and you are in') : tr('Each full day makes you stronger')}</small></div>
+    {marches ? <div className="myweek"><div><b>{marches.now ? tr('You march with this clan') : tr('You march from Monday on')}</b><span className="pips" role="img" aria-label={tr('{done} of {all} full days', { done: num(mine.done), all: num(pips) })}>{Array.from({ length: pips }, (_, i) => <i key={i} className={mine.done / mine.usual * pips >= i + .999 ? 'on' : ''} />)}</span><small>{full >= 1 ? tr('You fight at full strength') : mine.done < 1 ? tr('One full day of habits and you are in') : tr('Each full day makes you stronger')}</small></div>
         <div className="slots ways" role="radiogroup" aria-label={tr('How you fight')}>{STANCES.map(x => <button key={x.id} role="radio" aria-checked={marches.way === x.id} disabled={busy} onClick={() => go(true, x.id)}><ItemIcon id={`stance-${x.id}`} size={30} />{x.name}</button>)}</div>
         <button className="link" disabled={busy} onClick={() => go(false, marches.way)}>{tr('Stay at home')}</button></div>
       : <div className="prow"><PixelButton main spark={!f.march} disabled={busy} onClick={() => setAsk(true)}>{tr('March with this clan')}</PixelButton></div>}

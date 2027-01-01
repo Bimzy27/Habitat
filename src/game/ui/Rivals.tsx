@@ -1,4 +1,3 @@
-import { Chase } from './Chase'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { toHeading } from '../../lib/access'
@@ -41,7 +40,6 @@ export function Rivals({ s, g, v }: { s: State; g: Game; v: View }) {
       {says && <p className="says" role="status">{says}</p>}</section>
     <section className="craft taken"><h2><ItemIcon id="layer-rivals" size={28} /><span>{tr('Trophies@rivals')}</span><small>{Math.min(beat, TROPHIES.length)}/{TROPHIES.length}</small></h2>
       <ol className="beaten">{rivalsOf(g.race).map((x, i) => <li key={x.id} className={beat > i ? 'has' : ''}><ItemIcon id={x.id} size={78} /><b>{x.name}</b>{beat > i && <small>{TROPHIES[i]}</small>}</li>)}</ol></section>
-    <Chase g={g} v={v} set="rivals" motion={s.settings.motion} />
     {on && <Bout s={s} v={v} onClose={() => setOn(false)} />}
   </>
 }

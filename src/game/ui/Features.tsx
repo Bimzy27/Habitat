@@ -189,7 +189,7 @@ export const ALSO: Record<string, Pick<Feature, 'what' | 'brings'>> = {
 export interface Feature { id: string; name: string; icon: string; group?: 'upgrade' | 'explore'; opens?: Opens; what?: string; brings?: () => Parameters<typeof Gives>[0]['list']; badge?: (g: Game, v: View, now: number) => string; Page: (p: PageProps) => ReactNode }
 export const FEATURES: Feature[] = [
   { id: 'gear', name: tr('Gear'), icon: 'layer-gear', group: 'upgrade', Page: Gear },
-  { id: 'wardrobe', name: tr('Wardrobe'), icon: 'layer-wardrobe', group: 'upgrade', badge: (g, v) => { const { n, of } = collected(g, v.owned); return pct(Math.floor(n / of * 100) / 100) }, Page: ({ s, g, v }) => <Wardrobe s={s} g={g} v={v} /> },
+  { id: 'wardrobe', name: tr('Wardrobe'), icon: 'layer-wardrobe', group: 'upgrade', badge: (g, v) => { const { n, of } = collected(g, v.owned); return pct(Math.floor(n / of * 100) / 100) }, Page: ({ s, g, v, go }) => <Wardrobe s={s} g={g} v={v} go={go} /> },
   { id: 'talents', name: tr('Talents'), icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
   { id: 'spells', name: tr('Spells'), icon: 'spell-star', group: 'upgrade', opens: 'spells', what: tr('Powerful attacks your hero uses in fights'), brings: () => [{ art: <ItemIcon id="spell-quake" size={46} />, big: tr('Find new weapons'), small: tr('they teach you spells') }, { art: <ItemIcon id="scroll" size={46} />, big: tr('Earn scrolls'), small: tr('habits bring them, and they level up spells') }], badge: (_, v) => v.scrolls ? num(v.scrolls) : '', Page: SpellPage },
   { id: 'train', name: tr('Trainer'), icon: 'layer-train', group: 'upgrade', badge: g => `${TRACKS.filter(t => teaches(g, t)).length}/${TRACKS.length}`, Page: Train },

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { lookOf } from '../rules/oath'
+import { lookOf } from '../rules/wardrobe'
 import type { Rival } from '../rules/rivals'
 import type { State } from '../../lib/types'
 import { isStill } from '../../components/juice'

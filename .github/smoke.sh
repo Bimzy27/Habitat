@@ -157,11 +157,11 @@ adb shell appops set "$APP" GET_USAGE_STATS allow
 for _ in $(seq 40); do if adb shell "logcat -d | grep -q 'onPackageAdded: $APP\$' && echo out" | grep -q out; then echo "Everyone knows the new app"; break; fi; sleep 2; done
 sleep 5
 adb shell am start -W -n "$APP/.MainActivity"
-wait_for "Set up my habits"; shot 1-welcome
+wait_for "Your habits power your hero"; shot 1-welcome
 # Android starts the app again once it has told everyone that a new app is there, and the welcome then begins anew. So it goes by what is on screen.
 food=""; for _ in $(seq 30); do
   now=$(screen)
-  if grep -qF "0 of 3 habits done" <<< "$now"; then break; elif grep -qF "Locked once you begin" <<< "$now"; then tap_if "Fight as a human" 1 || true; elif grep -qF "Create your hero" <<< "$now"; then tap_if "Create a human" 1 || true; elif grep -qF "Want a calorie target?" <<< "$now"; then tap_if "Skip for now" 1 || true; elif grep -qF '"Add habit"' <<< "$now"; then tap_if "Add habit" 1 || true; elif grep -qF '"Set up my habits"' <<< "$now"; then tap_if "Set up my habits" 1 || true
+  if grep -qF "0 of 3 habits done" <<< "$now"; then break; elif grep -qF "Locked once you begin" <<< "$now"; then tap_if "Fight as a human" 1 || true; elif grep -qF "Create a human" <<< "$now"; then tap_if "Create a human" 1 || true; elif grep -qF "Want a calorie target?" <<< "$now"; then tap_if "Skip for now" 1 || true; elif grep -qF '"Add habit"' <<< "$now"; then tap_if "Add habit" 1 || true; elif grep -qF "Your habits power your hero" <<< "$now"; then tap_if "Create your hero" 1 || true
   elif grep -qF "What do you want to keep up?" <<< "$now"; then next=Continue; for h in Walk Gym Stretch; do grep -qF "\"Change $h\"" <<< "$now" || next=$h; done
     # Food is only on the widget for who asked for it, so the phone with the widget does. The other phone leaves it off, as it is at first.
     if [ "$next" = Continue ] && [ "$PART" != app ] && [ -z "$food" ]; then if tap_if Food 1; then food=on; fi; else tap_if "$next" 1 || true; fi

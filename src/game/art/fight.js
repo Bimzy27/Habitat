@@ -12,7 +12,7 @@ import { GOODS } from './trades.js'
 import { TALENTS } from './talents.js'
 import { REEL } from './reel.js'
 import { skilled } from './skills.js'
-import { parting, rising, wreath } from './wreath.js'
+import { slain } from './slain.js'
 import { edge, grade, haste, parried, struck, sure, ticking } from './procs.js'
 import { gather, gathered, Poser, settle, stand } from './poses.js'
 import { TIERS, FOE, LAIR, WEAK, RIVALS, REST, RUN, STANCE } from './figure.js'
@@ -138,7 +138,7 @@ class Fight extends Fx {
   }
   kill(e, y, f) {
     this.ring(e.boss ? 'fell' : CRY[e.k] || 'die-ogre'); const R = f.r * e.s; this.dead.push({ e: { ...e, hit: 0 }, t: 0, a: $r(-.9, .5), x: e.x, z: e.z, life: e.boss ? 1.4 : .5, y }); for (let i = 0; i < (e.boss ? 60 : 15); i++) this.p({ k: 'ash', x: e.x + $r(-R, R) * .8, y: y + $r(-R, R) * .8, vx: $r(-30, 170), vy: $r(-190, 10), g: -20, s: $r(.08, .2) * R, vr: $r(-7, 7), life: $r(.5, 1.2) })
-    const rank = this.rankOf(e); if (rank) parting(this, e.x, y, rank); if (this.finds?.length && !e.boss) this.find(e, y)
+    const rank = this.rankOf(e); if (rank) slain(this, e.x, y, R, rank); if (this.finds?.length && !e.boss) this.find(e, y)
     // In the app every kill pays, and says how much. A kind he knows well (rank) carries more of it. pot: what he has earned and no foe has carried yet. Nothing flies when there is nothing to fly (rules/coin.ts).
     const pay = this.pot?.take(this.t, this.E.filter(o => o !== e && o.hp > 0).length, 1 + rank * .3); if (pay?.coins) this.F.push({ x: e.x, y: y - R * .2, vx: 0, vy: e.boss ? -150 : -120, a: 0, t: 0, slow: .6, big: rank, n: '+' + say(pay.coins), c: '#ffd45c' })
     this.burst(e.x, y, R, e.boss, pay, rank); if (e.boss) { this.slow = .9; this.shake = 16; this.flash = .6; this.zoom = 1.6; this.won = 1.9 }
@@ -208,7 +208,7 @@ class Fight extends Fx {
     }
     this.rearm(dt); this.struck(dt); skilled(this, dt); ticking(this, dt); this.low = damp(this.low, this.atk ? 0 : 1, 18, dt); for (const p of this.trail) p.t += dt; this.trail = this.trail.filter(p => p.t < .17)
     if (this.ult) { const u = this.ult; u.t += raw / .5; if (!u.d && u.t > 1) { u.d = 1; this.ring('slam'); this.flash = .45; this.shake = 12; for (let i = 0; i < 15; i++) this.p({ k: 'cut', x: this.W * .56 + $r(-this.W * .28, this.W * .32), y: GY - $r(5, 210), rot: $r(TAU), s: $r(260, 480), life: .4, wait: i * .014 }); for (const e of live) if (e.x < this.W + 60) this.hurt(e, 7, { push: 140, up: 120 }) } if (u.t > 2) this.ult = null }
-    for (const e of this.E) { const f = FOE[e.k]; if (!(e.ice > 0)) e.age += dt; if (e.boss && this.stage && e.hp > 0) e.hp = Math.max(.01, e.max * (1 - this.stage.part)); { const r = this.rankOf(e); if (r > 1 && e.hp > 0) rising(this, e, r, f, dt) } e.hit = Math.max(0, e.hit - dt); e.sq *= Math.exp(-dt * 11); e.vx *= Math.exp(-dt * 6); const away = e.x - this.hx, hold = away > (e.boss ? 150 : 60) && !(e.ice > 0); e.x += (e.vx - (hold ? f.v * (e.boss ? .9 : 1.3) + (away > 520 ? 170 : 0) : 0) - sc) * dt; if (f.fly) { e.off = damp(e.off ?? 0, 0, 3, dt) + e.vz * dt * .5; e.vz *= Math.exp(-dt * 5); e.z = f.fly + Math.sin(this.t * 3.4 + e.id) * 6 + e.off } else { e.vz -= 900 * dt; e.z = Math.max(0, e.z + e.vz * dt); if (!e.z) { if (e.vz < -120) e.sq = .7; e.vz = 0 } } if (e.x < 10) e.x = 10 }
+    for (const e of this.E) { const f = FOE[e.k]; if (!(e.ice > 0)) e.age += dt; if (e.boss && this.stage && e.hp > 0) e.hp = Math.max(.01, e.max * (1 - this.stage.part)); e.hit = Math.max(0, e.hit - dt); e.sq *= Math.exp(-dt * 11); e.vx *= Math.exp(-dt * 6); const away = e.x - this.hx, hold = away > (e.boss ? 150 : 60) && !(e.ice > 0); e.x += (e.vx - (hold ? f.v * (e.boss ? .9 : 1.3) + (away > 520 ? 170 : 0) : 0) - sc) * dt; if (f.fly) { e.off = damp(e.off ?? 0, 0, 3, dt) + e.vz * dt * .5; e.vz *= Math.exp(-dt * 5); e.z = f.fly + Math.sin(this.t * 3.4 + e.id) * 6 + e.off } else { e.vz -= 900 * dt; e.z = Math.max(0, e.z + e.vz * dt); if (!e.z) { if (e.vz < -120) e.sq = .7; e.vz = 0 } } if (e.x < 10) e.x = 10 }
     { const S = this.E.filter(e => !FOE[e.k].fly).sort((a, b) => a.x - b.x); for (let i = 1; i < S.length; i++) { const m = (FOE[S[i].k].r * S[i].s + FOE[S[i - 1].k].r * S[i - 1].s) * .82, d = S[i].x - S[i - 1].x; if (d < m) S[i].x += (m - d) * Math.min(1, dt * 10) } } this.E = this.E.filter(e => e.hp > 0); if (!this.E.length && !(this.won > 0) && !this.wipe) this.spawn()
     for (const w of this.arcs) { w.t += dt; if (w.fly) { w.x += w.vx * dt; for (const e of this.E) if (!w.h.has(e) && Math.abs(e.x - w.x - w.r * .7) < 26) { w.h.add(e); this.hurt(e, 1.2, { push: 120 }) } } } this.arcs = this.arcs.filter(a => a.t < a.life); this.flying(dt); for (const o of this.dead) o.t += dt; this.dead = this.dead.filter(o => o.t < o.life); for (const o of this.ghosts) o.t += dt; for (const o of this.ghosts) if (o.t >= .2) this.echoes.push(o.c); this.ghosts = this.ghosts.filter(o => o.t < .2); for (const o of this.F) { const h = raw * (o.slow || 1); o.t += h; o.x += o.vx * h; o.y += o.vy * h; o.vy += 330 * h } this.F = this.F.filter(o => o.t < .8); if (this.say && (this.say.t += raw) > 1.6) this.say = null; if (this.word && (this.word.t += raw) > 3) this.word = null
     this.drift(dt)
@@ -370,7 +370,7 @@ class Fight extends Fx {
     if (!emit) {
       g.imageSmoothingQuality = this.plain; this.back(); g.imageSmoothingQuality = 'medium'; if (this.slow > 0 || this.ult) { g.fillStyle = 'rgba(5,3,10,.4)'; g.fillRect(-30, -20, this.V + 60, H + 40) }
       this.near();
-      this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); const d = this.pet && this.dog; if (d?.s) this.shadow(d.X, (WINGED.has(d.id) ? 15 : 27) * d.s * (1 - (WINGED.has(d.id) ? 0 : d.z) / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); this.motes(); for (const e of this.E) { const r = this.rankOf(e); if (r) wreath(this, e, r, FOE[e.k]) }
+      this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); const d = this.pet && this.dog; if (d?.s) this.shadow(d.X, (WINGED.has(d.id) ? 15 : 27) * d.s * (1 - (WINGED.has(d.id) ? 0 : d.z) / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); this.motes()
       for (const e of [...this.E].sort((a, b) => FOE[b.k].r * b.s - FOE[a.k].r * a.s)) this.foe(e); for (const e of this.E) this.plate(e)
       for (const o of this.ghosts) { g.globalAlpha = .45 * (1 - o.t / .2); g.drawImage(o.c, o.x, o.y, o.w, o.h) } g.globalAlpha = 1
       for (const a of this.arcs) if (a.f < 1) this.arc(a); const pal = () => this.companion(d.id, { x: d.X, z: d.z, at: d.at, still: d.still, bite: d.bite, s: d.s }); if (d?.s && !d.far) pal(); this.glory(this.grand(), this.c.jy); this.figure(p); if (d?.s && d.far) pal()

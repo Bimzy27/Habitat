@@ -2,6 +2,7 @@ import { TAU, GY, TOP, $r, clamp, mix, EASE } from './util.js'
 import { oval, poly } from './brush.js'
 import { castSpell, drawElement, drawSpell, SPELLS } from './spells.js'
 import { again } from './procs.js'
+import { drawSlain } from './slain.js'
 /* The attacks a hero learns in the skill tree of Ascension (rules/tree.ts). They come on their own every few seconds, between his moves, and never ask for a new pose:
    everything here is light and shapes on top of the fight. Flat tones and hard edges, one colour each: [core, light, main, deep]. INK is the outline. */
 const INK = '#0d0716'
@@ -46,7 +47,7 @@ function land(f, id, x, c, s) {
 }
 /** Draws one of them, p.t seconds after it began. */
 export function drawSkill(g, p) {
-  if (p.id === 'element') return drawElement(g, p); if (SPELLS[p.id]) return drawSpell(g, p)
+  if (p.id === 'slain') return drawSlain(g, p); if (p.id === 'element') return drawElement(g, p); if (SPELLS[p.id]) return drawSpell(g, p)
   const s = SKILLS[p.id], c = s.c, u = p.t / p.life, hit = clamp(p.t / s.at), out = clamp((1 - u) * 3.2), a = g.globalAlpha; g.save(); g.translate(p.x, p.y); g.globalAlpha = a * out; g.lineJoin = 'miter'
   const part = (col, pts, line = 0) => { const q = poly(pts); if (line) { g.strokeStyle = INK; g.lineWidth = line; g.stroke(q) } g.fillStyle = col; g.fill(q) }
   if (p.id === 'fury') { // a blade as tall as a house, point first

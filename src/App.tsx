@@ -63,7 +63,7 @@ const kept = (): Tab => { const t = history.state?.tab; return !isPhone && isDes
 
 export function App() {
   useGlints()
-  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), create = s.onboarded && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
+  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), [making, setMaking] = useState(false), create = (s.onboarded || making) && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
   const before: Tab = at.start === 'home' ? 'home' : 'hero' // where the way back leads from a page of the game: Today, for whoever came from there
   const opened: Tab = at.start === 'hero' ? 'hero' : 'home' // the side the settings were opened from
   const go: Go = (tab, start, given) => { if (!isPhone && isDesk() && history.state?.tab !== tab) history.pushState({ tab }, ''); setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
@@ -85,6 +85,7 @@ export function App() {
     if (isPhone) return
     const step = () => { if (isDesk()) { setAt(a => ({ tab: kept(), n: a.n + 1 })) } }; addEventListener('popstate', step); return () => removeEventListener('popstate', step)
   }, [])
+  useEffect(() => { if (s.game.race) setMaking(false) }, [s.game.race]) // or starting over would begin in the middle
   const came = useRef(at); useEffect(() => { if (came.current !== at) { came.current = at; toTitle() } }, [at])
   // Keys, on a desktop: both sides, and a number for each habit of today.
   const live = s.onboarded && !create
@@ -112,9 +113,9 @@ export function App() {
   useEffect(() => { if (!game) scene('habits', null); else if (create) scene('game', 'wood') }, [game, create])
 
   if (LEAVING) return <><Leave /><Toasts /></>
-  if (!s.onboarded) return <><Welcome s={s} /><AccountPrompts /><Toasts /></>
-  // Everyone creates their hero once. A fault in there must never keep anyone from their habits.
-  if (create) return <><Safe quiet onBad={() => setSkip(true)}><CreateHero s={s} /></Safe><AccountPrompts /><Toasts /></>
+  // Everyone creates their hero once, a new player before choosing any habits. A fault in there must never keep anyone from their habits.
+  if (create) return <><Safe quiet onBad={() => setSkip(true)}><CreateHero s={s} onBack={s.onboarded ? undefined : () => setMaking(false)} /></Safe><AccountPrompts /><Toasts /></>
+  if (!s.onboarded) return <><Welcome s={s} onHero={s.game.race || skip ? undefined : () => setMaking(true)} /><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`
   return <div className="app" key={day}>
     {desk ? <Side s={s} at={at.tab} game={game} go={go} /> : <nav className={STORE ? 'three' : undefined} aria-label={tr('Main')}><img className="brand" src="./logo.png" alt="Streakbound" />

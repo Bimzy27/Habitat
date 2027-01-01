@@ -4,8 +4,9 @@ import { Ask, Gives, Hint } from '../../components/Hint'
 import { isStill } from '../../components/juice'
 import { HabitIcon } from '../../components/ui'
 import { REALMS } from '../rules/items'
-import { bestiary, type FoeView, foundIn, realmOf, SPOILS, TOP, waveOf } from '../rules/spoils'
+import { bestiary, type FoeView, realmOf, SPOILS, TOP, waveOf } from '../rules/spoils'
 import { RARITIES } from '../rules/items'
+import { stockIn } from '../rules/evolve'
 import { TUNING } from '../rules/tuning'
 import type { Game, View } from '../rules/types'
 import { Bar, Coin, ItemIcon, RARITY, RealmArt } from './bits'
@@ -32,7 +33,7 @@ const Pays = ({ x, spoil }: { x: FoeView; spoil: string }) => { const r = x.rank
 
 /** The enemies of each realm, what they have left behind and how far each has come. */
 export function Bestiary({ g, v }: { g: Game; v: View }) {
-  const here = realmOf(v.wave), [pick, setPick] = useState<number | null>(null), realm = pick ?? here, spoil = SPOILS[realm], list = bestiary(g, realm), n = foundIn(g, realm)
+  const here = realmOf(v.wave), [pick, setPick] = useState<number | null>(null), realm = pick ?? here, spoil = SPOILS[realm], list = bestiary(g, realm), n = stockIn(g, realm)
   return <>
     <section className="panel hunt" aria-labelledby="hunt-realm">
       <header><ItemIcon id={spoil.id} size={58} /><div><h3 id="hunt-realm">{REALMS[realm].name}</h3><p>{spoil.name} <b>{num(n)}</b></p></div><Ask say={tr('How spoils work')} title={tr('Spoils')} tip={<Gives list={[{ art: <HabitIcon name="tab-habits" size={44} />, big: tr('Full day'), small: tr('brings {n} finds from the realm you are in', { n: num(Math.round(TUNING.fullDay / H.effort)) }) }, { art: <ItemIcon id={spoil.id} size={46} />, big: tr('What is found'), small: tr('raises the rank of who left it') }, { art: <Coin size={42} />, big: tr('A higher rank'), small: tr('more light around it, and it pays more') }]} />} /></header>

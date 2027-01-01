@@ -3,7 +3,7 @@
    ruffles without new paintings, and the big moments borrow the poses of the fight. The pulling is done by the graphics chip, on one
    surface that all pets share. Without one they only breathe and hop. Everything is measured in hundredths of the item picture. */
 import { TAU, clamp, mix } from './util.js'
-import { need, petPieces, picture, WINGED } from './painted.js'
+import { kindOf, need, petPieces, picture, WINGED } from './painted.js'
 import T from './pieces.json'
 const URLS = import.meta.glob('../../assets/items/pet-*.webp', { eager: true, query: '?url', import: 'default' })
 
@@ -22,7 +22,20 @@ const PETS = {
   tortoise: { foot: 91, pace: 4.6, leap: 5, nose: [97, 52], glint: [46, 28], eyes: [[79.5, 49, 4.6, 5, 0]], parts: { head: [82, 53, 24, 18, 62, 66, .6], hoof: [77, 86, 12, 11, 74, 74, .5], tree: [19, 27, 20, 19, 31, 44, .4], flag: [66, 22, 10, 7, 57, 21, .2] } },
   mimic: { foot: 83, pace: 1.9, leap: 13, nose: [94, 50], glint: [59, 57], lash: '#c9f21a', eyes: [[64, 40, 4.8, 4.8, 0]], parts: { lid: [(x, y) => soft((42 - (x - 26) * .15 + 17 * soft((x - 50) / 9) - y) / 5) * soft((x - 19) / 6), 26, 43], tongue: [88, 60, 13, 14, 80, 52, .4], tail: [11, 37, 14, 17, 21, 46, .4], hoof: [80, 77, 11, 10, 79, 70, .55] } },
   mole: { foot: 89, lash: '#e6c2ff', pace: 2.2, leap: 11, nose: [90, 59], glint: [42, 18], eyes: [[69.5, 53.5, 6, 6.5, 0]], parts: { head: [72, 47, 29, 31, 50, 62, .55], star: [88, 59, 9, 9, 83, 59, .6], claw: [52, 83, 13, 13, 50, 70, .6], hoof: [79, 84, 11, 10, 78, 74, .6], tail: [6, 52, 8, 10, 13, 56, .4], gems: [38, 28, 28, 22, 38, 48, .45] } },
-  phoenix: { foot: 99, pace: 1.5, leap: 13, nose: [71, 25], glint: [63, 40], eyes: [[62, 21.5, 4, 2.6, .2]], parts: { head: [59, 21, 19, 20, 59, 38, .6], wing: [23, 36, 31, 28, 50, 40, .45], far: [87, 36, 20, 25, 68, 40, .4], tail: [26, 74, 31, 22, 52, 57, .3], feet: [62, 60, 10, 9, 58, 53, .5] } }
+  phoenix: { foot: 99, pace: 1.5, leap: 13, nose: [71, 25], glint: [63, 40], eyes: [[62, 21.5, 4, 2.6, .2]], parts: { head: [59, 21, 19, 20, 59, 38, .6], wing: [23, 36, 31, 28, 50, 40, .45], far: [87, 36, 20, 25, 68, 40, .4], tail: [26, 74, 31, 22, 52, 57, .3], feet: [62, 60, 10, 9, 58, 53, .5] } },
+  // The greater forms: the same animals in other paintings, so their handles lie elsewhere. What they do is the same.
+  boar2: { foot: 90, pace: 2.5, leap: 11, nose: [91, 55], glint: [71, 70], eyes: [[73, 45, 5.5, 6.5, 0], [85, 43.5, 3, 5, 0]], parts: { head: [73, 47, 27, 30, 56, 62, .55], ear: [57, 37, 11, 8, 66, 34, .4], tail: [9, 53, 11, 13, 19, 56, .5], mane: [58, 18, 30, 13, 60, 34, .3], hoof: [80, 84, 11, 11, 77, 73, .55], scarf: [17, 29, 20, 14, 32, 36, .3] } },
+  boar3: { foot: 91, pace: 2.6, leap: 11, nose: [92, 54], glint: [73, 68], eyes: [[75, 46.5, 6, 6, 0], [86.5, 45, 3, 5, 0]], parts: { head: [74, 47, 26, 30, 56, 62, .55], tail: [15, 56, 11, 12, 24, 62, .5], mane: [58, 18, 30, 13, 60, 34, .3], hoof: [80, 84, 11, 11, 77, 73, .55], scarf: [17, 31, 20, 14, 32, 38, .3] } },
+  tortoise2: { foot: 93, pace: 4.8, leap: 4, nose: [97, 60], glint: [65, 50], eyes: [[80, 57.5, 4.5, 4.5, .2]], parts: { head: [81, 61, 22, 20, 63, 72, .6], hoof: [79, 89, 12, 9, 77, 78, .5], tree: [22, 27, 21, 19, 33, 43, .4], flag: [43, 9, 9, 6, 48.5, 9, .2] } },
+  tortoise3: { foot: 94, pace: 5, leap: 4, nose: [93, 67], glint: [46, 18], eyes: [[80, 63.5, 4.5, 4, .1]], parts: { head: [79, 68, 21, 19, 61, 78, .6], hoof: [78, 90, 11, 8, 77, 80, .5], tree: [20, 36, 19, 17, 30, 48, .4] } },
+  mimic2: { foot: 87, pace: 1.9, leap: 12, nose: [92, 45], glint: [61, 64], lash: '#c9f21a', eyes: [[66.5, 41.5, 3.5, 4, 0], [76.5, 39, 6, 6, 0]], parts: { lid: [(x, y) => soft((46 - (x - 26) * .1 + 8 * soft((x - 50) / 8) - y) / 5) * soft((x - 24) / 6), 37, 47], tongue: [87, 61, 12, 14, 78, 53, .4], tail: [12, 46, 13, 17, 23, 54, .4], hoof: [77, 81, 10, 8, 77, 72, .55] } },
+  mimic3: { foot: 91, pace: 2, leap: 12, nose: [92, 48], glint: [64, 70], lash: '#c9f21a', eyes: [[68, 44, 3.6, 4, 0], [77.5, 41, 5.8, 5.8, 0]], parts: { lid: [(x, y) => soft((49 - (x - 26) * .08 + 8 * soft((x - 50) / 8) - y) / 5) * soft((x - 24) / 6), 37, 50], tongue: [87, 63, 12, 15, 77, 55, .4], tail: [12, 55, 13, 18, 24, 64, .4], hoof: [77, 87, 10, 8, 77, 78, .55] } },
+  raven2: { foot: 93, pace: 1.25, leap: 12, nose: [76, 41], glint: [59, 54], eyes: [[64, 36.5, 5, 2.6, .25]], parts: { head: [59, 29, 19, 19, 56, 47, .6], wing: [22, 48, 27, 20, 46, 50, .45], far: [83, 47, 18, 19, 67, 50, .4], tail: [35, 74, 15, 14, 48, 62, .4], feet: [57, 69, 10, 10, 56, 59, .6] } },
+  raven3: { foot: 93, pace: 1.35, leap: 12, nose: [78, 41], glint: [61, 53], eyes: [[67, 38, 4.5, 2.4, .25]], parts: { head: [62, 31, 19, 21, 58, 48, .6], wing: [21, 47, 27, 20, 45, 51, .45], far: [84, 46, 17, 18, 68, 50, .4], tail: [33, 75, 17, 15, 47, 62, .4], feet: [58, 69, 11, 11, 57, 60, .6] } },
+  mole2: { foot: 92, lash: '#e6c2ff', pace: 2.3, leap: 10, nose: [91, 57], glint: [45, 22], eyes: [[72.5, 51.5, 5.5, 6, 0]], parts: { head: [74, 47, 26, 30, 53, 62, .55], star: [89.5, 56, 8, 8, 83, 57, .6], claw: [55, 87, 13, 10, 53, 76, .6], hoof: [80, 86, 12, 9, 79, 77, .6], tail: [6, 56, 6, 7, 12, 59, .4], gems: [33, 28, 27, 24, 34, 50, .45] } },
+  mole3: { foot: 93, lash: '#e6c2ff', pace: 2.4, leap: 10, nose: [87, 53], glint: [50, 20], eyes: [[71.5, 49.5, 5, 5.5, 0]], parts: { head: [73, 45, 25, 30, 54, 62, .55], star: [86, 52.5, 8, 8, 80, 53, .6], claw: [60, 88, 13, 10, 56, 78, .6], hoof: [82, 86, 10, 9, 80, 78, .6], tail: [10, 61, 8, 9, 18, 64, .4], gems: [36, 30, 26, 26, 36, 52, .45] } },
+  phoenix2: { foot: 97, pace: 1.6, leap: 12, nose: [70, 27], glint: [63, 43], eyes: [[62.5, 26.5, 3.5, 2.2, .2]], parts: { head: [59, 22, 17, 16, 59, 38, .6], wing: [22, 38, 28, 24, 48, 42, .45], far: [84, 37, 18, 22, 68, 42, .4], tail: [25, 72, 29, 20, 50, 58, .3], feet: [60, 62, 11, 9, 59, 54, .5] } },
+  phoenix3: { foot: 97, pace: 1.7, leap: 12, nose: [71, 30], glint: [66, 43], eyes: [[65, 28, 3.3, 2, .2]], parts: { head: [60, 23, 17, 16, 60, 39, .6], wing: [24, 36, 26, 24, 47, 42, .45], far: [84, 36, 16, 22, 70, 42, .4], tail: [25, 72, 29, 20, 50, 58, .3], feet: [62, 62, 10, 9, 61, 54, .5] } }
 }
 /** What each may do now and then. s: how long it takes. do: moves the handles at a moment of it. at: what flies off, and when. */
 const sniff = { s: 2.3, do: (p, t, me) => { const h = hold(t, 0, .4, 1.8, 2.3); me.head(h * .25, h * 2, h * 4 + (h > .7 ? Math.sin(t * 27) * .9 : 0)); p.lean = h * .035; p.y0 = h * .03 }, at: [[.75, 'puff'], [1.15, 'puff'], [1.55, 'puff']] }
@@ -132,8 +145,8 @@ const HUES = { raven: ['#a62bff', '#22d8ff', '#5b3cf0'], boar: ['#ff5d8f', '#ff8
 
 /** A pet by itself: step() moves it on, draw() paints it in the middle of a canvas that shows `view` hundredths across. */
 export class Pal {
-  constructor(id, { calm = false } = {}) { this.id = id; this.is = PETS[id]; this.up = WINGED.has(id); this.calm = calm; this.t = r(0, 9); this.blink = r(1, 3); this.wait = calm ? r(2, 12) : r(.9, 1.6); this.act = null; this.last = ''; this.B = []; this.air = r(0, 1); this.p = {}; this.m = {}; this.pts = new Float32Array(SPOTS * 2); guests++; this.pose() }
-  async ready() { const url = URLS[`../../assets/items/pet-${this.id}.webp`]; this.still = await createImageBitmap(await (await fetch(new URL(url, import.meta.url))).blob()); if (this.gone) return this.still.close(); need(petPieces(this.id)).catch(() => {}) }
+  constructor(id, { calm = false } = {}) { this.art = id; this.id = kindOf(id); this.is = PETS[id]; this.up = WINGED.has(id); this.calm = calm; this.t = r(0, 9); this.blink = r(1, 3); this.wait = calm ? r(2, 12) : r(.9, 1.6); this.act = null; this.last = ''; this.B = []; this.air = r(0, 1); this.p = {}; this.m = {}; this.pts = new Float32Array(SPOTS * 2); guests++; this.pose() }
+  async ready() { const url = URLS[`../../assets/items/pet-${this.art}.webp`]; this.still = await createImageBitmap(await (await fetch(new URL(url, import.meta.url))).blob()); if (this.gone) return this.still.close(); need(petPieces(this.art)).catch(() => {}) }
   /** Something good happened: it shows it at once. */
   cheer() { this.throw('heart'); if (!this.act?.glad) this.start('joy') }
   start(name) { this.act = ACTS[this.id][name]; this.u = 0; this.last = name }
@@ -175,7 +188,7 @@ export class Pal {
   }
   /** Where a point of the painting ends up, before it is placed on the canvas. */
   bend() {
-    const P = this.pts, H = handles(this.id), move = (h, a, s, x, y, tall = 1, slant = 0) => {
+    const P = this.pts, H = handles(this.art), move = (h, a, s, x, y, tall = 1, slant = 0) => {
       const C = Math.cos(a) * s, S = Math.sin(a) * s, c = Math.cos(slant), d = Math.sin(slant)
       for (let j = 0; j < h.on.length; j++) { const i = h.on[j] * 2, w = h.much[j]; let X = AT[i] - h.px, Y = AT[i + 1] - h.py; const X0 = X, Y0 = Y; if (tall !== 1) { const u = X * c + Y * d, v = (Y * c - X * d) * tall; X = u * c - v * d; Y = u * d + v * c } P[i] += w * (X * C - Y * S - X0 + x); P[i + 1] += w * (X * S + Y * C - Y0 + y) }
     }
@@ -186,7 +199,7 @@ export class Pal {
     // The body as a whole turns and squashes about the ground under it.
     const sy = 1 - p.y0, sx = 1 + p.y0 * .7, C = Math.cos(p.lean), S = Math.sin(p.lean), fx = 50, fy = this.up ? 55 : is.foot, X = fx + p.x, Y = fy - p.z, m = [C * sx * k, S * sx * k, -S * sy * k, C * sy * k]
     g.setTransform(k, 0, 0, k, ox, oy); g.fillStyle = LINE; const far = 1 - p.z / (this.up ? 60 : 40); g.beginPath(); g.ellipse(50, is.foot - 1.500, (this.up ? 24 : 42) * far, (this.up ? 4 : 6) * far, 0, 0, TAU); g.fill()
-    const t4 = T[`pet-${this.id}-4`], tn = p.pose >= 0 && T[`pet-${this.id}-${p.pose}`], pic = tn && picture(`pet-${this.id}-${p.pose}`), place = () => g.setTransform(...m, ox + X * k - fx * m[0] - fy * m[2], oy + Y * k - fx * m[1] - fy * m[3])
+    const t4 = T[`pet-${this.art}-4`], tn = p.pose >= 0 && T[`pet-${this.art}-${p.pose}`], pic = tn && picture(`pet-${this.art}-${p.pose}`), place = () => g.setTransform(...m, ox + X * k - fx * m[0] - fy * m[2], oy + Y * k - fx * m[1] - fy * m[3])
     if (pic) { const u = 100 / 1.06 / Math.max(t4.w, t4.h); place(); g.imageSmoothingQuality = 'high'; g.drawImage(pic, 50 + (tn.x - t4.x - t4.w / 2) * u, 50 + (tn.y - t4.y - t4.h / 2) * u, tn.w * u, tn.h * u) }
     else { const s = surface(); if (s) this.warp(s, g, W, H, m, ox + X * k, oy + Y * k, fx, fy); else { place(); g.drawImage(this.still, 0, 0, 100, 100) } }
     for (const b of this.B) { g.setTransform(k, 0, 0, k, ox + b.x * k, oy + b.y * k); BITS[b.k].draw(g, b, b.t / BITS[b.k].s) } g.setTransform(1, 0, 0, 1, 0, 0)
@@ -199,7 +212,7 @@ export class Pal {
   warp(s, g, W, H, m, x, y, fx, fy) {
     const { gl, cv } = s, P = this.bend(); if (cv.width < W || cv.height < H) { cv.width = Math.max(cv.width, W); cv.height = Math.max(cv.height, H) }
     for (let i = 0; i < P.length; i += 2) { const a = P[i] - fx, b = P[i + 1] - fy; P[i] = (x + a * m[0] + b * m[2]) / W * 2 - 1; P[i + 1] = 1 - (y + a * m[1] + b * m[3]) / H * 2 }
-    gl.viewport(0, 0, W, H); gl.scissor(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindTexture(gl.TEXTURE_2D, skin(s, this.id, this.still)); gl.bindBuffer(gl.ARRAY_BUFFER, s.at); gl.bufferSubData(gl.ARRAY_BUFFER, 0, P); gl.uniform1f(s.glow, this.p.glow * .3)
+    gl.viewport(0, 0, W, H); gl.scissor(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.bindTexture(gl.TEXTURE_2D, skin(s, this.art, this.still)); gl.bindBuffer(gl.ARRAY_BUFFER, s.at); gl.bufferSubData(gl.ARRAY_BUFFER, 0, P); gl.uniform1f(s.glow, this.p.glow * .3)
     gl.drawElements(gl.TRIANGLES, CELLS.length, gl.UNSIGNED_SHORT, 0); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, cv.height - H, W, H, 0, 0, W, H); if (this.p.shut > .6) this.lashes(g, W, H, Math.hypot(m[0], m[1]))
   }
   dispose() { if (this.gone) return; this.gone = true; this.still?.close(); this.still = null; if (--guests === 0 && chip) { const { gl, cv } = chip; chip = null; gl?.getExtension('WEBGL_lose_context')?.loseContext(); cv.width = cv.height = 0 } }

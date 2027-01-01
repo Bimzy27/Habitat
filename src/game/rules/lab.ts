@@ -24,7 +24,7 @@ import { duelAll, firstRivals, monday } from './rivals'
 import { firstWeekly, noteWeek, THEMES, themeOf } from './weekly'
 import { firstOath, forgeOath, noteDeed, OATHS, STEPS, swearTo, type OathKind } from './oath'
 import { canSet, nextGem, setGem, type Setting } from './jewels'
-import { discover, feedAll, growthFor, PETS } from './pets'
+import { discover, evolveAll, feedAll, growthFor, PETS } from './pets'
 import { TUNING as T } from './tuning'
 import { DISHES, HALLS, TRADES } from './trades'
 import { STONES, stonesFor } from './mine'
@@ -129,11 +129,11 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
   n = toRanks(n, 5); n = toSigil(n, today, true); n = toRival(allOaths(toFort(n, today, FORTRESSES.length), now), today, 6)
   n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, topOf(t)])), spells: Object.fromEntries(SPELLS.map(s => [s.id, T.spells.max - 1])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
-  return mark(gather(allPets(wearBest(learnAll(n, 60), today), today, now), today))
+  return mark(gather(allPets(wearBest(learnAll(n, 60), today), today, now, 2), today))
 }
 /** Every pet, at its best. */
-export function allPets(g: Game, today: DateKey, now: number): Game {
-  const f = gather(g, today), all = PETS.map((p, i) => [p.id, { at: g.pets?.own[p.id]?.at ?? now + i, n: 0, fed: Math.ceil(growthFor(T.pets.max) / T.pets.treat), met: 1 as const }]); return { ...g, pets: { from: f.effort - T.pets.effort * (T.pets.start + all.length * Math.ceil(growthFor(T.pets.max) / T.pets.treat)), pal: g.pets?.pal ?? '', own: Object.fromEntries(all) } }
+export function allPets(g: Game, today: DateKey, now: number, form = 0): Game {
+  const f = gather(g, today), all = PETS.map((p, i) => [p.id, { at: g.pets?.own[p.id]?.at ?? now + i, n: 0, fed: Math.ceil(growthFor(T.pets.max) / T.pets.treat), met: 1 as const, form }]); return { ...g, pets: { from: f.effort - T.pets.effort * (T.pets.start + all.length * Math.ceil(growthFor(T.pets.max) / T.pets.treat)), pal: g.pets?.pal ?? '', own: Object.fromEntries(all) } }
 }
 /** So many hunts more in the realm he stands in. */
 export const toHunt = (g: Game, n: number): Game => ({ ...g, hunt: { e: FOES.map((_, i) => (g.hunt?.e[i] ?? 0) + (i === realmOf(g.run.wave) ? n * T.hunt.effort : 0)) } })
@@ -141,6 +141,8 @@ export const toHunt = (g: Game, n: number): Game => ({ ...g, hunt: { e: FOES.map
 export const toRanks = (g: Game, rank: number): Game => ({ ...g, hunt: { e: FOES.map((_, i) => effortFor(g, i, rank)) } })
 /** So many treats, whatever he did for them. */
 export const toTreats = (g: Game, today: DateKey, n: number): Game => g.pets ? { ...g, pets: { ...g.pets, from: gather(g, today).effort - T.pets.effort * (n + Object.values(g.pets.own).reduce((a, x) => a + x.fed, 0)) } } : g
+/** Every pet he has, in this form, whatever it costs. */
+export const toForms = (g: Game, form: number): Game => g.pets ? { ...g, pets: { ...g.pets, own: Object.fromEntries(Object.entries(g.pets.own).map(([id, x]) => [id, { ...x, form }])) } } : g
 export const findPet = (g: Game, today: DateKey, now: number): Game => { const f = gather(g, today), p = PETS.find(p => !g.pets?.own[p.id]); return p ? { ...g, pets: { from: g.pets?.from ?? f.effort - T.pets.start * T.pets.effort, pal: g.pets?.pal ?? '', own: { ...g.pets?.own, [p.id]: { at: now, n: 0, fed: 0 } } } } : g }
 
 // ---- playing by itself
@@ -165,7 +167,7 @@ export function spend(g: Game, today: DateKey, now: number): Game {
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
   }
   for (let i = 0; i < 99; i++) { const l = [...TRADES.map(t => t.id), ...PETS.map(p => `pet-${p.id}` as Setting)].filter(x => canSet(g, x)).sort((a, b) => nextGem(g, a)! - nextGem(g, b)!); if (!l.length) break; g = setGem(g, l[0], now) }
-  g = spellAll(workAll(g, today, now), today); g = marchAll(gather(g, today), view(g, [], today).rate, now); g = duelAll(gather(g, today), view(g, [], today).rate, today, now); g = tradeAll(g, gather(g, today)); return feedAll(gather(g, today))
+  g = spellAll(workAll(g, today, now), today); g = marchAll(gather(g, today), view(g, [], today).rate, now); g = duelAll(gather(g, today), view(g, [], today).rate, today, now); g = tradeAll(g, gather(g, today)); g = feedAll(gather(g, today)); return evolveAll(gather(g, today))
 }
 /** Ticks off what is planned for today. keep: the share of habits this player gets done. */
 export function doToday(s: State, now: number, keep = 1): State {

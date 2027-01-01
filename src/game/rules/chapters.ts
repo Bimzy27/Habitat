@@ -71,7 +71,8 @@ export const told = (g: Game) => Math.max(0, g.climb - (g.chapters ?? []).filter
 /** How fast he fights when no habit pushes him. */
 export const alone = (g: Game, day: string) => (sworn(g, 'dawn') ? V.dawn.alone : 1) * (1 + ((g.days[day]?.e ?? 0) >= T.fullDay ? gift(g, 'storm') + gift(g, 'third') : 0))
 export const workBy = (g: Game) => (sworn(g, 'craft') ? V.craft.work : 1) * (1 + gift(g, 'work')) * (1 + marked(g, 'work'))
-export const feathersBy = (g: Game) => (sworn(g, 'hand') ? V.hand.feathers : 1) * (1 + gift(g, 'plume'))
+/** The days of a chapter as feathers count them. What he wears counts for the effort it was there for (`quill`, written down by settle), so putting a set on just before he sets out brings nothing. */
+export const feathersBy = (g: Game, days: number) => (sworn(g, 'hand') ? V.hand.feathers : 1) * (days * (1 + gift({ ...g, worn: undefined }, 'plume')) + Math.min(g.quill ?? 0, days * T.fullDay) / T.fullDay)
 /** Where the next chapter begins. Never past what he has beaten, so no boss is skipped. */
 export const startWave = (g: Game) => Math.max(1, Math.floor(bestOf(g) * Math.min(.9, gift(g, 'way') + gift(g, 'further'))))
 /** What makes single waves faster or slower: the ones he knows, and what his skills do. */

@@ -67,7 +67,7 @@ export const haul = (f: Crew, rate: number, hours: number): Haul => ({ gold: Mat
 export const hoursOf = (r: { door: number; score: number }) => (DOORS.find(d => d.days === r.door)?.hours ?? 0) * part(r.score)
 export interface Hero { streak: number; power: number; rate: number }
 /** Whether the next run is the first of its day, which a talent of the artifact axe doubles. */
-export const paysDouble = (g: Game, now: number) => gift(g, 'share') > 0 && !g.delve?.runs.some(r => keyOf(new Date(r.at)) === keyOf(new Date(now)))
+export const paysDouble = (g: Game, now: number) => (g.delve?.runs.filter(r => keyOf(new Date(r.at)) === keyOf(new Date(now))).length ?? 0) < gift(g, 'share')
 /** One run, from the door to the boss. Null when he cannot go in. */
 export function enter(f: Crew, { streak, power, rate }: Hero, door: Door, picks: BoonId[], now: number): { g: Game; score: number; damage: number; blows: number[]; haul: Haul } | null {
   const { g } = f, rooms = roomsOf(g, door); if (!g.delve || streak < door.days || keysOf(f) < 1 || picks.length !== ROOMS || !picks.every((p, i) => rooms[i].includes(p))) return null

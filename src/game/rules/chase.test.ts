@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { blankGame, carveAll, reconcile, view, workAll } from './game'
 import { gather, powerOf } from './layers'
 import { CHASED, HUNTED, ITEMS } from './items'
-import { ownedItems } from './gear'
+import { allItems, ownedItems } from './gear'
 import { aim, agedLeft, canCut, carveNext, chaseAll, chasedOf, chestsUp, cut, pieceOf, PIECES, pullsFor, pullWorth, RECIPES, wanting } from './chase'
 import { around, descend, digView, faceOf, joinDig, strike } from './mine'
 import { joinGrove, plant, tend, treeView } from './grove'
 import { castAll, joinWater, land } from './water'
-import { dress, lookOf, looksFor, looksOf } from './wardrobe'
+import { dress, lookOf, looksOf } from './wardrobe'
 import { give } from './lab'
 import { TUNING as T } from './tuning'
 import type { Game } from './types'
@@ -19,9 +19,9 @@ const open = (g: Game, what: string) => strike(f(g), faceOf(g, g.dig!.floor).ind
 const down = (g: Game) => descend(open(g, 'down'))
 
 describe('items that are chased', () => {
-  it('are never in a chest or in the bag, and never change his Power', () => {
-    expect(HUNTED).toHaveLength(152); expect(ITEMS.some(i => HUNTED.includes(i))).toBe(false); const g = hero(), all = chaseAll(g, true); expect(chasedOf(all).size).toBe(152); expect(chasedOf(g).size).toBe(0); expect([...ownedItems(all)]).toEqual([...ownedItems(g)]); expect(give(g, ['he-vein'])).toBe(g)
-    const on = dress(dress(all, 'head', 'he-vein'), 'ranged', 'bo-wreck'); expect(lookOf(on)).toMatchObject({ head: 'he-vein', ranged: 'bo-wreck' }); expect(power(on)).toBe(power(all)); expect(dress(g, 'head', 'he-vein')).toBe(g); expect(looksOf(all, new Set()).size).toBe(152); expect(looksFor(all, ownedItems(all), 'head').filter(x => x.has).map(x => x.id)).toEqual(expect.arrayContaining(['he-vein', 'he-amber', 'he-wreck']))
+  it('are never in a chest, are his once they are found, and a look is still only a look', () => {
+    expect(HUNTED).toHaveLength(152); expect(ITEMS.some(i => HUNTED.includes(i))).toBe(false); const g = hero(), all = chaseAll(g, true); expect(chasedOf(all).size).toBe(152); expect(chasedOf(g).size).toBe(0); expect([...ownedItems(all)]).toEqual([...ownedItems(g)]); expect(allItems(all).size).toBe(ownedItems(g).size + 152); expect(give(g, ['he-vein'])).toBe(g)
+    expect(power(all)).toBe(power(g)); const on = dress(dress(all, 'head', 'he-vein'), 'ranged', 'bo-wreck'); expect(lookOf(on)).toMatchObject({ head: 'he-vein', ranged: 'bo-wreck' }); expect(power(on)).toBe(power(all)); expect(dress(g, 'head', 'he-vein')).toBe(g); expect(looksOf(all, new Set()).size).toBe(152)
   })
   it('mining: a piece lies on the next floor, the numbers count it, and one left behind waits below', () => {
     const g = hero(); expect(faceOf(g, 4)).not.toContain('piece'); const a = down(g), at = faceOf(a, 5).indexOf('piece'), was = faceOf({ ...a, dig: { ...a.dig!, due: undefined } }, 5); expect(at).toBeGreaterThan(-1); expect(was[at]).toBe('rock'); expect(faceOf(a, 5).filter((b, i) => b !== was[i])).toEqual(['piece'])
@@ -50,6 +50,6 @@ describe('items that are chased', () => {
   })
   it('lets whoever does it all with one button find them too, over months', () => {
     let g = hero({ dig: { from: 0, spent: 0, floor: 1, open: 0, stones: {} } }, 0), n = [0, 0]; for (let d = 1; d <= 120; d++) { g = { ...g, days: { [D]: { p: 1, e: d * DAY } } }; g = workAll(carveNext(g), D, NOW + (d % 2 ? 0 : 6) * 3600e3); if (d === 21) n[0] = chasedOf(g).size } n[1] = chasedOf(g).size
-    expect(n[0]).toBeGreaterThanOrEqual(2); expect(n[1]).toBeGreaterThan(12); expect(n[1]).toBeLessThan(36); expect(view(g, [], D).owned.has('ha-vein')).toBe(false); expect(CHASED.mine).toHaveLength(12)
+    expect(n[0]).toBeGreaterThanOrEqual(2); expect(n[1]).toBeGreaterThan(12); expect(n[1]).toBeLessThan(36); expect(view(g, [], D).owned.has('ha-vein')).toBe(true); expect(CHASED.mine).toHaveLength(12)
   })
 })

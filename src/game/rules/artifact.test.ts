@@ -8,6 +8,7 @@ import { tokensOf } from './purse'
 
 import { held, poses } from './stances'
 import { ITEM, STARTER } from './items'
+import { itemPoints, ripe } from './gear'
 import { TUNING as T } from './tuning'
 import type { Game } from './types'
 
@@ -31,7 +32,7 @@ describe('artifact weapons', () => {
     const all = maxed(hero(), D, NOW), best = wearBest({ ...all, artifact: null }, D).worn
     for (const k of KINDS) for (const level of [1, 40]) for (const worn of [{ ...STARTER }, { ...best, magic: 'wd-spark', off: 'of-plank' }]) {
       const g = toArtifact({ ...all, worn }, D, k, level, NOW, true), on = wearBest(g, D), fit = trying(g, D)
-      for (const arm of ['weapon', 'ranged', 'magic'] as const) expect(ITEM[on.worn[arm]!].rarity, `${k} ${level} ${arm}`).toBe('legendary')
+      for (const arm of ['weapon', 'ranged', 'magic'] as const) expect(itemPoints(ripe(g, ITEM[on.worn[arm]!])) / (ITEM[on.worn[arm]!].two ? 1.55 : 1), `${k} ${level} ${arm}`).toBeGreaterThanOrEqual(itemPoints(ITEM.dawn) / 1.55)
       expect(fit(on.worn)).toBeGreaterThan(fit(worn) * (1 - A.tie)); expect(wearBest(on, D)).toBe(on)
     }
   }, 30_000)

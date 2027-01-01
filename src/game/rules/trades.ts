@@ -48,8 +48,9 @@ export interface TradeView { id: TradeId; open: boolean; level: number; into: nu
 type Knows = { g: Game; level: number; best: number; feast: boolean }
 /** What the rules of a single profession need to know. effort: all of it, from the first day on. */
 export type Crew = Knows & { effort: number }
+const FASTER = { mine: 'mining', wood: 'felling', fish: 'fishing' } as const
 /** Hours of work done in an hour. */
-export const speedOf = ({ g, level, feast }: Knows, id: TradeId) => (1 + (g.tools[id] ?? 0) * T.trades.tool) * (1 + (g.halls.shed ?? 0) * T.halls.work * (1 + gift(g, 'keep'))) * workBy(g) * workFor({ g, level }) * (feast && isOpen(g, 'fish') && served(g, 'pie') ? 1 + dish('work', g.dishes.pie ?? 0) * (1 + gift(g, 'cook')) : 1) * (focusOf(g) === id ? T.trades.focus : 1)
+export const speedOf = ({ g, level, feast }: Knows, id: TradeId) => (1 + (g.tools[id] ?? 0) * T.trades.tool) * (1 + (g.halls.shed ?? 0) * T.halls.work * (1 + gift(g, 'keep'))) * workBy(g) * workFor({ g, level }) * (feast && isOpen(g, 'fish') && served(g, 'pie') ? 1 + dish('work', g.dishes.pie ?? 0) * (1 + gift(g, 'cook')) : 1) * (focusOf(g) === id ? T.trades.focus : 1) * (1 + gift(g, FASTER[id]))
 export const focusOf = (g: Game): TradeId => TRADE[g.focus as TradeId]?.id ?? 'mine'
 export const dishOf = (g: Game) => DISHES.some(d => d.id === g.feast) ? g.feast : 'stew'
 /** Whether a dish is on the table. One is, unless a vow brings them all. */

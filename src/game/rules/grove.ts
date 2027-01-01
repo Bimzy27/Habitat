@@ -38,7 +38,7 @@ export const isRipe = (t: TreeView | null) => t?.age === 'ripe' || t?.age === 'a
 /** The first look at the grove: a birch that is ripe already, so there is something to fell. */
 export const firstGrove = (effort: number): Grove => ({ trees: [{ k: 'birch', at: effort - WOOD.birch.rings * T.fullDay }], heart: 0, totems: {}, felled: 0 })
 const put = (g: Game, i: number, t: Tree | null, more: Partial<Grove> = {}): Game => { const trees = [...g.grove!.trees]; while (trees.length <= i) trees.push(null); trees[i] = t; return { ...g, grove: { ...g.grove!, trees, ...more } } }
-export const plant = (f: Crew, i: number, k: WoodId): Game => !f.g.grove || i < 0 || i >= plotsOf(f) || f.g.grove.trees[i] || !canPlant(f, k) ? f.g : put(f.g, i, { k, at: f.effort })
+export const plant = (f: Crew, i: number, k: WoodId): Game => !f.g.grove || i < 0 || i >= plotsOf(f) || f.g.grove.trees[i] || !canPlant(f, k) ? f.g : put(f.g, i, { k, at: f.effort - Math.min(1, gift(f.g, 'sprout')) * T.fullDay })
 export function fell(f: Crew, i: number): Game {
   const { g } = f, t = treeView(f, i); if (!t || !isRipe(t)) return g
   return put({ ...g, trades: earn(f, 'wood', Math.floor(t.rings) * T.grove.ring, t.hours) }, i, null, { heart: g.grove!.heart + t.heart, felled: g.grove!.felled + 1, ...(t.age === 'ancient' && { old: (g.grove!.old ?? 0) + 1, aged: { ...g.grove!.aged, [t.kind.id]: (g.grove!.aged?.[t.kind.id] ?? 0) + 1 } }) })

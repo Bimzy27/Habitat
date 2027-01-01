@@ -49,16 +49,18 @@ export function digView(f: Crew): DigView | null {
   return { strikes: strikesOf(f), floor: d.floor, vault: isVault(d.floor), way: face.some((b, i) => b === 'down' && isBroken(d, i)), left: face.filter((_, i) => hidden(i)).length, more: depthOf(d.floor),
     spots: face.map((b, i) => isBroken(d, i) ? { broken: true, block: b, stone: b === 'geode' ? stoneIn(f.g, d.floor, i) : undefined, near: around(i).filter(hidden).length, draft: around(i).some(n => face[n] === 'down' && !isBroken(d, n)) } : { broken: false, lit: lit.includes(i), near: 0, draft: false }) }
 }
+/** Whether a strike there costs nothing, which the whole Deepvein set does now and then. Which ones follows from the block. */
+const freeAt = (g: Game, floor: number, i: number) => { const n = gift(g, 'lode'); return n > 0 && seed(`${g.start}/free/${floor}/${i}`)() < 1 / n }
 export function strike(f: Crew, i: number): Game {
   const { g } = f, d = g.dig; if (!d || i < 0 || i >= BLOCKS || isBroken(d, i) || strikesOf(f) < 1) return g
   const b = faceOf(g, d.floor)[i], stone = b === 'geode' ? stoneIn(g, d.floor, i) : null, goods = b === 'vein' ? T.dig.vein * depthOf(d.floor) : T.dig.rubble
-  return { ...g, trades: earn(f, 'mine', T.trades.play * T.dig.effort / T.fullDay, goods), dig: { ...d, spent: d.spent + 1, open: d.open | 1 << i, stones: stone ? { ...d.stones, [stone]: (d.stones[stone] ?? 0) + 1 } : d.stones, ...(b === 'piece' && tookPiece(d)) } }
+  return { ...g, trades: earn(f, 'mine', T.trades.play * T.dig.effort / T.fullDay, goods), dig: { ...d, spent: d.spent + +!freeAt(g, d.floor, i), open: d.open | 1 << i, stones: stone ? { ...d.stones, [stone]: (d.stones[stone] ?? 0) + 1 } : d.stones, ...(b === 'piece' && tookPiece(d)) } }
 }
 export function descend(g: Game): Game { const d = g.dig; return d && faceOf(g, d.floor).some((b, i) => b === 'down' && isBroken(d, i)) ? { ...g, dig: { ...d, floor: d.floor + 1, open: 0, due: d.due ?? d.floor + 1 } } : g }
 /** Uses every strike without much thought: block after block, and down as soon as he can. Someone who reads the rock finds more. */
 export function digAll(f: Crew): Game {
   let g = f.g
-  for (let n = strikesOf(f); n > 0; n--) { g = descend(g); const d = g.dig!, rnd = seed(`${g.start}/blind/${d.floor}/${d.open}`), l = Array.from({ length: BLOCKS }, (_, i) => i).filter(i => !isBroken(d, i)); g = strike({ ...f, g }, litOn(g, d.floor).find(i => !isBroken(d, i)) ?? l[Math.floor(rnd() * l.length)]) }
+  for (let n = strikesOf(f) * 2; n > 0 && strikesOf({ ...f, g }) > 0; n--) { g = descend(g); const d = g.dig!, rnd = seed(`${g.start}/blind/${d.floor}/${d.open}`), l = Array.from({ length: BLOCKS }, (_, i) => i).filter(i => !isBroken(d, i)); g = strike({ ...f, g }, litOn(g, d.floor).find(i => !isBroken(d, i)) ?? l[Math.floor(rnd() * l.length)]) }
   return g
 }
 /** A stone grows with each one like it: the first level takes one, the second two more, the third three more. */

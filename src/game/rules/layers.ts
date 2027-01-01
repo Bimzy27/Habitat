@@ -1,8 +1,9 @@
 import type { DateKey } from '../../lib/types'
 import { addDays, range } from '../../lib/dates'
-import { BUILDS_UP, ITEM, KINDS, POSITIONS, REALMS, slotsFor } from './items'
+import { BUILDS_UP, ITEM, KINDS, POSITIONS, REALMS, slotsFor, STARTER } from './items'
+import { isChased } from './chase'
 import { made } from './workshop'
-import { gearOf, ownedItems, reader, wear } from './gear'
+import { allItems, gearOf, reader, wear } from './gear'
 import { add, ATTRS, derive, noMods, type Mods, type School, type Sheet, type Stats } from './stats'
 import { raceOf } from './races'
 import { ARMS, each, mean, STANCE, type StanceId, weakAt } from './stances'
@@ -19,6 +20,7 @@ import { isOpen, sworn, told, vowsKept } from './chapters'
 import { marked } from './deeds'
 import { looked } from './wardrobe'
 import { gift } from './tree'
+import { type Fight, KITS } from './kits'
 import { learned, TRACKS } from './drills'
 import type { Game, Kind, LayerView, Slot, TradeId } from './types'
 import { tr } from '../../lib/words'
@@ -49,7 +51,7 @@ export function gather(g: Game, day: DateKey): Facts {
   let level = 1, into = xp
   while (into >= T.xpToNext(level)) into -= T.xpToNext(level++)
   const mastery = Object.fromEntries(Object.entries(points).map(([k, p]) => { let n = 0; while (p >= T.mastery.step * (n + 1)) p -= T.mastery.step * ++n; return [k, { level: n, into: p, need: T.mastery.step * (n + 1) }] })) as Facts['mastery']
-  return { g, day, level, into, effort, active, flame, best: bestWave(g), feast: (g.days[day]?.e ?? 0) > 0, owned: ownedItems(g), relics: Object.fromEntries(Object.entries(relics).map(([k, n]) => [k, n * (sworn(g, 'giants') ? T.vows.giants.relics : 1) * (1 + gift(g, 'relics'))])), held: relics, mastery }
+  return { g, day, level, into, effort, active, flame, best: bestWave(g), feast: (g.days[day]?.e ?? 0) > 0, owned: allItems(g), relics: Object.fromEntries(Object.entries(relics).map(([k, n]) => [k, n * (sworn(g, 'giants') ? T.vows.giants.relics : 1) * (1 + gift(g, 'relics'))])), held: relics, mastery }
 }
 
 /** What all layers add up to, before it becomes a character sheet. */
@@ -92,7 +94,7 @@ const tradeLevel = (f: Facts, id: TradeId) => levelOf(f.g.trades[id]?.w ?? 0, f.
 const gearBoost = (f: Facts) => (1 + gift(f.g, 'gear')) * (1 + (f.relics.stone ?? 0) * T.stone + made(f.g, 'gear'))
 /** The habits that build an attribute add up. */
 export const habitBoost = (f: Pick<Facts, 'mastery'>, a: string) => 1 + (Object.keys(BUILDS_UP) as Kind[]).reduce((n, k) => n + (BUILDS_UP[k] === a ? f.mastery[k].level : 0), 0) * T.mastery.each
-const wearing = (t: Total, w: ReturnType<typeof gearOf>) => { t.stats = add(t.stats, w.stats); t.mods.all *= w.all; t.mods.off *= 1 + w.proc; t.shield = w.shield }
+const wearing = (t: Total, w: ReturnType<typeof gearOf>) => { t.stats = add(t.stats, w.stats); t.mods.all *= w.all; t.mods.off *= 1 + w.proc; t.shield = w.shield; for (const k in w.gives) { const n = w.gives[k as Fight]!; if (k === 'crit' || k === 'dodge' || k === 'guard') t.mods[k] += n; else t.mods[k as 'all'] *= 1 + n } }
 // One look at the bag serves every question about the same moment.
 const seen = new WeakMap<Facts, Record<StanceId, ReturnType<typeof gearOf>>>(), gearFor = (f: Facts) => { let w = seen.get(f); if (!w) { const read = reader(f.g, f.owned, f.level, gearBoost(f)); seen.set(f, w = each(s => read(f.g.worn, s.id))) } return w }
 /** The magic of the realm he is in: that is the resistance that counts. */
@@ -132,26 +134,41 @@ export function fitting(f: Facts, skip?: string): (worn: Game['worn']) => number
  */
 export function strongest(f: Facts): Game['worn'] {
   const fit = fitting(f), top = searched(f, fit); if (!levelIn(f)) return top
-  const own = searched(f, fitting(f, 'artifact')); return fit(own) >= fit(top) * (1 - T.artifact.tie) ? own : top
+  const alone = fitting(f, 'artifact'), own = searched(f, alone, top), near = fit(top) * (1 - T.artifact.tie) // a small step from there, so it starts where the first search ended
+  const best = fit(own) >= near ? own : top, now = f.g.worn; return fit(now) >= near && alone(now) >= alone(best) * (1 - T.artifact.tie) ? now : best // and no change of clothes for a hair
 }
 /** Tries what he wears now, and each set he has begun, and improves it piece by piece. */
-function searched(f: Facts, fit: (worn: Game['worn']) => number): Game['worn'] {
+function searched(f: Facts, fit: (worn: Game['worn']) => number, near?: Game['worn']): Game['worn'] {
   // The search comes back to the same outfits again and again, so each one is only measured once.
   const known = new Map<string, number>(), score = (w: Game['worn']) => { const k = POSITIONS.map(p => w[p] ?? '').join(); let n = known.get(k); if (n === undefined) known.set(k, n = fit(w)); return n }
   const have = [...f.owned].map(id => ITEM[id]), offs = have.filter(i => i.slot === 'off'), begun = [...new Set(have.flatMap(i => i.realm ?? []))].filter(r => have.filter(i => i.realm === r).length > 3)
-  const from = [f.g.worn, ...begun.map(r => have.filter(i => i.realm === r).reduce((g, i) => wear(g, i.id), f.g).worn).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)]
-  let best = f.g.worn, top = score(best)
-  for (let worn of from) {
-    let at = score(worn)
+  const suits = [...begun.map(r => have.filter(i => i.realm === r)), ...KITS.map(k => have.filter(i => k.items.includes(i.id))).filter(l => l.length > 2)]
+  const over = (base: Game['worn']) => suits.map(l => l.reduce((worn, i) => wear({ ...f.g, worn }, i.id).worn, base)).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)
+  const plain = Object.values(f.g.worn).some(id => isChased(id!)) ? POSITIONS.reduce<Game['worn']>((w, p) => { const now = w[p]; if (!now || !isChased(now)) return w; const { [p]: _, ...bare } = w; return STARTER[p] ? { ...bare, [p]: STARTER[p] } : bare }, f.g.worn) : f.g.worn // without the chased ones: from there it climbs to the best of the chests
+  // Loose items only differ in how strong they are, so the few best for each place are found once. Only pieces of a set depend on what else he wears.
+  const loose = have.filter(i => !isChased(i.id) && !(i.realm !== undefined && begun.includes(i.realm))), base = near ?? f.g.worn, good = new Set<string>(Object.values(f.g.worn) as string[])
+  for (const slot of new Set(loose.map(i => i.slot))) for (const { i } of loose.filter(i => i.slot === slot).map(i => ({ i, n: score(wear({ ...f.g, worn: base }, i.id).worn) })).sort((a, b) => b.n - a.n).slice(0, 4)) good.add(i.id)
+  const few = new Set(loose.map(i => i.id)), likely = have.filter(i => !few.has(i.id) || good.has(i.id))
+  let best = near ?? f.g.worn, top = score(best); const from = near ? [near] : f.g.worn === plain ? [plain] : [f.g.worn, plain]
+  let laid: Game['worn'] | null = null
+  for (let k = 0; k < from.length; k++) {
+    let worn = from[k]; let at = score(worn)
     const take = (w: Game['worn']) => { const n = score(w); if (n > at) { at = n; worn = w } }
-    for (let round = 0; round < 2; round++) {
+    for (let round = 0; round < 6; round++) {
       const was = at
-      for (const pos of POSITIONS) if (!(ARMS as string[]).includes(pos)) for (const i of have) if (slotsFor(i).includes(pos) && worn[pos] !== i.id) take(wear({ ...f.g, worn }, i.id, pos).worn)
+      for (const pos of POSITIONS) if (!(ARMS as string[]).includes(pos)) for (const i of likely) if (slotsFor(i).includes(pos) && worn[pos] !== i.id) take(wear({ ...f.g, worn }, i.id, pos).worn)
       // A weapon for one hand may only be the better one together with something in the other.
-      for (const arm of ARMS) for (const w of have) if (w.slot === arm) { take({ ...worn, [arm]: w.id }); if (!w.two) for (const o of offs) take({ ...worn, [arm]: w.id, off: o.id }) }
+      // Trying every one with every other would take far too long with a full bag, so only the best few of the other hand are paired up.
+      for (const arm of ARMS) {
+        const arms = likely.filter(i => i.slot === arm), light = arms.find(i => !i.two), now = worn, best3 = light ? offs.filter(o => likely.includes(o)).map(o => ({ o, n: score({ ...now, [arm]: light.id, off: o.id }) })).sort((a, b) => b.n - a.n).slice(0, 3) : []
+        for (const w of arms) { take({ ...worn, [arm]: w.id }); if (!w.two) for (const { o } of best3) take({ ...worn, [arm]: w.id, off: o.id }) }
+      }
+      // A set only pays at its steps, so its best pieces are also tried on together.
+      for (const l of suits) { let now = worn; for (const { i } of l.filter(i => !Object.values(now).includes(i.id)).map(i => ({ i, n: score(wear({ ...f.g, worn: now }, i.id).worn) })).sort((a, b) => b.n - a.n).slice(0, 6)) { now = wear({ ...f.g, worn: now }, i.id).worn; take(now) } }
       if (at === was) break
     }
     if (at > top) { top = at; best = worn }
+    if (!near && k === from.length - 1 && laid !== best && from.length < 9) { laid = best; from.push(...over(best)) } // each set is laid over the best so far, so the two that are most worth going on with show
   }
   return best
 }

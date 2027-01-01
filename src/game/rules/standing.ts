@@ -37,10 +37,12 @@ const STYLE = 'heavy'
 export function standing(s: State, today: DateKey, now: number): Standing & { style: string } {
   const g = bank(s.game, Math.max(now, s.game.at)).game, v = view(g, streaksOf(s), today), k = bestStreak(s, today), sigil = sigilOf(g), plate = plateOf(g), frame = frameOf(g)
   // A day of grace: a habit that ticks itself is only seen the next time the app opens.
-  return { race: raceOf(g.race).id, style: STYLE, level: v.level, power: v.power, wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: { ...lookOf(g), ...(sigil && { sigil }), ...(plate && { plate }), ...(frame && { frame: String(frame) }) }, book: g.deeds ?? 0 }
+  return { race: raceOf(g.race).id, style: STYLE, level: v.level, power: Math.min(MOST, v.power), wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: { ...lookOf(g), ...(sigil && { sigil }), ...(plate && { plate }), ...(frame && { frame: String(frame) }) }, book: g.deeds ?? 0 }
 }
 
 /** The same sum as private.renown in the database: evenly rising with real strength, plus 1% for each day of the streak, up to 100. */
+/** The most the server takes (the checks on `power` and `gold`): a greater number would be refused, and with it everything else about him. */
+export const MOST = 1e15
 export const renownOf = (power: number, streak: number) => Math.round(100 * Math.cbrt(Math.max(0, power) / 100) * (1 + Math.min(100, Math.max(0, streak)) / 100))
 
 const count = (x: unknown) => { const n = Math.floor(Number(x)); return Number.isFinite(n) && n > 0 ? n : 0 }

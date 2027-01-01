@@ -1,6 +1,7 @@
 import type { Game, TradeId } from './types'
 import type { PetId } from './pets'
 import { gemsOf } from './purse'
+import { gift } from './tree'
 import { TUNING as T } from './tuning'
 import { pct, tr } from '../../lib/words'
 
@@ -32,4 +33,4 @@ export const collarBy = (n: number) => 1 + n * T.jewels.help
 /** Woodcutting: what a tree of another kind beside it is worth. */
 export const mixedBy = (g: Game) => T.grove.mixed + jewelsOf(g, 'wood') * T.jewels.mixed
 /** Fishing: how much likelier a rare fish is. */
-export const rareBy = (g: Game) => 1 + jewelsOf(g, 'fish') * T.jewels.rare
+export const rareBy = (g: Game) => 1 + jewelsOf(g, 'fish') * T.jewels.rare + gift(g, 'lure')

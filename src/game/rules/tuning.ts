@@ -107,6 +107,20 @@ export const TUNING = {
     wood: [[2, 0, 0, 3], [3, 0, 0, 4], [2, 1, 0, 5], [1, 2, 0, 6], [0, 3, 0, 8], [3, 2, 0, 9], [1, 4, 0, 10], [6, 2, 0, 12], [0, 3, 1, 14], [0, 3, 2, 16], [2, 2, 2, 18], [0, 0, 4, 20]] as [number, number, number, number][] },
   // The other chased items (quests.ts). gift: what a finished set gives. doors: days and score. pet: the level for its first gift. vows: for the last three of ascension. The rest is for secrets.
   quests: { gift: 0.05, doors: [[1, 50], [1, 75], [3, 50], [3, 75], [7, 50], [7, 70], [7, 90], [30, 50], [30, 75]] as [number, number][], pet: 5, streak: [7, 14, 21, 30, 45, 60, 75, 90, 120], vows: [1, 3, 6], downs: 3, trades: 10, silence: 7, rest: 10, gems: 300 },
+  // Chased items as gear (kits.ts, ripe in gear.ts). points: what an epic one is worth at full weight once the bosses of each realm have fallen, and level: its item level. They grow with him from boss to boss, a little short of what
+  // the realm he is in gives, so they are worth wearing at any time and never simply better. fine: times this for a legendary one, which then is as good as the last realm's.
+  // build: makes up for what some stats are worth less than others, and even: how much of an item is spread evenly. So nobody's habits make a set the wrong one. all: what 3, 6 and 9 pieces of any set add to every attribute.
+  // sets: what so many pieces give on top. The step at six is worth about the same Power in each (tested). own: what a single cloak or secret does.
+  kits: { points: [8, 12, 15, 18, 21, 28, 34], even: .6, all: [[3, .02], [6, .05], [9, .1]] as [number, number][], level: [5, 9, 13, 16, 18, 22, 24], fine: 1.1, fineLevel: 2, slot: { weapon: .88, ranged: .88, magic: .85, off: .78, neck: .78 } as Partial<Record<string, number>>, fit: { fang: 1.16, jail: 1.18, king: 1.09, streak: 1.14, march: .9, fish: .97 } as Partial<Record<string, number>>, build: { guard: 1.3, hardy: 1.02, might: 0.95, hunter: 1, swift: 1, balanced: 1, war: 0.97, duelist: 1.08, mystic: 1.2, sage: 1.2, calm: 1.25, mender: 1.25 }, sets: {
+    mine: [[3, 'mining', .25], [6, 'tough', .05], [9, 'lode', 4]], wood: [[3, 'felling', .25], [6, 'rec', .15], [9, 'sprout', 1]], fish: [[3, 'fishing', .25], [6, 'off', .02], [9, 'lure', 1]],
+    fang: [[3, 'hunter', .1], [6, 'crit', .03], [9, 'bounty', .5]], shell: [[3, 'jack', .2], [6, 'dodge', .05], [9, 'rush', 4]], jail: [[3, 'delve', .1], [6, 'guard', .05], [9, 'share', 1]], king: [[3, 'gold', .05], [6, 'off', .025], [9, 'dash', 4]],
+    streak: [[3, 'crown', 1], [6, 'all', .015], [9, 'after', .2]], march: [[3, 'camps', .5], [6, 'tough', .05], [9, 'stride', 40]], feathers: [[3, 'boots', .5], [6, 'surge', .08], [9, 'plume', .08]],
+    pets: [[1, 'pals', .05], [3, 'pals', .1], [5, 'pals', .15]], rivals: [[2, 'duels', .5]]
+  } as Record<string, [number, string, number][]>, own: {
+    'ba-wolf': ['pals', .05], 'ba-smith': ['forge', .08], 'ba-stag': ['hunter', .05], 'ba-gold': ['jack', .1], 'ba-dusk': ['away', 3], 'ba-tower': ['dash', 1],
+    'cl-beggar': ['haggle', .05], 'of-dented': ['tough', .02], 'st-tides': ['lure', .25], 'ne-mirror': ['scholar', .05], 'ax-trade': ['work', .05], 'of-lantern': ['away', 4],
+    'ne-coin': ['jack', .1], 'wd-owl': ['scholar', .05], 'bo-root': ['plume', .03], 'ma-nine': ['rush', 1], 'of-hoard': ['gold', .03], 'ne-bells': ['pals', .05]
+  } as Record<string, [string, number]> },
   // Woodcutting. plots: the levels that bring one. ring: hours of timber in each. ancient: twice as old as ripe. carve: heartwood for a totem, and more for each level it has.
   grove: { plots: [1, 1, 1, 8, 16], ring: 10, ancient: 1.25, ancientHeart: 2.5, mixed: 1.2, carve: [4, 3], totem: 0.015 },
   // Fishing. effort: what a bait takes. odds and rich: by kind, everyday to rare. unseen: how much likelier a kind he has not caught yet is. skill: how much of the size is his moment. plain: the moment when the rod is left alone.

@@ -74,7 +74,7 @@ export function Keeper({ s }: { s: State }) {
   // A chased item from outside the professions, in the same way.
   useEffect(() => {
     if (!s.onboarded || !s.game.start || QUESTS.every(x => s.game.finds?.[x.id])) return
-    const h = setTimeout(() => { const x = get(), now = Date.now(), g = bank(x.game, now).game, n = seek(gather(g, day), () => streaksOf(x), now); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); const won = QUESTS.filter(q => n.finds?.[q.id] && !g.finds?.[q.id]); if (!won.length || get().game !== n) return; toast(won.length > 1 ? tr('{n} new looks in your wardrobe', { n: won.length }) : tr('New in your wardrobe: {name}', { name: won[0].name })); sfx('found-3') }, 900)
+    const h = setTimeout(() => { const x = get(), now = Date.now(), g = bank(x.game, now).game, n = seek(gather(g, day), () => streaksOf(x), now); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); const won = QUESTS.filter(q => n.finds?.[q.id] && !g.finds?.[q.id]); if (!won.length || get().game !== n) return; toast(won.length > 1 ? tr('{n} new items', { n: won.length }) : tr('New item: {name}', { name: won[0].name })); sfx('found-3') }, 900)
     return () => clearTimeout(h)
   }, [s, day, beat])
   // A deed for the Oath Weapon is written down, because dungeon runs are forgotten after some weeks.

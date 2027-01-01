@@ -5,7 +5,8 @@ import { addDays, keyOf, range } from '../../lib/dates'
 import type { As, Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
 import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, WEIGHT } from './items'
 import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
-import { bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf } from './gear'
+import { type Kit, kitsIn } from './kits'
+import { allItems, bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf, wear } from './gear'
 import { bornAs, type RaceId } from './races'
 import { ARMS, STANCE, by, type By, isArm, weakAt } from './stances'
 import { joinRunes } from './runes'
@@ -34,7 +35,7 @@ import { allowed, alone, feathersBy, isFull, isOpen, timeToGo, keptByDays, keptO
 import { canGrow, gift, joinTree } from './tree'
 import { strict, teaches, TRACK, TRACKS } from './drills'
 import { tr } from '../../lib/words'
-export { forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
+export { allItems, forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
 
 export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, ledger: {}, guards: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, dig: null, grove: null, water: null, delve: null, march: null, oath: null, artifact: null, looks: null, rivals: null, weekly: null, pets: null, hunt: null, focus: '', feast: '' })
 /** Fills in what a newer version added, and leaves out what is gone. */
@@ -99,6 +100,7 @@ export function settle(g: Game, deedsOn: (d: DateKey) => Deed[], today: DateKey,
   if (!Object.keys(change).length) { const b = bank(g, now).game, n = openCrafts(b, today); return n === b ? g : n }
   let n: Game = { ...bank(g, now).game }
   n = { ...n, days: { ...n.days, ...change }, lab: n.lab && fresh ? { ...n.lab, until: n.lab.until - fresh / T.fullDay * T.study.habitHours * HOUR } : n.lab }
+  const plume = fresh ? gift(n, 'plume') - gift({ ...n, worn: undefined }, 'plume') : 0; if (plume > 0) n = { ...n, quill: (n.quill ?? 0) + fresh * plume }
   n = hunted(openCrafts(n, today), fresh); const f = gather(n, today), p = powerOf(f), { power } = p
   if (change[today]) n.days[today] = { ...n.days[today], p: power }
   return finishLab(fresh ? { ...n, trades: work(f, fresh / T.fullDay * T.trades.habit * (1 + gift(n, 'hours'))), ...push(crowned && gift(n, 'word') ? { ...n, run: { ...n.run, word: true } } : n, (surgeOf(f, p.surge) * fresh / T.fullDay + crowned * gift(n, 'crown')) * 3600, p.might, p.bosses, rateOf(f, power, p.gold)) } : n, now)
@@ -224,7 +226,7 @@ export function roll(r: Reward, g: Game, now: number): Loot {
 // The best outfit is only looked for when something about it changed, not every second.
 let last: { key: string; worn: Game['worn'] } | null = null
 function bestOutfit(f: Facts): Game['worn'] {
-  const { worn, forge, loot, talents, train, study, tree, vow, climb, spells, runes, artifact } = f.g, key = JSON.stringify([worn, forge, Object.keys(loot).length, talents, train, study, tree, vow, climb, spells, runes, artifact, f.level])
+  const { worn, forge, loot, talents, train, study, tree, vow, climb, spells, runes, artifact } = f.g, key = JSON.stringify([worn, forge, Object.keys(loot).length, talents, train, study, tree, vow, climb, spells, runes, artifact, f.level, [...f.owned], fallsBefore(f.best)])
   return (last?.key === key ? last : last = { key, worn: strongest(f) }).worn
 }
 const sameOutfit = (a: Game['worn'], b: Game['worn']) => { const list = (w: Game['worn']) => Object.values(w).filter(Boolean).sort().join(); return list(a) === list(b) }
@@ -232,7 +234,7 @@ const sameOutfit = (a: Game['worn'], b: Game['worn']) => { const list = (w: Game
 const craftsOf = (f: Facts): Record<TradeId, number> => ({ mine: strikesOf(f), wood: waiting(f), fish: baitOf(f) })
 function readyOf(g: Game, f: Facts, ascend: number, rate: number): Record<string, boolean> {
   return {
-    gear: !sameOutfit(bestOutfit(f), g.worn) || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
+    gear: !kitsIn(g.worn).some(k => k.n >= 6) && !sameOutfit(bestOutfit(f), g.worn) /* a set worn for what it does is a choice, so nothing nags about it */ || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
     train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), dungeons: keysOf(f) > 0, march: canMarch(f), oath: !!g.oath && (oathOf(f, rate)?.can ?? Object.keys(g.oath.done).length < 3), artifact: isOpen(g, 'artifact') && (!g.artifact || (artOf(f)?.left ?? 0) > 0), rivals: !!duelOf(g, f.day)?.ready, weekly: freshSigil(g), pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), spells: isOpen(g, 'spells') && spellsOf(f).some(s => s.can || !s.rune && !!s.runes?.some(r => r.can)), feathers: timeToGo(g, (f.effort - g.from) / T.fullDay) && ascend > 0 || canGrow(g)
   }
 }
@@ -247,10 +249,10 @@ export function seen(g: Game, day: DateKey) { if (!isBoss(g.run.wave)) return g.
 export const retry = (g: Game): Game => g.run.down ? { ...g, run: { wave: g.run.wave, part: g.run.part } } : g
 export function view(g: Game, streaks: Streak[], today: DateKey): View {
   const f = gather(g, today), p = powerOf(f), { power, might, bosses, stances } = p, gear = gearOf(g, f.owned, f.level, 1), { wave, part } = g.run, next = Math.ceil(wave / T.wave.perFall), tier = T.swordDays.filter(n => f.active >= n).length
-  const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor((g.climb ? 0 : T.feathers.first) + told * (T.feathers.each + (wave / T.feathers.per) ** T.feathers.steep) * feathersBy(g)) : 0, full = f.effort / T.fullDay, layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...OTHERS.filter(o => !isOpen(g, o.id)).map(o => ({ ...o, opens: T.opens[o.id] }))].sort((a, b) => a.opens - b.opens)[0], pets = petsOf(f), pal = palOf(g)
+  const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor((g.climb ? 0 : T.feathers.first) + feathersBy(g, told) * (T.feathers.each + (wave / T.feathers.per) ** T.feathers.steep)) : 0, full = f.effort / T.fullDay, layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...OTHERS.filter(o => !isOpen(g, o.id)).map(o => ({ ...o, opens: T.opens[o.id] }))].sort((a, b) => a.opens - b.opens)[0], pets = petsOf(f), pal = palOf(g)
   const where = standing(g, power, might, bosses), stance = weakAt(where.at.wave)
   return {
-    level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(by(bosses, Math.ceil(wave / T.wave.perBoss) * T.wave.perBoss)), layers, sheet: stances[stance].sheet, stances, stance, spells: spellsOf(f), scrolls: scrollsLeft(f), gear: Math.round(gear.points), sets: gear.sets, points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.held.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
+    level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(by(bosses, Math.ceil(wave / T.wave.perBoss) * T.wave.perBoss)), layers, sheet: stances[stance].sheet, stances, stance, spells: spellsOf(f), scrolls: scrollsLeft(f), gear: Math.round(gear.points), sets: gear.sets, kits: gear.kits, points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.held.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
     wave, part, best: f.best, ...where, secs: lasts(wave, might, bosses, paceOf(g)) / alone(g, today), realm: realmAt(next), lap: Math.floor((next - 1) / (PER * REALMS.length)), foe: bossAt(next),
     rewards: SOURCES.flatMap(x => x(f, streaks)).filter(r => !g.loot[r.id]), toChest: T.effortPerChest - f.effort % T.effortPerChest, rate: Math.round(rateOf(f, power, p.gold)), away: awayOf(f), surge: surgeOf(f, p.surge),
     combos: T.combos.filter(([, l]) => f.level >= l).map(([n]) => n), owned: f.owned, relics: f.held, charms: f.relics, mastery: f.mastery, keys: keysOf(f), steps: stepsOf(f), pets, treats: treatsOf(f), pal: pal && { id: pal, level: pets.find(p => p.pet.id === pal)!.level, form: pets.find(p => p.pet.id === pal)!.form }, artifact: artOf(f), trades: tradeView(f), crafts: craftsOf(f), feast: f.feast, ascend, full, told, next: shut ? { id: shut.id, name: shut.name, wave: shut.opens } : null, ready: readyOf(g, f, ascend, Math.round(rateOf(f, power, p.gold)))
@@ -278,8 +280,9 @@ export const turn = (g: Game, as: As): Game => ({ ...g, as })
 /** His power in another outfit, for comparing before putting something on. */
 export function trying(g: Game, today: DateKey): (worn: Game['worn']) => number { return fitting(gather(g, today)) }
 export function upgrade(g: Game, id: string): Game {
+  if (!ITEM[id]) return g // one from a newer version
   const n = forgeOf(g, id), cost = forgeCost(ITEM[id], n, g), ore = oreCost(ITEM[id], n, g)
-  return n >= capOf(g, 'forge') || g.gold < cost || stock(g, 'mine') < ore || !ownedItems(g).has(id) ? g : { ...g, gold: g.gold - cost, trades: ore ? store(g, { mine: ore }, -1) : g.trades, forge: { ...g.forge, [id]: n + 1 } }
+  return n >= capOf(g, 'forge') || g.gold < cost || stock(g, 'mine') < ore || !allItems(g).has(id) ? g : { ...g, gold: g.gold - cost, trades: ore ? store(g, { mine: ore }, -1) : g.trades, forge: { ...g.forge, [id]: n + 1 } }
 }
 /** Upgrades what he wears, the cheapest first, for as long as gold and ore last. */
 export function upgradeAll(g: Game): Game {
@@ -323,12 +326,20 @@ export function study(g: Game, id: string, now: number): Game {
 /** Ends the chapter and begins the next one under a vow, with more feathers. The waves and the training start over, but for what the tree keeps. Everything else stays. */
 export function ascend(g: Game, today: DateKey, vows: string[] = []): Game {
   const n = view(g, [], today).ascend, { effort } = gather(g, today), keep = gift(g, 'drill'), train = Object.fromEntries(Object.entries(g.train).map(([k, l]) => [k, Math.floor(l * keep + 1e-9)] as const).filter(([, l]) => l))
-  return n < 1 ? g : { ...g, feathers: g.feathers + n, tops: [...g.tops, g.run.wave], climb: g.climb + 1, run: { wave: startWave(g), part: 0 }, train, from: effort, vow: allowed(g, vows, g.climb + 1), chapters: [...g.chapters ?? [], { c: g.climb, f: n, d: Math.floor((effort - g.from) / T.fullDay), v: g.vow ?? [] }] }
+  return n < 1 ? g : { ...g, feathers: g.feathers + n, tops: [...g.tops, g.run.wave], climb: g.climb + 1, run: { wave: startWave(g), part: 0 }, train, from: effort, quill: 0, vow: allowed(g, vows, g.climb + 1), chapters: [...g.chapters ?? [], { c: g.climb, f: n, d: Math.floor((effort - g.from) / T.fullDay), v: g.vow ?? [] }] }
 }
 /** Spends every scroll in a plain way. */
 export const spellAll = (g: Game, today: DateKey): Game => isOpen(g, 'spells') ? studySpells(gather(g, today)) : g
 /** Puts on the strongest outfit he has. */
 export const wearBest = (g: Game, today: DateKey): Game => { const f = gather(g, today), worn = bestOutfit(f); return sameOutfit(worn, g.worn) ? g : { ...g, worn } }
+
+/** Puts on what he has of a set (kits.ts): all the armor, and a weapon, a necklace or something for the other hand only where that makes him stronger. */
+export function wearSet(g: Game, kit: Kit, today: DateKey): Game {
+  const f = gather(g, today), fit = fitting(f), mine = kit.items.filter(id => f.owned.has(id)), spare = (id: string) => ['weapon', 'ranged', 'magic', 'off', 'neck'].includes(ITEM[id].slot)
+  let n = mine.filter(id => !spare(id)).reduce(wear1, g); for (const id of mine.filter(spare)) { const x = wear1(n, id); if (fit(x.worn) > fit(n.worn)) n = x }
+  return sameOutfit(n.worn, g.worn) ? g : n
+}
+const wear1 = (g: Game, id: string) => Object.values(g.worn).includes(id) ? g : wear(g, id)
 
 // ---- two devices
 type Hero = Partial<Omit<Game, 'days' | 'loot' | 'forge' | 'ledger' | 'guards'>>
@@ -347,5 +358,5 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...hero } = own
   // Who he is follows the device where a pause was spent, so a change is never undone and never paid twice.
   const spent = (x: Game) => x.race ? x.remade ?? 0 : -1, who = spent(other) > spent(own) ? other : own, kept = [...new Set([...keptOf(own), ...keptOf(other)])].sort()
-  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}), ...(who === other && who.race !== own.race && { as: who.as }) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...joinTree(own, other, far.feathers), ...joinFinds(own, other), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.deeds || other.deeds) && { deeds: Math.max(own.deeds ?? 0, other.deeds ?? 0) }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, ...((own.spells || other.spells) && { spells: joinSpells(own.spells, other.spells) }), ...((own.runes || other.runes) && { runes: joinRunes(own.runes, other.runes) }), tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), march: joinMarch(own.march, other.march), oath: joinOath(own.oath, other.oath), artifact: joinArtifact(own.artifact, other.artifact), looks: joinLooks(own.looks, other.looks), rivals: joinRivals(own.rivals, other.rivals), weekly: joinWeekly(own.weekly, other.weekly), pets: joinPets(own.pets, other.pets), hunt: joinHunt(own.hunt, other.hunt), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
+  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}), ...(who === other && who.race !== own.race && { as: who.as }) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...((own.quill || other.quill) && { quill: own.climb === other.climb ? Math.max(own.quill ?? 0, other.quill ?? 0) : far.quill ?? 0 }), ...joinTree(own, other, far.feathers), ...joinFinds(own, other), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.deeds || other.deeds) && { deeds: Math.max(own.deeds ?? 0, other.deeds ?? 0) }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, ...((own.spells || other.spells) && { spells: joinSpells(own.spells, other.spells) }), ...((own.runes || other.runes) && { runes: joinRunes(own.runes, other.runes) }), tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), march: joinMarch(own.march, other.march), oath: joinOath(own.oath, other.oath), artifact: joinArtifact(own.artifact, other.artifact), looks: joinLooks(own.looks, other.looks), rivals: joinRivals(own.rivals, other.rivals), weekly: joinWeekly(own.weekly, other.weekly), pets: joinPets(own.pets, other.pets), hunt: joinHunt(own.hunt, other.hunt), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
 }

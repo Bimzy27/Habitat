@@ -17,7 +17,8 @@
   --s-1: #1f7aff; --s-2: #ff6a2b; --s-3: #00b48a; --s-4: #f5a300; --s-5: #f0609f; --s-6: #1b9e2f; --s-7: #7a45f0; --s-8: #ee3548;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* Two fingers never enlarge the page, asked for by the owner: the paintings turn grainy. Together with the viewport in index.html, because Safari only listens here. Large text comes from the phone's own setting (src/big.css). */
+html { -webkit-text-size-adjust: 100%; touch-action: pan-x pan-y; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 16px/1.45 'Figtree Variable', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 h1, h2, p, ul, dl, dd { margin: 0; padding: 0; } ul { list-style: none; }
 /* Long words of other languages break where that language allows it, rather than run out of a button. */

@@ -23,7 +23,7 @@ export const Flame = () => <svg className="mark" width="14" height="14" viewBox=
 export const Bolt = () => <svg className="mark" width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M3 21l3.200-1 1.800 1.500L10 19l-2-2L19.500 6.500 21 2l-4.500 1.500L6 14.500l-2-2L1.800 15 3.500 17z" fill="#ffd45c" stroke="#7a4d0c" strokeWidth="1.6" strokeLinejoin="round" /><path d="M7 16L18.500 5" stroke="#fff6d2" strokeWidth="1.800" /></svg>
 
 /** Zoom and where the head is, for each people. */
-const HEAD: Record<RaceId, [number, number, number]> = { human: [6.6, 0, -62], dwarf: [6.6, 0, -55], elf: [6.2, -1, -64], orc: [5.6, 0, -66], goblin: [6.6, 2, -49], ogre: [6.2, 0, -62] }
+const HEAD: Record<RaceId, [number, number, number]> = { human: [6.6, 0, -62], dwarf: [6.6, 0, -55], elf: [6.2, -1, -64], orc: [5.6, 0, -66], goblin: [6.6, 2, -49], ogre: [6.2, 0, -62], stoneborn: [6.6, 1, -62], whisker: [6.8, 0, -50], thornwood: [7, 0, -80], minotaur: [5.8, 3, -64], troll: [6.6, 10, -62], hollow: [7.2, 2, -64] }
 const faces = new Map<string, Promise<HTMLCanvasElement>>(), PX = 132
 /** The head of each people, man and woman, drawn once and shared by every row. */
 async function draw(art: Art, race: RaceId, as: As) {

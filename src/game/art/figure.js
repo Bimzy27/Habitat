@@ -54,7 +54,7 @@ class Figure {
   constructor(o = {}) { if (o.race) o.hero = figure(o.race, o.gear); Object.assign(this, { realm: 0, hero: 'wanderer', gear: {}, tier: 1 }, o); this.t = this.run = this.pace = 0; this.c = { ...REST }; this.atk = null; this.buff = { swift: 0, fuel: 0 }; this.blink = 2; this.low = 1; this.cloak = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })) }
   get Z() { return HEROES[this.hero] }
   /** Which side he fights against. */
-  get side() { return ['orc', 'goblin', 'darkelf'].includes(folkOf(this.hero)) ? 'maw' : 'dawn' }
+  get side() { return ['orc', 'goblin', 'darkelf', 'mino', 'troll', 'hollow'].includes(folkOf(this.hero)) ? 'maw' : 'dawn' }
   get angry() { return !!(this.atk && this.atk.t < .7) || this.fierce } get shut() { return this.blink < 0 && !this.angry }
   /** How he fights, read from what he holds. */
   get way() { return ART[this.gear.weapon]?.way || (ART[this.gear.off]?.held === 'shield' ? 'shield' : 'blade') }
@@ -87,7 +87,7 @@ class Figure {
   }
   // ---- the rig: big head, small body, bigger sword
   pose(c = this.c, run = this.run, m = this.pace) {
-    const K = this.Z.rig, idle = 1 - m, u = run % 1, J = c.jy * 1.2, bob = Math.sin(run * TAU * 2 + .9) * 3.6 * m + Math.sin(this.t * 2.1) * 1.1 * idle, lt = c.lean * .8 + .03 + .2 * m, x = this.hx + c.ox, hip = [x, GY - K.hip + c.cr * 1.5 + bob + J], n = Math.sin(lt), q = Math.cos(lt), sh = [hip[0] + n * K.sp, hip[1] - q * K.sp], hd = [sh[0] + n * 14 + 2.5, sh[1] - q * (K.R + K.neck + 4)]
+    const K = this.Z.rig, idle = 1 - m, u = run % 1, J = c.jy * 1.2, bob = Math.sin(run * TAU * 2 + .9) * 3.6 * m + Math.sin(this.t * 2.1) * 1.1 * idle, lt = c.lean * .8 + .03 + .2 * m + (K.stoop || 0), x = this.hx + c.ox, hip = [x, GY - K.hip + c.cr * 1.5 + bob + J], n = Math.sin(lt), q = Math.cos(lt), sh = [hip[0] + n * K.sp, hip[1] - q * K.sp], hd = [sh[0] + n * 14 + 2.5, sh[1] - q * (K.R + K.neck + 4)]
     const foot = o => { const s = (u + o) % 1; let fx, fy = 0, r = 0; if (s < STANCE) { fx = mix(K.st, -K.st, s / STANCE); r = mix(-.2, .55, s / STANCE) } else { const v = (s - STANCE) / (1 - STANCE), e = v * v * (3 - 2 * v); fx = mix(-K.st, K.st, e); fy = Math.sin(v * Math.PI) ** .8 * 15 * (1 - v * .3); r = mix(1.15, -.3, e) } const st = o ? -13 : 11, wide = this.atk && !this.atk.m.air ? 1.35 : 1, up = c.jy < -6 ? 1 : 0; return [x + fx * m + st * idle * wide + (up ? (o ? -5 : 5) : 0), Math.min(GY - 4, GY - 4 - fy * m + J * (up ? .92 : 1) - (up ? (o ? 6 : 15) : 0)), r * m + (up ? .55 : 0)] }
     const dx = Math.cos(c.sw), dy = Math.sin(c.sw) * c.fl, up = Math.max(0, -dy), hand = [sh[0] + 5 + dx * c.re * 1.2 + this.low * 6 + up * (this.atk ? 10 : 0), sh[1] + 6 + dy * c.re * 1.2 - up * (this.atk ? 25 : 2.6) + this.low * (dy < 0 ? 17 : 5)], sy = 1 + (c.sy - 1) * .5
     return { x, hip, sh, hd, hand, dx, dy, fl: c.fl, lean: lt, rot: c.rot, pl: c.pl, sy, f1: foot(0), f2: foot(.5), neck: [sh[0] - 5, sh[1] - 2], mid: [x, GY - 44 + J], base: GY + J }

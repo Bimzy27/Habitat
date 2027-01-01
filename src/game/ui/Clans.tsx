@@ -104,7 +104,7 @@ function Manage({ clan, onClose, onBanner }: { clan: Clan; onClose: () => void; 
 
 export function ClansScreen({ s }: { s: State }) {
   useWar() // what untold() leaves out depends on it
-  const user = useAccount().user?.id, b = useBoard(), c = useClans(), came = useCarried('clan'), [side, setSide] = useState<Side | null>(null), [open, setOpen] = useState<string | null>(null), [enter, setEnter] = useState<'in' | 'up' | null>(null), fresh = useRef(0)
+  const user = useAccount().user?.id, b = useBoard(), c = useClans(), came = useCarried('clan'), [side, setSide] = useState<Side | null>(null), [open, setOpen] = useState<string | null>(null), [enter, setEnter] = useState(false), fresh = useRef(0)
   const [on, setOn] = useState<'name' | 'make' | 'invite' | 'manage' | 'banner' | 'code' | null>(null), [view, setView] = useState<'war' | 'members' | 'ranks'>('war'), [watch, setWatch] = useState<Battle | null>(null), desk = useDesk(), [code, setCode] = useState<string | null>(null), [ask, setAsk] = useState<{ what: 'remove' | 'hand'; who: string } | null>(null), named = !!b.me
   useEffect(() => {
     if (!user || !named) return
@@ -115,8 +115,8 @@ export function ClansScreen({ s }: { s: State }) {
   const what = <Gives list={[{ art: <ItemIcon id="layer-clans" size={46} />, big: tr('One clan of your own'), small: tr('and as many as nine others') }, { art: <HabitIcon name="tab-ranks" size={46} />, big: tr('Its own leaderboard'), small: tr('only for its members') }, { art: <ItemIcon id="runeblade" size={46} />, big: tr('A battle every week'), small: tr('against a clan of the other side') }]} />
   if (!user || (b.at && !named)) return <div className="game ranks clans"><section className="join"><h2>{came ? tr('A clan invites you') : tr('Compete with your friends')}</h2>{what}
     {user ? <><p>{tr('Choose the name your clan will know you by.')}</p><div className="prow"><PixelButton main spark onClick={() => setOn('name')}>{tr('Choose your name')}</PixelButton></div></>
-      : <div className="prow"><PixelButton main onClick={() => setEnter('up')}>{tr('Create account')}</PixelButton><PixelButton onClick={() => setEnter('in')}>{tr('Sign in')}</PixelButton></div>}</section>
-    {enter && <SignIn first={enter} onClose={() => setEnter(null)} />}{on === 'name' && <NamePicker s={s} onClose={() => setOn(null)} />}</div>
+      : <div className="prow"><PixelButton main onClick={() => setEnter(true)}>{tr('Sign in or create account')}</PixelButton></div>}</section>
+    {enter && <SignIn onClose={() => setEnter(false)} />}{on === 'name' && <NamePicker s={s} onClose={() => setOn(null)} />}</div>
   const see = (p: { pick?: string; sort?: Sort; side?: Side | null }) => { if (p.side !== undefined) setSide(p.side); if (p.side === undefined || c.error) loadClans(user, { pick: p.pick, sort: p.sort }) }, own = c.mine.find(x => x.id === c.pick), clan = own && untold(own), rows = c.of === c.pick ? placed(c.rows, side, c.sort) : [], shown = open && c.rows.find(p => p.name === open), leads = c.mine.some(x => x.leads), calls = c.calls.filter(x => !b.hidden.includes(x.by))
   const answer = (id: string, yes: boolean, name: string) => answerClan(id, yes).then(() => { if (yes) { sfx('found-3'); toast(tr('Welcome to {name}', { name })) } }, why)
   return <div className="game ranks clans">
@@ -152,7 +152,7 @@ export function ClansScreen({ s }: { s: State }) {
 let later = -1 // the link that was put off: one that opens the app after it asks again
 /** Knows which clans the player is in, for the note on the tile, and brings up the clan of a link somebody followed. New players make their habits and their hero first. */
 export function ClanCall({ s, go }: { s: State; go: Go }) {
-  const a = useAccount(), user = a.user?.id, b = useBoard(), code = useCarried('clan'), link = useLinks(), named = !!b.me, [up, setUp] = useState(false), [enter, setEnter] = useState<'in' | 'up' | null>(null), has = useRef(named); has.current = named
+  const a = useAccount(), user = a.user?.id, b = useBoard(), code = useCarried('clan'), link = useLinks(), named = !!b.me, [up, setUp] = useState(false), [enter, setEnter] = useState(false), has = useRef(named); has.current = named
   useEffect(() => { if (user && named) loadClans(user); else clearClans() }, [user, named])
   const inOne = useClans().mine.length > 0; useEffect(() => needWeek('clan', inOne), [inOne])
   // Not on top of something else that has just opened.
@@ -162,6 +162,6 @@ export function ClanCall({ s, go }: { s: State; go: Go }) {
   if (user && named) return <Joining code={code} onClose={dead => dead ? no() : close()} onNo={no} onIn={() => { letGo('clan'); close(); go('clans') }} />
   if (user && b.at) return <NamePicker s={s} onClose={() => { if (!has.current) close() }} />
   if (user) return null
-  return <><Sheet title={tr('A clan invites you')} onClose={close} foot={<><button className="btn solid full" onClick={() => setEnter('up')}>{tr('Create account')}</button><button className="btn full" onClick={() => setEnter('in')}>{tr('Sign in')}</button><button className="link" onClick={no}>{tr('No thanks')}</button></>}>
-    <div className="game clan-card"><ItemIcon id="layer-clans" size={72} /><p>{tr('Create an account to join your friends and compete on a leaderboard of your own.')}</p></div></Sheet>{enter && <SignIn first={enter} onClose={() => setEnter(null)} />}</>
+  return <><Sheet title={tr('A clan invites you')} onClose={close} foot={<><button className="btn solid full" onClick={() => setEnter(true)}>{tr('Sign in or create account')}</button><button className="link" onClick={no}>{tr('No thanks')}</button></>}>
+    <div className="game clan-card"><ItemIcon id="layer-clans" size={72} /><p>{tr('Create an account to join your friends and compete on a leaderboard of your own.')}</p></div></Sheet>{enter && <SignIn onClose={() => setEnter(false)} />}</>
 }

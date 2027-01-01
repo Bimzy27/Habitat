@@ -120,7 +120,7 @@ function FriendSheet({ s, p, onClose }: { s: State; p: Friend; onClose: () => vo
 }
 
 export function Friends({ s, go }: { s: State; go: Go }) {
-  const user = useAccount().user?.id, b = useBoard(), f = useFriends(), from = useCarried('friend'), [enter, setEnter] = useState<'in' | 'up' | null>(null), [open, setOpen] = useState<'name' | 'find' | 'shows' | null>(null), [who, setWho] = useState<string | null>(null), [busy, setBusy] = useState(false)
+  const user = useAccount().user?.id, b = useBoard(), f = useFriends(), from = useCarried('friend'), [enter, setEnter] = useState(false), [open, setOpen] = useState<'name' | 'find' | 'shows' | null>(null), [who, setWho] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const me = b.me?.name, seen = f.friends.find(p => p.name === who)
   useEffect(() => { if (user && me) loadFriends(user) }, [user, me])
   const act = async (x: () => Promise<unknown>) => { setBusy(true); try { await x() } catch (e) { oops(e) } setBusy(false) }
@@ -128,7 +128,7 @@ export function Friends({ s, go }: { s: State; go: Go }) {
     <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Friends')}</h1><p>{f.friends.length ? tr('{n} friend|{n} friends', { n: f.friends.length }) : tr('Keep going together')}</p></div>{me && <button className="btn solid" onClick={() => setOpen('find')}><Plus size={18} />{tr('Add@friend')}</button>}</header>
     {LAB ? <p className="callout">{tr('Friends are off in the test lab, so nothing from here can reach other players.')}</p>
       : !user || (b.at && !me) ? <div className="empty art"><HabitIcon name="tab-friends" size={96} /><p>{from ? tr('{name} wants to be friends. You need an account and a player name.', { name: from }) : tr('See how your friends are doing, and copy habits from each other.')}</p>
-        {user ? <button className="btn solid" onClick={() => setOpen('name')}>{tr('Choose your name')}</button> : <div className="row"><button className="btn solid" onClick={() => setEnter('up')}>{tr('Create account')}</button><button className="btn" onClick={() => setEnter('in')}>{tr('Sign in')}</button></div>}</div>
+        {user ? <button className="btn solid" onClick={() => setOpen('name')}>{tr('Choose your name')}</button> : <button className="btn solid" onClick={() => setEnter(true)}>{tr('Sign in or create account')}</button>}</div>
       : <>
         {(f.error || b.error) && <div className="callout" role="alert"><p>{f.error || b.error}</p></div>}
         {f.asking.length > 0 && <section><h2>{tr('Want to be friends')}</h2><ul className="pals">{f.asking.map(p => <li key={p.name}><div className="palrow"><Who p={p} /><button className="icon-btn" disabled={busy} aria-label={tr('Decline {name}', { name: p.name })} onClick={() => act(() => answerFriend(p.name, false))}><X size={20} /></button><button className="btn small solid" disabled={busy} aria-label={tr('Accept {name}', { name: p.name })} onClick={() => act(async () => { await answerFriend(p.name, true); told(p.name, 'friends') })}>{tr('Accept')}</button></div></li>)}</ul></section>}
@@ -138,7 +138,7 @@ export function Friends({ s, go }: { s: State; go: Go }) {
         {f.at && <button className="btn full" onClick={() => setOpen('shows')}><Eye size={18} />{tr('What friends see')}</button>}
         {f.blocked.length > 0 && <section><h2>{tr('Blocked')}</h2><ul className="plainlist">{f.blocked.map(n => <li key={n}><span>{n}</span><button className="link" disabled={busy} aria-label={tr('Unblock {name}', { name: n })} onClick={() => act(() => blockPlayer(n, false))}>{tr('Unblock')}</button></li>)}</ul></section>}
       </>}
-    {enter && <SignIn first={enter} onClose={() => setEnter(null)} />}
+    {enter && <SignIn onClose={() => setEnter(false)} />}
     {open === 'name' && <NamePicker s={s} onClose={() => setOpen(null)} />}
     {open === 'find' && me && <Find me={me} onClose={() => setOpen(null)} />}
     {open === 'shows' && <Shows s={s} onClose={() => setOpen(null)} />}

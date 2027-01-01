@@ -27,6 +27,7 @@ import { Arena, type Hit } from './Arena'
 import { Crest } from './Nameplate'
 import { foe } from './Road'
 import { NamePicker } from './Ranks'
+import { SignIn } from '../../screens/Account'
 import { play } from './useGame'
 import { locale, num, pct, spell, tr } from '../../lib/words'
 import { borrow, sfx, soon } from '../../lib/sound'
@@ -58,7 +59,7 @@ const life = (b: Life) => { const down = Math.floor(b.damage / b.health); return
 
 /** How both sides stand against the boss of the week. */
 function Raid({ s, week, go }: { s: State; week: string; go: Go }) {
-  const user = useAccount().user?.id, name = useBoard().me, r = useRaid(), raid = r.user === user && r.raid?.week === week ? r.raid : null, own = raceOf(s.game.race).side, [naming, setNaming] = useState(false), realm = raidRealm(week), ahead = raid && leader(raid.sides), ends = (raid?.ends || Date.parse(week) + 7 * 86_400_000) - Date.now()
+  const user = useAccount().user?.id, name = useBoard().me, r = useRaid(), raid = r.user === user && r.raid?.week === week ? r.raid : null, own = raceOf(s.game.race).side, [naming, setNaming] = useState(false), [enter, setEnter] = useState(false), realm = raidRealm(week), ahead = raid && leader(raid.sides), ends = (raid?.ends || Date.parse(week) + 7 * 86_400_000) - Date.now()
   useEffect(() => { if (!user) return; const load = () => { if (!document.hidden) loadRaid(user) }; const h = setInterval(load, 60_000); return () => clearInterval(h) }, [user])
   return <section className="raid">
     <img className="far" src={realmStill(realm)} alt="" /><img className="fiend" src={foe(realm)} alt="" />
@@ -66,8 +67,8 @@ function Raid({ s, week, go }: { s: State; week: string; go: Go }) {
     {raid ? <div className="lives">{(['dawn', 'maw'] as Side[]).map(k => { const b = raid.sides[k], { down, left } = life(b); return <div key={k} className={`${k}${k === own ? ' ours' : ''}`}><Crest side={k} size={38} /><div><p><b>{SIDES[k].name}</b><em>{pct(Math.floor(shareOf(b) * 1000) / 1000)}</em></p><Bar kind="boss" value={left} max={b.health} label={SIDES[k].name} /><small><span>{num(left)}</span>{down > 0 && <span className="gold">{tr('{n} down@bosses', { n: down })}</span>}<span>{tr('{n} fighter|{n} fighters', { n: b.fighters })}</span></small></div></div> })}
       <p className="tally">{ahead && <span>{tr('In front: {side}', { side: SIDES[ahead].name })}</span>}{raid.mine.damage > 0 && <span className="teal">{tr('Your damage: {n}', { n: num(raid.mine.damage) })}</span>}</p></div>
       : <div className="lives"><Bar kind="boss" value={1} max={1} label={raidBoss(week)} /></div>}
-    {LAB ? <p className="say">The raid is off in the test lab. The dungeons work.</p> : !user ? <div className="prow"><PixelButton main onClick={() => go('ranks')}>{tr('Sign in and fight for your side')}</PixelButton></div> : raid && !raid.named && !name ? <div className="prow"><PixelButton main spark onClick={() => setNaming(true)}>{tr('Choose a name and join in')}</PixelButton></div> : r.bad && !raid ? <p className="say">{tr('No word from the front. Your runs are kept and count later.')}</p> : null}
-    {naming && <NamePicker s={s} onClose={() => setNaming(false)} />}
+    {LAB ? <p className="say">The raid is off in the test lab. The dungeons work.</p> : !user ? <div className="prow"><PixelButton main onClick={() => setEnter(true)}>{tr('Sign in and fight for your side')}</PixelButton></div> : raid && !raid.named && !name ? <div className="prow"><PixelButton main spark onClick={() => setNaming(true)}>{tr('Choose a name and join in')}</PixelButton></div> : r.bad && !raid ? <p className="say">{tr('No word from the front. Your runs are kept and count later.')}</p> : null}
+    {naming && <NamePicker s={s} onClose={() => setNaming(false)} />}{enter && <SignIn onClose={() => setEnter(false)} />}
   </section>
 }
 

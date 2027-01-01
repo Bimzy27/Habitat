@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Check, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react'
-import { askGoogle, choose, clearTrouble, deleteAccount, newPassword, sendReset, signIn, signInWithApple, signInWithGoogle, signOut, signUp, skipRecovery, syncNow, unsent, useAccount } from '../lib/cloud'
+import { askApple, choose, clearTrouble, deleteAccount, newPassword, sendReset, signIn, signInWithApple, signInWithGoogle, signOut, skipRecovery, syncNow, unsent, useAccount } from '../lib/cloud'
 import { Field, Sheet, toast } from '../components/ui'
 import { Elsewhere } from '../components/Elsewhere'
 import { inside } from '../lib/inside'
@@ -17,51 +17,44 @@ const G = () => <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="tru
 /** Apple's mark, as theirs has to look on a black button. */
 const AppleMark = () => <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M17.05 12.54c-.03-2.75 2.25-4.07 2.35-4.13-1.28-1.87-3.27-2.13-3.98-2.16-1.7-.17-3.31 1-4.17 1-.86 0-2.19-.97-3.6-.95-1.85.03-3.56 1.08-4.51 2.73-1.92 3.34-.49 8.28 1.38 10.99.92 1.33 2.01 2.82 3.44 2.76 1.38-.05 1.9-.89 3.57-.89 1.66 0 2.14.89 3.6.86 1.49-.02 2.43-1.35 3.34-2.69 1.05-1.54 1.49-3.03 1.51-3.11-.03-.01-2.9-1.11-2.93-4.41zM14.3 4.47c.76-.92 1.27-2.2 1.13-3.47-1.1.04-2.42.73-3.21 1.65-.7.81-1.32 2.12-1.15 3.36 1.22.1 2.47-.62 3.23-1.54z" /></svg>
 
-export function SignIn({ onClose, first }: { onClose: () => void; first: 'in' | 'up' }) {
-  const [mode, setMode] = useState<'in' | 'up' | 'forgot' | 'confirm' | 'sent'>(first), [byMail, setByMail] = useState(false), { google, apple } = useAccount(), [email, setEmail] = useState(''), [pw, setPw] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [away, setAway] = useState(false)
-  useEffect(askGoogle, [])
-  const viaGoogle = async () => { if (inside()) return setAway(true); setBusy(true); setErr(''); try { if (await signInWithGoogle()) onClose() } catch (x) { setErr((x as Error).message) } finally { setBusy(false) } }
-  const viaApple = async () => { setBusy(true); setErr(''); try { if (await signInWithApple()) onClose() } catch (x) { setErr((x as Error).message) } finally { setBusy(false) } }
+/**
+ * The one way in, for new players and for who has been here before. New accounts come from Google, and on an iPhone also from Apple, agreed with the owner,
+ * and there signing in and creating an account are the same tap: so there is one button everywhere and never two. An email and password only open accounts
+ * that were made with one, among them the one of Google's reviewers, who are told to tap "Use an email and password": keep those words in the link.
+ * known: whoever comes here said already that there is an account.
+ */
+export function SignIn({ onClose, known }: { onClose: () => void; known?: boolean }) {
+  const [mode, setMode] = useState<'start' | 'mail' | 'forgot' | 'sent'>('start'), { apple } = useAccount(), [email, setEmail] = useState(''), [pw, setPw] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [away, setAway] = useState(false)
+  useEffect(askApple, [])
+  const via = async (who: () => Promise<boolean>) => { setBusy(true); setErr(''); try { if (await who()) onClose() } catch (x) { setErr((x as Error).message) } finally { setBusy(false) } }
   const go = (m: typeof mode) => { setErr(''); setMode(m) }
-  const submit = async (e?: FormEvent) => {
-    e?.preventDefault(); setErr('')
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setErr('')
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setErr(tr('Type your full email address.'))
-    if (mode === 'up' && pw.length < 8) return setErr(tr('Choose a password with at least 8 characters.'))
-    if (mode !== 'forgot' && !pw) return setErr(tr('Type your password.'))
+    if (mode === 'mail' && !pw) return setErr(tr('Type your password.'))
     setBusy(true)
-    try {
-      if (mode === 'forgot') { await sendReset(email.trim()); setMode('sent') }
-      else if (mode === 'up') { if (await signUp(email.trim(), pw)) onClose(); else setMode('confirm') }
-      else { await signIn(email.trim(), pw); onClose() }
-    } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
+    try { if (mode === 'forgot') { await sendReset(email.trim()); setMode('sent') } else { await signIn(email.trim(), pw); onClose() } } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
   }
-  const title = { in: tr('Sign in'), up: tr('Create account'), forgot: tr('Reset password'), confirm: tr('Check your email'), sent: tr('Check your email') }[mode]
   if (away) return <Elsewhere onClose={() => setAway(false)} />
-  if (mode === 'sent') return <Sheet title={title} onClose={onClose}><p>{tr('If {email} has an account, a reset link is on its way. It opens the Streakbound website, where you can choose a new password.', { email })}</p><button className="btn full" onClick={() => go('in')}>{tr('Back to sign in')}</button></Sheet>
-  if (mode === 'confirm') return <Sheet title={title} onClose={onClose} foot={<button className="btn solid full" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await signIn(email.trim(), pw); onClose() } catch (x) { setErr((x as Error).message) } setBusy(false) }}>{busy ? tr('Signing in…') : tr('I opened the link')}</button>}>
-    <p>{tr('We sent a link to {email}. Open it, then come back here.', { email })}</p>{err && <p className="callout" role="alert">{err}</p>}</Sheet>
-  const stored = <p className="note">{tr('Your habits, food, weight and synced workouts are stored in your account so each device can show them. API keys are not. A few numbers a day about your progress help balance the game. You can stop that in Settings.')} <button type="button" className="link" onClick={() => openUrl(PRIVACY)}>{tr('Privacy policy')}</button></p>
-  if (google && mode !== 'forgot' && (!byMail || mode === 'up')) return <Sheet title={title} onClose={onClose}>
-    {apple && <button className="btn full google apple" disabled={busy} onClick={viaApple}><AppleMark />{tr('Continue with Apple')}</button>}
-    <button className="btn full google" disabled={busy} onClick={viaGoogle}><G />{busy && !apple ? tr('Waiting for Google…') : tr('Continue with Google')}</button>
+  if (mode === 'sent') return <Sheet title={tr('Check your email')} onClose={onClose}><p>{tr('If {email} has an account, a reset link is on its way. It opens the Streakbound website, where you can choose a new password.', { email })}</p><button className="btn full" onClick={() => go('mail')}>{tr('Back to sign in')}</button></Sheet>
+  if (mode === 'start') return <Sheet title={known ? tr('Sign in') : tr('Sign in or create account')} onClose={onClose}>
+    {apple && <button className="btn full google apple" disabled={busy} onClick={() => via(signInWithApple)}><AppleMark />{tr('Continue with Apple')}</button>}
+    <button className="btn full google" disabled={busy} onClick={() => inside() ? setAway(true) : via(signInWithGoogle)}><G />{busy && !apple ? tr('Waiting for Google…') : tr('Continue with Google')}</button>
     {err && <p className="callout" role="alert">{err}</p>}
-    {stored}
-    {/* New accounts come from Google, and on an iPhone also from Apple, agreed with the owner. Email stays for the accounts made with one. */}
-    {mode === 'in' ? <button className="link" onClick={() => { setErr(''); setByMail(true) }}>{tr('Use an email and password')}</button> : <button className="link" onClick={() => go('in')}>{tr('I have an account')}</button>}
+    <p className="note">{tr('Your habits, food, weight and synced workouts are stored in your account so each device can show them. API keys are not. A few numbers a day about your progress help balance the game. You can stop that in Settings.')} <button type="button" className="link" onClick={() => openUrl(PRIVACY)}>{tr('Privacy policy')}</button></p>
+    <button className="link" onClick={() => go('mail')}>{tr('I already use an email and password')}</button>
   </Sheet>
-  return <Sheet title={title} onClose={onClose}>
+  return <Sheet title={mode === 'mail' ? tr('Sign in') : tr('Reset password')} onClose={onClose}>
     <form className="form" onSubmit={submit}>
       <Field label={tr('Email')}><input type="email" name="email" autoComplete="email" autoCapitalize="none" value={email} onChange={e => setEmail(e.target.value)} /></Field>
-      {mode !== 'forgot' && <Field label={tr('Password')} hint={mode === 'up' ? tr('At least 8 characters.') : undefined}><input type="password" name="password" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} value={pw} onChange={e => setPw(e.target.value)} /></Field>}
+      {mode === 'mail' && <Field label={tr('Password')}><input type="password" name="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></Field>}
       {err && <p className="callout" role="alert">{err}</p>}
-      {mode === 'up' && stored}
-      <button className="btn solid full" disabled={busy}>{busy ? tr('One moment…') : mode === 'in' ? tr('Sign in') : mode === 'up' ? tr('Create account') : tr('Send reset link')}</button>
+      <button className="btn solid full" disabled={busy}>{busy ? tr('One moment…') : mode === 'mail' ? tr('Sign in') : tr('Send reset link')}</button>
     </form>
     <div className="row between">
-      <button className="link" onClick={() => { setByMail(false); go(mode === 'in' ? 'up' : 'in') }}>{mode === 'in' ? tr('Create an account') : tr('I have an account')}</button>
-      {mode === 'in' && <button className="link" onClick={() => go('forgot')}>{tr('Forgot password')}</button>}
+      <button className="link" onClick={() => go(mode === 'mail' ? 'start' : 'mail')}>{mode === 'mail' ? tr('Use Google instead') : tr('Back to sign in')}</button>
+      {mode === 'mail' && <button className="link" onClick={() => go('forgot')}>{tr('Forgot password')}</button>}
     </div>
-    {google && <button className="link" onClick={() => { go('in'); setByMail(false) }}>{tr('Use Google instead')}</button>}
   </Sheet>
 }
 
@@ -73,15 +66,15 @@ function Sharing() {
 }
 
 export function AccountCard({ s }: { s: State }) {
-  const a = useAccount(), [sheet, setSheet] = useState<'in' | 'up' | 'out' | 'delete' | null>(null), [busy, setBusy] = useState(false)
+  const a = useAccount(), [sheet, setSheet] = useState<'in' | 'out' | 'delete' | null>(null), [busy, setBusy] = useState(false)
   const leave = async (clear: boolean) => {
     setBusy(true); await syncNow()
     if (clear && unsent()) { setBusy(false); return toast(tr('Some changes have not reached your account yet. Connect to the internet first.')) }
     await signOut(clear); setBusy(false); setSheet(null)
   }
   if (!a.user) return <Card title={tr('Account')}><p className="note">{tr('Sign in with the same account on your phone and on the web to see one profile everywhere.')}</p>
-    <div className="row"><button className="btn small solid" onClick={() => setSheet('in')}>{tr('Sign in')}</button><button className="btn small" onClick={() => setSheet('up')}>{tr('Create account')}</button></div>
-    {(sheet === 'in' || sheet === 'up') && <SignIn first={sheet} onClose={() => setSheet(null)} />}</Card>
+    <button className="btn small solid" onClick={() => setSheet('in')}>{tr('Sign in or create account')}</button>
+    {sheet === 'in' && <SignIn onClose={() => setSheet(null)} />}</Card>
   return <Card title={tr('Account')}>
     <p className="email">{a.user.email}</p>
     <NameRow s={s} />

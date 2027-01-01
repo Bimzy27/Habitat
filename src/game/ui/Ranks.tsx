@@ -93,7 +93,7 @@ export function Plates({ rows, me, sort, side, at, busy, error, onSee, onOpen, u
   </>
 }
 export function RanksScreen({ s }: { s: State }) {
-  const a = useAccount(), user = a.user?.id, b = useBoard(), [enter, setEnter] = useState<'in' | 'up' | null>(null), [naming, setNaming] = useState(false), [open, setOpen] = useState<string | null>(null), fresh = useRef(0)
+  const a = useAccount(), user = a.user?.id, b = useBoard(), [enter, setEnter] = useState(false), [naming, setNaming] = useState(false), [open, setOpen] = useState<string | null>(null), fresh = useRef(0)
   useEffect(() => {
     if (!user) return
     const load = () => { if (!document.hidden && Date.now() - fresh.current > 20_000) { fresh.current = Date.now(); loadBoard(user) } }
@@ -103,13 +103,13 @@ export function RanksScreen({ s }: { s: State }) {
   if (LAB) return <div className="game ranks"><p className="callout">{tr('The leaderboard is off in the test lab, so nothing from here can reach other players.')}</p></div>
   return <div className="game ranks">
     <header className="rankline"><p>{b.me?.place ? (b.side ? `${SIDES[b.side].name}: ` : '') + (b.me.place === 1 ? tr('You are in first place') : tr('You are number {n}', { n: b.me.place })) : tr('The Unbroken against the Relentless')}</p><Ask say={tr('What renown is')} title={tr('Renown')} tip={<Gives list={[{ art: <HabitIcon name="tab-hero" size={44} />, big: tr('Power') }, { art: <HabitIcon name="tab-today" size={44} />, big: tr('+{p} a day', { p: pct(.01) }), small: tr('longest running streak, up to 100') }]} />} />{b.me && <button className="btn small" onClick={() => setOpen(b.me!.name)}>{tr('Your profile')}</button>}</header>
-    {!user ? <section className="join"><Sides sides={b.sides} quiet /><div className="prow"><PixelButton main onClick={() => setEnter('up')}>{tr('Create account')}</PixelButton><PixelButton onClick={() => setEnter('in')}>{tr('Sign in')}</PixelButton></div></section> : <>
+    {!user ? <section className="join"><Sides sides={b.sides} quiet /><div className="prow"><PixelButton main onClick={() => setEnter(true)}>{tr('Sign in or create account')}</PixelButton></div></section> : <>
       <Sides sides={b.sides} />
       {b.at && !b.me && <section className="join"><h2>{tr('Take your place')}</h2><p>{tr('Choose a name to join. Until you do, nobody can see you.')}</p><div className="prow"><PixelButton main spark onClick={() => setNaming(true)}>{tr('Choose your name')}</PixelButton></div></section>}
       {b.me && b.me.listed === false && <p className="callout">{tr('You are hidden, so nobody sees you on the board. Turn it back on in your profile.')}</p>}
       <Plates rows={b.rows} me={below ? b.me : null} sort={b.sort} side={b.side} at={b.at} busy={b.busy} error={b.error} onSee={see} onOpen={setOpen} />
 </>}
-    {enter && <SignIn first={enter} onClose={() => setEnter(null)} />}
+    {enter && <SignIn onClose={() => setEnter(false)} />}
     {naming && <NamePicker s={s} onClose={() => setNaming(false)} />}
     {shown && <Profile s={s} p={shown} onClose={() => setOpen(null)} />}
   </div>

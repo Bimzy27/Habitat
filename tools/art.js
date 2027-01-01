@@ -19,14 +19,13 @@ import { ICONS } from '/src/game/art/icons.js'
 import { TOKENS } from '/src/game/art/tokens.js'
 import { Trove } from '/src/game/ui/trove.ts'
 import { layers } from '/src/game/ui/chest.ts'
-import { GOODS } from '/src/game/art/trades.js'
 import * as ART from '/src/game/art/index.js'
 import { heroCard } from '/src/game/ui/herocard.tsx'
-import { TALENTS } from '/src/game/art/talents.js'
 import { ITEMS, STARTER } from '/src/game/rules/items.ts'
 
 document.body.style.cssText = 'margin:0;background:#8fa3b8;display:flex;flex-wrap:wrap;gap:6px'
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; document.body.append(c); return c }
+const PAINTED = Object.keys(import.meta.glob('/src/assets/items/*.webp')).map(f => f.replace(/.*\/|\.webp/g, '')), some = r => PAINTED.filter(k => r.test(k))
 const ARM = i => ['weapon', 'ranged', 'magic'].includes(i.slot) // whatever the stance, a figure holds it as its weapon
 const RACES = [undefined, 'dwarf', 'elf', 'orc', 'goblin', 'ogre'], SET = n => Object.fromEntries(ITEMS.filter(i => i.realm === n).map(i => [i.slot === 'ring' ? 'ring1' : i.slot === 'trinket' ? 'trinket1' : ARM(i) ? 'weapon' : i.slot, i.id])), FIRST = [{ weapon: 'runeblade' }, { weapon: 'knight', off: 'of-kite' }, { weapon: 'bo-long' }, { weapon: 'st-moon' }]
 const has = id => ITEMS.some(i => i.id === id), arms = [FIRST[0], FIRST[1], ...['Bow', 'Staff', 'Dagger'].map(t => ({ weapon: ITEMS.find(i => i.type === t && ARM(i) && i.realm === undefined)?.id }))].filter(x => has(x.weapon))
@@ -98,13 +97,13 @@ const SHOWS = {
   /** Every item as its icon. */
   items: async () => { for (const i of ITEMS) await drawItem(mk(104, 104), i.id) },
   /** Relics, progression systems, and what is in the store. */
-  icons: async () => { for (const k in ICONS) await drawItem(mk(120, 120), k) },
+  icons: async () => { for (const k of [...some(/^(relic|layer|skill|pack|seal)-|^(ascension|patron|gem|key|pause|shield|coin)$/), ...Object.keys(ICONS).filter(k => !PAINTED.includes(k))]) await drawItem(mk(120, 120), k) },
   /** The sigils of the weekly challenge: large, won twice, and as small as on a nameplate. */
-  sigils: async () => { const l = Object.keys(ICONS).filter(k => k.startsWith('sigil-')); for (const [n, two] of [[150, false], [150, true], [34, false], [34, true]]) for (const k of l) if (k.endsWith('-2') === two) await drawItem(mk(n, n), k) },
+  sigils: async () => { const l = some(/^sigil-/); for (const [n, two] of [[150, false], [150, true], [34, false], [34, true]]) for (const k of l) if (k.endsWith('-2') === two) await drawItem(mk(n, n), k) },
   /** The pictures of the talents. What they do in the fight is in `talents`. */
-  'talent-icons': async () => { for (const k in TALENTS) await drawItem(mk(120, 120), k) },
+  'talent-icons': async () => { for (const k of some(/^tal-/)) await drawItem(mk(120, 120), k) },
   /** Goods, tools, buildings, dishes and keepsakes of the professions. */
-  trades: () => { const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in GOODS) { const c = mk(120, 120); f.icon(c, k) } },
+  trades: async () => { for (const k of some(/^(tool|mat|hall|dish|find|stone|totem|jewel|tree|fish)-|^(geode|way|draft|heartwood|bait|soil|float)$/)) await drawItem(mk(120, 120), k) },
   /** The pictures for habits and tabs. `npm run art -- tokens --save tab-hero` writes that one to src/assets/icons. */
   tokens: () => { for (const k in TOKENS) ICONS['t-' + k] = TOKENS[k]; const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in TOKENS) { const c = mk(144, 144); c.id = k; f.icon(c, 't-' + k, .965) } },
   /** Who is met in each realm, in its own scenery: for each weakness the two packs led by its own monsters, then the old guard. */

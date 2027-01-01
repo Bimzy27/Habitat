@@ -35,9 +35,13 @@ html[data-big] {
   .panel.work { position: static; } .work header, .work .below, .work .now, .work li button { flex-wrap: wrap; } .work header > div, .work li span, .work .now > span { flex: 1 1 60%; } .works > button > b { font-size: calc(.875rem / var(--big)); }
   .finds.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* What a chest held scrolls together with what to do with it, or there is no room left for either. */
-  .trove .many { grid-template-columns: minmax(0, 1fr); } .trove.at-done .in { overflow: hidden auto; } .trove.at-done .show { flex: none; overflow: visible; }
+  .trove.at-out .show { padding-inline: 32px; } /* a long name springs out a little wider than it stays */ .trove .many { grid-template-columns: minmax(0, 1fr); } .trove.at-done .in { overflow: hidden auto; } .trove.at-done .show { flex: none; overflow: visible; }
   /* Names on the leaderboard are read whole, with the score below. */
   .np .in { grid-template-columns: 30px 48px minmax(0, 1fr); } .np .score { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } .who2 strong { white-space: normal; overflow-wrap: anywhere; }
+  /* Clans and their battles: the two clans, the ways to fight and the rows of the list go below each other. */
+  .clan-head, .clancard, .versus-clans, .gathering > div { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } .clan-head > div, .clan-rank, .clancard p { justify-items: center; justify-content: center; } .versus-clans .clock { justify-self: stretch; }
+  .slots.ways { grid-template-columns: minmax(0, 1fr); } .record li { grid-template-columns: auto minmax(0, 1fr); } .record li > :nth-child(3) { grid-column: 2; justify-self: start; } .clanrow { grid-template-columns: auto auto minmax(0, 1fr); } .clanrow .score { grid-column: 3; justify-self: start; }
+  .host b { font-size: calc(1.125rem / var(--big)); } .host em { font-size: calc(.9375rem / var(--big)); line-height: calc(17px / var(--big)); } .verdict .rating { flex-wrap: wrap; justify-content: center; }
 }
 /* The packs of an invited friend: the lock goes below the gems, where it covers nothing. */
 [data-big] .guests ol li > svg:last-child { position: static; }

@@ -9,14 +9,14 @@ import { pct, tr } from '../../lib/words'
 /**
  * Talents, asked for by the owner: a tree for each stance, twelve in each, on three tiers of four. A level gives one point, a tier opens after more points in the same tree, and points can be taken back for free.
  * They work in their own stance only. Two at the root of each tree are plain, the rest set something loose in the fight that can be seen there (procs.ts for the rules, ../art/procs.js for the picture), and many feed each other:
- * a talent with `after` builds on another one. Ids are saved, never rename one. A new one needs a picture (`art`: an item, or drawn in ../art/talents.js) and, if it sets something loose, a line in worth() and in art/procs.js.
+ * a talent with `after` builds on another one. Ids are saved, never rename one. A new one needs a picture (`art`: an item, or a painting tal-<name> in assets/items) and, if it sets something loose, a line in worth() and in art/procs.js.
  */
 export type Gives = Proc | Attr | 'crit' | 'surge' | 'gold'
 export interface Talent { id: string; name: string; tier: number; max: number; kind: Gives; each: number; art: string; after?: string; says: (n: number) => string }
 export interface Path { id: StanceId; stance: Stance; talents: Talent[] }
 export const ROW = T.talents.row
 const D = T.talents.dmg, p = (n: number) => ({ p: pct(n) }), dmg = (n: number, d: number) => ({ p: pct(n), d: pct(d) })
-/** art: its picture, see ../art/talents.js and the items. each: what a rank adds. */
+/** art: its picture, a painting in assets/items. each: what a rank adds. */
 const node = (id: string, tier: number, max: number, kind: Gives, each: number, art: string, name: string, says: (n: number) => string, after?: string): Talent => ({ id, name, tier, max, kind, each, art, after, says: n => says(n * each) })
 const crit = (n: number) => tr('+{p} critical strike chance', p(n))
 const TREES: Record<StanceId, Talent[]> = {

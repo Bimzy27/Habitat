@@ -3,6 +3,7 @@ import type { State } from '../../lib/types'
 import type { Go } from '../../App'
 import { LAB } from '../../lib/lab'
 import { answerClan, clanNameRule, clearClans, endClan, handOver, inviteTo, joinClan, leaveClan, loadClans, lookClan, makeClan, newLink, removeFrom, renameClan, reportClan, useClans } from '../../lib/clans'
+import { untold, useWar } from '../../lib/war'
 import { needWeek, useFriends } from '../../lib/friends'
 import { letGo, linkWith, shareLink, useCarried } from '../../lib/invite'
 import { nameOk, nameRule, type Sort, useAccount, useBoard } from '../../lib/ranks'
@@ -16,6 +17,11 @@ import { ItemIcon, PixelButton } from './bits'
 import { NamePicker, Plates, Profile } from './Ranks'
 import { num, tr } from '../../lib/words'
 import { sfx } from '../../lib/sound'
+import { BannerMaker, Banderole, ClanRanks, RankPlate, Record, trimOf, WarPanel, Watch } from './War'
+import { LabBattle } from './LabBattle'
+import type { Battle } from '../rules/war'
+import { saysFlag } from '../rules/banner'
+import { useDesk } from '../../lib/desk'
 import './clans.css'
 
 const people = (n: number) => tr('{n} member|{n} members', { n })
@@ -62,7 +68,7 @@ function Joining({ code, onClose, onIn, onNo }: { code: string; onClose: (dead: 
   useEffect(() => { let over = false; run(async () => { const f = await lookClan(code); if (!over) setFound(f) }); return () => { over = true } }, [code])
   const join = async () => { if (found?.in || await run(() => joinClan(code))) { if (!found?.in) { sfx('found-3'); toast(tr('Welcome to {name}', { name: found!.name })) } onIn() } }
   return <Sheet title={tr('A clan invites you')} onClose={() => onClose(found === null)} foot={found ? <><button className="btn solid full" disabled={busy} onClick={join}>{busy ? tr('One moment…') : found.in ? tr('You are in this clan. Open it') : tr('Join {name}', { name: found.name })}</button>{onNo && !found.in && <button className="link" onClick={onNo}>{tr('No thanks')}</button>}</> : undefined}>
-    {found ? <><div className="game clan-card"><ItemIcon id="layer-clans" size={72} /><div><h3>{found.name}</h3><p>{people(found.members)}</p>{found.leader && <p>{tr('Led by {name}', { name: found.leader })}</p>}</div></div><p className="note">{SEEN}</p></>
+    {found ? <><div className="game clan-card"><Banderole b={found.banner} side={found.side} trim={trimOf(found)} size={84} label={saysFlag(found.banner, found.side)} /><div><h3>{found.name}</h3><p>{people(found.members)}</p>{found.leader && <p>{tr('Led by {name}', { name: found.leader })}</p>}</div></div><p className="note">{SEEN}</p></>
       : found === null ? <p role="status">{tr('This invitation does not work any more. Ask for a new one.')}</p> : !err && <p role="status">{tr('One moment…')}</p>}
     <Bad err={err} />
   </Sheet>
@@ -82,14 +88,14 @@ function Sure({ title, says, yes, onYes, onClose }: { title: string; says: strin
   return <Sheet title={title} onClose={onClose} foot={<button className="btn danger full" disabled={busy} onClick={async () => { if (await run(onYes)) onClose() }}>{busy ? tr('One moment…') : yes}</button>}><p>{says}</p><Bad err={err} /></Sheet>
 }
 /** What the leader decides, and the way out for everyone. */
-function Manage({ clan, onClose }: { clan: Clan; onClose: () => void }) {
+function Manage({ clan, onClose, onBanner }: { clan: Clan; onClose: () => void; onBanner: () => void }) {
   const [ask, setAsk] = useState<'name' | 'link' | 'end' | 'leave' | null>(null), [told, setTold] = useState(false), alone = clan.members < 2
   if (ask === 'name') return <Naming clan={clan} onClose={onClose} />
   if (ask === 'link') return <Sure title={tr('Make a new link')} says={tr('The old link and code stop working. Everyone who is in the clan stays.')} yes={tr('Make a new link')} onYes={() => newLink(clan.id).then(() => toast(tr('The clan has a new link')))} onClose={onClose} />
   if (ask === 'end') return <Sure title={tr('End the clan')} says={tr('{name} is gone for good, for all its members. Heroes and habits stay as they are.', { name: clan.name })} yes={tr('End the clan')} onYes={() => endClan(clan.id)} onClose={onClose} />
   if (ask === 'leave') return <Sure title={tr('Leave the clan')} says={clan.leads ? tr('The clan passes to the member who has been there longest and leads no other. Without one it ends.') : tr('You can come back with an invitation.')} yes={tr('Leave the clan')} onYes={() => leaveClan(clan.id)} onClose={onClose} />
   return <Sheet title={clan.name} onClose={onClose}><div className="clan-acts">
-    {clan.leads && <><button className="btn full" onClick={() => setAsk('name')}>{tr('Rename the clan')}</button><button className="btn full" onClick={() => setAsk('link')}>{tr('Make a new link')}</button></>}
+    {clan.leads && <><button className="btn full" onClick={onBanner}>{tr('Change the banner')}</button><button className="btn full" onClick={() => setAsk('name')}>{tr('Rename the clan')}</button><button className="btn full" onClick={() => setAsk('link')}>{tr('Make a new link')}</button></>}
     {!(clan.leads && alone) && <button className="btn full" onClick={() => setAsk('leave')}>{tr('Leave the clan')}</button>}
     {clan.leads ? <button className="btn danger full" onClick={() => setAsk('end')}>{tr('End the clan')}</button> : <button className="link" disabled={told} onClick={() => reportClan(clan.id).then(() => setTold(true), why)}>{told ? tr('Reported. Thank you.') : tr('Report this name')}</button>}
     {clan.leads && !alone && <p className="note">{tr('Tap a member on the list to remove them or hand them the clan.')}</p>}
@@ -97,36 +103,44 @@ function Manage({ clan, onClose }: { clan: Clan; onClose: () => void }) {
 }
 
 export function ClansScreen({ s }: { s: State }) {
+  useWar() // what untold() leaves out depends on it
   const user = useAccount().user?.id, b = useBoard(), c = useClans(), came = useCarried('clan'), [side, setSide] = useState<Side | null>(null), [open, setOpen] = useState<string | null>(null), [enter, setEnter] = useState<'in' | 'up' | null>(null), fresh = useRef(0)
-  const [on, setOn] = useState<'name' | 'make' | 'invite' | 'manage' | 'code' | null>(null), [code, setCode] = useState<string | null>(null), [ask, setAsk] = useState<{ what: 'remove' | 'hand'; who: string } | null>(null), named = !!b.me
+  const [on, setOn] = useState<'name' | 'make' | 'invite' | 'manage' | 'banner' | 'code' | null>(null), [view, setView] = useState<'war' | 'members' | 'ranks'>('war'), [watch, setWatch] = useState<Battle | null>(null), desk = useDesk(), [code, setCode] = useState<string | null>(null), [ask, setAsk] = useState<{ what: 'remove' | 'hand'; who: string } | null>(null), named = !!b.me
   useEffect(() => {
     if (!user || !named) return
     const load = () => { if (!document.hidden && Date.now() - fresh.current > 20_000) { fresh.current = Date.now(); loadClans(user) } }
     load(); const h = setInterval(load, 60_000); document.addEventListener('visibilitychange', load); return () => { clearInterval(h); document.removeEventListener('visibilitychange', load) }
   }, [user, named])
-  if (LAB) return <p className="callout">{tr('Clans are off in the test lab, so nothing from here can reach other players.')}</p>
-  const what = <Gives list={[{ art: <ItemIcon id="layer-clans" size={46} />, big: tr('One clan of your own'), small: tr('and as many as nine others') }, { art: <HabitIcon name="tab-ranks" size={46} />, big: tr('Its own leaderboard'), small: tr('only for its members') }]} />
+  if (LAB) return <><p className="callout">{tr('Clans are off in the test lab, so nothing from here can reach other players.')}</p><LabBattle s={s} /></>
+  const what = <Gives list={[{ art: <ItemIcon id="layer-clans" size={46} />, big: tr('One clan of your own'), small: tr('and as many as nine others') }, { art: <HabitIcon name="tab-ranks" size={46} />, big: tr('Its own leaderboard'), small: tr('only for its members') }, { art: <ItemIcon id="runeblade" size={46} />, big: tr('A battle every week'), small: tr('against a clan of the other side') }]} />
   if (!user || (b.at && !named)) return <div className="game ranks clans"><section className="join"><h2>{came ? tr('A clan invites you') : tr('Compete with your friends')}</h2>{what}
     {user ? <><p>{tr('Choose the name your clan will know you by.')}</p><div className="prow"><PixelButton main spark onClick={() => setOn('name')}>{tr('Choose your name')}</PixelButton></div></>
       : <div className="prow"><PixelButton main onClick={() => setEnter('up')}>{tr('Create account')}</PixelButton><PixelButton onClick={() => setEnter('in')}>{tr('Sign in')}</PixelButton></div>}</section>
     {enter && <SignIn first={enter} onClose={() => setEnter(null)} />}{on === 'name' && <NamePicker s={s} onClose={() => setOn(null)} />}</div>
-  const see = (p: { pick?: string; sort?: Sort; side?: Side | null }) => { if (p.side !== undefined) setSide(p.side); if (p.side === undefined || c.error) loadClans(user, { pick: p.pick, sort: p.sort }) }, clan = c.mine.find(x => x.id === c.pick), rows = c.of === c.pick ? placed(c.rows, side, c.sort) : [], shown = open && c.rows.find(p => p.name === open), leads = c.mine.some(x => x.leads), calls = c.calls.filter(x => !b.hidden.includes(x.by))
+  const see = (p: { pick?: string; sort?: Sort; side?: Side | null }) => { if (p.side !== undefined) setSide(p.side); if (p.side === undefined || c.error) loadClans(user, { pick: p.pick, sort: p.sort }) }, own = c.mine.find(x => x.id === c.pick), clan = own && untold(own), rows = c.of === c.pick ? placed(c.rows, side, c.sort) : [], shown = open && c.rows.find(p => p.name === open), leads = c.mine.some(x => x.leads), calls = c.calls.filter(x => !b.hidden.includes(x.by))
   const answer = (id: string, yes: boolean, name: string) => answerClan(id, yes).then(() => { if (yes) { sfx('found-3'); toast(tr('Welcome to {name}', { name })) } }, why)
   return <div className="game ranks clans">
-    {calls.length > 0 && <section><h2><ItemIcon id="rival-scroll" size={28} />{tr('Invitations')}</h2><ul className="rows calls">{calls.map(x => <li key={x.id}><div className="wide"><b>{x.name}</b><small>{tr('From {name}', { name: x.by })} · {people(x.members)}</small></div><PixelButton main onClick={() => answer(x.id, true, x.name)}>{tr('Join@clan')}</PixelButton><PixelButton onClick={() => answer(x.id, false, x.name)}>{tr('No thanks')}</PixelButton></li>)}</ul><p className="note">{SEEN}</p></section>}
+    {calls.length > 0 && <section><h2><ItemIcon id="rival-scroll" size={28} />{tr('Invitations')}</h2><ul className="rows calls">{calls.map(x => <li key={x.id}><Banderole b={x.banner} side={x.side} trim={trimOf(x)} size={40} /><div className="wide"><b>{x.name}</b><small>{tr('From {name}', { name: x.by })} · {people(x.members)}</small></div><PixelButton main onClick={() => answer(x.id, true, x.name)}>{tr('Join@clan')}</PixelButton><PixelButton onClick={() => answer(x.id, false, x.name)}>{tr('No thanks')}</PixelButton></li>)}</ul><p className="note">{SEEN}</p></section>}
     {c.mine.length > 1 && <div className="slots clan-tabs" role="radiogroup" aria-label={tr('Your clans')}>{c.mine.map(x => <button key={x.id} role="radio" aria-checked={x.id === c.pick} onClick={() => { setSide(null); see({ pick: x.id }) }}>{x.name}</button>)}</div>}
     {clan ? <section className="clan">
-      <h2><ItemIcon id="layer-clans" size={28} /><span>{clan.name}</span></h2>
-      <p className="rankline"><span>{people(clan.members)} · {clan.leads ? tr('You lead this clan') : tr('Led by {name}', { name: clan.leader })}</span></p>
+      <div className="clan-head"><Banderole b={clan.banner} side={clan.side} trim={trimOf(clan)} size={92} label={saysFlag(clan.banner, clan.side)} /><div><h2><span>{clan.name}</span></h2>
+        <p className="rankline"><span>{people(clan.members)} · {clan.leads ? tr('You lead this clan') : tr('Led by {name}', { name: clan.leader })}</span></p>
+        {clan.battles > 0 && <p className="clan-rank"><RankPlate c={clan} /><b>{num(clan.rating)}</b><span>{tr('{won} of {all} battles won', { won: num(clan.wins), all: num(clan.battles) })}</span></p>}</div></div>
       <div className="prow">{clan.members < CLAN.members && <PixelButton main onClick={() => setOn('invite')}>{tr('Invite friends')}</PixelButton>}<PixelButton onClick={() => setOn('manage')}>{clan.leads ? tr('Manage') : tr('Options')}</PixelButton></div>
-      <Plates rows={rows} sort={c.sort} side={side} at={c.of === c.pick ? c.at : null} busy={c.busy} error={c.error} onSee={see} onOpen={setOpen} under={p => <WeekLine week={c.weeks[p.name] ?? null} />} />
+      <div className="slots three" role="radiogroup" aria-label={tr('Clan')}>{(desk ? [['war', tr('Clan')], ['ranks', tr('All clans')]] : [['war', tr('Battle')], ['members', tr('Members')], ['ranks', tr('All clans')]]).map(([k, n]) => <button key={k} role="radio" aria-checked={view === k || (desk && k === 'war' && view === 'members')} onClick={() => setView(k as typeof view)}>{n}</button>)}</div>
+      {view === 'ranks' ? <ClanRanks /> : <div className="clan-in">
+        {(desk || view === 'war') && <div className="clan-war"><WarPanel s={s} clan={clan} onWatch={setWatch} /><Record clan={clan} onWatch={setWatch} /></div>}
+        {(desk || view === 'members') && <div className="clan-members"><Plates rows={rows} sort={c.sort} side={side} at={c.of === c.pick ? c.at : null} busy={c.busy} error={c.error} onSee={see} onOpen={setOpen} under={p => <WeekLine week={c.weeks[p.name] ?? null} />} /></div>}
+      </div>}
     </section> : c.at ? <section className="join"><h2>{tr('Compete with your friends')}</h2>{what}</section>
       : c.error ? <div className="callout" role="alert"><p>{c.error}</p><button className="link" onClick={() => see({})}>{tr('Try again')}</button></div> : <p className="wait" role="status">{tr('Calling the heralds…')}</p>}
     {c.at && <div className="prow more">{!leads && c.mine.length < CLAN.each && <PixelButton main={!clan} onClick={() => setOn('make')}>{tr('Start your clan')}</PixelButton>}<PixelButton onClick={() => setOn('code')}>{tr('Join with a code')}</PixelButton>
       <Ask say={tr('How clans work')} title={tr('Clans')} tip={<Gives list={[{ art: <ItemIcon id="layer-clans" size={46} />, big: tr('One clan of your own'), small: tr('and as many as nine others') }, { art: <HabitIcon name="tab-ranks" size={46} />, big: num(CLAN.members), small: tr('members at most') }]} />} /></div>}
     {on === 'make' && <Naming onClose={() => setOn(null)} />}
     {on === 'invite' && clan && <Inviting clan={clan} onClose={() => setOn(null)} />}
-    {on === 'manage' && clan && <Manage clan={clan} onClose={() => setOn(null)} />}
+    {on === 'manage' && clan && <Manage clan={clan} onClose={() => setOn(null)} onBanner={() => setOn('banner')} />}
+    {on === 'banner' && own && <BannerMaker clan={own} onClose={() => setOn(null)} />}
+    {watch && <Watch b={watch} onClose={() => setWatch(null)} />}
     {on === 'code' && <Code onClose={() => setOn(null)} onCode={x => { setOn(null); setCode(x) }} />}
     {code && <Joining code={code} onClose={() => setCode(null)} onIn={() => { setCode(null); setSide(null) }} />}
     {shown && <Profile s={s} p={shown.me && b.me ? { ...b.me, place: shown.place } : shown} onClose={() => setOpen(null)} more={clan?.leads && !shown.me && <div className="row"><button className="btn" onClick={() => setAsk({ what: 'hand', who: shown.name })}>{tr('Make leader')}</button><button className="btn danger" onClick={() => setAsk({ what: 'remove', who: shown.name })}>{tr('Remove from clan')}</button></div>} />}

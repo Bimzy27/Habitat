@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { deedDone, firstOath, forgeOath, joinOath, keepsTrees, lookOf, NAMES, noteDeed, oathOf, oathOpens, readOath, STEPS, swearTo } from './oath'
+import { deedDone, firstOath, forgeOath, joinOath, keepsTrees, NAMES, noteDeed, oathOf, oathOpens, readOath, STEPS, swearTo } from './oath'
+import { lookOf } from './wardrobe'
 import { blankGame, reconcile } from './game'
 import { held, poses } from './stances'
 import { tend } from './grove'

@@ -134,6 +134,9 @@ export const TUNING = {
   // The Book of Deeds: the share of it that is filled, in percent, and the bonus that brings for good. They add up.
   marks: [[10, { gold: 0.1 }], [25, { all: 0.03 }], [50, { work: 0.15 }], [100, { all: 0.1 }]] as [number, { gold?: number; all?: number; work?: number }][],
 
+  // The wardrobe: the share of all items he has found, in percent, and the bonus that brings for good. They add up. outfits: how many he can keep.
+  wardrobe: { outfits: 5, marks: [[10, { chest: 0.15 }], [25, { push: 0.05 }], [50, { all: 0.03 }], [75, { push: 0.1 }], [100, { all: 0.05 }]] as [number, { chest?: number; push?: number; all?: number }][] },
+
   // The store. Gems come from the daily chest and from bosses. Shields and pauses may never touch Power, chests or the leaderboard.
   // big: every so many daily chests, one holds more. hold: how many can be bought ahead. Earned ones have no limit.
   // Clan battles (war.ts). usual: the most full days a week that are asked of anybody. hours: what a chest holds, and win how much more after a victory. ranks: gems for reaching each rank in a season, Iron to Undying.

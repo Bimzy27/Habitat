@@ -21,6 +21,7 @@ import { delveAll, firstDelve, type Hero as Fighter, joinDelve, keysOf, raidChes
 import { isWar, warChests, warHaul } from './war'
 import { duelOf, firstRivals, joinRivals, rivalsOpen } from './rivals'
 import { firstWeekly, freshSigil, joinWeekly, weeklyOpens } from './weekly'
+import { joinLooks, looked } from './wardrobe'
 import { firstOath, joinOath, oathOf, oathOpens } from './oath'
 import { canMarch, firstMarch, joinMarch, marchOpens, stepsOf } from './march'
 import { canSet, type Setting } from './jewels'
@@ -33,7 +34,7 @@ import { strict, teaches, TRACK, TRACKS } from './drills'
 import { tr } from '../../lib/words'
 export { forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
 
-export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, ledger: {}, guards: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, dig: null, grove: null, water: null, delve: null, march: null, oath: null, rivals: null, weekly: null, pets: null, hunt: null, focus: '', feast: '' })
+export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, ledger: {}, guards: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, dig: null, grove: null, water: null, delve: null, march: null, oath: null, looks: null, rivals: null, weekly: null, pets: null, hunt: null, focus: '', feast: '' })
 /** Fills in what a newer version added, and leaves out what is gone. */
 export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noPicks(g)) })
 /** Hair and skin (look) and a way of fighting (path) could once be picked. Old saves and older apps still send them: they are ignored everywhere. */
@@ -112,7 +113,7 @@ function openCrafts(g: Game, day: DateKey): Game {
 
 // ---- the clock
 const HOUR = 3600_000
-const surgeOf = (f: Facts, by: number) => T.surgeHours * by * (1 + (f.relics.glass ?? 0) * .1 + made(f.g, 'push')) * (1 + huntPush(f.g))
+const surgeOf = (f: Facts, by: number) => T.surgeHours * by * (1 + (f.relics.glass ?? 0) * .1 + made(f.g, 'push')) * (1 + huntPush(f.g)) * (1 + looked(f.g, 'push'))
 const awayOf = (f: Facts) => T.gold.away + Math.min(24, (f.relics.lantern ?? 0) * 2) + gift(f.g, 'away') + awayBy(f)
 const rateOf = (f: Facts, power: number, by: number) => T.gold.base * by * (power / 100) ** T.gold.power * (1 + (f.relics.coin ?? 0) * .1 + made(f.g, 'gold'))
 function push(g: Game, secs: number, power: By, boss: By, rate: number, solo = false) {
@@ -195,7 +196,7 @@ export function roll(r: Reward, g: Game, now: number): Loot {
   if (r.grade === 'raid') { const f = gather(g, keyOf(new Date(now))), p = powerOf(f); return { items: [], ...(isWar(r.id) ? warHaul(f, rateOf(f, p.power, p.gold), r.id) : raidHaul(f, rateOf(f, p.power, p.gold), r.id.slice(5))), at: now, v: 3 } }
   const owned = ownedItems(g), rnd = seed(`${r.id}/${g.start}`), has = having(owned), one = <X,>(l: X[]): X | undefined => l[Math.floor(rnd() * l.length)], n = +r.id.split('-').pop()!
   const least = (l: Item[]) => { const low = Math.min(...l.map(i => has(i.slot))); return l.filter(i => has(i.slot) === low) }
-  const rich = 1 + gift(g, 'coffers')
+  const rich = (1 + gift(g, 'coffers')) * (1 + looked(g, 'chest'))
   if (r.grade === 'boss') {
     // One piece of the realm's set. What the other laps and bosses left behind comes later.
     const left = ITEMS.filter(i => i.realm === realmAt(n) && !owned.has(i.id)), own = left.filter(i => PIECES[(n - 1) % PER].includes(i.slot)), piece = one(least(own.length ? own : left))
@@ -332,5 +333,5 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...hero } = own
   // Who he is follows the device where a pause was spent, so a change is never undone and never paid twice.
   const spent = (x: Game) => x.race ? x.remade ?? 0 : -1, who = spent(other) > spent(own) ? other : own, kept = [...new Set([...keptOf(own), ...keptOf(other)])].sort()
-  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...joinTree(own, other, far.feathers), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.deeds || other.deeds) && { deeds: Math.max(own.deeds ?? 0, other.deeds ?? 0) }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, ...((own.spells || other.spells) && { spells: joinSpells(own.spells, other.spells) }), ...((own.runes || other.runes) && { runes: joinRunes(own.runes, other.runes) }), tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), march: joinMarch(own.march, other.march), oath: joinOath(own.oath, other.oath), rivals: joinRivals(own.rivals, other.rivals), weekly: joinWeekly(own.weekly, other.weekly), pets: joinPets(own.pets, other.pets), hunt: joinHunt(own.hunt, other.hunt), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
+  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...joinTree(own, other, far.feathers), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.deeds || other.deeds) && { deeds: Math.max(own.deeds ?? 0, other.deeds ?? 0) }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, ...((own.spells || other.spells) && { spells: joinSpells(own.spells, other.spells) }), ...((own.runes || other.runes) && { runes: joinRunes(own.runes, other.runes) }), tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), march: joinMarch(own.march, other.march), oath: joinOath(own.oath, other.oath), looks: joinLooks(own.looks, other.looks), rivals: joinRivals(own.rivals, other.rivals), weekly: joinWeekly(own.weekly, other.weekly), pets: joinPets(own.pets, other.pets), hunt: joinHunt(own.hunt, other.hunt), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
 }

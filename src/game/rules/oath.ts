@@ -59,12 +59,6 @@ export const noteDeed = (g: Game): Game => g.oath && !g.oath.met && deedDone(g) 
 export const keepsTrees = (g: Game) => !!g.oath?.kind && STEPS[g.oath.step].id === 'haft' && !deedDone(g)
 
 // ---- how it is seen
-/** What is in his hands of it, as others get it too: "blade-3-7 bow-1", the kind, its shape and its name once it has one. */
-export function lookOf(g: Game): Look {
-  const o = g.oath; if (!o || o.hide) return g.worn
-  const l = OATHS.flatMap(k => o.done[k.id] ? `${k.id}-3-${o.done[k.id]!.name}` : o.kind === k.id && formAt(o.step) ? `${k.id}-${formAt(o.step)}` : [])
-  return l.length ? { ...g.worn, oath: l.join(' ') } : g.worn
-}
 /** The names of someone's finished ones. */
 export const namesOf = (w: Look) => parse(w.oath).flatMap(x => x.name === undefined ? [] : { kind: x.kind, name: NAMES[x.name] })
 const parse = (s?: string) => (s ?? '').split(' ').flatMap(x => { const m = /^(blade|bow|staff)-([1-3])(?:-(\d{1,2}))?$/.exec(x); return m ? { kind: m[1] as OathKind, form: +m[2], name: m[3] && NAMES[+m[3]] ? +m[3] : undefined } : [] })

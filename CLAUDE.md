@@ -56,6 +56,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | The weekly challenge (`rules/weekly.ts`, `ui/Weekly.tsx`) | `npm run smoke -- --walk weekly --narrow --big`, and `--wide`. Its sigils: `npm run art -- sigils` | `shots/weekly-*.png`, `art-sigils.png` |
 | The workshop (`rules/workshop.ts`, `ui/Workshop.tsx`) | `npm run smoke -- --walk workshop --narrow --big`, and `--wide` | `shots/workshop-*.png` |
 | The Oath Weapon (`rules/oath.ts`, `ui/Oath.tsx`) | `npm run smoke -- --walk oath --narrow --big`, and `--wide`. Its paintings in the hand: `npm run art -- oaths` | `shots/oath-*.png`, `art-oaths.png` |
+| The wardrobe (`rules/wardrobe.ts`, `ui/Wardrobe.tsx`) | `npm run smoke -- --walk wardrobe --narrow --big`, and `--wide` | `shots/wardrobe-*.png` |
 | The store, shields and pauses | `npm run smoke -- --walk store` | `shots/store*.png` |
 | Supporter packs (`rules/patron.ts`, `ui/Patron.tsx`) | `npm run smoke -- --walk packs` | `shots/packs-*.png` |
 | Ascension, the skill tree, vows, the Book of Deeds, the report on coming back | `npm run smoke -- --walk chapters --narrow --big` | `shots/chapter-*.png`, `book*.png`, `return.png` |
@@ -293,11 +294,16 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
     - It opens by full days (`TUNING.march`), not by a wave: `days` in `FEATURES` does that for a tile. The fight behind the gates is `Arena`, as in the dungeons.
     - A new fortress needs a line in `FORTRESSES`, its painting in `src/assets/march` and its trophy `trophy-<id>` in `src/assets/items`. The raw sheets and the script that cuts them are in the project's files, `long-march/raw`.
   - `rules/oath.ts` (`ui/Oath.tsx`) the Oath Weapon, the second of those goals: a blade, a bow or a staff forged in six steps, each for five full days, gold and one deed in another part of the game. Rules to keep:
-    - It is a look over the weapon he really fights with, never an item, and gives no Power. `lookOf(g)` is his outfit as others see it: whoever draws him passes that to `held()`, while rules read `g.worn`. The paintings are `oa-<kind>-<1..3>` and stand in `gear.js`, but not in `items.ts`.
+    - It is a look over the weapon he really fights with, never an item, and gives no Power. `lookOf(g)` in `wardrobe.ts` is his outfit as others see it: whoever draws him passes that to `held()`, while rules read `g.worn`. The paintings are `oa-<kind>-<1..3>` and stand in `gear.js`, but not in `items.ts`.
     - A deed counts from the moment its step begins. Days go on counting while one is open, up to a whole step, so nobody loses any. `noteDeed` writes a deed down, because dungeon runs are forgotten.
     - Its name comes from `NAMES`, saved by its place there: only add to the end, and never let people type one, because others see it. The leaderboard gets it as `worn.oath`, and `readOath` cleans what comes back.
     - While the second step is open, the button that does all the woodcutting leaves ripe trees standing until one is ancient (`keepsTrees`).
     - The raw sheet and the script that cuts it, with the points where he grips them, are in the project's files, `oath-weapon/raw`.
+  - `rules/wardrobe.ts` (`ui/Wardrobe.tsx`) the wardrobe, asked for by the owner: anything he ever found, and every shape of an Oath Weapon he forged, can be worn as a look over his gear. Rules to keep:
+    - A look is free and never changes Power (tested). Only `lookOf` knows about it. What others get is an ordinary outfit, so older apps and the server need nothing new.
+    - Without a choice he shows what he wears, and an Oath Weapon covers the weapon of its stance. There is one place to change what is seen: no switch on another page (`oath.hide` is left from before and still honoured).
+    - Helmet, shoulders and cape can be hidden, nothing else. Outfits are saved as they were seen, so later finds do not change them.
+    - Its bonuses go by the share of all items found (`TUNING.wardrobe`), and the highest mark is saved (`looks.mark`), so new items never take one away. Agreed with the owner: items that are chased in other parts of the game fight exactly as well as the best piece he has for that slot, never better, and artifact weapons stay the last tier.
   - `rules/rivals.ts` (`ui/Rivals.tsx`) Rivals, the third of those goals: six champions of the other side, one after the other, with a duel every Sunday. Rules to keep:
     - The habits of the week decide the duel, never Power: it is won with one full day less than usual (the mean of the three weeks before), five at most. So nobody needs a perfect week, and a day counts as one however much was done.
     - Three wins beat a rival, who leaves a trophy (`rival-<n>`). A lost week takes no win away, and a duel that was won waits until it is fought. It brings gold and goods, never Power, an item or a layer.

@@ -1,5 +1,5 @@
 import { useState, type ButtonHTMLAttributes } from 'react'
-import { lookOf } from '../rules/oath'
+import { lookOf } from '../rules/wardrobe'
 import { inCoins } from '../rules/coin'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'

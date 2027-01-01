@@ -11,6 +11,7 @@ import { TUNING } from '../rules/tuning'
 import { deedsOn, streaksOf } from '../rules/signals'
 import { mark } from '../rules/book'
 import { MARKS } from '../rules/deeds'
+import { LOOK_MARKS } from '../rules/wardrobe'
 import { discover, PETS } from '../rules/pets'
 import { gather } from '../rules/layers'
 import { credit, dailyChests, tokensOf } from '../rules/purse'
@@ -73,10 +74,10 @@ export function Keeper({ s }: { s: State }) {
   useEffect(() => { if (noteDeed(s.game) === s.game) return; const h = setTimeout(() => { set(y => ({ ...y, game: noteDeed(y.game) })); toast(tr('Your deed for the Oath Weapon is done')) }, 700); return () => clearTimeout(h) }, [s.game])
   // The weekly challenge is won the moment its goal is reached. Looked for again on a new day, because phone data can come in late.
   useEffect(() => { if (noteWeek(s.game, day) === s.game) return; const h = setTimeout(() => { const x = get(), n = noteWeek(x.game, day), had = x.game.weekly?.won, won = n.weekly && THEMES.find(t => (n.weekly!.won[t.id]?.length ?? 0) > (had?.[t.id]?.length ?? 0)); set(y => ({ ...y, game: noteWeek(y.game, day) })); if (won) { toast(tr('Weekly challenge won: {name}', { name: won.name })); sfx('found-3') } }, 800); return () => clearTimeout(h) }, [s.game, day])
-  // The same for a mark in the Book of Deeds. Its bonus counts from here on, so the fight up to now is banked first.
+  // The same for a mark in the Book of Deeds or the wardrobe. Its bonus counts from here on, so the fight up to now is banked first.
   useEffect(() => {
-    if (!s.onboarded || !s.game.start || (s.game.deeds ?? 0) >= MARKS[MARKS.length - 1].at) return
-    const h = setTimeout(() => { const x = get(), g = bank(x.game, Date.now()).game, n = mark(gather(g, day)); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); if (get().game === n) { toast(tr('Book of Deeds {p} full: {what}', { p: pct(n.deeds! / 100), what: MARKS.find(m => m.at === n.deeds)!.says })); sfx('found-3') } }, 900)
+    if (!s.onboarded || !s.game.start || (s.game.deeds ?? 0) >= MARKS[MARKS.length - 1].at && (s.game.looks?.mark ?? 0) >= LOOK_MARKS[LOOK_MARKS.length - 1].at) return
+    const h = setTimeout(() => { const x = get(), g = bank(x.game, Date.now()).game, n = mark(gather(g, day)); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); if (get().game !== n) return; if (n.deeds !== g.deeds) toast(tr('Book of Deeds {p} full: {what}', { p: pct(n.deeds! / 100), what: MARKS.find(m => m.at === n.deeds)!.says })); else toast(tr('Wardrobe {p} full: {what}', { p: pct(n.looks!.mark! / 100), what: LOOK_MARKS.find(m => m.at === n.looks!.mark)!.says })); sfx('found-3') }, 900)
     return () => clearTimeout(h)
   }, [s, day, beat])
   useEffect(() => { document.documentElement.toggleAttribute('data-still', !s.settings.motion) }, [s.settings.motion])

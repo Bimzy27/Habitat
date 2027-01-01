@@ -24,7 +24,6 @@ export const themeOf = (week: DateKey) => THEMES[(weeksTo(week) % N + N) % N]
 /** How many weeks until a theme comes round, 0 for the one that is on. */
 export const weeksUntil = (id: string, today: DateKey) => ((THEMES.findIndex(x => x.id === id) - weeksTo(monday(today))) % N + N) % N
 
-export const weeklyOpens = (effort: number) => effort / T.fullDay >= W.opens
 export const firstWeekly = (day: DateKey): Weekly => ({ from: monday(day), won: {} })
 
 const week = (w: DateKey) => Array.from({ length: 7 }, (_, i) => addDays(w, i)), did = (g: Game, d: DateKey) => (g.days[d]?.e ?? 0) > 0

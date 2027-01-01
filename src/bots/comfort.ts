@@ -41,7 +41,7 @@ const FEEL = [
   { name: 'Something new', why: 'A level, a better outfit, another climb or a system that opens: at most 3 days without in the first two weeks, 5 after that. Longer than that and there is no reason to look.' },
   { name: 'Stuck at a boss', why: 'Five days at the same one at most, as in the daily report. A boss should be an obstacle, not a wall.' },
   { name: 'New gear', why: 'One find every three days to 2.5 a day, so each is a joy and sorting them no chore.' },
-  { name: 'Systems', why: 'Each has the days on which it should open, worked out from the wave range or from the full days of habits it asks for. Too soon is too much at once, too late is nothing to look forward to.' }
+  { name: 'Systems', why: 'Each has the days on which it should open, worked out from the wave range. Too soon is too much at once, too late is nothing to look forward to.' }
 ]
 export type Measure = keyof typeof MEASURES
 export function rangeOf(m: Measure, n: number): Edge {
@@ -57,8 +57,6 @@ interface System { id: string; name: string; layer?: string; unit: string; opens
 /** What is there from the start may take until the third day to be found. */
 const SOON = 3
 const byWave = (w: number): Edge => [dayOf(w, 2), Math.max(SOON, dayOf(w, 1))]
-/** By full days of habits: at the earliest a little more than one a day. Somebody who keeps half waits for the weeks instead. */
-const byDays = (full: number, weeks: readonly number[]): Edge => [Math.ceil(full * .9), Math.max(weeks[0] * 7, weeks[1] * 2) + 1]
 const sum = (l: Record<string, number> | undefined) => Object.values(l ?? {}).reduce((a, b) => a + b, 0)
 const trade = (id: string) => (_: State, __: DateKey, v: ReturnType<typeof view>) => { const t = v.trades.find(x => x.id === id); return t?.open ? t.level : null }
 export const SYSTEMS: System[] = [
@@ -68,7 +66,7 @@ export const SYSTEMS: System[] = [
   { id: 'spells', name: 'Spells', layer: 'spells', unit: 'known', opens: byWave(T.opens.spells), at: (s, _, v) => v.best >= T.opens.spells ? v.spells.filter(x => x.known).length : null },
   { id: 'feathers', name: 'Ascension', layer: 'feathers', unit: 'times ascended', opens: byWave(T.opens.feathers), at: (s, _, v) => v.best >= T.opens.feathers ? s.game.climb : null },
   { id: 'relics', name: 'Relics', layer: 'relics', unit: 'relics', opens: byWave(T.opens.relics), at: (_, __, v) => v.best >= T.opens.relics ? sum(v.relics) : null },
-  { id: 'weekly', name: 'Weekly challenge', unit: 'sigils won', opens: byDays(T.weekly.opens, [1, 3]), at: s => s.game.weekly ? Object.values(s.game.weekly.won).reduce((a, l) => a + l.length, 0) : null },
+  { id: 'weekly', name: 'Weekly challenge', unit: 'sigils won', opens: byWave(T.opens.weekly), at: s => s.game.weekly ? Object.values(s.game.weekly.won).reduce((a, l) => a + l.length, 0) : null },
   { id: 'dungeons', name: 'Dungeons', unit: 'runs', opens: byWave(T.opens.dungeons), at: s => s.game.delve?.spent ?? null },
   { id: 'pets', name: 'Pets', unit: 'found', opens: [2, 14], at: s => Object.keys(s.game.pets?.own ?? {}).length || null },
   { id: 'hunt', name: 'Bestiary', unit: 'ranks', opens: byWave(T.opens.hunt), at: s => s.game.hunt ? ranksOf(s.game) : null },
@@ -78,9 +76,9 @@ export const SYSTEMS: System[] = [
   { id: 'fish', name: 'Fishing', layer: 'fish', unit: 'level', opens: byWave(T.opens.fish), at: trade('fish') },
   { id: 'book', name: 'Book of Deeds', layer: 'book', unit: '% filled', opens: [3, 21], at: (s, _, v) => { const b = bookOf(s.game, v); return s.game.deeds ? Math.floor(b.n / b.of * 100) : null } },
   { id: 'wardrobe', name: 'Wardrobe', layer: 'wardrobe', unit: '% found', opens: [3, 21], at: (s, _, v) => { const { n, of } = collected(v.owned); return s.game.looks?.mark ? Math.floor(n / of * 100) : null } },
-  { id: 'march', name: 'The Long March', unit: 'fortresses', opens: byDays(T.march.opens, T.march.weeks), at: s => s.game.march ? s.game.march.won?.length ?? 0 : null },
-  { id: 'oath', name: 'Oath Weapon', unit: 'steps forged', opens: byDays(T.oath.opens, T.oath.weeks), at: s => s.game.oath ? Object.keys(s.game.oath.done).length * 6 + (s.game.oath.kind ? s.game.oath.step : 0) : null },
-  { id: 'rivals', name: 'Rivals', unit: 'duels won', opens: byDays(T.rivals.opens, T.rivals.weeks), at: s => s.game.rivals ? s.game.rivals.beat * T.rivals.wins + s.game.rivals.wins : null }
+  { id: 'march', name: 'The Long March', unit: 'fortresses', opens: byWave(T.opens.march), at: s => s.game.march ? s.game.march.won?.length ?? 0 : null },
+  { id: 'oath', name: 'Oath Weapon', unit: 'steps forged', opens: byWave(T.opens.oath), at: s => s.game.oath ? Object.keys(s.game.oath.done).length * 6 + (s.game.oath.kind ? s.game.oath.step : 0) : null },
+  { id: 'rivals', name: 'Rivals', unit: 'duels won', opens: byWave(T.opens.rivals), at: s => s.game.rivals ? s.game.rivals.beat * T.rivals.wins + s.game.rivals.wins : null }
 ]
 
 /** A bot played from its first day by the rules of today, and how far it was in each system at the end of every day it played. */

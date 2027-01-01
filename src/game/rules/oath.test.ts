@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deedDone, firstOath, forgeOath, joinOath, keepsTrees, NAMES, noteDeed, oathOf, oathOpens, readOath, STEPS, swearTo } from './oath'
+import { deedDone, firstOath, forgeOath, joinOath, keepsTrees, NAMES, noteDeed, oathOf, readOath, STEPS, swearTo } from './oath'
 import { lookOf } from './wardrobe'
 import { blankGame, reconcile } from './game'
 import { held, poses } from './stances'
@@ -13,7 +13,6 @@ const hero = (more: Partial<Game> = {}): Game => ({ ...blankGame(), start: '2026
 /** One step after another with every deed done as soon as it is asked for. */
 const through = (g: Game, steps: number, from = 0) => { for (let i = 1; i <= steps; i++) g = forgeOath({ g: { ...g, oath: { ...g.oath!, met: 1 } }, effort: from + i * O.days * FULL }, 10, NOW + i, 5); return g }
 describe('the Oath Weapon', () => {
-  it('opens in the sixth week, and for people with few planned days as well', () => { expect(oathOpens(34.9 * FULL, 36)).toBe(false); expect(oathOpens(35 * FULL, 36)).toBe(true); expect(oathOpens(13 * FULL, 60)).toBe(true); expect(oathOpens(5 * FULL, 400)).toBe(false) })
   it('asks for days, gold and a deed, and a deed from before does not count', () => {
     const g = swearTo({ g: hero({ dig: { from: 0, spent: 0, floor: T.dig.vault * 3, open: 0, stones: {} } }), effort: 0 }, 'blade', NOW), at = (x: Game, days: number) => oathOf({ g: x, effort: days * FULL }, 10)!
     expect(at(g, 9)).toMatchObject({ met: false, can: false, days: O.days }); const deep = { ...g, dig: { ...g.dig!, floor: T.dig.vault * 4 } }

@@ -3,8 +3,8 @@ import { addDays, midnight } from '../../lib/dates'
 import { bookOf, bynameOf, callHim, mark } from './book'
 import { markAt } from './deeds'
 import { gather } from './layers'
-import { allowed, isOpen, LATER, offers, swear, told, VOWS } from './chapters'
-import { ascend, begin, blankGame, fillGame, open, reconcile, train, view } from './game'
+import { allowed, isOpen, LATER, offers, swear, told, VOWS, vowsAtOnce } from './chapters'
+import { ascend, begin, blankGame, fillGame, open, reconcile, settle, train, view } from './game'
 import { ITEMS } from './items'
 import { doToday, give, maxed } from './lab'
 import { AWAY, glimpse, since } from './since'
@@ -20,15 +20,17 @@ const hero = (wave: number, n: number, p: Partial<Game> = {}): Game => ({ ...beg
 const see = (g: Game) => view(g, [], D)
 
 describe('what opens when', () => {
-  it('never two systems at the same wave, and always says what is next', () => { const w = Object.values(T.opens); expect([...w].sort((a, b) => a - b)).toEqual(w); expect(new Set(w).size).toBe(w.length); expect(see(hero(60, 1)).next).toMatchObject({ wave: T.opens.dungeons }); expect(see(hero(140, 2)).next).toMatchObject({ wave: T.opens.mine }); expect(see(hero(800, 10)).next).toMatchObject({ days: T.later.hand }); expect(see(hero(800, 90)).next).toBeNull() })
+  it('never two systems at the same wave, and always says what is next', () => { const w = Object.values(T.opens); expect([...w].sort((a, b) => a - b)).toEqual(w); expect(new Set(w).size).toBe(w.length); expect(see(hero(60, 1)).next).toMatchObject({ id: 'weekly', wave: T.opens.weekly }); expect(see(hero(140, 2, { weekly: { from: D, won: {} } })).next).toMatchObject({ wave: T.opens.mine }); const on = (w: number, n: number) => see(settle(hero(w, n), () => [], D, T0)).next; expect(on(800, 10)).toMatchObject({ wave: T.opens.hand }); expect(on(800, 90)).toMatchObject({ wave: T.opens.hand }); expect(on(T.opens.twin, 1)).toBeNull() })
+  it('asks for waves alone, never for full days', () => { const has = (w: number, n: number) => { const g = settle(hero(w, n), () => [], D, T0); return (['weekly', 'march', 'hand', 'oath', 'table', 'rivals', 'old', 'twin'] as const).filter(id => isOpen(g, id)) }; expect(has(T.opens.weekly - 1, 200)).toEqual([]); expect(has(T.opens.march, 0)).toEqual(['weekly', 'march']); expect(has(T.opens.twin, 0)).toHaveLength(8) })
+  it('leaves who came by full days what they had opened', () => { const old = { ...hero(500, 50), rules: 4 }, n = begin(old, D, T0); expect(n.kept).toEqual(['march', 'hand', 'oath', 'table']); expect(vowsAtOnce(n)).toBe(1); expect(isOpen(n, 'table')).toBe(true); expect(begin(n, D, T0)).toBe(n); expect(isOpen(settle(n, () => [], D, T0), 'march')).toBe(true); expect(begin({ ...hero(500, 2), rules: 4 }, D, T0).kept).toEqual([]) })
   it('leaves an old player everything he had opened', () => {
     const { rules: _, ...bare } = hero(260, 9), old = { ...bare, rules: 2 }, n = begin(old, D, T0); expect(n.kept).toEqual(['relics', 'mine', 'study', 'wood']); expect(see(n).layers.filter(l => l.open)).toEqual(see(old).layers.filter(l => l.open)); expect(begin(n, D, T0)).toBe(n); expect(isOpen(n, 'fish')).toBe(false); expect(isOpen(hero(260, 9), 'wood')).toBe(false)
     const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...far } = hero(260, 9, { acted: 9 }); expect(isOpen({ ...fillGame(reconcile(old, far)) }, 'wood')).toBe(true) // whichever device was used last
   })
 })
 describe('vows', () => {
-  it('are offered three at a time, the same ones on every device', () => { const g = hero(900, 90); for (let c = 1; c < 30; c++) { const o = offers(g, 9000, c); expect(o).toHaveLength(3); expect(offers(structuredClone(g), 9000, c)).toEqual(o) } expect(new Set(Array.from({ length: 30 }, (_, c) => offers(g, 9000, c)).flat()).size).toBe(VOWS.length); expect(offers(g, 1500, 1).map(v => v.id)).toEqual(['giants', 'dawn', 'craft']) })
-  it('can only be sworn when offered, and two only later', () => { const g = hero(900, 20); expect(allowed(g, ['hand', 'giants', 'dawn'], 2000, 1)).toEqual(['giants']); const o = offers(g, 9000, 1).map(v => v.id); expect(allowed(g, o, 9000, 1)).toHaveLength(2); expect(swear(g, ['giants'], 2000)).toBe(g); const on = swear({ ...g, climb: 1, tops: [900] }, ['giants'], 2000); expect(on.vow).toEqual(['giants']); expect(swear(on, ['dawn'], 2000)).toBe(on) })
+  it('are offered three at a time, the same ones on every device', () => { const g = hero(T.opens.twin, 3); for (let c = 1; c < 30; c++) { const o = offers(g, c); expect(o).toHaveLength(3); expect(offers(structuredClone(g), c)).toEqual(o) } expect(new Set(Array.from({ length: 30 }, (_, c) => offers(g, c)).flat()).size).toBe(VOWS.length); expect(offers(hero(900, 90), 1).map(v => v.id)).toEqual(['giants', 'dawn', 'craft']) })
+  it('can only be sworn when offered, and two only later', () => { const g = hero(900, 20), far = hero(T.opens.twin, 20); expect(allowed(g, ['hand', 'giants', 'dawn'], 1)).toEqual(['giants']); const o = offers(far, 1).map(v => v.id); expect(allowed(far, o, 1)).toHaveLength(2); expect(swear(g, ['giants'])).toBe(g); const on = swear({ ...g, climb: 1, tops: [900] }, ['giants']); expect(on.vow).toEqual(['giants']); expect(swear(on, ['dawn'])).toBe(on) })
   it('do what they say', () => {
     const g = hero(900, 60, { loot: Object.fromEntries(['heart', 'heart', 'quill'].map((relic, i) => [`b0-${i + 1}`, { items: [], gold: 0, at: 1, relic }])), feast: 'stew', gold: 1e6, train: { might: 5 } }), under = (id: string, x = g) => see({ ...x, vow: [id] }), v = see(g), power = (id: string) => under(id).power / v.power
     expect(under('giants').power).toBeGreaterThan(v.power); expect(under('giants').bossPower / under('giants').power).toBeLessThan(v.bossPower / v.power); expect(under('giants').relics).toEqual(v.relics); expect(under('giants').level).toBe(v.level) // the quill must not rewrite old experience
@@ -44,7 +46,7 @@ describe('setting out again', () => {
     const g = hero(T.opens.feathers, 0), a = ascend(g, D, ['giants']); expect(see(g).ready.feathers).toBe(true); expect(a.feathers).toBe(paid(wayTo(a, 'fury-s'))); expect(a.vow).toEqual([]); expect(told(a)).toBe(0)
     const again = { ...a, run: { ...a.run, wave: 40 } }; expect(see(again).ascend).toBe(0); expect(ascend(again, D)).toBe(again)
   })
-  it('offers a vow only when what it turns is open', () => { const at = (w: number) => offers(hero(w, 1), 100, 1).map(v => v.id); expect(at(T.opens.relics - 1)).toEqual([]); expect(at(T.opens.relics)).toEqual(['giants', 'dawn']); expect(at(T.opens.mine)).toEqual(['giants', 'dawn', 'craft']) })
+  it('offers a vow only when what it turns is open', () => { const at = (w: number) => offers(hero(w, 1), 1).map(v => v.id); expect(at(T.opens.relics - 1)).toEqual([]); expect(at(T.opens.relics)).toEqual(['giants', 'dawn']); expect(at(T.opens.mine)).toEqual(['giants', 'dawn', 'craft']) })
   it('leaves a chest with a find and a relic, but only after a full chapter', () => {
     const full = ascend(hero(900, T.feathers.full), D, ['giants']), short = ascend(hero(900, T.feathers.full - 2), D), chest = (g: Game) => see(g).rewards.filter(r => r.id.startsWith('chapter-')); expect(full).toMatchObject({ climb: 1, vow: ['giants'] }); expect(chest(full)).toHaveLength(1); expect(chest(short)).toHaveLength(0); expect([told(full), told(short)]).toEqual([1, 0])
     const l = open(full, chest(full)[0], T0).loot['chapter-0']; expect(l.items).toHaveLength(1); expect(l.relic).toBeTruthy(); expect(l.gold).toBe(T.chapter.gold); expect(see(ascend(full, D)).wave).toBe(1); expect(ascend(full, D)).toBe(full) // nothing for doing it twice
@@ -68,4 +70,4 @@ describe('since last time', () => {
   it('says nothing about waves when another chapter began meanwhile', () => { const a = glimpse(s, T0)!; expect(since(a, { ...a, at: T0 + 5 * HOUR, climb: 1, wave: 400, gold: a.gold + 5 })!.wave).toBeUndefined() })
   it('names what opened', () => { const a = glimpse(s, T0)!; expect(since(a, { ...a, at: T0 + 5 * HOUR, open: [...a.open, 'mine'] })!.opened).toEqual(['mine']) })
 })
-it('spreads what comes later', () => { for (let i = 1; i < LATER.length; i++) { const by = LATER[i].at - LATER[i - 1].at; expect(by).toBeGreaterThanOrEqual(14); expect(by).toBeLessThanOrEqual(25) } })
+it('spreads what comes later', () => { for (let i = 1; i < LATER.length; i++) { const by = T.opens[LATER[i].id] - T.opens[LATER[i - 1].id]; expect(by).toBeGreaterThanOrEqual(200); expect(by).toBeLessThanOrEqual(500) } })

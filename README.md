@@ -69,7 +69,7 @@ Accounts and sync run on a Supabase project. The tables, access rules and functi
 
 In the Supabase dashboard, under Authentication, URL Configuration, set the Site URL to the web address above and add it as a redirect URL, so links in emails open the app. Supabase's built-in email sender only reaches members of your Supabase organization, so add your own SMTP before inviting anyone else.
 
-People sign in with Google. Once it is switched on in Supabase the button appears by itself, and new accounts can then only be made with Google. Accounts made with an email keep working:
+People sign in with Google. New accounts can only be made with Google, so it has to be switched on in Supabase. An email and password only open accounts that were made with one, such as the test login for Google's reviewers:
 
 1. In [Google Cloud](https://console.cloud.google.com/auth/clients), make a client of the type **Web application** with the redirect address `https://aklggofogmuthsxealin.supabase.co/auth/v1/callback`, and one of the type **Android** with the package `com.bimzy27.streakbound` and the SHA-1 of the signing key.
 2. In Supabase, under Authentication, Sign In / Providers, Google, enter the web client's id and secret. The secret goes nowhere else.

@@ -5,7 +5,7 @@ import { LAB } from '../../lib/lab'
 import { answerClan, clanNameRule, clearClans, endClan, handOver, inviteTo, joinClan, leaveClan, loadClans, lookClan, makeClan, newLink, removeFrom, renameClan, reportClan, useClans } from '../../lib/clans'
 import { untold, useWar } from '../../lib/war'
 import { needWeek, useFriends } from '../../lib/friends'
-import { letGo, linkWith, shareLink, useCarried } from '../../lib/invite'
+import { letGo, linkWith, shareLink, useCarried, useLinks } from '../../lib/invite'
 import { nameOk, nameRule, type Sort, useAccount, useBoard } from '../../lib/ranks'
 import { Ask, Gives } from '../../components/Hint'
 import { Field, HabitIcon, Sheet, toast } from '../../components/ui'
@@ -149,16 +149,16 @@ export function ClansScreen({ s }: { s: State }) {
   </div>
 }
 
-let later = false
+let later = -1 // the link that was put off: one that opens the app after it asks again
 /** Knows which clans the player is in, for the note on the tile, and brings up the clan of a link somebody followed. New players make their habits and their hero first. */
 export function ClanCall({ s, go }: { s: State; go: Go }) {
-  const a = useAccount(), user = a.user?.id, b = useBoard(), code = useCarried('clan'), named = !!b.me, [up, setUp] = useState(false), [enter, setEnter] = useState<'in' | 'up' | null>(null), has = useRef(named); has.current = named
+  const a = useAccount(), user = a.user?.id, b = useBoard(), code = useCarried('clan'), link = useLinks(), named = !!b.me, [up, setUp] = useState(false), [enter, setEnter] = useState<'in' | 'up' | null>(null), has = useRef(named); has.current = named
   useEffect(() => { if (user && named) loadClans(user); else clearClans() }, [user, named])
   const inOne = useClans().mine.length > 0; useEffect(() => needWeek('clan', inOne), [inOne])
   // Not on top of something else that has just opened.
-  useEffect(() => { if (!code || later || up) return; const h = setInterval(() => { if (!document.querySelector('dialog[open]')) setUp(true) }, 900); return () => clearInterval(h) }, [code, up])
+  useEffect(() => { if (!code || later === link || up) return; const h = setInterval(() => { if (!document.querySelector('dialog[open]')) setUp(true) }, 900); return () => clearInterval(h) }, [code, link, up])
   if (!code || !up) return null
-  const close = () => { later = true; setUp(false) }, no = () => { letGo('clan'); close() }
+  const close = () => { later = link; setUp(false) }, no = () => { letGo('clan'); close() }
   if (user && named) return <Joining code={code} onClose={dead => dead ? no() : close()} onNo={no} onIn={() => { letGo('clan'); close(); go('clans') }} />
   if (user && b.at) return <NamePicker s={s} onClose={() => { if (!has.current) close() }} />
   if (user) return null

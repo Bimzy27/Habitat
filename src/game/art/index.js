@@ -1,7 +1,7 @@
 // The only door into the art. Screens load this file on demand, so the rest of the app starts without it.
 import { REALMS } from './realms.js'
 import { ART } from './gear.js'
-import { FIGURE } from './heroes.js'
+import { figure } from './heroes.js'
 import { foePieces, heroPieces, need } from './painted.js'
 import { Pal, traits } from './pets.js'
 import { Fight } from './fight.js'
@@ -29,7 +29,7 @@ const drawFoe = async (cv, id, realm, dark) => {
   shared.g = g; shared.realm = realm; shared.t = .3; shared.creature(e, 0, 1, true); [shared.g, shared.realm] = was; g.filter = 'none'
 }
 /** Gets everything ready to draw this hero in this gear. */
-const dress = (race, worn) => need(heroPieces(FIGURE[race] || 'wanderer', worn))
+const dress = (race, worn) => need(heroPieces(figure(race, worn), worn))
 /** The hero standing still, once dress() is done. Returns the figure, so it can be animated with idle() and draw(). */
 const stand = (cv, { realm = 0, tier = 1, worn, race, shot = [1.62, -22, -72] }) => {
   const f = new Fight(cv, { fixed: 1, app: true, realm, tier, gear: worn, race, shot }); f.E = []; f.P = []; f.word = null; const w = f.way; f.c.sw = w === 'bow' ? .35 : f.holdAt; f.c.re = w === 'bow' ? 16 : w === 'staff' ? 15 : 9; f.t = 2; for (let i = 0; i < 60; i++) f.idle(1 / 60); f.blink = 2; f.draw(); return f

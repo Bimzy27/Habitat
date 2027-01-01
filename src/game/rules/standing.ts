@@ -4,7 +4,7 @@ import { firstDay, isDone, streakOf } from '../../lib/streaks'
 import { markAt } from './deeds'
 import { bank, view } from './game'
 import { ITEM, slotsFor } from './items'
-import { raceOf, RACES, type RaceId, type Side } from './races'
+import { raceOf, readRace, type RaceId, type Side } from './races'
 import { streaksOf } from './signals'
 import { type Arm, isArm } from './stances'
 import { readArtifact } from './artifact'
@@ -53,11 +53,12 @@ export function readWorn(from: unknown): Look {
   const sigil = readSigil(x.sigil); if (sigil) worn.sigil = sigil
   const plate = readPlate(x.plate); if (plate) worn.plate = plate
   const frame = readFrame(x.frame); if (frame) worn.frame = frame
+  if (x.as === 'm' || x.as === 'f') worn.as = x.as
   return worn
 }
 /** Entries come from other people's devices, so nothing in them is taken as it is. */
 export function readPlayer(x: Record<string, unknown> | null | undefined): Player | null {
   if (!x || typeof x.name !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(x.name)) return null
-  const race = RACES.find(r => r.id === x.race) ?? RACES[0], worn = readWorn(x.worn)
+  const race = readRace(x.race, x.side), worn = readWorn(x.worn)
   return { name: x.name, race: race.id, side: race.side, level: count(x.level) || 1, power: count(x.power), wave: count(x.wave) || 1, streak: count(x.streak), best: count(x.best), renown: count(x.renown), place: count(x.place) || null, joined: String(x.joined ?? ''), me: x.me === true, listed: x.listed !== false, bot: x.bot === true, worn, book: markAt(count(x.book)) }
 }

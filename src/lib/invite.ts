@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react'
 import { Share } from '@capacitor/share'
-import { isAndroid, isPhone, Referrer } from './native'
+import { isAndroid, isPhone, onOpened, Referrer } from './native'
 import { LAB } from './lab'
 import { SITE } from './links'
 import { PLAY } from './update'
 
 /**
- * Links that bring somebody along: https://streakbound.com/?invite=<code>&clan=<code>&friend=<name>. This is the one place that reads and makes them.
+ * Links that bring somebody along: https://streakbound.com/join?invite=<code>&clan=<code>&friend=<name>. This is the one place that reads and makes them.
+ * On Android /join opens the app that is installed (MainActivity's filter, and the keys in .github/site/links.mjs). Everybody else is led from there to /?invite=…, the game in the browser.
  * Whoever follows one may need a while: they leave TikTok for their own browser, install the app from Google Play, make habits, sign in with Google and come back.
  * So each word is kept on the device until it was used (letGo). On the way through Google Play it travels as the "install referrer", which the store hands to the app.
  */
@@ -29,6 +30,13 @@ let words: Words = LAB || typeof location === 'undefined' ? {} : { ...saved(), .
 const subs = new Set<() => void>(), put = (w: Words) => { words = w; keep(KEY, Object.keys(w).length ? JSON.stringify(w) : null); subs.forEach(f => f()) }
 if (Object.keys(words).length) put(words)
 
+/** The words of a link that opened the app, or null when it is another address, such as the way back from signing in. */
+export const readLink = (url: string): Words | null => { try { const u = new URL(url), w = u.origin === new URL(SITE).origin ? readWords(u.search) : {}; return Object.keys(w).length ? w : null } catch { return null } }
+let links = 0
+if (!LAB) onOpened(url => { const w = readLink(url); if (w) { links++; put({ ...words, ...w }) } })
+/** How many links have opened the app since it started. A link that is tapped once more is a new one, also with the same words in it. */
+export const useLinks = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => links, () => 0)
+
 /** What somebody arrived with, or null. */
 export const carried = (k: Word): string | null => words[k] ?? null
 export const useCarried = (k: Word) => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => carried(k), () => null)
@@ -48,11 +56,13 @@ export async function askStore() {
 export const playStore = (w: Words = words, utm: Record<string, string> = {}) => { const r = new URLSearchParams({ ...w, ...utm } as Record<string, string>).toString(); return `https://play.google.com/store/apps/details?id=${PACKAGE}${r ? `&referrer=${encodeURIComponent(r)}` : ''}` }
 
 // ---- one's own link
+/** Whether this is surely a code and no name: names begin with a letter, and hardly any has small letters and numbers in just this shape. */
+export const isCode = (t: string) => SHAPE.invite.test(t.toLowerCase()) && /\d/.test(t)
 /** This player's own code, once the server has said it. Kept, so a link can be made offline too. */
 export const myCode = (): string | null => { const c = note(MINE); return c && SHAPE.invite.test(c) ? c : null }
 export const setMyCode = (c: string | null) => keep(MINE, c && SHAPE.invite.test(c) ? c : null)
 /** A link to the game with these words, and always with one's own invite code when it is known, so whoever is new counts for the inviter. */
-export const linkWith = (w: Omit<Words, 'invite'> = {}) => { const code = myCode(), all = { ...w, ...(code && { invite: code }) } as Record<string, string>, q = new URLSearchParams(all).toString(); return SITE + (q ? '?' + q : '') }
+export const linkWith = (w: Omit<Words, 'invite'> = {}) => { const code = myCode(), all = { ...w, ...(code && { invite: code }) } as Record<string, string>, q = new URLSearchParams(all).toString(); return q ? SITE + 'join?' + q : SITE }
 /** Opens the phone's own list of apps, or copies the link where there is none. Says which. Closing that list is fine. */
 export async function shareLink(url: string, text: string): Promise<'shared' | 'copied' | 'closed'> {
   const closed = (e: unknown) => (e as Error)?.name === 'AbortError' || /cancel/i.test(String(e))

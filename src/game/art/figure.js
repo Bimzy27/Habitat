@@ -1,7 +1,7 @@
 import { TAU, GY, mix, clamp, EASE, near, blend, hex, TONE } from './util.js'
 import { stroke } from './brush.js'
 import { REALMS } from './realms.js'
-import { FIGURE, HEROES } from './heroes.js'
+import { figure, folkOf, HEROES } from './heroes.js'
 import { ART, GLOW, grow } from './gear.js'
 /* How a figure moves: the poses, the timing of a move, the cloth. painted.js hangs the paintings on it. It also has the pen for what is still
    drawn, such as the icons. It knows nothing about fights, effects or screens.
@@ -51,10 +51,10 @@ const SHADE = {}, shade = () => { const c = document.createElement('canvas'), g 
 
 class Figure {
   /** g is where it draws. gear, hero, realm and tier say who. */
-  constructor(o = {}) { if (o.race) o.hero = FIGURE[o.race] || 'wanderer'; Object.assign(this, { realm: 0, hero: 'wanderer', gear: {}, tier: 1 }, o); this.t = this.run = this.pace = 0; this.c = { ...REST }; this.atk = null; this.buff = { swift: 0, fuel: 0 }; this.blink = 2; this.low = 1; this.cloak = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })) }
+  constructor(o = {}) { if (o.race) o.hero = figure(o.race, o.gear); Object.assign(this, { realm: 0, hero: 'wanderer', gear: {}, tier: 1 }, o); this.t = this.run = this.pace = 0; this.c = { ...REST }; this.atk = null; this.buff = { swift: 0, fuel: 0 }; this.blink = 2; this.low = 1; this.cloak = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })) }
   get Z() { return HEROES[this.hero] }
   /** Which side he fights against. */
-  get side() { return ['orc', 'goblin', 'darkelf'].includes(this.hero) ? 'maw' : 'dawn' }
+  get side() { return ['orc', 'goblin', 'darkelf'].includes(folkOf(this.hero)) ? 'maw' : 'dawn' }
   get angry() { return !!(this.atk && this.atk.t < .7) || this.fierce } get shut() { return this.blink < 0 && !this.angry }
   /** How he fights, read from what he holds. */
   get way() { return ART[this.gear.weapon]?.way || (ART[this.gear.off]?.held === 'shield' ? 'shield' : 'blade') }

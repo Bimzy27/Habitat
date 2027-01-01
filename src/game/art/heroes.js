@@ -14,6 +14,12 @@ const HEROES = {
   darkelf: like(1.02, 25, { hi: tr('Do try to keep up.'), gear: tr('It suits me. Everything does.'), stretch: tr('Smooth as a knife.'), gym: tr('Is that all it weighs?'), food: tr('Even I get hungry.'), water: tr('Cold. Perfect.'), focus: tr('Hush. I am choosing.'), boss: tr('Kneel. Or fall. I am not fussy.') }),
   guard: like(1, 27)
 }
+/* The other one of each people, a woman where the first is a man and the other way round: same bones and same words, with a head and a chest of their own. */
+for (const k of ['wanderer', 'dwarf', 'elf', 'orc', 'goblin', 'darkelf']) HEROES[k + '2'] = HEROES[k]
 /** Race ids of the rules, and the figure that stands for each. 'ogre' is the saved id of the people that are now dark elves. */
-const FIGURE = { human: 'wanderer', dwarf: 'dwarf', elf: 'elf', orc: 'orc', goblin: 'goblin', ogre: 'darkelf' }
-export { FIGURE, HEROES }
+const FIGURE = { human: 'wanderer', dwarf: 'dwarf', elf: 'elf', orc: 'orc', goblin: 'goblin', ogre: 'darkelf' }, BORN = { ogre: 'f' }
+/** The figure for a people in an outfit. The outfit says man or woman (as), because it goes wherever somebody is drawn. Without it, or for another race than these, it is the one this people began with. */
+const figure = (race, gear) => { const f = FIGURE[race] || 'wanderer', as = gear?.as; return (as === 'f' || as === 'm') && as !== (BORN[race] || 'm') ? f + '2' : f }
+/** The people a figure is of, whichever of the two. */
+const folkOf = hero => hero.replace('2', '')
+export { figure, folkOf, HEROES }

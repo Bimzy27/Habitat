@@ -1,5 +1,5 @@
 import { GY } from './util.js'
-import { FIGURE } from './heroes.js'
+import { figure } from './heroes.js'
 import { heroPieces, ready } from './painted.js'
 import { Poser, stand } from './poses.js'
 /* A rival in the duel (rules/rivals.ts, duel.js). A boss is eight paintings, a rival is a hero like the player: so the same eight moments are
@@ -14,9 +14,9 @@ const hold = (f, c, shut) => { f.pace = f.run = 0; f.low = 0; f.t = 2; f.blink =
 
 /** The eight pictures and where they belong, measured from where he stands. z: pixels for one unit. Null while his pieces are not there. */
 export function champion({ race, gear }, z) {
-  if (!ready(heroPieces(FIGURE[race] || 'wanderer', gear))) return null
+  if (!ready(heroPieces(figure(race, gear), gear))) return null
   const f = new Poser(), out = {}, w = Math.ceil((ROOM.l + ROOM.r) * z), h = Math.ceil((ROOM.t + ROOM.b) * z), c = document.createElement('canvas'); c.width = w; c.height = h; const g = f.g = c.getContext('2d', { willReadFrequently: true })
-  Object.assign(f, { hero: FIGURE[race] || 'wanderer', gear, tier: 1, realm: 0, buff: { swift: 0, fuel: 0 }, hx: 0 }); g.imageSmoothingQuality = 'high'
+  Object.assign(f, { hero: figure(race, gear), gear, tier: 1, realm: 0, buff: { swift: 0, fuel: 0 }, hx: 0 }); g.imageSmoothingQuality = 'high'
   for (const [n, act] of Object.entries(DO)) {
     f.atk = null; f.fierce = 0; act(f); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(-z, 0, 0, z, ROOM.r * z, (ROOM.t - GY) * z); g.save(); f.above(); f.outlined(() => f.man(f.pose())); g.restore()
     const d = g.getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }

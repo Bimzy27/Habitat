@@ -141,7 +141,7 @@ export function App() {
     {game && <Safe quiet><PackNews s={s} go={go} /></Safe>}
     {cloudReady && <Safe><Herald s={s} /><Envoy s={s} /><RaidRunner s={s} /><WarRunner s={s} /></Safe>}
     {cloudReady && <Safe quiet><ClanCall s={s} go={go} /></Safe>}
-    {cloudReady && <Safe quiet><FriendsKeeper s={s} /></Safe>}
+    {cloudReady && <Safe quiet><FriendsKeeper s={s} go={go} /></Safe>}
     {isAndroid && !LAB && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}
     <AccountPrompts />
     <Toasts />

@@ -1,3 +1,4 @@
+import type { As } from './types'
 import type { Mods } from './stats'
 import { pct, tr } from '../../lib/words'
 
@@ -19,4 +20,8 @@ export const RACES: Race[] = [
   { id: 'goblin', side: 'maw', name: tr('Goblin'), about: tr('Small hands, big plans.'), trait: tr('+{p} Intellect and +{q} gold', { p: pct(.03), q: pct(.05) }), does: m => { m.attr.int *= 1.03; m.gold *= 1.05 } },
   { id: 'ogre', side: 'maw', name: tr('Dark elf'), about: tr('A lovely smile. Run.'), trait: tr('+{p} Strength and Stamina', { p: pct(.03) }), does: m => { m.attr.str *= 1.025; m.attr.sta *= 1.025 } }
 ]
+/** The one each people had before there were two. art/heroes.js says the same (tested). */
+export const bornAs = (id?: string): As => id === 'ogre' ? 'f' : 'm'
+/** Someone else's people. A newer app may have peoples this one does not know: they stand here as the first of their side. */
+export const readRace = (id: unknown, side?: unknown): Race => RACES.find(r => r.id === id) ?? RACES.find(r => r.side === side) ?? RACES[0]
 export const raceOf = (id?: string): Race => RACES.find(r => r.id === id) ?? RACES[0]

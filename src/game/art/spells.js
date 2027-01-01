@@ -7,32 +7,34 @@ const FIRE = ['#ffffff', '#ffe9a8', '#ff8a2c', '#b52a14'], WIND = ['#ffffff', '#
 // on: where it happens. at: when it lands. hit: how far back and ahead of there, how hard, and what that does to them. ring, land: how it sounds.
 const row = (c, on, at, life, hit, ring, land, more = {}) => ({ c, on, at, life, hit, ring, land, ...more })
 export const SPELLS = {
-  cleave: row(STEEL, 'self', .16, .6, [0, 230, 2, { push: 150 }], 'swing', 'thump'), quake: row(GOLD, 'front', .18, .8, [-10, 230, 2.6, { up: 240, push: 60 }], 'swing', 'slam', { shake: 11, chips: 1 }),
-  gash: row(['#ffffff', '#ffd9d0', '#ff5a48', '#94142c'], 'foe', .12, .6, [-50, 80, 2.6, { push: 40 }], 'swing', 'hit'), whirl: row(STEEL, 'self', .2, 1, [-60, 150, 2, { push: 170, up: 60 }], 'swing', 'swing'),
-  roar: row(GOLD, 'self', .16, .8, [0, 270, 1.6, { push: 330 }], 'thump', 'slam', { shake: 8 }), flame: row(FIRE, 'self', .2, .9, [0, 250, 2.6, { push: 90 }], 'bolt', 'boom'),
-  split: row(LEAF, 'self', .2, .55, [0, 420, 1.9, { push: 80 }], 'bow', 'arrow'), rain: row(['#ffffff', '#ffe3c0', '#f0a04a', '#94481a'], 'foe', .34, .9, [-90, 150, 2.2, { push: 20 }], 'bow', 'arrow'),
-  snare: row(LEAF, 'foe', .24, 1.1, [-70, 120, 1.8, { up: 40 }], 'bow', 'thump', { chips: 1 }), pierce: row(['#ffffff', '#ffe0ea', '#ff5f8a', '#96184a'], 'self', .12, .5, [0, 700, 2.4, { push: 120 }], 'bow', 'crit'),
-  gale: row(WIND, 'foe', .2, 1, [-70, 130, 2, { up: 330, push: 60 }], 'bow', 'swing'), star: row(GOLD, 'foe', .4, .9, [-90, 140, 3, { up: 220, push: 70 }], 'bow', 'slam', { shake: 11, chips: 1 }),
-  spark: row(['#ffffff', '#e0f6ff', '#5ec8ff', '#1f58c4'], 'self', .1, .5, [0, 330, 1.9, { push: 30, up: 60 }], 'bolt', 'boom'), roots: row(LEAF, 'foe', .24, 1.1, [-70, 130, 2, { up: 90 }], 'thump', 'thump', { chips: 1 }),
-  moon: row(['#ffffff', '#eef0ff', '#a8b4ff', '#4a4ac0'], 'foe', .2, .95, [-60, 80, 2.2, { push: 20 }], 'bolt', 'boom'), ember: row(FIRE, 'foe', .32, .8, [-70, 120, 2.8, { up: 160, push: 120 }], 'bolt', 'boom', { shake: 9 }),
-  void: row(['#ffffff', '#f0d0ff', '#b04af0', '#3c1078'], 'foe', .55, 1, [-130, 170, 2.8, { push: -60, up: 80 }], 'bolt', 'slam', { shake: 9 }), bloom: row(['#ffffff', '#ffe6f6', '#ff8ad0', '#a8287c'], 'foe', .3, 1, [-100, 150, 2.6, { up: 150, push: 60 }], 'bolt', 'boom')
+  cleave: row(STEEL, 'self', .16, .6, [0, 230, 2, { push: 150 }], 'swing', 'spell-blade'), quake: row(GOLD, 'front', .18, .8, [-10, 230, 2.6, { up: 240, push: 60 }], 'swing', 'spell-earth', { shake: 11, chips: 1 }),
+  gash: row(['#ffffff', '#ffd9d0', '#ff5a48', '#94142c'], 'foe', .12, .6, [-50, 80, 2.6, { push: 40 }], 'swing', 'spell-blade'), whirl: row(STEEL, 'self', .2, 1, [-60, 150, 2, { push: 170, up: 60 }], 'swing', 'spell-wind'),
+  roar: row(GOLD, 'self', .16, .8, [0, 270, 1.6, { push: 330 }], 'thump', 'spell-earth', { shake: 8 }), flame: row(FIRE, 'self', .2, .9, [0, 250, 2.6, { push: 90 }], 'bolt', 'spell-fire'),
+  split: row(LEAF, 'self', .2, .55, [0, 420, 1.9, { push: 80 }], 'bow', 'spell-volley'), rain: row(['#ffffff', '#ffe3c0', '#f0a04a', '#94481a'], 'foe', .34, .9, [-90, 150, 2.2, { push: 20 }], 'bow', 'spell-volley'),
+  snare: row(LEAF, 'foe', .24, 1.1, [-70, 120, 1.8, { up: 40 }], 'bow', 'spell-earth', { chips: 1 }), pierce: row(['#ffffff', '#ffe0ea', '#ff5f8a', '#96184a'], 'self', .12, .5, [0, 700, 2.4, { push: 120 }], 'bow', 'spell-volley'),
+  gale: row(WIND, 'foe', .2, 1, [-70, 130, 2, { up: 330, push: 60 }], 'bow', 'spell-wind'), star: row(GOLD, 'foe', .4, .9, [-90, 140, 3, { up: 220, push: 70 }], 'bow', 'slam', { shake: 11, chips: 1 }),
+  spark: row(['#ffffff', '#e0f6ff', '#5ec8ff', '#1f58c4'], 'self', .1, .5, [0, 330, 1.9, { push: 30, up: 60 }], 'bolt', 'spell-storm'), roots: row(LEAF, 'foe', .24, 1.1, [-70, 130, 2, { up: 90 }], 'thump', 'spell-earth', { chips: 1 }),
+  moon: row(['#ffffff', '#eef0ff', '#a8b4ff', '#4a4ac0'], 'foe', .2, .95, [-60, 80, 2.2, { push: 20 }], 'bolt', 'spell-arcane'), ember: row(FIRE, 'foe', .32, .8, [-70, 120, 2.8, { up: 160, push: 120 }], 'bolt', 'spell-fire', { shake: 9 }),
+  void: row(['#ffffff', '#f0d0ff', '#b04af0', '#3c1078'], 'foe', .55, 1, [-130, 170, 2.8, { push: -60, up: 80 }], 'bolt', 'spell-arcane', { shake: 9 }), bloom: row(['#ffffff', '#ffe6f6', '#ff8ad0', '#a8287c'], 'foe', .3, 1, [-100, 150, 2.6, { up: 150, push: 60 }], 'bolt', 'spell-arcane')
 }
 /** The magic of the realms: a spell that carries one takes on its colours, and leaves something of it behind where it lands (drawElement). */
 export const ELEMENTS = {
   nature: ['#ffffff', '#efffb0', '#6fd63a', '#1d6b2a'], frost: ['#ffffff', '#dff8ff', '#62d2ff', '#1c5fb0'], fire: ['#ffffff', '#ffe98a', '#ff7a1e', '#a81e10'], shadow: ['#ffffff', '#e6c8ff', '#8b3df0', '#2a0c56'], arcane: ['#ffffff', '#ffd9fb', '#ff5fd2', '#6a1fa8']
 }
+/** What a spell with that magic sounds like when it lands. Nature leaves it as it was. */
+const SOUNDS = { frost: 'spell-frost', fire: 'spell-fire', shadow: 'spell-arcane', arcane: 'spell-arcane' }
 const colours = (id, el) => ELEMENTS[el] || SPELLS[id].c
 const size = stars => 1 + stars * .11
 /** Begins one. name: already in the language of the player, stars: how far it has come. */
 export function castSpell(f, { id, name, stars = 0, el }, foe) {
   const s = SPELLS[id], c = colours(id, el), x = s.on === 'foe' ? foe.x : s.on === 'front' ? f.hx + 54 : f.hx + 10; f.ring(s.ring); if (name) f.say2(f.hx + 6, GY - 112, name, c[2])
-  f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 100 + stars * 14, life: .4 }); f.p({ k: 'circle', x: f.hx, y: GY + 2, c: c[2], s: 38 + stars * 3, life: .7, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: s.life, s: size(stars), stars, el, seed: $r(9) })
+  f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 100 + stars * 14, life: .4 }); f.p({ k: 'circle', own: 1, x: f.hx, y: GY + 2, c: c[2], s: 38 + stars * 3, life: .7, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: s.life, s: size(stars), stars, el, seed: $r(9) })
   f.dues.push({ t: s.at, go() {
-    f.ring(s.land); const [a, b, d, o] = s.hit, z = size(stars), at = s.on === 'foe' ? x : Math.min(foe.x, x + 130); for (const e of f.E) if (e.hp > 0 && e.x > x + a * z && e.x < x + b * z) f.hurt(e, d * (1 + stars * .1), o)
-    f.shake = Math.max(f.shake, (s.shake || 5) + stars * .6); f.flash = Math.max(f.flash, .08 + stars * .02); if (s.on === 'foe') f.p({ k: 'ring', x, y: GY - 14, c: c[2], s: 14 * z, life: .35 })
+    f.ring(SOUNDS[el] ?? s.land); const [a, b, d, o] = s.hit, z = size(stars), at = s.on === 'foe' ? x : Math.min(foe.x, x + 130); for (const e of f.E) if (e.hp > 0 && e.x > x + a * z && e.x < x + b * z) f.hurt(e, d * (1 + stars * .1), o)
+    f.shake = Math.max(f.shake, (s.shake || 5) + stars * .6); f.flash = Math.max(f.flash, stars * .025); if (s.on === 'foe') f.p({ k: 'ring', x, y: GY - 14, c: c[2], s: 14 * z, life: .35 })
     f.many(9 + stars * 3, () => { const q = $r(TAU), v = $r(140, 420 + stars * 40); return { k: 'twinkle', x: at, y: GY - 34, c: Math.random() < .7 ? c[2] : '#ffffff', vx: Math.cos(q) * v, vy: Math.sin(q) * v - 40, d: 4, g: 120, s: $r(5, 13), life: $r(.35, .8), rot: $r(-.4, .4) } })
     if (el) { f.p({ k: 'skill', id: 'element', el, x: at, y: GY, life: .95, s: .8 + stars * .09, stars, seed: $r(9) }); f.p({ k: 'circle', x: at, y: GY + 2, c: c[2], s: 44 * z, life: .8, vr: -1.4 }); if (el === 'frost' || el === 'nature') f.many(8 + stars, () => ({ k: 'shard', x: at + $r(-40, 50), y: GY - $r(10, 70), c: c[Math.random() < .5 ? 1 : 2], vx: $r(-190, 220), vy: $r(-360, -120), g: el === 'frost' ? 900 : 320, s: $r(3, 8), rot: $r(TAU), vr: $r(-10, 10), life: $r(.5, 1) })) }
-    if (s.chips) { f.dust(x + 20, 8); f.many(10, () => ({ k: 'shard', x: x + $r(-30, 60), y: GY - 4, c: Math.random() < .6 ? f.R.turf : c[2], vx: $r(-200, 240), vy: $r(-380, -120), g: 900, s: $r(3, 7), rot: $r(TAU), vr: $r(-12, 12), life: $r(.45, .9) })) }
+    if (s.chips) { f.heave(at, .9 + stars * .06); f.many(10, () => ({ k: 'shard', x: x + $r(-30, 60), y: GY - 4, c: Math.random() < .6 ? f.R.turf : c[2], vx: $r(-200, 240), vy: $r(-380, -120), g: 900, s: $r(3, 7), rot: $r(TAU), vr: $r(-12, 12), life: $r(.45, .9) })) }
   } })
 }
 

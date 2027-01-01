@@ -187,6 +187,19 @@ const SHOWS = {
       for (const act of acts) { const cv = document.createElement('canvas'), f = new Duel(cv, { calm: true, realm: i, race: who, tier: 2, might: 200, kits, champ: { race: r.race, gear: r.worn }, room: { w: 390, h: 330, d: 1 } }); f.draw(); f.going = true; f.list = []; f.follow = () => {}; f[act]({ i: 0, text: '12,480', top: false }); let n = 0; for (const s of act === 'finale' ? [.6, 1.1, 1.4, 1.8, 3.4] : [.1, .28, .4, .5, .75]) { for (; n < s * 60; n++) { f.step(1 / 60); if (f.atk || n % 4 === 0) f.draw() } f.draw(); mk(390, 330).getContext('2d').drawImage(cv, 0, 0, 390, 330) } f.dispose() }
     }
   },
+  /** The blows that sound heaviest, moment by moment: an ordinary hit, a critical one, a slam, a great slam, a boss that steps in, the gust in a new realm and a boss that falls. Also says how much of a minute the picture shakes and flashes. */
+  blows: async () => {
+    const kit = { ...SET(2), weapon: 'runeblade', off: undefined }, race = 'human', sheet = { miss: 0, dodge: .12, parry: .1, block: .15, health: 480, absorb: .2, dps: 34, crit: .2, spellCrit: .2 }, run = (f, s) => { for (let i = Math.round(s * 60); i > 0; i--) f.step(1 / 60) }
+    for (const r of [0, 4, 5]) { await sight(r); await need([...heroPieces(hero(race), kit), ...lairPieces('dawn', r, true)]) }
+    const scene = (r, boss, w = 390, h = 330) => { const f = new Fight(mk(w, h), { fixed: 1, app: true, tier: 1, realm: r, gear: kit, race, might: 200, moves: ['Woodcutter'] }); f.sheet = sheet; f.stage = { wave: 1, part: .4, boss }; f.E = []; f.P = []; f.card = 0; f.guard = 99; if (!boss) { f.wave = -1; f.spawn(f.hx + 92, false) } f.E.forEach(e => { e.hp = e.max = 99; e.near = true }); return f }, shown = f => { f.word = null; f.card = 0; f.draw() }
+    const luck = Math.random, crit = (f, n) => { Math.random = () => n; f.hurt(f.E[0], 1, { proc: 0 }); Math.random = luck; f.stop = .05 }
+    for (const n of [.5, .01]) for (const at of [.02, .05, .09, .15, .25]) { const f = scene(0, false); run(f, .1); f.atk = null; crit(f, n); run(f, at); shown(f) }
+    for (const big of [0, 1]) for (const at of [.03, .1, .2, .35, .6]) { const f = scene(4, false); run(f, .1); f.big = big; f.event({ n: 'slam', m: {} }, [0, 'quake']); run(f, at); shown(f) }
+    for (const at of [.1, .3, .55, .9, 1.4]) { const f = scene(5, true); f.begun = true; f.spawn(undefined, true); run(f, at); shown(f) }
+    for (const r of [0, 4, 5]) for (const at of r ? [.3, .7] : [.3]) { const f = scene(r, false); f.pace = 1; f.enter(r); run(f, at); shown(f) }
+    for (const at of [.1, .4, .8, 1.1, 1.2, 1.35, 1.5, 1.75, 2, 2.5]) { const f = scene(5, true); f.spawn(f.hx + 190, true); run(f, 1.2); f.P = []; const e = f.E[0]; e.hp = 0; f.kill(e, 262 - FOE[e.k].h * e.s, FOE[e.k]); run(f, at); shown(f) }
+    { const c = document.createElement('canvas'); c.width = 390; c.height = 330; const procs = { over: 1, quake: 1, bleed: 1, cleave: 1 }, n = { shake: 0, strong: 0, flash: 0, flashes: 0 }; let was = 0; for (const p of [null, procs]) { const f = new Fight(c, { app: true, tier: 1, realm: 0, gear: kit, race, might: 200, lite: false }); f.sheet = sheet; f.procs = p; f.on(1, .4, false); for (const k in n) n[k] = 0; for (let i = 0; i < 3600; i++) { f.step(1 / 60); n.shake += (f.shake > 1.5) / 36; n.strong += (f.shake > 5) / 36; n.flash += (f.flash > .05) / 36; if (f.flash > was + .03) n.flashes++; was = f.flash } console.log(`a minute ${p ? 'with' : 'without'} talents: ` + Object.entries(n).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')) } }
+  },
   /** Every realm in the middle of a fight, then its boss. */
   fights: async () => { for (let r = 0; r < 7; r++) { await battle(RACES[r % 6], { ...SET(r), ...arms[r % arms.length] }, r, false); await battle(RACES[(r + 3) % 6], arms[(r + 2) % arms.length], r, true) } }
 }

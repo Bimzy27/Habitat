@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { RUNES } from '../rules/runes'
 import { TOPICS } from '../rules/workshop'
 import { coins, COINS } from '../rules/coin'
 import { firstOath } from '../rules/oath'
@@ -7,7 +8,7 @@ import { fmt, today } from '../../lib/dates'
 import { firstTime, leaveLab, lookAgain, realNow, setClock } from '../../lib/lab'
 import { flush, get, readReal, set, useStore } from '../../lib/store'
 import { Sheet } from '../../components/ui'
-import { allPets, build, doToday, findPet, finishWork, toLast, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, allOaths, toFort, toFriends, toOath, toRival, toSigil, toChapter, toCrafts, toFull, toForms, toHunt, toRanks, toStock, toTrade, toLevel, toLoss, toMastery, toPurse, toRelic, toSpells, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
+import { allPets, build, doToday, findPet, finishWork, toLast, give, LAST, maxed, type Moment, openAll, playDays, PROFILES, spend, take, toForge, allOaths, toFort, toFriends, toOath, toRival, toRunes, toSigil, toChapter, toCrafts, toFull, toForms, toHunt, toRanks, toStock, toTrade, toLevel, toLoss, toMastery, toPurse, toRelic, toSpells, toSpoils, toTreats, toWave, undoToday } from '../rules/lab'
 import { MARKS } from '../rules/deeds'
 import { sworn, VOWS } from '../rules/chapters'
 import { TRADES } from '../rules/trades'
@@ -81,7 +82,7 @@ function Hero({ s }: { s: State }) {
     <Part title="Store"><ul className="rows"><Dial name="Gems" value={gemsOf(g)} step={100} max={1e6} set={n => play(x => toPurse(x, 'g', n - gemsOf(x)))} /><Dial name="Streak shields" value={tokensOf(g, 'shield')} max={99} set={n => play(x => toPurse(x, 's', n - tokensOf(x, 'shield')))} /><Dial name="Streak pauses" value={tokensOf(g, 'pause')} max={99} set={n => play(x => toPurse(x, 'p', n - tokensOf(x, 'pause')))} /></ul>
       <div className="prow"><PixelButton onClick={() => play(forgetPacks)}>Forget supporter packs</PixelButton></div><p>The Store tab only shows here. Packs are announced after a week of full days, and paying is pretended.</p></Part>
     <Part title="Trainer"><ul className="rows">{TRACKS.map(t => <Dial key={t.id} name={t.name} value={g.train[t.id] ?? 0} set={n => rec('train', t.id, n)} />)}</ul></Part>
-    <Part title="Spells"><div className="prow">{[1, 5, 10, 15, 20, 25].map(n => <PixelButton key={n} onClick={() => play(x => toSpells(x, n))}>All at {n}</PixelButton>)}<PixelButton onClick={() => play(x => give(x, ITEMS.filter(i => isArm(i.slot)).map(i => i.id)))}>Give every weapon</PixelButton></div></Part>
+    <Part title="Spells"><div className="prow">{[1, 5, 10, 15, 20, 25].map(n => <PixelButton key={n} onClick={() => play(x => toSpells(x, n))}>All at {n}</PixelButton>)}{RUNES.map((r, i) => <PixelButton key={r} onClick={() => play(x => toRunes(x, i))}>All {r}</PixelButton>)}<PixelButton onClick={() => play(x => toRunes(x, -1))}>No element</PixelButton><PixelButton onClick={() => play(x => give(x, ITEMS.filter(i => isArm(i.slot)).map(i => i.id)))}>Give every weapon</PixelButton></div></Part>
     <Part title="Dungeons"><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 keys</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), true))}>Chest, side won</PixelButton><PixelButton onClick={() => play(y => toSpoils(y, Date.now(), false))}>Chest, side lost</PixelButton></div></Part>
     <Part title="The Oath Weapon"><div className="prow"><PixelButton onClick={() => play(y => ({ ...y, oath: firstOath() }))}>Forget the oath</PixelButton><PixelButton onClick={() => play(y => toOath(y, d, y.oath?.step ?? 0, Date.now()))}>Step ready</PixelButton><PixelButton onClick={() => play(y => toOath(y, d, 5, Date.now()))}>Last step</PixelButton><PixelButton onClick={() => play(y => allOaths(y, Date.now()))}>All three</PixelButton></div></Part>
     <Part title="Weekly challenge"><div className="prow"><PixelButton onClick={() => play(y => toSigil(y, d))}>Win this week</PixelButton><PixelButton onClick={() => play(y => toSigil(y, d, true))}>All sigils</PixelButton></div></Part>

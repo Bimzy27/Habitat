@@ -1,6 +1,7 @@
 import { RACES } from './races'
 import type { Guest } from './invite'
-import { SPELLS } from './spells'
+import { attuneAll, SPELLS } from './spells'
+import { RUNES } from './runes'
 import { hangs, topOf, TOPICS } from './workshop'
 import type { DateKey, State } from '../../lib/types'
 import { addDays, keyOf } from '../../lib/dates'
@@ -115,6 +116,8 @@ export const toChapter = (g: Game, n: number): Game => { const climb = Math.max(
 export const finishWork = (g: Game): Game => g.lab ? { ...g, lab: null, study: { ...g.study, [g.lab.id]: (g.study[g.lab.id] ?? 0) + 1 } } : g
 /** Every upgrade in the workshop above the last one just far enough to open it. */
 export const toLast = (g: Game): Game => ({ ...g, lab: null, study: Object.fromEntries(TOPICS.map(t => [t.id, t.id === 'master' ? 0 : T.study.link])) })
+/** Every spell with the same element, learned for nothing. */
+export const toRunes = (g: Game, i: number): Game => ({ ...g, runes: i < 0 ? undefined : Object.fromEntries(SPELLS.map(s => [s.id, { on: RUNES[i], all: RUNES.map(r => REALMS.findIndex(x => x.school === r)) }])) })
 /** Every spell at this level, whatever it cost. */
 export const toSpells = (g: Game, level: number): Game => ({ ...g, spells: Object.fromEntries(SPELLS.map(s => [s.id, level - 1])) })
 /** Everything there is, for looking at the far end of the game. */
@@ -167,7 +170,7 @@ export function spend(g: Game, today: DateKey, now: number): Game {
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
   }
   for (let i = 0; i < 99; i++) { const l = [...TRADES.map(t => t.id), ...PETS.map(p => `pet-${p.id}` as Setting)].filter(x => canSet(g, x)).sort((a, b) => nextGem(g, a)! - nextGem(g, b)!); if (!l.length) break; g = setGem(g, l[0], now) }
-  g = spellAll(workAll(g, today, now), today); g = marchAll(gather(g, today), view(g, [], today).rate, now); g = duelAll(gather(g, today), view(g, [], today).rate, today, now); g = tradeAll(g, gather(g, today)); g = feedAll(gather(g, today)); return evolveAll(gather(g, today))
+  g = spellAll(workAll(g, today, now), today); g = marchAll(gather(g, today), view(g, [], today).rate, now); g = duelAll(gather(g, today), view(g, [], today).rate, today, now); g = tradeAll(g, gather(g, today)); g = feedAll(gather(g, today)); g = evolveAll(gather(g, today)); return attuneAll(gather(g, today))
 }
 /** Ticks off what is planned for today. keep: the share of habits this player gets done. */
 export function doToday(s: State, now: number, keep = 1): State {

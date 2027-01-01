@@ -111,6 +111,7 @@ export interface Game {
   tree?: string[] // the nodes feathers were spent on (tree.ts)
   uprooted?: number // goes up each time he takes all feathers back. Before 1.36 it was the chapter in which he last did
   spells?: Record<string, number> // levels bought with scrolls, by spell (spells.ts). What is left of the scrolls follows from it
+  runes?: Record<string, { on: string; all: number[] }> // the element each spell carries, and the realms he paid for one (runes.ts)
   heirs?: Record<string, number> // what feathers bought before there was a tree. No longer read, so those feathers are free again
   kept?: string[] // systems he had opened before the waves for them moved
   byname?: string // the title from the Book of Deeds he wears

@@ -1,6 +1,6 @@
 import { TAU, GY, TOP, $r, clamp, mix, EASE } from './util.js'
 import { oval, poly } from './brush.js'
-import { castSpell, drawSpell, SPELLS } from './spells.js'
+import { castSpell, drawElement, drawSpell, SPELLS } from './spells.js'
 import { again } from './procs.js'
 /* The attacks a hero learns in the skill tree of Ascension (rules/tree.ts). They come on their own every few seconds, between his moves, and never ask for a new pose:
    everything here is light and shapes on top of the fight. Flat tones and hard edges, one colour each: [core, light, main, deep]. INK is the outline. */
@@ -27,8 +27,8 @@ export function skilled(f, dt) {
   if (tree && s.big) for (const i of [1, 2]) f.dues.push({ t: i * .24, go: () => use(f, { id: s.id, by: i * (i % 2 ? 58 : 48) }, foe) })
 }
 /** name: what is written over his head, already in the language of the player. */
-export function use(f, { id, name, stars, by = 0 }, foe) {
-  if (SPELLS[id]) return castSpell(f, { id, name, stars }, foe)
+export function use(f, { id, name, stars, el, by = 0 }, foe) {
+  if (SPELLS[id]) return castSpell(f, { id, name, stars, el }, foe)
   const s = SKILLS[id], c = s.c; let x = id === 'ward' ? f.hx + 46 : id === 'road' ? f.hx + 20 : foe.x; x += by; f.ring(s.ring); if (name) f.say2(f.hx + 6, GY - 112, name, c[2])
   f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 120, life: .4 }); f.p({ k: 'circle', x: f.hx, y: GY + 2, c: c[2], s: 42, life: .8, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: id === 'ward' ? .95 : id === 'hoard' ? .8 : .7, s: 1, seed: $r(9) })
   f.dues.push({ t: s.at, go: () => land(f, id, x, c, s) })
@@ -46,7 +46,7 @@ function land(f, id, x, c, s) {
 }
 /** Draws one of them, p.t seconds after it began. */
 export function drawSkill(g, p) {
-  if (SPELLS[p.id]) return drawSpell(g, p)
+  if (p.id === 'element') return drawElement(g, p); if (SPELLS[p.id]) return drawSpell(g, p)
   const s = SKILLS[p.id], c = s.c, u = p.t / p.life, hit = clamp(p.t / s.at), out = clamp((1 - u) * 3.2), a = g.globalAlpha; g.save(); g.translate(p.x, p.y); g.globalAlpha = a * out; g.lineJoin = 'miter'
   const part = (col, pts, line = 0) => { const q = poly(pts); if (line) { g.strokeStyle = INK; g.lineWidth = line; g.stroke(q) } g.fillStyle = col; g.fill(q) }
   if (p.id === 'fury') { // a blade as tall as a house, point first

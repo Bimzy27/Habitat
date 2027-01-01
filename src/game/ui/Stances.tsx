@@ -1,16 +1,19 @@
-import type { ReactNode } from 'react'
-import { ChevronsRight } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
+import { ChevronRight, ChevronsRight } from 'lucide-react'
 import { Gives, Hint } from '../../components/Hint'
 import { burst } from '../../components/juice'
 import { ITEM } from '../rules/items'
 import { spellAll } from '../rules/game'
 import { gather } from '../rules/layers'
-import { effectOf, learn, type SpellView, starsAt, teachers } from '../rules/spells'
+import { attune, DOES, runeWorth } from '../rules/runes'
+import { effectOf, learn, sayKind, type SpellView, starsAt, teachers } from '../rules/spells'
+import { SPOILS } from '../rules/spoils'
+import { SCHOOL, type School } from '../rules/stats'
 import { STANCE, STANCES, type StanceId } from '../rules/stances'
 import { TUNING } from '../rules/tuning'
 import type { Game, View } from '../rules/types'
 import { today } from '../../lib/dates'
-import { HabitIcon } from '../../components/ui'
+import { HabitIcon, Sheet } from '../../components/ui'
 import { Bar, ItemIcon, PixelButton } from './bits'
 import { Level } from './Signs'
 import { short } from './Nameplate'
@@ -29,12 +32,23 @@ const MAX = TUNING.spells.max / TUNING.spells.star
 export const Stars = ({ n }: { n: number }) => <span className="stars" role="img" aria-label={tr('{n} star|{n} stars', { n })}>{Array.from({ length: MAX }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span>
 const Scroll = ({ n }: { n: number }) => <><ItemIcon id="scroll" size={22} />{num(n)}</>
 
+/** The elements for one spell: each says what it adds, and either what it costs or that it is on. */
+function Elements({ x, g, onClose }: { x: SpellView; g: Game; onClose: () => void }) {
+  const { spell: s, runes, rune, stars, level } = x, pick = (school: School) => { play(y => attune(y, s.id, level, school)); burst(document.querySelector('.element .art1'), { n: 26, reach: 120, ring: true }) }
+  return <Sheet title={tr('Element')} onClose={onClose}><div className={`game itemview element${rune ? ` el-${rune}` : ''}`}>
+    <span className="art1"><ItemIcon id={`spell-${s.id}`} size={84} />{rune && <ItemIcon key={rune} id={`rune-${rune}`} size={44} />}</span><h3>{s.name}</h3>
+    <ul>{runes!.map(r => { const { cost: c } = r; return <li key={r.school} className={r.on ? 'on' : ''}><ItemIcon id={`rune-${r.school}`} size={48} hidden={!r.learnt && !r.can} /><span className="wide"><b>{SCHOOL[r.school]}</b><small>{sayKind(DOES[r.school], runeWorth(r.school, stars))}</small></span>
+      {r.on ? <em>{tr('Active')}</em> : <PixelButton spark main={!r.learnt} disabled={!r.learnt && !r.can} label={r.learnt ? `${tr('Use')}: ${SCHOOL[r.school]}` : `${SCHOOL[r.school]}: ${num(c.has)}/${num(c.n)} ${SPOILS[c.realm].name}`} onClick={() => pick(r.school)}>{r.learnt ? tr('Use') : <><ItemIcon id={SPOILS[c.realm].id} size={26} />{num(Math.min(c.has, c.n))}/{num(c.n)}</>}</PixelButton>}</li> })}</ul>
+  </div></Sheet>
+}
 function Row({ x, g, v }: { x: SpellView; g: Game; v: View }) {
+  const [open, setOpen] = useState(false)
   const { spell: s, level, stars, cost } = x, arms = teachers(s.id), next = (stars + 1) * TUNING.spells.star
   if (!x.known) return <li className="unmet"><ItemIcon id={`spell-${s.id}`} size={56} hidden /><div className="wide"><b>{s.name}</b><small>{tr('Learned from')}</small><span className="arms">{arms.map(a => <ItemIcon key={a} id={a} size={30} hidden />)}<span className="sr">{arms.map(a => ITEM[a].name).join(', ')}</span></span></div></li>
-  return <li className={stars >= MAX ? 'full' : ''}>
+  return <li className={`${stars >= MAX ? 'full' : ''}${x.rune ? ` el-${x.rune}` : ''}`}>
     <Hint className="art1" say={s.name} title={s.name} tip={<><p className="lore">{s.about}</p><Gives list={[{ art: <ItemIcon id={`spell-${s.id}`} size={48} />, big: tr('Level {n}', { n: level }), small: effectOf(s, level) }, ...(level < TUNING.spells.max ? [{ art: <Stars n={starsAt(next)} />, big: tr('Level {n}', { n: next }), small: effectOf(s, next) }] : [])]} /></>}><ItemIcon id={`spell-${s.id}`} size={56} /></Hint>
-    <div className="wide"><b className="signs">{s.name}<Level n={level} /></b><Stars n={stars} /><small>{effectOf(s, level)}</small>{level < TUNING.spells.max && <Bar kind="xp" value={level % TUNING.spells.star} max={TUNING.spells.star} label={tr('{n} level to the next star|{n} levels to the next star', { n: next - level })} />}</div>
+    <div className="wide"><b className="signs">{s.name}<Level n={level} /></b><Stars n={stars} /><small>{effectOf(s, level)}</small>{level < TUNING.spells.max && <Bar kind="xp" value={level % TUNING.spells.star} max={TUNING.spells.star} label={tr('{n} level to the next star|{n} levels to the next star', { n: next - level })} />}
+      {x.runes && g.hunt && <button className={`rune${x.runes.some(r => r.can) && !x.rune ? ' new' : ''}`} aria-label={`${s.name}, ${tr('Element')}: ${x.rune ? SCHOOL[x.rune] : tr('None yet')}`} onClick={() => setOpen(true)}>{x.rune ? <><ItemIcon id={`rune-${x.rune}`} size={28} />{SCHOOL[x.rune]}</> : <><span className="slots5" aria-hidden>{x.runes.map(r => <ItemIcon key={r.school} id={`rune-${r.school}`} size={22} hidden={!r.can} />)}</span></>}<ChevronRight size={18} aria-hidden /></button>}</div>{open && x.runes && <Elements x={x} g={g} onClose={() => setOpen(false)} />}
     {cost !== null && (x.cap ? <span className="wait">{tr('Lv {n}', { n: levelNeeded(level, v.level) })}</span> : <PixelButton spark disabled={!x.can} label={tr('Raise {what}', { what: s.name })} onClick={() => { if (starsAt(level + 1) > stars) burst(document.activeElement, { n: 22, reach: 110, ring: true }); play(y => learn(gather(y, today()), s.id)) }}><Scroll n={cost} /></PixelButton>)}
   </li>
 }

@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { addDays, midnight } from '../../lib/dates'
-import { bank, become, begin, blankGame, fillGame, forgeOf, open, ownedItems, reconcile, settle, takeOff, trainAll, trying, view, wear, wearBest } from './game'
+import { bank, become, begin, blankGame, fillGame, forgeOf, open, ownedItems, reconcile, settle, takeOff, trainAll, trying, turn, view, wear, wearBest } from './game'
 import { tokensOf } from './purse'
 import { itemPoints, itemStats, rankOf } from './gear'
-import { gather, powerOf } from './layers'
+import { gather, layersOf, powerOf } from './layers'
 import { DOLL, ITEM, ITEMS, POSITIONS, RARITIES, slotsFor, STARTER } from './items'
 import { raceOf, RACES } from './races'
 import { ARMS, held, STANCES, weakAt } from './stances'
@@ -106,6 +106,11 @@ describe('who you are', () => {
   it('is chosen once, and changed only for a streak pause, whatever the level', () => {
     const g = become(game(), 'orc', 1); expect(g).toMatchObject({ race: 'orc' }); expect(become(g, 'elf', 1)).toBe(g); const high = { ...g, days: days(1200) }; expect(become(high, 'elf', 1)).toBe(high)
     const on = { ...g, ledger: { x: { p: 1, at: 1 } } }; expect(become(on, 'orc', 1)).toBe(on); const e = become(on, 'elf', 1); expect(e).toMatchObject({ race: 'elf', remade: 1 }); expect(tokensOf(e, 'pause')).toBe(0); expect(become(e, 'orc', 1)).toBe(e)
+  })
+  it('is a man or a woman, free to change at any time, and only to look at', () => {
+    const g = become(game(), 'orc', 1, 'f'), m = turn(g, 'm'); expect(g.as).toBe('f'); expect(m).toEqual({ ...g, as: 'm' }); expect(layersOf(gather(m, D), 1)).toEqual(layersOf(gather(g, D), 1)); expect(become(game(), 'ogre', 1).as).toBe('f')
+    const poor = { ...g, ledger: {} }; expect(turn(poor, 'm').as).toBe('m'); expect(reconcile({ ...m, acted: 2 }, { ...g, acted: 1 }).as).toBe('m')
+    const paid = game({ race: 'elf', as: 'f', remade: 1, acted: 1 }); expect(reconcile(game({ race: 'orc', as: 'm', acted: 9 }), paid)).toMatchObject({ race: 'elf', as: 'f' })
   })
   it('costs one pause when two devices both change it', () => { const g = game({ race: 'orc', ledger: { x: { p: 2, at: 1 } } }), a = become(g, 'elf', 5), b = become(g, 'dwarf', 9); expect(tokensOf({ ...a, ledger: { ...a.ledger, ...b.ledger } }, 'pause')).toBe(1) })
   it('stays changed when an older device was used last', () => { const old = game({ race: 'orc', acted: 9 }), now = game({ race: 'elf', remade: 1, acted: 2 }); for (const [x, y] of [[old, now], [now, old]]) expect(reconcile(x, y)).toMatchObject({ race: 'elf', remade: 1 }) })

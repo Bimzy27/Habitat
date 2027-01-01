@@ -3,7 +3,7 @@ import { form, oval, poly } from './brush.js'
 import { REALMS } from './realms.js'
 import { paintScene, SPEED, TW } from './scenes.js'
 import { MOVES, COMBOS, INSTEAD, WAYS } from './moves.js'
-import { FIGURE } from './heroes.js'
+import { figure } from './heroes.js'
 import { Fx } from './fx.js'
 import { GLOW, gloryOf } from './gear.js'
 import { formOf, kindOf, WINGED } from './painted.js'
@@ -37,7 +37,7 @@ const TRAIL = { raven: ['#9fc8ff', '#3f6fd0'], boar: ['#ffb02e', '#c9361f'], tor
 const DIM = new Set(['amb', 'ash', 'dust', 'twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc', 'spoil', 'rock', 'wave', 'breath', 'crit', 'aw']) // sparks that add nothing to the glow, as in spark() and bit()
 class Fight extends Fx {
   constructor(cv, o = {}) {
-    super(); if (o.race) o.hero = FIGURE[o.race] || 'wanderer'; Object.assign(this, { cv, realm: 0, hero: 'wanderer', gear: {}, tier: 1, journey: true, app: false, might: 100, moves: null, next: null }, o); this.g = cv.getContext('2d', { alpha: !!o.shot }); this.t = this.cam = this.stop = this.shake = this.flash = this.slow = this.gust = this.run = this.pace = this.zoom = this.hits = this.hitT = 0; this.wave = -1
+    super(); if (o.race) o.hero = figure(o.race, o.gear || Object.values(o.kits || {})[0]?.gear); Object.assign(this, { cv, realm: 0, hero: 'wanderer', gear: {}, tier: 1, journey: true, app: false, might: 100, moves: null, next: null }, o); this.g = cv.getContext('2d', { alpha: !!o.shot }); this.t = this.cam = this.stop = this.shake = this.flash = this.slow = this.gust = this.run = this.pace = this.zoom = this.hits = this.hitT = 0; this.wave = -1
     this.heard = []; this.E = []; this.P = []; this.F = []; this.echoes = []; this.trail = []; this.arcs = []; this.shots = []; this.ghosts = []; this.dead = []; this.c = { ...REST }; this.atk = null; this.queue = []; this.past = []; this.buff = { swift: 0, fuel: 0 }; this.card = 0; this.blink = 2; this.low = 1; this.since = 9; this.last = ''
     this.cloak = Array.from({ length: 10 }, () => ({ x: 0, y: GY, px: 0, py: GY })); this.em = document.createElement('canvas'); this.em2 = document.createElement('canvas'); REEL.open(); this.resize(); this.spawn(this.hx + 150)
   }

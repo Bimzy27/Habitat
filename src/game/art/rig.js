@@ -21,7 +21,7 @@ const SIDED = new Set(['sh-rune'])
 const PACK = { banner: { x: -20, y: -4, z: 1.45, a: -.3 }, jar: { x: -21, y: 9, z: 1.1, a: -.12 }, twin: { x: -4, y: 1, z: 1.25 } }
 /** Sorts every picture into its layer: where it sits on its bone, or how its mesh follows two. */
 export function build(T, { weapons, who }) {
-  const n = who.n, A = {}, far = (s, p) => s === 'far' ? p + '~far' : p, put = (layer, name, o) => { (A[layer] ||= {})[name] = o }
+  const n = who.n, l = who.of || n, A = {}, far = (s, p) => s === 'far' ? p + '~far' : p, put = (layer, name, o) => { (A[layer] ||= {})[name] = o }
   /** A stiff piece, held at its own point. */
   const rigid = (layer, name, { s = '', z = 1, sx = 1, key = name, x = 0, y = 0, a = 0, flip = false } = {}) => { const t = T[name]; if (!t) return; put(layer, key, { img: far(s, name), bone: boneOf(layer), x: t.x * z * sx + x, y: t.y * z + y, w: t.w * z * sx, h: t.h * z, a, flip }) }
   /** A whole limb. Points: which bones pull at it, where it lies for each of them, and how strongly. */
@@ -37,9 +37,9 @@ export function build(T, { weapons, who }) {
     for (let j = 0; j + 1 < cuts.length; j++) { const a = j * 3; if (!j || j + 2 === cuts.length) tri.push([a, a + 2, a + 3, a + 5]); else for (const c of [a, a + 1]) tri.push([c, c + 1, c + 3], [c + 1, c + 4, c + 3]) } put('boot-' + s, k, { img: far(s, k), pts, tri }) }
   /** A bracer goes round the lower arm: its wide end to the elbow, the narrow one to the hand. Most are painted lying down, a little tilted. */
   const cuff = (s, k, t) => { const ring = RINGS.has(k); put('cuff-' + s, k, { img: far(s, k), bone: 'fore-' + s, x: -t.w / 2, y: -t.h / 2, w: t.w, h: t.h, a: ring ? -Math.PI / 2 : -.38, flip: !ring, at: [LEN.arm * .5, 0], k: ring ? [.74 * who.w, .8 * who.w] : [.66 * who.w, .85 * who.w] }) }
-  const LEG = ['thigh', 'knee', 'shin', 'ankle'], ARM = ['upper', 'elbow', 'fore'], L0 = T[n + '-leg'], sole = L0.y + L0.h - L0.ankle - 3
+  const LEG = ['thigh', 'knee', 'shin', 'ankle'], ARM = ['upper', 'elbow', 'fore'], L0 = T[l + '-leg'], sole = L0.y + L0.h - L0.ankle - 3
   for (const s of SIDE) {
-    skin('leg-' + s, n + '-leg', s, LEG, LEN.leg); for (const part of ['shin', 'foot']) skin('leg-' + s, n + '-leg', s, LEG, LEN.leg, part); for (const o of ['', '0']) skin('arm-' + s, n + '-arm' + o, s, ARM, LEN.arm); for (const g of ['hammer', 'thrust', 'fist']) rigid('hand-' + s, `${n}-${s}-${g}`, { s, z: s === 'far' ? .9 : 1, key: g })
+    skin('leg-' + s, l + '-leg', s, LEG, LEN.leg); for (const part of ['shin', 'foot']) skin('leg-' + s, l + '-leg', s, LEG, LEN.leg, part); for (const o of ['', '0']) skin('arm-' + s, l + '-arm' + o, s, ARM, LEN.arm); for (const g of ['hammer', 'thrust', 'fist']) rigid('hand-' + s, `${l}-${s}-${g}`, { s, z: s === 'far' ? .9 : 1, key: g })
     for (const k in T) { const t = T[k], z = .74 * who.w; if (/^leg-/.test(k)) { skin('greave-' + s, k, s, LEG, LEN.leg, '', who.w); skin('greave-' + s, k, s, LEG, LEN.leg, 'shin', who.w) } else if (/^sleeve-/.test(k)) skin('arm-' + s, k, s, ARM, LEN.arm, '', who.w); else if (/^fe-/.test(k)) boot(s, k, t); else if (/^wr-/.test(k)) cuff(s, k, t); else if (/^sh-/.test(k)) rigid('pad-' + s, k, { s, z: (s === 'far' ? .72 : .86) * who.w, flip: s === 'far' && SIDED.has(k) }) }
   }
   for (const k in T) { const t = T[k]; if (/^hb-/.test(k)) rigid('hand-near', k, { z: who.w }); else if (/^ha-/.test(k)) rigid('hand-far', k, { s: 'far', z: .86 * who.w }); else if (/^seat-/.test(k)) { const b = T[n + '-body'], f = b.h / 31.74, z = .82 * f; rigid('seat', k, { z, sx: b.w * 1.03 / (t.h > 20 ? t.w - 4 : t.w) / z, y: -3.8 * f }) } else if (/^wa-/.test(k)) rigid('belt', k, { z: .84, sx: who.w }); else if (/^ne-/.test(k)) rigid('neck', k, { z: .8 * who.w }); else if (/^of-/.test(k)) rigid('shield', k) }

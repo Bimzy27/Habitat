@@ -47,8 +47,9 @@ export function seenAt(g: Seen, slot: Slot): string | undefined {
   if (real) return real
   const n = id === REAL || g.oath?.hide ? 0 : grownTo(g, slot); return n ? `oa-${oathAt(slot)!.id}-${n}` : g.worn[slot]
 }
-/** His outfit as everyone sees it, others too. An Oath Weapon goes along as "blade-3-7 bow-1": the kind, its shape, and its name once it has one. */
-export function lookOf(g: Game): Look {
+/** His outfit as everyone sees it, others too, and whether a man or a woman wears it. An Oath Weapon goes along as "blade-3-7 bow-1": the kind, its shape, and its name once it has one. */
+export const lookOf = (g: Game): Look => g.as ? { ...clad(g), as: g.as } : clad(g)
+function clad(g: Game): Look {
   const look: Look = { ...g.worn }, oath: string[] = [], artifact = kindOf(g) && shownAs({ g, effort: effortOf(g) } as Pick<Facts, 'g' | 'effort'>); let same = true, mighty = artifact && `${artifact}-x`
   for (const slot of PLACES) {
     const id = seenAt(g, slot), o = oathForm(id); if (id && shapeOf(id)) { mighty = id.slice(3); continue } if (id === g.worn[slot]) continue

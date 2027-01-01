@@ -1,6 +1,6 @@
 import type { Kind, Slot } from '../rules/types'
 import type { Sheet } from '../rules/stats'
-type Worn = Partial<Record<Slot, string>>
+type Worn = Partial<Record<Slot, string>> & { as?: 'm' | 'f' }
 export interface FightOptions { app?: boolean; fixed?: number; realm?: number; tier?: number; might?: number; moves?: string[] | null; gear?: Worn; race?: string; shot?: [number, number, number] }
 export class Fight {
   constructor(cv: HTMLCanvasElement, o?: FightOptions)

@@ -20,7 +20,7 @@ const lands = n => (MOVES[n].ev.filter(e => ['hit', 'quake'].includes(e[1])).pop
 const ACTS = ['clash', 'rise', 'leap', 'lock', 'arrows', 'spin', 'clash2', 'dash', 'comet', 'lock']
 const NEEDS = { clash: 'chop', clash2: 'sweep', rise: 'rise', leap: 'slam', lock: 'back', spin: 'spin', dash: 'dash', finale: 'wave', arrows: 'volley', comet: 'comet' }
 const ARM = { arrows: 'ranged', comet: 'magic' }
-const BACK = new Set(['smoke', 'crest', 'glow']), UNDER = new Set(['amb', 'crack', 'lines', ...BACK]) // what is drawn behind the sparks, and what comes before those
+const BACK = new Set(['smoke', 'crest', 'glow']), UNDER = new Set(['amb', 'crack', 'lines', 'circle', ...BACK]) // what is drawn behind the sparks, and what comes before those
 const EV = new Set(['arc', 'flat', 'scrape', 'charge']) // what moves may still do on their own
 
 export class Duel extends Fight {
@@ -237,7 +237,7 @@ export class Duel extends Fight {
     const g = this.g, p = this.pose(), stark = this.stark; this.emit = 0; g.save()
     if (stark) { g.fillStyle = stark === 1 ? '#0b0810' : this.fx[1]; g.fillRect(-60, -60, this.V + 120, H + 120); this.near(); const [x, y] = this.mark2; this.bit({ k: 'lines', x, y, s: 60, t: this.frame0, life: 9, seed: 3, cols: stark === 1 ? this.fx : ['#0b0810', '#0b0810', '#0b0810', '#0b0810'] }); this.boss(); const s = this.shot0; if (s && !s.gone) { const c = wash(s.c, 'source-over', stark === 1 ? '#ffffff' : '#0b0810'); g.drawImage(c, s.x + this.hx + this.c.ox - s.px, s.y + this.c.jy * 1.2 - s.J, s.w, s.h); c.width = c.height = 0 } this.bit({ k: 'star', x, y, s: 74, n: 9, t: .1, life: .5, seed: 5, rot: .4, cols: stark === 1 ? ['#ffffff', this.fx[1], this.fx[2], this.fx[2]] : ['#ffffff', '#ffffff', '#0b0810', '#0b0810'] }); g.restore(); return }
     this.back(); { const dark = Math.max(.2, this.dim, this.B.lit * 4.5); g.fillStyle = `rgba(6,3,14,${dark})`; g.fillRect(-60, -60, this.V + 120, H + 120) } this.near()
-    for (const q of this.P) if (q.k === 'crack') this.bit(q); const B = this.B; this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); this.shadow(B.x + 4, (this.champ ? 42 : 58) * (1 - B.z / 260)); this.motes(); for (const q of this.P) if (q.k === 'lines') this.bit(q)
+    for (const q of this.P) if (q.k === 'crack' || q.k === 'circle') this.bit(q); const B = this.B; this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); this.shadow(B.x + 4, (this.champ ? 42 : 58) * (1 - B.z / 260)); this.motes(); for (const q of this.P) if (q.k === 'lines') this.bit(q)
     this.boss(); for (const o of this.ghosts) { g.globalAlpha = .5 * (1 - o.t / .2); g.drawImage(o.c, o.x, o.y, o.w, o.h) } g.globalAlpha = 1; for (const a of this.arcs) if (a.f < 1) this.arc(a); this.glory(this.grand(), this.c.jy); this.figure(p); if (['chop', 'rise', 'slam', 'wave'].includes(this.atk?.n)) this.ribbon(); if (this.look(p).loose) this.outlined(() => this.blade(p)); for (const a of this.arcs) if (a.f === 1) this.arc(a); for (const l of [BACK, null]) for (const q of this.P) if (l ? l.has(q.k) : !UNDER.has(q.k)) this.bit(q)
     g.restore()
   }

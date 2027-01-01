@@ -368,11 +368,11 @@ class Fight extends Fx {
     if (!emit) {
       g.imageSmoothingQuality = this.plain; this.back(); g.imageSmoothingQuality = 'medium'; if (this.slow > 0 || this.ult) { g.fillStyle = 'rgba(5,3,10,.4)'; g.fillRect(-30, -20, this.V + 60, H + 40) }
       this.near();
-      this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); const d = this.pet && this.dog; if (d?.s) this.shadow(d.X, (WINGED.has(d.id) ? 15 : 27) * d.s * (1 - (WINGED.has(d.id) ? 0 : d.z) / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); this.motes()
+      this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); const d = this.pet && this.dog; if (d?.s) this.shadow(d.X, (WINGED.has(d.id) ? 15 : 27) * d.s * (1 - (WINGED.has(d.id) ? 0 : d.z) / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); for (const q of this.P) if (q.k === 'circle') this.bit(q); this.motes()
       for (const e of [...this.E].sort((a, b) => FOE[b.k].r * b.s - FOE[a.k].r * a.s)) this.foe(e); for (const e of this.E) this.plate(e)
       for (const o of this.ghosts) { g.globalAlpha = .45 * (1 - o.t / .2); g.drawImage(o.c, o.x, o.y, o.w, o.h) } g.globalAlpha = 1
       for (const a of this.arcs) if (a.f < 1) this.arc(a); const pal = () => this.companion(d.id, { x: d.X, z: d.z, at: d.at, still: d.still, bite: d.bite, s: d.s }); if (d?.s && !d.far) pal(); this.glory(this.grand(), this.c.jy); this.figure(p); if (d?.s && d.far) pal()
-      for (const o of this.dead) this.corpse(o); this.ribbon(); if (this.look(p).loose) this.outlined(() => this.blade(p)); for (const a of this.arcs) if (a.f === 1) this.arc(a); for (const s of this.shots) this.missile(s); for (const o of this.dead) this.cutGlow(o); for (const q of this.P) if (q.k !== 'amb') this.bit(q)
+      for (const o of this.dead) this.corpse(o); this.ribbon(); if (this.look(p).loose) this.outlined(() => this.blade(p)); for (const a of this.arcs) if (a.f === 1) this.arc(a); for (const s of this.shots) this.missile(s); for (const o of this.dead) this.cutGlow(o); for (const q of this.P) if (q.k !== 'amb' && q.k !== 'circle') this.bit(q)
       g.restore(); g.save(); g.imageSmoothingQuality = this.plain; this.tile(this.set.front, SPEED.front)
     } else {
       this.near(); for (const e of this.E) this.foe(e); for (const o of this.dead) this.cutGlow(o); for (const a of this.arcs) this.arc(a); for (const s of this.shots) this.missile(s); this.ribbon(); if (this.look(p).loose) this.blade(p)

@@ -13,8 +13,9 @@
    },
    "next": {
     "version": "1.46.503",
-    "status": "review",
-    "at": "2026-12-31T08:10:00.000Z"
+    "status": "rollout",
+    "at": "2026-12-31T08:42:00.000Z",
+    "share": 20
    }
   },
   "apk": {
@@ -44,6 +45,14 @@
    "place": "web",
    "version": "1.47.519",
    "status": "live"
+  },
+  {
+   "at": "2026-12-31T08:42:00.000Z",
+   "kind": "note",
+   "place": "play",
+   "version": "1.46.503",
+   "status": "rollout",
+   "share": 20
   },
   {
    "at": "2026-12-31T08:10:00.000Z",

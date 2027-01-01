@@ -1,5 +1,6 @@
 import { useState, type ButtonHTMLAttributes } from 'react'
 import { lookOf } from '../rules/wardrobe'
+import { GLEAM, LiesOver } from './Artifact'
 import { inCoins } from '../rules/coin'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
@@ -51,8 +52,8 @@ export function ItemButton({ g, item, pos, v, ...rest }: { g: Game; item?: Item;
   return <><button {...rest} {...hover} onClick={e => { off(); rest.onClick?.(e) }} />{at && item && <Beside at={at} className="game reads"><Tooltip item={item} g={g} level={v.level} />{!worn && v.owned.has(item.id) && <Compare g={g} item={item} pos={pos ?? slotsFor(item)[0]} level={v.level} />}</Beside>}</>
 }
 /** The stance that shows an item: its own for a weapon, one with a free hand for a shield. */
-const stanceFor = (i: Item, worn: Game['worn']) => STANCES.find(x => x.arm === i.slot)?.id ?? (i.slot === 'off' ? STANCES.find(x => !ITEM[worn[x.arm] ?? '']?.two)?.id : undefined)
-const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { weapon: [1.75, -24, -46], ranged: [1.6, 0, -46], magic: [1.6, 0, -50], head: [3, -4, -62], body: [3, -2, -38], back: [2.2, -14, -44], shoulder: [3, -2, -44], legs: [3.2, 0, -20], feet: [3.4, 0, -14], waist: [3.4, 0, -30], hands: [3, 0, -32], wrist: [3, 0, -36], off: [2.4, 8, -40] }
+export const stanceFor = (i: Item, worn: Game['worn']) => STANCES.find(x => x.arm === i.slot)?.id ?? (i.slot === 'off' ? STANCES.find(x => !ITEM[worn[x.arm] ?? '']?.two)?.id : undefined)
+export const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { weapon: [1.75, -24, -46], ranged: [1.6, 0, -46], magic: [1.6, 0, -50], head: [3, -4, -62], body: [3, -2, -38], back: [2.2, -14, -44], shoulder: [3, -2, -44], legs: [3.2, 0, -20], feet: [3.4, 0, -14], waist: [3.4, 0, -30], hands: [3, 0, -32], wrist: [3, 0, -36], off: [2.4, 8, -40] }
 
 export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; item: Item; pos: Slot; v: View; onClose: () => void }) {
   const has = v.owned.has(item.id), at = slotsFor(item).find(k => g.worn[k] === item.id), n = forgeOf(g, item.id), cost = forgeCost(item, n, g), ore = oreCost(item, n, g), dug = stock(g, 'mine'), art = useArt(), need = levelFor('forge', n), wait = need !== null && v.level < need, show = wear(g, item.id, pos)
@@ -73,18 +74,21 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
 }
 
 /** What fits one place on the sheet: the best first, then what is still out there. */
-export function Fits({ s, g, pos, v }: { s: State; g: Game; pos: Slot; v: View }) {
+export function Fits({ s, g, pos, v, onArtifact }: { s: State; g: Game; pos: Slot; v: View; onArtifact?: () => void }) {
   const [item, setItem] = useState<Item | null>(null), kind = itemSlot(pos), score = trying(g, today()), now = v.power, all = ITEMS.filter(i => i.slot === kind), rows = all.filter(i => v.owned.has(i.id)).map(i => ({ i, on: g.worn[pos] === i.id, by: score(wear(g, i.id, pos).worn) - now })).sort((a, b) => +b.on - +a.on || b.by - a.by), lost = all.filter(i => !v.owned.has(i.id))
   return <>
+    {overlaid(v, pos) && <LiesOver v={v} onOpen={onArtifact} />}
     {rows.length ? <ul className="fits">{rows.map(({ i, on, by }) => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} className={on ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={50} /><span><b>{i.name}{forgeOf(g, i.id) ? ` +${forgeOf(g, i.id)}` : ''}</b><small className="signs"><ItemLevel n={itemLevel(i, forgeOf(g, i.id), v.level)} />{TYPE[i.type]}</small></span><em className={on ? '' : by >= 0 ? 'green' : 'red'}>{on ? tr('Worn') : `${by >= 0 ? '+' : '−'}${Math.abs(by).toLocaleString(locale)}`}</em></ItemButton></li>)}</ul> : <p>{tr('Nothing for this slot yet. Chests fill empty slots first.')}</p>}
     {lost.length > 0 && <><h3>{tr('{n} still to find', { n: lost.length })}</h3><ul className="lost-bag">{lost.map(i => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} onClick={() => setItem(i)} aria-label={tr('{what}, not found yet', { what: i.name })}><ItemIcon id={i.id} size={40} hidden /></ItemButton></li>)}</ul></>}
     {item && <ItemSheet s={s} g={g} item={item} pos={pos} v={v} onClose={() => setItem(null)} />}
   </>
 }
-function SlotSheet({ s, g, pos, v, onClose }: { s: State; g: Game; pos: Slot; v: View; onClose: () => void }) {
+function SlotSheet({ s, g, pos, v, onClose, onArtifact }: { s: State; g: Game; pos: Slot; v: View; onClose: () => void; onArtifact?: () => void }) {
   const art = useArt()
-  return <Sheet title={SLOTS[pos]} onClose={onClose}><div className="game itemview" style={tint(art, v.realm)}><Fits s={s} g={g} pos={pos} v={v} /></div></Sheet>
+  return <Sheet title={SLOTS[pos]} onClose={onClose}><div className="game itemview" style={tint(art, v.realm)}><Fits s={s} g={g} pos={pos} v={v} onArtifact={onArtifact && (() => { onClose(); onArtifact() })} /></div></Sheet>
 }
+/** The artifact weapon, if it lies over this slot. */
+const overlaid = (v: View, k: Slot) => v.artifact && STANCES.find(x => x.id === v.artifact!.weapon.stance)!.arm === k ? v.artifact : null
 /** Everything found so far. */
 export function BagList({ s, g, v }: { s: State; g: Game; v: View }) {
   const [item, setItem] = useState<Item | null>(null), have = [...v.owned].map(id => ITEM[id]).filter(Boolean).sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity)), on = new Set(Object.values(g.worn))
@@ -93,9 +97,9 @@ export function BagList({ s, g, v }: { s: State; g: Game; v: View }) {
 }
 
 /** The figure with every slot around it. On a desktop what fits a slot is listed beside him (onPick), elsewhere it opens over the page. */
-export function PaperDoll({ s, g, v, stance, cheer, picked, onPick }: { s: State; g: Game; v: View; stance: StanceId; cheer: number; picked?: Slot | null; onPick?: (k: Slot) => void }) {
+export function PaperDoll({ s, g, v, stance, cheer, picked, onPick, onArtifact }: { s: State; g: Game; v: View; stance: StanceId; cheer: number; picked?: Slot | null; onPick?: (k: Slot) => void; onArtifact?: () => void }) {
   const [pos, setPos] = useState<Slot | null>(null)
-  const cell = (k: Slot) => { const i = ITEM[g.worn[k] ?? ''], busy = k === 'off' && bothBusy(g.worn), st = STANCES.find(x => x.arm === k); return <ItemButton g={g} item={i} pos={k} v={v} key={k} aria-pressed={onPick && picked === k} className={i ? 'has' : ''} style={{ ['--r' as string]: i ? RARITY[i.rarity].color : undefined }} onClick={() => (onPick ?? setPos)(k)} aria-label={`${SLOTS[k]}: ${i ? `${i.name}, ${RARITY[i.rarity].name}` : tr('empty')}${busy ? `, ${tr('both hands are on the weapon')}` : ''}`}><ItemIcon id={i?.id ?? GHOST[itemSlot(k)]} size={40} hidden={!i || busy} />{st && <span className="badge"><ItemIcon id={`stance-${st.id}`} size={20} /></span>}</ItemButton> }
+  const cell = (k: Slot) => { const over = overlaid(v, k), i = ITEM[g.worn[k] ?? ''], busy = k === 'off' && bothBusy(g.worn), st = STANCES.find(x => x.arm === k); return <ItemButton g={g} item={over ? undefined : i} pos={k} v={v} key={k} aria-pressed={onPick && picked === k} className={i ? 'has' : ''} style={{ ['--r' as string]: over ? GLEAM : i ? RARITY[i.rarity].color : undefined }} onClick={() => (onPick ?? setPos)(k)} aria-label={`${SLOTS[k]}: ${over ? `${over.weapon.name}, ${tr('Artifact weapon')}` : i ? `${i.name}, ${RARITY[i.rarity].name}` : tr('empty')}${busy ? `, ${tr('both hands are on the weapon')}` : ''}`}><ItemIcon id={over ? `aw-${over.kind}-${over.form}` : i?.id ?? GHOST[itemSlot(k)]} size={40} hidden={!over && (!i || busy)} />{st && <span className="badge"><ItemIcon id={`stance-${st.id}`} size={20} /></span>}</ItemButton> }
   return <><div className="doll"><div className="col">{DOLL.left.map(cell)}</div><Portrait className="big-hero" worn={lookOf(g)} stance={stance} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={cheer} shot={[1.4, -12, -58]} /><div className="col">{DOLL.right.map(cell)}</div><div className="low">{DOLL.low.map(cell)}</div></div>
-    {pos && <SlotSheet s={s} g={g} pos={pos} v={v} onClose={() => setPos(null)} />}</>
+    {pos && <SlotSheet s={s} g={g} pos={pos} v={v} onClose={() => setPos(null)} onArtifact={onArtifact} />}</>
 }

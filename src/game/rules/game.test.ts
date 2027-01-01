@@ -101,9 +101,9 @@ describe('the clock', () => {
 describe('layers', () => {
   it('brings everything together in one power', () => {
     const v = view({ ...at(710, { feathers: 40, tree: ['fury-a', 'fury-b', 'fury-c', 'fury-s'], train: { might: 2 }, study: { blade: 1 } }), days: { [D]: { e: 100, p: 0, k: { focus: 100 } } } }, [], D)
-expect(v.layers.filter(l => !l.open || l.mult < .99)).toEqual([]); expect(v.layers.find(l => l.id === 'feathers')!.mult).toBeGreaterThan(1.1); expect(v.power).toBeGreaterThan(view(at(710), [], D).power)
+expect(v.layers.filter(l => l.id !== 'artifact' && (!l.open || l.mult < .99))).toEqual([]); expect(v.layers.find(l => l.id === 'feathers')!.mult).toBeGreaterThan(1.1); expect(v.power).toBeGreaterThan(view(at(710), [], D).power)
   })
-  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 11, 31, 51, 151, 231, 401, 551].map(open)).toEqual([8, 9, 10, 11, 12, 13, 14, 15]); expect(LAYERS).toHaveLength(15) })
+  it('opens them one by one', () => { const open = (w: number) => view(at(w), [], D).layers.filter(l => l.open).length; expect([1, 11, 31, 51, 151, 231, 401, 551, 1801].map(open)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16]); expect(LAYERS).toHaveLength(16) })
   it('ties upgrades to his level, which only habits raise', () => {
     const rich = trainAll({ ...game(), gold: 1e12 }), cap = capOf(rich, 'train'); expect(Object.values(rich.train)).toEqual([cap, cap, cap, cap]); expect(train(rich, 'might')).toBe(rich)
     const g = { ...rich, days: { [D]: { e: 100, p: 0 } } }; expect(train(g, 'might').train.might).toBe(cap + 1)
@@ -156,13 +156,13 @@ describe('gold', () => {
 })
 describe('fits the rest of the app', () => {
   it('says the same with signs as in words', () => { for (const x of [...RELICS, ...TOPICS]) for (const n of [1, 3, 7]) expect(x.effect(n), x.id).toContain(x.short(n).by.match(/[\d.]+%?/)![0]) })
-  it('has a drawing for every item and an item for every drawing', () => expect(Object.keys(ART).filter(k => k !== 'own' && !k.startsWith('oa-')).sort()).toEqual(ITEMS.map(i => i.id).sort()))
+  it('has a drawing for every item and an item for every drawing', () => expect(Object.keys(ART).filter(k => k !== 'own' && !/^(oa|aw)-/.test(k)).sort()).toEqual(Object.keys(ITEM).sort()))
   it('has a painting of every item, and one of it worn if it shows', () => {
     const at = (p: string) => readdirSync(new URL('../../assets/' + p, import.meta.url)).map(f => f.replace('.webp', '')), items = new Set(at('items')), pieces = new Set(at('pieces'))
-    for (const { id, slot } of ITEMS) { expect(items.has(id), id).toBe(true); if (!['ring', 'trinket'].includes(slot)) expect([id, 'w-' + id, 'leg-' + id.slice(3)].some(n => pieces.has(n)), id + ' worn').toBe(true) }
+    for (const { id, slot } of Object.values(ITEM)) { expect(items.has(id) || pieces.has('w-' + id) || pieces.has(id), id).toBe(true); if (!['ring', 'trinket'].includes(slot)) expect([id, 'w-' + id, 'leg-' + id.slice(3)].some(n => pieces.has(n)), id + ' worn').toBe(true) }
     for (let boss = 0; boss < 7; boss++) for (let pose = 0; pose < 12; pose++) expect(pieces.has(`boss${boss}-${pose}`), `boss ${boss}, pose ${pose}`).toBe(true)
   })
-  it('draws every item as grand as its quality', () => { for (const i of ITEMS) expect((ART as Record<string, { g?: number }>)[i.id].g, i.id).toBe(RARITIES.indexOf(i.rarity)) })
+  it('draws every item as grand as its quality', () => { for (const i of Object.values(ITEM)) expect((ART as Record<string, { g?: number }>)[i.id].g, i.id).toBe(RARITIES.indexOf(i.rarity)) })
   it('loads data saved before the game existed, with the hero on top', () => { const { game: _, ...old } = app([]), s = migrate({ ...old, widgets: [{ id: 'calendar', on: true }, { id: 'today', on: false }] }); expect(s.game).toEqual(blankGame()); expect(s.widgets.slice(0, 3)).toEqual([{ id: 'hero', on: true }, { id: 'calendar', on: true }, { id: 'today', on: false }]) })
   it('carries over a hero from before there were waves', () => {
     const old = { start: D, gold: 300, at: T0, worn: { weapon: 'thorn' }, look: { hair: 'braid', skin: 2, lock: 0 }, days: { [D]: { e: 100, p: 120 } }, loot: { 'boss-0': { items: ['thorn', 'antler', 'bark', 'leaf'], gold: 200, at: 1 } }, forge: { thorn: 1 } }

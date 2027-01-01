@@ -33,6 +33,7 @@ html[data-big] {
   .beasts li { grid-template-columns: minmax(0, 1fr); } .beast { min-height: 190px; } .beast canvas { width: 190px; left: calc(50% - 95px); } .hunt header { flex-wrap: wrap; } .beasts .to { flex-wrap: wrap; }
   .folk { grid-template-columns: minmax(0, 1fr); } .folk button { display: flex; justify-content: flex-start; align-items: center; gap: 12px; padding-left: 12px; }
   .panel.work { position: static; } .work header, .work .below, .work .now, .work li button { flex-wrap: wrap; } .work header > div, .work li span, .work .now > span { flex: 1 1 60%; } .works > button > b { font-size: calc(.875rem / var(--big)); }
+  .arttree .panel.talent { position: static; } .forms { grid-template-columns: repeat(2, minmax(0, 1fr)); } .limbs h3 { font-size: calc(1.0625rem / var(--big)); } .limbs i { font-size: calc(.875rem / var(--big)); } .arms3 b { font-size: calc(1.125rem * 1.2 / var(--big)); } .liesover { grid-template-columns: 62px minmax(0, 1fr); } .liesover em { grid-column: 2; }
   .finds.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* What a chest held scrolls together with what to do with it, or there is no room left for either. */
   .trove.at-out .show { padding-inline: 32px; } /* a long name springs out a little wider than it stays */ .trove .many { grid-template-columns: minmax(0, 1fr); } .trove.at-done .in { overflow: hidden auto; } .trove.at-done .show { flex: none; overflow: visible; }

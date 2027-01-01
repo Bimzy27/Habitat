@@ -1,4 +1,4 @@
-/* Pictures of the drawings, in about ten seconds:  npm run art -- heroes | kin | progress | styles | worn | moving | held | oaths | items | foes | falls | lairs | fights | blows | skills | realms | tokens | trades | chests | duel | rivals | sigils | pets | cards   (saved in shots/). With --other, worn, moving and held show the other man or woman of each people. */
+/* Pictures of the drawings, in about ten seconds:  npm run art -- heroes | kin | progress | styles | worn | moving | held | oaths | artifacts | chased | items | foes | falls | lairs | fights | blows | skills | realms | tokens | trades | chests | duel | rivals | sigils | pets | cards   (saved in shots/). With --other, worn, moving and held show the other man or woman of each people. */
 import { writeFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
 const save = arg('save'), shows = process.argv.slice(2).filter(x => !x.startsWith('--') && x !== save), url = await serve('dev'), b = await browser(); let bad = 0

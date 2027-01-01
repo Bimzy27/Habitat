@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { blankGame, reconcile, roll, view } from './game'
 import { gather, powerOf } from './layers'
 import { ITEMS, STARTER } from './items'
+import { chaseAll } from './chase'
+import { artEffort } from './artifact'
 import { firstOath } from './oath'
 import { held, poses } from './stances'
 import { readWorn } from './standing'
@@ -29,6 +31,12 @@ describe('the wardrobe', () => {
     expect(lookOf(g).oath).toBe('blade-3-3 bow-1'); expect(lookOf(dress(g, 'weapon', 'oa-blade-1')).oath).toBe('blade-1 bow-1'); expect(dress(g, 'ranged', 'oa-bow-2')).toBe(g)
     const own = dress(g, 'weapon'); expect(own.looks!.on.weapon).toBe(REAL); expect(held(lookOf(own), 'melee').weapon).toBe('knight'); const back = dress(own, 'weapon', 'oa-blade-3'); expect(back.looks!.on).toEqual({}); expect(lookOf(back)).toEqual(lookOf(g)); expect(poses(lookOf(back))).toBe('melee'); expect(lookOf(plain(g))).toBe(g.worn)
   })
+  it('counts an artifact weapon as what he wears, and keeps its aura under another look', () => {
+    const g = hero(all, { oath: sworn, artifact: { kind: 'axe', from: -artEffort(24), at: 1, tree: {} } }); expect(lookOf(g)).toMatchObject({ artifact: 'axe-3', oath: 'bow-1' }); expect(held(lookOf(g), 'melee').weapon).toBe('aw-axe-3'); expect(chosen(g, 'weapon')).toBeUndefined(); expect(looksFor(g, new Set(all), 'weapon').slice(0, 4).map(x => x.id)).toEqual(['aw-axe-3', 'aw-axe-2', 'aw-axe-1', 'oa-blade-3'])
+    const n = dress(g, 'weapon', 'dragon'), h = held(lookOf(n), 'melee'); expect(h).toMatchObject({ weapon: 'dragon', aura: 'aw-axe-3' }); expect(held(lookOf(n), 'ranged')).not.toHaveProperty('aura'); expect(power(n)).toBe(power(g)); expect(readWorn(lookOf(n))).toEqual(lookOf(n)); expect(held(lookOf(dress(g, 'weapon', 'oa-blade-2')), 'melee').weapon).toBe('oa-blade-2')
+    const young = dress(g, 'weapon', 'aw-axe-1'); expect(held(lookOf(young), 'melee').weapon).toBe('aw-axe-1'); expect(dress(g, 'weapon', 'aw-axe-4')).toBe(g); expect(dress(g, 'weapon', 'aw-bow-1')).toBe(g); expect(dress(n, 'weapon', 'aw-axe-3').looks!.on).toEqual({}); expect(dress(n, 'weapon').looks!.on).toEqual({})
+    const bare = plain(n); expect(held(lookOf(bare), 'melee').weapon).toBe('aw-axe-3'); expect(disguised(bare)).toBe(false); const kit = keep(young, 0), other = { ...kit, artifact: { ...kit.artifact!, kind: 'bow' } }; expect(held(lookOf(other), 'melee').weapon).toBe('oa-blade-3'); expect(held(lookOf(other), 'ranged').weapon).toBe('aw-bow-3')
+  })
   it('keeps an Oath Weapon hidden that was hidden before there was a wardrobe', () => {
     const g = hero(all, { oath: { ...sworn, hide: 1 } }); expect(lookOf(g)).toBe(g.worn); const n = dress(g, 'head', 'crown'); expect(n.oath!.hide).toBeUndefined(); expect(lookOf(n)).toEqual({ ...g.worn, head: 'crown' }); expect(lookOf(dress(g, 'weapon', 'oa-blade-3')).oath).toBe('blade-3-3')
   })
@@ -37,7 +45,7 @@ describe('the wardrobe', () => {
   })
   it('brings a bonus at each mark, which stays', () => {
     const f = (g: Game) => gather(g, D), few = hero(all.slice(0, 60)), g = noteLooks(f(few)); expect(g.looks!.mark).toBe(25); expect(noteLooks(f(g))).toBe(g); expect(looked(g, 'push')).toBe(.05); expect(looked(g, 'chest')).toBe(.15); expect(looked(g, 'all')).toBe(0)
-    const top = noteLooks(f(hero())), lost = { ...top, loot: {} }; expect(top.looks!.mark).toBe(100); expect(noteLooks(f(lost))).toBe(lost); expect(power(top)).toBeGreaterThan(power(hero())); expect(power(top) / power(hero())).toBeLessThan(1.3)
+    const top = noteLooks(f(chaseAll(hero(all, { dig: { from: 0, spent: 0, floor: 1, open: 0, stones: {} }, grove: { trees: [], heart: 0, totems: {}, felled: 0 }, water: { from: 0, spent: 0, log: {} } }), true))), lost = { ...top, loot: {}, dig: null, grove: null, water: null }; expect(top.looks!.mark).toBe(100); expect(noteLooks(f(lost))).toBe(lost); expect(power(top)).toBeGreaterThan(power(hero())); expect(power(top) / power(hero())).toBeLessThan(1.3)
     const chest = { id: 'chest-4', title: '', why: '', grade: 'chest' as const }; expect(roll(chest, g, NOW).gold).toBeCloseTo(roll(chest, few, NOW).gold * 1.15); const title = bookOf(lost, view(lost, [], D)).titles.find(t => t.id === 'wardrobe')!; expect(title.at).toBe(title.of)
   })
   it('joins two devices: the last choice, every outfit and the higher mark', () => {

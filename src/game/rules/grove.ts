@@ -2,6 +2,7 @@ import type { Game, Grove, Tree } from './types'
 import { keepsTrees } from './oath'
 import { type Crew, earn, levelOf } from './trades'
 import { mixedBy } from './jewels'
+import { heartKept, wanting } from './chase'
 import { gift } from './tree'
 import { TUNING as T } from './tuning'
 import { pct, tr } from '../../lib/words'
@@ -9,7 +10,7 @@ import { pct, tr } from '../../lib/words'
 /**
  * Woodcutting is a grove, and a matter of patience. He plants, and every full day of habits adds a ring to each tree that stands. A ripe tree can be felled,
  * or left until it is ancient and worth more. Two different kinds side by side give more than two alike. Waiting never costs a tree anything.
- * What only the grove has: heartwood, carved into the totem of his choice.
+ * What only the grove has: heartwood, carved into the totem of his choice, and ancient trees, carved into items that no chest holds (chase.ts).
  */
 export type WoodId = 'birch' | 'oak' | 'iron'
 export interface Wood { id: WoodId; name: string; rings: number; rich: number; heart: number; opens: number }
@@ -40,14 +41,15 @@ const put = (g: Game, i: number, t: Tree | null, more: Partial<Grove> = {}): Gam
 export const plant = (f: Crew, i: number, k: WoodId): Game => !f.g.grove || i < 0 || i >= plotsOf(f) || f.g.grove.trees[i] || !canPlant(f, k) ? f.g : put(f.g, i, { k, at: f.effort })
 export function fell(f: Crew, i: number): Game {
   const { g } = f, t = treeView(f, i); if (!t || !isRipe(t)) return g
-  return put({ ...g, trades: earn(f, 'wood', Math.floor(t.rings) * T.grove.ring, t.hours) }, i, null, { heart: g.grove!.heart + t.heart, felled: g.grove!.felled + 1, ...(t.age === 'ancient' && { old: (g.grove!.old ?? 0) + 1 }) })
+  return put({ ...g, trades: earn(f, 'wood', Math.floor(t.rings) * T.grove.ring, t.hours) }, i, null, { heart: g.grove!.heart + t.heart, felled: g.grove!.felled + 1, ...(t.age === 'ancient' && { old: (g.grove!.old ?? 0) + 1, aged: { ...g.grove!.aged, [t.kind.id]: (g.grove!.aged?.[t.kind.id] ?? 0) + 1 } }) })
 }
-/** Fells what is ripe, and plants what takes longest wherever there is room, never two of a kind side by side if it can be helped. */
+/** Fells what is ripe, and plants what takes longest wherever there is room, never two of a kind side by side if it can be helped. What the item he saves up for needs comes first, and stands until it is ancient. */
 export function tend(f: Crew): Game {
   if (!f.g.grove) return f.g
-  let g = f.g; for (let i = 0; i < g.grove!.trees.length; i++) if (!keepsTrees(g) || treeView({ ...f, g }, i)?.age === 'ancient') g = fell({ ...f, g }, i)
+  let g = f.g; const standing = (k: WoodId, n = g.grove!.trees.length) => g.grove!.trees.slice(0, n).filter(t => t?.k === k).length
+  for (let i = 0; i < g.grove!.trees.length; i++) { const k = g.grove!.trees[i]?.k; if (treeView({ ...f, g }, i)?.age === 'ancient' || !keepsTrees(g) && !(k && standing(k, i) < wanting(g.grove!, k))) g = fell({ ...f, g }, i) }
   const now = { ...f, g }, able = WOODS.filter(w => canPlant(now, w.id)).reverse()
-  for (let i = 0; i < plotsOf(now); i++) if (!g.grove!.trees[i]) g = plant({ ...f, g }, i, (able.find(w => w.id !== g.grove!.trees[i - 1]?.k && w.id !== g.grove!.trees[i + 1]?.k) ?? able[0]).id)
+  for (let i = 0; i < plotsOf(now); i++) if (!g.grove!.trees[i]) g = plant({ ...f, g }, i, (able.find(w => wanting(g.grove!, w.id) > standing(w.id)) ?? able.find(w => w.id !== g.grove!.trees[i - 1]?.k && w.id !== g.grove!.trees[i + 1]?.k) ?? able[0]).id)
   return g
 }
 /** How many plots wait for him: a ripe tree, or nothing planted. */
@@ -55,9 +57,13 @@ export const waiting = (f: Crew) => f.g.grove ? Array.from({ length: plotsOf(f) 
 export const totemCost = (n: number) => T.grove.carve[0] + T.grove.carve[1] * n
 export function carve(g: Game, id: string, cap: number): Game { const o = g.grove, n = o?.totems[id] ?? 0, cost = totemCost(n); return !o || n >= cap || o.heart < cost || !TOTEMS.some(t => t.id === id) ? g : { ...g, grove: { ...o, heart: o.heart - cost, totems: { ...o.totems, [id]: n + 1 } } } }
 export const totemBoost = (g: Game, id: string) => 1 + (g.grove?.totems[id] ?? 0) * T.grove.totem * (1 + gift(g, 'carve'))
+/** Heartwood there is for totems, once what he saves up for is put aside. */
+export const heartFree = (o: Grove) => o.heart - heartKept(o)
 /** Two devices: what stands follows the one used last (a), like the timber it was turned into. Totems stay. */
 export function joinGrove(a: Grove | null, b: Grove | null): Grove | null {
   if (!a || !b) return a ?? b
   const totems = { ...a.totems }; for (const k in b.totems) totems[k] = Math.max(totems[k] ?? 0, b.totems[k])
-  return { ...a, totems, felled: Math.max(a.felled, b.felled) }
+  const aged = { ...a.aged }; for (const k in b.aged) { const w = k as WoodId; aged[w] = Math.max(aged[w] ?? 0, b.aged![w]!) }
+  const cut = [...new Set([...a.cut ?? [], ...b.cut ?? []])], old = Math.max(a.old ?? 0, b.old ?? 0), { aim, ...rest } = a
+  return { ...rest, totems, felled: Math.max(a.felled, b.felled), ...(old && { old }), ...(Object.keys(aged).length && { aged }), ...(cut.length && { cut }), ...(aim && !cut.includes(aim) && { aim }) }
 }

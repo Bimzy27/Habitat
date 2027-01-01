@@ -8,6 +8,7 @@ import { deedsOn } from '../game/rules/signals'
 import { gemsOf } from '../game/rules/purse'
 import { bestStreak } from '../game/rules/standing'
 import { toolCost, TRADES, tradeView } from '../game/rules/trades'
+import { artOf, effortOf as artEffortOf } from '../game/rules/artifact'
 import { bookOf } from '../game/rules/book'
 import { collected } from '../game/rules/wardrobe'
 import { bookStars, FISH } from '../game/rules/water'
@@ -94,6 +95,8 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
 
   // The Oath Weapon: starts in the fourth week or so, takes about a month of full days, and no deed holds it up for long.
   if (s) { const o = s.s.game.oath, n = s.lines.at(-1)?.n ?? 0, full = s.lines.reduce((a, l) => a + l.effort, 0) / T.fullDay, had = Object.keys(o?.done ?? {}).length * 6 + (o?.kind ? o.step : 0), able = Math.floor(since(s, T.opens.oath) / T.oath.days); add('The Oath Weapon takes a month', n < 45 ? null : !!o && had >= able * .7 - 1, `${s.bot.name} has finished ${had} steps after ${n} days with ${Math.round(full)} full ones, ${Math.max(0, able)} would be the most. Wanted: at least 70% of that.`) }
+  // The artifact weapon: the last tier, so it has to go on for a long time, and whoever spends the points feels a new one every few days.
+  { const a = all.map(b => ({ b, v: b.s.game.artifact && artOf({ g: b.s.game, effort: artEffortOf(b.s.game) }) })).filter(x => x.v), n = a.filter(x => x.v!.level > 1), days = n.map(x => range(keyOf(new Date(x.b.s.game.artifact!.at)), today).length / (x.v!.level - 1)); add('An artifact weapon grows for months', n.length ? days.every(d => d <= 12) && a.every(x => x.v!.left <= 3 || x.b.bot.spends === 'gear') : null, n.length ? `${a.length} bots carry one. A level takes them ${Math.min(...days).toFixed(1)} to ${Math.max(...days).toFixed(1)} days, the furthest is at level ${Math.max(...a.map(x => x.v!.level))}. Wanted: 12 days a level at most, and no more than three points unspent.` : 'nobody has come to wave 1801 yet') }
   // The weekly challenge: won most weeks by who keeps his habits, and by who keeps half of them too, because it goes by their own weeks.
   for (const p of [s, by.half]) if (p) { const x = p.s.game.weekly, n = p.lines.at(-1)?.n ?? 0, won = Object.values(x?.won ?? {}).reduce((a, l) => a + l.length, 0), weeks = x ? Math.floor(range(x.from, today).length / 7) : 0; add(`The weekly challenge suits ${p.bot.name}`, n < 21 ? null : weeks > 0 && won >= Math.floor(weeks * .5), `${p.bot.name} has won ${won} sigils in ${weeks} weeks. Wanted: at least every second week.`) }
   // Rivals: a duel most weeks once they are there, so about a rival a month for who keeps his habits, and never one that cannot be won.
@@ -114,7 +117,7 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   // The Book of Deeds: the first bonus early on, the next ones within reach, and the last page far away.
   if (s) { const n = s.lines.at(-1)?.n ?? 0, at = s.s.game.deeds ?? 0, b = bookOf(s.s.game, view(s.s.game, [], today)); add('The Book of Deeds pays along the way', n < 14 ? null : at >= 10 && (n < 45 || at >= 25) && (n > 120 || at < 100), `${s.bot.name} has filled ${b.n} of ${b.of} pages in ${n} days, and reached the mark at ${at}%. Wanted: the first bonus within two weeks, the second within 45 days, the last not before four months.`) }
   // The wardrobe: the first bonus within two weeks, and always something left to chase for months.
-  if (s) { const n = s.lines.at(-1)?.n ?? 0, at = s.s.game.looks?.mark ?? 0, c = collected(view(s.s.game, [], today).owned); add('The wardrobe fills for months', n < 14 ? null : at >= 10 && (n > 120 || at < 100), `${s.bot.name} has found ${c.n} of ${c.of} items in ${n} days, and reached the mark at ${at}%. Wanted: the first bonus within two weeks, the last not before four months.`) }
+  if (s) { const n = s.lines.at(-1)?.n ?? 0, at = s.s.game.looks?.mark ?? 0, c = collected(s.s.game, view(s.s.game, [], today).owned); add('The wardrobe fills for months', n < 14 ? null : at >= 10 && (n > 120 || at < 100), `${s.bot.name} has found ${c.n} of ${c.of} items in ${n} days, and reached the mark at ${at}%. Wanted: the first bonus within two weeks, the last not before four months.`) }
   // Gems: something to set within the first ten days, and places left for months.
   if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, sets = Object.entries(g.ledger).filter(([k]) => k.startsWith('set-')), first = sets.length ? Math.min(...sets.map(([, e]) => range(g.start!, keyOf(new Date(e.at))).length)) : Infinity, most = TRADES.length * T.jewels.tool.length + PETS.length * T.jewels.collar.length; add('Gems have a use', n < 14 ? null : first <= 10 && (n >= 120 || sets.length < most), `${s.bot.name} set ${sets.length} of ${most} gems in ${n} days, the first on day ${first}, and has ${gemsOf(g)} left. Wanted: the first within 10 days, and places left before day 120.`) }
 

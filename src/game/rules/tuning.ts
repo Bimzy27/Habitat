@@ -54,8 +54,8 @@ export const TUNING = {
   spirit: { today: 0.15, perFlame: 0.01 },
   heart: 0.025, stone: 0.03, horn: 0.015, // all attributes, per level of these relics
   // The wave that brings each system in, one at a time, and after them the later vows (LATER in chapters.ts). Always a wave, never a number of days, asked for by the owner.
-  // Whoever opened something under earlier numbers keeps it (keptOf in chapters.ts). A steady player is at 700 after two weeks, 1100 after three or four, 1400 after a month and 2000 after six to eight weeks. 1801 is kept free for the artifact weapons.
-  opens: { spells: 11, feathers: 31, hunt: 41, relics: 51, weekly: 111, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551, march: 701, hand: 901, oath: 1101, table: 1301, rivals: 1401, old: 1551, twin: 2001 },
+  // Whoever opened something under earlier numbers keeps it (keptOf in chapters.ts). A steady player is at 700 after two weeks, 1100 after three or four, 1400 after a month and 2000 after six to eight weeks.
+  opens: { spells: 11, feathers: 31, hunt: 41, relics: 51, weekly: 111, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551, march: 701, hand: 901, oath: 1101, table: 1301, rivals: 1401, old: 1551, artifact: 1801, twin: 2001 },
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
   cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2), spell: (level: number) => 3 + Math.floor(level * .6) },
   // The trainer (drills.ts). each: of its attribute, per lesson. drills: the wave that opens one, what a lesson adds, and how many times the plain price it costs.
@@ -101,6 +101,10 @@ export const TUNING = {
 
   // Mining. effort: what a strike takes. veins: in a floor of 25 blocks. vein, rubble: hours of ore. deeper: more ore with each floor, up to `deepest`. vault: every so many floors one holds more geodes. stone: one attribute, per level of its stone.
   dig: { effort: 10, start: 10, veins: 5, vein: 11, rubble: 1.2, deeper: 0.02, deepest: 50, vault: 10, vaultGeodes: 3, stone: 0.01 },
+  // Items that are chased (chase.ts). mine: pieces to each, floors between two of them, and one floor more with every so many items. wood: ancient trees (birch, oak, ironwood) and heartwood for each.
+  // fish: perfect pulls for the first chest and more for each after it, perfect: how good a pull that is, and the hours of dawn and dusk, when any pull counts.
+  chase: { mine: { pieces: 3, gap: 3, slower: 2 }, fish: { first: 8, more: 3, perfect: .85, hours: [[5, 8], [17, 20]] },
+    wood: [[2, 0, 0, 3], [3, 0, 0, 4], [2, 1, 0, 5], [1, 2, 0, 6], [0, 3, 0, 8], [3, 2, 0, 9], [1, 4, 0, 10], [6, 2, 0, 12], [0, 3, 1, 14], [0, 3, 2, 16], [2, 2, 2, 18], [0, 0, 4, 20]] as [number, number, number, number][] },
   // Woodcutting. plots: the levels that bring one. ring: hours of timber in each. ancient: twice as old as ripe. carve: heartwood for a totem, and more for each level it has.
   grove: { plots: [1, 1, 1, 8, 16], ring: 10, ancient: 1.25, ancientHeart: 2.5, mixed: 1.2, carve: [4, 3], totem: 0.015 },
   // Fishing. effort: what a bait takes. odds and rich: by kind, everyday to rare. unseen: how much likelier a kind he has not caught yet is. skill: how much of the size is his moment. plain: the moment when the rod is left alone.
@@ -115,6 +119,10 @@ export const TUNING = {
   // blows, walls, stronger, strongest: the fight for the fortress. gold, goods: hours that a stop is worth, captainLoot times that for a captain, fortress: hours for taking one.
   // The Oath Weapon: six steps of so many full days, with gold for that many hours and one deed each. score: what a dungeon run has to reach for the fourth.
   oath: { days: 5, gold: 24, score: 80 },
+  // Artifact weapons (artifact.ts). next: effort from a level to the one after. tree: the level that fills the tree, and forms: those that change its shape. after: what each level past that adds.
+  // own: how much harder its own stance hits at the top. least, lend: how close the other two are brought to the mean, at first and at the top. Without lending, no choice would be felt.
+  // small: points in a small talent. branch: what the damage branches give, the same in all three. third and night: the crowns of the bow and the staff, set so that all three weapons end up within a few waves (tested).
+  artifact: { next: (level: number) => 100 + 18 * level, tree: 35, forms: [1, 12, 24, 35], after: 0.01, own: 1.5, least: 0.7, lend: 0.8, small: 3, branch: { own: 0.02, boss: 0.02, great: [0.1, 0.12] }, third: 0.5, night: 8 },
   // The weekly challenge (weekly.ts). A goal is what the last three weeks usually held, at least `least`, and at most `most` days, `row` in a row, `daily` chests or `runs`. back: how many weeks later one is still counted.
   weekly: { least: 2, most: 5, row: 3, daily: 4, runs: 3, back: 2 },
   // Rivals: a duel every Sunday, won with `less` full days fewer than usual, between least and most. wins: how many beat a rival. won and beaten: hours of gold and goods.

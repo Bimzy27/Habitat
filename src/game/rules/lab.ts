@@ -11,6 +11,7 @@ import { spellAll, ascend, bank, begin, blankGame, delve, forgeCost, forgeOf, op
 import { isFull, offers } from './chapters'
 import { growAll, NODES } from './tree'
 import { ownedItems } from './gear'
+import { carveNext, chaseAll, isChased } from './chase'
 import { ITEM, ITEMS, KINDS, REALMS, RELICS, STARTER } from './items'
 import { gather } from './layers'
 import type { RaceId } from './races'
@@ -23,6 +24,7 @@ import { FORTRESSES, marchAll } from './march'
 import { effortFor, FOES, realmOf } from './spoils'
 import { duelAll, firstRivals, monday } from './rivals'
 import { firstWeekly, noteWeek, THEMES, themeOf } from './weekly'
+import { artEffort, type ArtKind, artLevel, artOf, imbueAll, take as takeArtifact } from './artifact'
 import { firstOath, forgeOath, noteDeed, OATHS, STEPS, swearTo, type OathKind } from './oath'
 import { canSet, nextGem, setGem, type Setting } from './jewels'
 import { discover, evolveAll, feedAll, growthFor, PETS } from './pets'
@@ -73,7 +75,7 @@ export function toMastery(g: Game, today: DateKey, kind: Kind, level: number): G
   return { ...x, days }
 }
 const gift = (g: Game, name: string, l: Partial<Loot>): Game => { let n = 0; while (g.loot[`lab-${name}-${n}`]) n++; return { ...g, loot: { ...g.loot, [`lab-${name}-${n}`]: { items: [], gold: 0, at: g.at, v: 2, ...l } } } }
-export const give = (g: Game, ids: string[]): Game => { const have = ownedItems(g), items = ids.filter(id => id in ITEM && !have.has(id)); return items.length ? gift(g, 'items', { items }) : g }
+export const give = (g: Game, ids: string[]): Game => { const have = ownedItems(g), items = ids.filter(id => id in ITEM && !isChased(id) && !have.has(id)); return items.length ? gift(g, 'items', { items }) : g }
 /** Old chests hold more than they say (see gear.ts), so what is left is written down again. */
 export function take(g: Game, ids: string[]): Game {
   const left = [...ownedItems(g)].filter(id => !ids.includes(id)), loot = Object.fromEntries(Object.entries(g.loot).map(([k, l]) => [k, { ...l, v: 2, items: l.items.filter(i => !ids.includes(i)) }]))
@@ -100,8 +102,12 @@ export function toCrafts(g: Game, today: DateKey, n: number): Game {
 export const toSteps = (g: Game, effort: number, n: number): March => { const m = g.march ?? { from: 0, spent: 0, fort: 0, way: [], siege: 0 }; return { ...m, from: effort - (m.spent + n) * T.fullDay } }
 /** A step of the Oath Weapon with everything it asks for. all: every weapon finished. */
 export const toOath = (g: Game, today: DateKey, step: number, now: number): Game => { const { effort } = gather(g, today), o = { ...g.oath ?? firstOath() }, kind = (o.kind || OATHS.find(k => !o.done[k.id])?.id || '') as OathKind | ''; return kind ? { ...g, gold: Math.max(g.gold, 1e9), oath: { ...o, kind, step: Math.min(STEPS.length - 1, step), from: effort - T.oath.days * T.fullDay, base: 0, at: now, met: 1 } } : g }
+/** An artifact weapon at this level, with every point it has in its tree if all is set. */
+export const toArtifact = (g: Game, today: DateKey, kind: ArtKind, level: number, now: number, all = false): Game => { const f = gather(g, today), n: Game = { ...takeArtifact({ ...f, g: { ...g, artifact: null } }, kind, now) }; n.artifact = { ...n.artifact!, from: f.effort - artEffort(level) }; return all ? imbueAll(n, level) : n }
+/** Its level as it is now, for the dial in the lab. */
+export const artifactLevel = (g: Game, today: DateKey) => g.artifact ? artLevel(gather(g, today).effort - g.artifact.from).level : 1
 /** Everything there is to find, in one pretended chest. */
-export const findAll = (g: Game, now: number): Game => ({ ...g, loot: { ...g.loot, 'lab-items': { items: ITEMS.map(i => i.id), gold: 0, at: now, v: 3 } } })
+export const findAll = (g: Game, now: number): Game => ({ ...chaseAll(g, true), loot: { ...g.loot, 'lab-items': { items: ITEMS.map(i => i.id), gold: 0, at: now, v: 3 } } })
 export const allOaths = (g: Game, now: number): Game => ({ ...g, oath: { ...firstOath(), done: Object.fromEntries(OATHS.map((k, i) => [k.id, { name: i * 2, at: now }])) } })
 /** Before this rival, with so many wins. ready: a duel from last week waits, and what its week asked for is there. */
 export const toRival = (g: Game, today: DateKey, beat: number, wins = 0, ready = false): Game => { const r = { ...firstRivals(today), beat, wins }; if (!ready) return { ...g, rivals: r }; const w = r.seen, days = { ...g.days }; for (let i = 0; i < 7; i++) { const d = addDays(w, i); days[d] = { ...days[d] ?? { p: 0 }, e: Math.max(days[d]?.e ?? 0, T.fullDay) } } return { ...g, days, rivals: { ...r, seen: addDays(w, -7) } } }
@@ -132,9 +138,9 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   for (const t of TRADES) n = toStock(toTrade(n, t.id, 40), t.id, 1e6)
   const all = (l: { id: string }[], v: number) => Object.fromEntries(l.map(x => [x.id, v])); n = { ...n, tools: all(TRADES, 20), halls: all(HALLS, T.cap.hall(60)), dishes: all(DISHES, T.cap.hall(60)) }
   n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
-  n = toRanks(n, 5); n = toSigil(n, today, true); n = toRival(allOaths(toFort(n, today, FORTRESSES.length), now), today, 6)
+  n = toArtifact(n, today, 'axe', 40, now, true); n = toRanks(n, 5); n = toSigil(n, today, true); n = toRival(allOaths(toFort(n, today, FORTRESSES.length), now), today, 6)
   n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, topOf(t)])), spells: Object.fromEntries(SPELLS.map(s => [s.id, T.spells.max - 1])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
-  return mark(gather(allPets(wearBest(learnAll(n, 60), today), today, now, 2), today))
+  return mark(gather(allPets(wearBest(learnAll(chaseAll(n, true), 60), today), today, now, 2), today))
 }
 /** Every pet, at its best. */
 export function allPets(g: Game, today: DateKey, now: number, form = 0): Game {
@@ -164,6 +170,7 @@ export function workOn(g: Game, now: number): Game {
 /** Spends like a sensible player: talents, the best outfit, a profession, then whatever upgrade is cheapest. */
 export function spend(g: Game, today: DateKey, now: number): Game {
   const level = gather(g, today).level; g = wearBest(learnAll(g, level), today)
+  { const f = gather(g, today), a = artOf(f); if (a?.left) g = imbueAll(g, a.level) }
   // The Oath Weapon comes before upgrades, or there would never be gold left for it.
   { const f = gather(g, today), kind = OATHS.find(k => g.oath && !g.oath.done[k.id]); g = f.g.oath?.kind ? forgeOath({ ...f, g }, view(g, [], today).rate, now) : kind ? swearTo({ ...f, g }, kind.id, now) : g }
   if (view(g, [], today).layers.find(l => l.id === 'study')?.open) g = workOn(g, now)
@@ -172,7 +179,7 @@ export function spend(g: Game, today: DateKey, now: number): Game {
     const n = offers.reduce((x, o) => x === g ? o.buy() : x, g); if (n === g) break; g = n
   }
   for (let i = 0; i < 99; i++) { const l = [...TRADES.map(t => t.id), ...PETS.map(p => `pet-${p.id}` as Setting)].filter(x => canSet(g, x)).sort((a, b) => nextGem(g, a)! - nextGem(g, b)!); if (!l.length) break; g = setGem(g, l[0], now) }
-  g = spellAll(workAll(g, today, now), today); g = marchAll(gather(g, today), view(g, [], today).rate, now); g = duelAll(gather(g, today), view(g, [], today).rate, today, now); g = tradeAll(g, gather(g, today)); g = feedAll(gather(g, today)); g = evolveAll(gather(g, today)); return attuneAll(gather(g, today))
+  g = spellAll(workAll(carveNext(g), today, now), today); g = marchAll(gather(g, today), view(g, [], today).rate, now); g = duelAll(gather(g, today), view(g, [], today).rate, today, now); g = tradeAll(g, gather(g, today)); g = feedAll(gather(g, today)); g = evolveAll(gather(g, today)); return attuneAll(gather(g, today))
 }
 /** Ticks off what is planned for today. keep: the share of habits this player gets done. */
 export function doToday(s: State, now: number, keep = 1): State {

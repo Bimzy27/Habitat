@@ -4,11 +4,12 @@ import { duelPieces, heroPieces, lairPieces, need, petPieces, sideOf } from './p
 import { figure } from './heroes.js'
 import { sight } from './scenes.js'
 import { REEL } from './reel.js'
+import { auraPieces } from './artifact.js'
 import { Pot } from '../rules/coin'
 /** What a fight needs before it can show itself: him, the place, and the monsters of this realm. Soldiers come a moment later. */
 /** Who a look is of. Three kits are the same hero with other weapons. */
 const whose = ({ race, gear, kits }) => figure(race, gear || Object.values(kits || {})[0]?.gear)
-const stock = ({ race, gear, kits, hero = whose({ race, gear, kits }), realm, pet, champ }, duel) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => heroPieces(hero, a.gear)) : heroPieces(hero, gear)), ...(champ ? heroPieces(figure(champ.race, champ.gear), champ.gear) : duel ? duelPieces(realm) : [...petPieces(pet?.id), `spoil-${realm}`, ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])])
+const stock = ({ race, gear, kits, hero = whose({ race, gear, kits }), realm, pet, champ }, duel) => Promise.all([sight(realm), need([...(kits ? Object.values(kits).flatMap(a => [...heroPieces(hero, a.gear), ...auraPieces(a.gear)]) : [...heroPieces(hero, gear), ...auraPieces(gear)]), ...(champ ? heroPieces(figure(champ.race, champ.gear), champ.gear) : duel ? duelPieces(realm) : [...petPieces(pet?.id), `spoil-${realm}`, ...lairPieces(sideOf(hero), realm, true).filter(n => /^boss|@/.test(n))])])])
 /* Runs one live fight on a canvas: the clock, what waits its turn, and how fine it is drawn on this phone. It is told things in plain
    messages and never asked anything back, so it works the same in a thread of its own (show-worker.js) as on the page. */
 const WATCHED = new Set(), watch = (show, on) => { if (on) WATCHED.add(show); else WATCHED.delete(show); REEL.hush(!WATCHED.size) }

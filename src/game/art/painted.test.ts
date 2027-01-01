@@ -22,8 +22,8 @@ it('has a painting for everything the professions, relics and the book show', ()
 it('names no picture that is not there', () => {
   const src = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(f => f.isDirectory() ? src(`${d}/${f.name}`) : /\.tsx?$/.test(f.name) && !/\.test\./.test(f.name) ? [`${d}/${f.name}`] : [])
   const named = [...src('src/game/ui'), ...src('src/game/rules'), ...src('src/screens'), ...src('src/components')].flatMap(f => [...readFileSync(f, 'utf8').matchAll(/(?:ItemIcon id="|icon: '|art: ')([a-z0-9-]+)["']/g)].map(m => `${m[1]}`))
-  // Three tiles show something of the day in place of an icon (Features.tsx).
-  expect([...new Set(named)].filter(id => !['daily', 'realm', 'sigil'].includes(id) && !has(id) && !(id in ICONS) && !existsSync(`src/assets/icons/${id}.webp`))).toEqual([])
+  // An artifact weapon shows the painting the hero holds (drawItem). Three tiles show something of the day in place of an icon (Features.tsx).
+  expect([...new Set(named)].filter(id => !['daily', 'realm', 'sigil'].includes(id) && !has(id) && !existsSync(`src/assets/pieces/w-${id}.webp`) && !(id in ICONS) && !existsSync(`src/assets/icons/${id}.webp`))).toEqual([])
 })
 
 it('has a man and a woman of every people, and the one it began with when nothing is said', () => {

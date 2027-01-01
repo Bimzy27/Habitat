@@ -3,6 +3,7 @@ import type { Attr, Build, Sheet } from './stats'
 import type { StanceId } from './stances'
 import type { SpellView } from './spells'
 import type { TradeView } from './trades'
+import type { ArtView } from './artifact'
 import type { PetId, PetView } from './pets'
 
 /**
@@ -15,6 +16,7 @@ import type { PetId, PetView } from './pets'
  *   mine.ts, grove.ts, water.ts  effort -> stones, totems, records   what is played in each profession, and what only it can give
  *   dungeon.ts  streak + effort     ->  runs, goods   doors that ask for a streak, and what a run does to the boss both sides race for
  *   pets.ts     deeds + effort ->  pets, treats  each found by one deed, each pushing along something that is there already. Never Power
+ *   artifact.ts effort from the day he took it -> level, points  the last tier of weapon: lifts all three stances, and a tree of its own read through gift()
  *   spoils.ts   effort + the realm he is in -> spoils, ranks  what the enemies of a realm leave behind, and how much more each kind pays. Never Power
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
  *   weekly.ts   days + rewards     ->  sigils        a theme each week, won with habits, for the nameplate. Only for show
@@ -47,8 +49,8 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 /** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Each stance has a weapon of its own: weapon is the one for melee. */
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
-/** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in wardrobe.ts). sigil: the one on his nameplate (weekly.ts), which only the leaderboard gets. Never saved with the outfit. */
-export type Look = Worn & { oath?: string; sigil?: string; plate?: string; frame?: string; as?: As }
+/** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in wardrobe.ts). artifact: his artifact weapon and its shape, "axe-3", and "axe-3-x" when another look lies over it, so only its aura shows. sigil: the one on his nameplate (weekly.ts), which only the leaderboard gets. Never saved with the outfit. */
+export type Look = Worn & { oath?: string; artifact?: string; sigil?: string; plate?: string; frame?: string; as?: As }
 /** A man or a woman. Every people has both, and nothing but the looks follows from it. */
 export type As = 'm' | 'f'
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
@@ -65,12 +67,12 @@ export interface Entry { g?: number; s?: number; p?: number; pack?: string; /** 
 /** A day on which no streak breaks. A pause covers a few days and remembers the first, so that it counts as one. */
 export type Guard = { k: 'shield' } | { k: 'pause'; from: DateKey }
 /** The mine. from: the effort from which strikes are counted, spent: strikes used, open: blocks broken on this floor, one bit each, stones: found so far, by attribute. */
-export interface Dig { from: number; spent: number; floor: number; open: number; stones: Partial<Record<Attr, number>> }
+export interface Dig { from: number; spent: number; floor: number; open: number; stones: Partial<Record<Attr, number>>; pieces?: number; due?: number; hit?: number } // pieces of chased items found, due: the floor from which the next one lies hidden, hit: the floor of the last one
 /** A tree, and all the effort there was when it was planted. Its rings follow from what came after. */
 export interface Tree { k: 'birch' | 'oak' | 'iron'; at: number }
-export interface Grove { trees: (Tree | null)[]; heart: number; totems: Record<string, number>; felled: number; old?: number } // old: ancient ones felled
+export interface Grove { trees: (Tree | null)[]; heart: number; totems: Record<string, number>; felled: number; old?: number; aged?: Partial<Record<Tree['k'], number>>; cut?: string[]; aim?: string } // old: ancient ones felled, aged: those by kind since items are carved from them, cut: items carved, aim: the one he saves up for
 /** Fishing. log: by kind of fish, how many and the best size from 0 to 1. */
-export interface Water { from: number; spent: number; log: Record<string, { n: number; best: number }> }
+export interface Water { from: number; spent: number; log: Record<string, { n: number; best: number }>; deep?: number } // deep: what perfect pulls and dawn and dusk have added up to
 /** A chapter that is over. c: which climb, f: the feathers it brought, d: the full days of habits in it, v: its vows. */
 export interface Chapter { c: number; f: number; d: number; v: string[] }
 /** Dungeons. from: the effort from which keys are counted, spent: keys used, runs: those of the last weeks, weeks: how the ones that are over ended, s the share of the boss and w whether his side won. */
@@ -79,6 +81,8 @@ export interface Delve { from: number; spent: number; runs: { at: number; door: 
 export interface March { from: number; spent: number; fort: number; way: number[]; siege: number; won?: number[] }
 /** The Oath Weapon. kind: the one he is forging, step: steps finished, from: the effort from which its days are counted, base and at: how often the deed had been done and what time it was when the step began, met: it has been done since. done: the finished ones with their names. hide: he shows his real weapons, from before there was a wardrobe. */
 export interface Oath { kind: string; step: number; from: number; base: number; at: number; met?: 1; hide?: 1; done: Partial<Record<'blade' | 'bow' | 'staff', { name: number; at: number }>> }
+/** The artifact weapon. kind: axe, bow or staff, from: the effort from which its level is counted, tree: points by talent, swaps: how often it became another one, each time for a streak pause. */
+export interface Artifact { kind: string; from: number; at: number; tree: Record<string, number>; swaps?: number }
 /** The wardrobe (wardrobe.ts). on: the look chosen for a place, an item, a shape of an Oath Weapon, '-' for nothing or '=' for the weapon he really holds. kits: outfits he keeps. mark: the highest share of all items found so far, in percent, that brought a bonus. */
 export interface Looks { on: Partial<Record<Slot, string>>; kits?: (Partial<Record<Slot, string>> | null)[]; mark?: number }
 /** Rivals. seen: the Monday of the last week whose duel was fought or that came before, beat: rivals beaten, wins: against the one he faces now, won: when each was beaten. */
@@ -90,7 +94,7 @@ export interface Pets { from: number; pal: string; own: Record<string, { at: num
 /** Spoils. e: the effort made in each realm, by its place in REALMS (spoils.ts). */
 export interface Hunt { e: number[] }
 /** part: 0 to 1 through this wave. At a boss it is what habits have wounded it by, which stays. f: seconds into the fight with the boss, or since it threw him back. down: it did, and he fights in the waves before it until he is strong enough. */
-export interface Run { wave: number; part: number; f?: number; down?: boolean }
+export interface Run { wave: number; part: number; f?: number; down?: boolean; /** the next boss falls in one blow (Final Word in artifact.ts) */ word?: boolean }
 export interface Lab { id: string; until: number }
 
 /** Saved and synced. */
@@ -131,6 +135,7 @@ export interface Game {
   delve: Delve | null // the dungeons
   march: March | null // the Long March
   oath: Oath | null // the Oath Weapon
+  artifact: Artifact | null // the artifact weapon, empty until he takes one (artifact.ts)
   looks: Looks | null // the wardrobe: what he shows over his gear
   rivals: Rivals | null // the champions of the other side
   weekly: Weekly | null // the weekly challenge and its sigils
@@ -171,6 +176,7 @@ export interface View {
   keys: number // runs waiting in the dungeons
   steps: number // stops his army can march on
   pets: PetView[]; treats: number; pal: { id: PetId; level: number; form: number } | null // who walks beside him
+  artifact: ArtView | null // his artifact weapon and how far it has come
   trades: TradeView[]; crafts: Record<TradeId, number> // professions, and what waits to be done in each: strikes, trees and plots, bait
   feast: boolean // whether today's habits put the feast on the table
   ascend: number // feathers waiting if he sets out again now

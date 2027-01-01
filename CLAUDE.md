@@ -296,6 +296,7 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
     - Only for show: never Power, gold or goods (tested). A second win turns the sigil gold.
     - How much a goal asks follows from the person's own last three weeks (`usual`), five days at most. Never ask for more habits, less food or more training than usual. A missed week costs nothing.
     - Goals are read from `days`, `loot` and dungeon runs. Saved are only the weeks won, what is worn and what was looked at. `noteWeek` writes a win down and looks two weeks back, because phone data comes in late.
+    - On a nameplate the sigil stands below the place, on the picture to share before the face, never over the face (asked for by the owner, checked by the walk).
     - Themes follow from the date and `FIRST`. The order decides the week, so add new ones to the end, each with a drawing in `art/sigils.js`, plain and gold.
     - The leaderboard gets it as `worn.sigil`, and `readSigil` cleans what comes back.
   - `rules/invite.ts` (`ui/Invite.tsx`, `lib/invite.ts`, `lib/news.ts`, `supabase/migrations/*_invites.sql`) inviting friends, asked for by the owner: who comes through a player's link and makes an account brings the inviter gems when their streak reaches 3, 7 and 30 days, and five friends with a week each bring the Herald's nameplate. Rules to keep:

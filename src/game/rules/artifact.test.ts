@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { artEffort, ARTIFACTS, artLevel, artOf, boonOf, BRANCH_ICONS, imbue, imbueAll, joinArtifact, lent, lift, opened, readArtifact, shownAs, swap, take, TREE, unbind, type ArtKind } from './artifact'
-import { blankGame, reconcile, view } from './game'
+import { ascend, blankGame, reconcile, view } from './game'
 import { toArtifact, toPurse, toWave } from './lab'
 import { lookOf } from './oath'
 import { tokensOf } from './purse'
-import { ascend } from './chapters'
+
 import { held, poses } from './stances'
 import { STARTER } from './items'
 import { TUNING as T } from './tuning'

@@ -34,13 +34,13 @@ const Bonus = ({ short, size = 24 }: { short: Short; size?: number }) => <span c
 /** A row of signs. Once it is open to a tap, that says what the bonus in it does. */
 const Told = ({ say, title, tip, open, children }: { say: string; title: string; tip: ReactNode; open?: boolean; children: ReactNode }) => open ? <Hint className="signs" say={say} title={title} tip={tip}>{children}</Hint> : <span className="signs" role="img" aria-label={say}>{children}</span>
 
-/** An item: its slot, its quality and its level. No tap explains these: picture and name say it, and the item's own page has it in words. */
-export const ItemSigns = ({ item: i, n }: { item: Item; n: number }) => { const q = RARITY[i.rarity].name
-  return <span className="signs" role="img" aria-label={`${q}, ${NOUN[i.slot]}, ${tr('Item level {n}', { n })}`}><SlotSign slot={i.slot} /><em>{q}</em><ItemLevel n={n} /></span> }
-/** A relic: that it is one, its level and what it does. as: what its level counts for, when something makes it stronger. */
-export function RelicSigns({ r, n, as = n, open }: { r: typeof RELICS[number]; n: number; as?: number; open?: boolean }) {
+/** An item: its slot, its quality and its level. A tap says what kind of thing it is, next to the same sign, and nothing else: the rest is plain. */
+export const ItemSigns = ({ item: i, n, open }: { item: Item; n: number; open?: boolean }) => { const q = RARITY[i.rarity].name
+  return <Told open={open} title={i.name} say={`${q}, ${NOUN[i.slot]}, ${tr('Item level {n}', { n })}`} tip={<Gives list={[{ art: <SlotSign slot={i.slot} size={46} />, big: NOUN[i.slot] }]} />}><SlotSign slot={i.slot} /><em>{q}</em><ItemLevel n={n} /></Told> }
+/** A relic: that it is one, its level and what it does. as: what its level counts for, when something makes it stronger. kind: the tap also says that it is a relic, for where that is not the title of the page. */
+export function RelicSigns({ r, n, as = n, open, kind }: { r: typeof RELICS[number]; n: number; as?: number; open?: boolean; kind?: boolean }) {
   const short = r.short(as)
-  return <Told open={open} title={r.name} say={`${tr('Relic, level {n}', { n: num(n) })}. ${r.effect(as)}`} tip={<Gives list={[{ art: <Big short={short} />, big: r.effect(as) }]} />}><RelicSign /><Level n={n} /><Bonus short={short} /></Told>
+  return <Told open={open} title={r.name} say={`${tr('Relic, level {n}', { n: num(n) })}. ${r.effect(as)}`} tip={<Gives list={[...(kind ? [{ art: <RelicSign size={46} />, big: tr('Relic') }] : []), { art: <Big short={short} />, big: r.effect(as) }]} />}><RelicSign /><Level n={n} /><Bonus short={short} /></Told>
 }
 const Big = ({ short }: { short: Short }) => <span className="bonus">{short.to.map(k => <span key={k} className="sign">{GIFTS[k](short.to.length > 1 ? 36 : 46)}</span>)}</span>
 /** A bonus on its own, with its level in front if that is not said beside it. */

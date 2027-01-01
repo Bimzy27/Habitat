@@ -37,9 +37,9 @@ const shine = (id: string) => Math.max(0, RARITIES.indexOf(ITEM[id].rarity) - 1)
 const place = (color: string, i: number) => ({ ['--r' as string]: color, ['--i' as string]: i }) as CSSProperties
 function Relic({ s, id, size, i = 0, open }: { s: State; id: string; size: number; i?: number; open?: boolean }) {
   const r = RELICS.find(x => x.id === id); if (!r) return null
-  const n = relicLevel(s, id); return <li style={place('#7ff0c8', i)}><Prize id={`relic-${id}`} size={size} color={TEAL} level={2} /><strong>{r.name}</strong><RelicSigns r={r} n={n} open={open} /></li>
+  const n = relicLevel(s, id); return <li style={place('#7ff0c8', i)}><Prize id={`relic-${id}`} size={size} color={TEAL} level={2} /><strong>{r.name}</strong><RelicSigns r={r} n={n} open={open} kind /></li>
 }
-const Thing = ({ id, size, level, i = 0, by, on }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong><ItemSigns item={ITEM[id]} n={itemLevel(ITEM[id], 0, level)} />{TEACHES[id] && <em className="teaches"><ItemIcon id={`spell-${TEACHES[id]}`} size={30} />{SPELL[TEACHES[id]].name}</em>}{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
+const Thing = ({ id, size, level, i = 0, by, on, open }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean; open?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong><ItemSigns item={ITEM[id]} n={itemLevel(ITEM[id], 0, level)} open={open} />{TEACHES[id] && <em className="teaches"><ItemIcon id={`spell-${TEACHES[id]}`} size={30} />{SPELL[TEACHES[id]].name}</em>}{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
 
 /** What each quality of find sounds like, from a plain one to a legend. */
 const CHIME = ['found-0', 'found-1', 'found-2', 'found-3', 'legend']
@@ -74,11 +74,14 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   const prizeAt = () => { const q = (show.current!.querySelector('.single .prize') ?? show.current!).getBoundingClientRect(), o = box.current!.getBoundingClientRect(); return { x: q.left - o.left + q.width / 2, y: q.top - o.top + q.height / 2 } }
   useLayoutEffect(() => {
     soon('chest-drop', 'chest-shake', 'chest-burst', 'coin', 'gem', ...CHIME); const d = box.current!, el = nook.current!; if (!d.open) d.showModal(); const t = trove.current = new Trove(cv.current!, still), off = onBack(() => close.current())
-    const fit = () => { const w = d.clientWidth, h = d.clientHeight, b = el.getBoundingClientRect(), o = d.getBoundingClientRect(), size = Math.min(b.width * .74, b.height / 1.04, 330)
+    const fit = () => {
+      // Only a list that is really too tall scrolls. Its own height counts, never the light: the rays of a legend turn far past it, and used to bring up a scroll bar with nothing below.
+      const ul = show.current!.firstElementChild as HTMLElement | null; d.classList.toggle('long', !!ul && d.classList.contains('at-done') && ul.offsetHeight > show.current!.clientHeight + 1)
+      const w = d.clientWidth, h = d.clientHeight, b = el.getBoundingClientRect(), o = d.getBoundingClientRect(), size = Math.min(b.width * .74, b.height / 1.04, 330)
       // It stands a little above the bottom where there is room to spare, so the way up to its find is short.
       t.place(w, h, b.left - o.left + b.width / 2, b.bottom - o.top - 8 - Math.max(0, b.height - 8 - size * BOX.floor / BOX.w) * .6, size); d.style.setProperty('--mouth', `${t.mouth().y - prizeAt().y}px`) }
     aim.current = fit
-    const watch = new ResizeObserver(fit); watch.observe(d); watch.observe(el); fit(); t.drop(list[0].grade); if (!still) sfx('chest-drop', { wait: DROP / 1000 }); landed.current = performance.now() + DROP
+    const watch = new ResizeObserver(fit); watch.observe(d); watch.observe(el); watch.observe(show.current!); fit(); t.drop(list[0].grade); if (!still) sfx('chest-drop', { wait: DROP / 1000 }); landed.current = performance.now() + DROP
     return () => { clearTimeout(timer.current); watch.disconnect(); t.stop(); off() }
   }, [])
   const unseal = (i = turn.i, n = turn.n) => {
@@ -91,13 +94,13 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   // Each find has its moment, longer for the rare ones. A tap goes on to the next.
   useEffect(() => { if (phase !== 'out') return; if (!one) { setPhase('done'); return } const k = rankOfFind(one), h = setTimeout(() => { sfx('gems' in one && k < 4 ? 'gem' : CHIME[k]); const q = prizeAt(); trove.current?.pop(q.x, q.y, colorOfFind(one), k) }, 230); later(() => setAt(at + 1), [1250, 1350, 1600, 2000, 2600][k]); return () => clearTimeout(h) }, [phase, at])
 
-  useLayoutEffect(() => { if (phase === 'out') aim.current() }, [phase, at])
+  useLayoutEffect(() => { if (phase === 'out' || phase === 'done') aim.current() }, [phase, at, turn.i])
   useEffect(() => { if (phase === 'done') toHeading(box.current) }, [phase])
 
   const before = Object.entries(s.game.loot).flatMap(([k, l]) => now.some(x => x.id === k) ? [] : l.items).filter(id => id in ITEM), top = Math.max(0, ...items.map(shine)), first = top > 0 && !before.some(id => shine(id) >= top) ? RARITIES[top + 1] : null
   const put = (g: State['game']) => many ? wearBest(g, today()) : items.reduce((x, id) => wear(x, id), g), key = (g: State['game']) => JSON.stringify(Object.entries(g.worn).sort()), on = key(put(s.game)) === key(s.game), wears = (id: string) => Object.values(s.game.worn).includes(id)
   const score = trying(s.game, today()), power = opened ? score(s.game.worn) : 0, gain = (id: string) => many ? undefined : score(wear(s.game, id).worn) - power, gold = now.reduce((a, x) => a + (s.game.loot[x.id]?.gold ?? 0), 0), gems = now.reduce((a, x) => a + (s.game.loot[x.id]?.gems ?? 0), 0), goods = matsIn(now.flatMap(x => s.game.loot[x.id] ?? []))
-  const card = (f: Find, size: number, i: number) => 'item' in f ? <Thing key={f.item + i} id={f.item} level={level} i={i} by={gain(f.item)} on={!many && wears(f.item)} size={size} /> : 'relic' in f ? <Relic key={f.relic} s={s} id={f.relic} i={i} size={size} open={phase === 'done'} /> : 'gems' in f ? <Gems key="gems" n={f.gems} size={size} i={i} /> : <Goods key="gold" mats={f.mats} size={size} i={i} />
+  const card = (f: Find, size: number, i: number) => 'item' in f ? <Thing key={f.item + i} id={f.item} level={level} i={i} by={gain(f.item)} on={!many && wears(f.item)} size={size} open={phase === 'done'} /> : 'relic' in f ? <Relic key={f.relic} s={s} id={f.relic} i={i} size={size} open={phase === 'done'} /> : 'gems' in f ? <Gems key="gems" n={f.gems} size={size} i={i} /> : <Goods key="gold" mats={f.mats} size={size} i={i} />
   const title = many ? tr('{n} chest opened|{n} chests opened', { n: turn.n }) : r.grade === 'boss' ? tr('{foe} falls', { foe: r.title }) : r.title, size = finds.length > 4 ? 60 : finds.length > 1 ? 76 : 120
   return <dialog ref={box} className={`game trove at-${phase}`} aria-label={title} style={tint(art, realm)} onCancel={e => { e.preventDefault(); onClose() }}>
     {picture && <img className="far" src={picture} alt="" />}

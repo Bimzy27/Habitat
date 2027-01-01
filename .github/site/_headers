@@ -1,6 +1,7 @@
-# The name of these files changes with what is in them, so nobody has to ask twice.
+# The name of these files changes with what is in them, and public/sw.js keeps them for good. Here only an hour, because Cloudflare puts this on the answer "no such file" as well:
+# with a year, whoever asked while a new version was going out could not open the app again.
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=3600
 # The Hub looks here which version is out.
 /version.txt
   Access-Control-Allow-Origin: *

@@ -638,6 +638,11 @@ const WALKS = {
     check(x?.type === 'TypeError' && x.value === 'Broken 1 at […]', 'The report does not say what broke: ' + JSON.stringify(x)); check(!/Grandma|Stretch/.test(JSON.stringify(sent)), 'A report holds something a person typed')
     await button('Settings').click(); const box = page.getByLabel('Send error reports'); await box.scrollIntoViewIfNeeded(); check(await box.isChecked(), 'Reports are off from the start'); await look('faults'); await box.uncheck(); await boom(2); await pause(500); check(sent.length === 1, 'A report went out although they are turned off')
     await page.reload(); await button('Settings').click(); check(!await box.isChecked(), 'The choice is forgotten'); await boom(3); await pause(500); check(sent.length === 1, 'After opening the app again, reports went out although they are turned off'); expected()
+    // A piece of the app that does not arrive. Once is no reason to stay on the logo, and when it never comes the page has to say so.
+    await page.evaluate(() => localStorage.removeItem('streakbound-no-reports')); const piece = /\/assets\/open-[^/]*\.(css|js)$/, here = page.locator('.app'), said = page.getByRole('alert'); let lost = 0
+    for (const kind of ['css', 'js']) { let n = 0; const miss = r => r.request().url().endsWith(kind) && !n++ ? r.fulfill({ status: 404 }) : r.fallback(); await page.route(piece, miss); await page.reload(); await here.waitFor(); check(n > 1, `The ${kind} of the app was not missing, so this shows nothing`); await page.unroute(piece, miss) }
+    check(sent.length === 1, 'A file that came at the second try made a report'); const gone = r => { lost++; return r.fulfill({ status: 404 }) }; await page.route(piece, gone); await page.reload(); await said.waitFor({ timeout: 20000 }); await pause(300); await page.screenshot({ path: 'shots/faults-lost.png' })
+    check(sent.length === 2 && sent[1].meta.page.id === 'open', 'Nobody hears that the app does not open'); const asked = lost; await pause(2500); check(lost === asked, 'The page goes on loading itself without end'); await page.unroute(piece, gone); await button('Try again').click(); await here.waitFor()
   },
   /** From the website's old address to streakbound.com: a save comes along once, is sent for again when it is lost, and never pushes another one aside. */
   async move() {

@@ -42,7 +42,7 @@ export function CreateHero({ s, onBack }: { s: State; onBack?: () => void }) {
     <div className="game go"><PixelButton main onClick={() => setSure(true)}>{tr('Create {hero}', { hero: one(r.name) })}</PixelButton></div>
     {sure && <Sheet title={tr('Locked once you begin')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race, Date.now(), as)); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
       <p className={'game cry ' + r.side}>{SIDES[r.side].cry}</p>
-      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short }, { art: <Face race={race} as={as} size={46} />, big: r.name }, { art: <ItemIcon id="pause" size={46} />, big: spell(TUNING.pause.every, 'day'), small: tr('in a row let you change') }]} />
+      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short }, { art: <Face race={race} as={as} size={46} />, big: r.name }, { art: <ItemIcon id="pause" size={46} />, big: spell(TUNING.pause.every, 'day'), small: tr('in a row earn a pause, and a pause lets you change') }]} />
     </Sheet>}
   </main>
 }
@@ -58,7 +58,7 @@ function Allegiance({ s, onClose }: { s: State; onClose: (changed: boolean) => v
 /** What another people or side costs, and how far the longest streak is from bringing it. */
 export function NextPause({ s, plain }: { s: State; plain?: boolean }) {
   const every = TUNING.pause.every, into = useMemo(() => lead(s, today()), []) % every
-  return <div className="opens"><Gives list={[{ art: <ItemIcon id="pause" size={46} />, big: spell(every, 'day'), small: tr('in a row earn a pause') }]} />
+  return <div className="opens"><Gives list={[{ art: <ItemIcon id="pause" size={46} />, big: spell(every, 'day'), small: tr('in a row with one habit earn a streak pause') }]} />
     <div className="barnum"><Bar kind="wave" value={into} max={every} label={tr('{k} of {n} days to the next one', { k: into, n: every })} /><small>{tr('{k}/{n} days', { k: into, n: every })}</small></div>
     {!plain && <p className="tag"><ItemIcon id="pause" size={24} /><span>{tr('A streak pause also changes your people or side')}</span></p>}</div>
 }

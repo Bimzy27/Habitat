@@ -113,7 +113,7 @@ export function ClansScreen({ s }: { s: State }) {
     load(); const h = setInterval(load, 60_000); document.addEventListener('visibilitychange', load); return () => { clearInterval(h); document.removeEventListener('visibilitychange', load) }
   }, [user, named])
   if (LAB) return <><p className="callout">{tr('Clans are off in the test lab, so nothing from here can reach other players.')}</p><LabBattle s={s} /></>
-  const what = <Gives list={[{ art: <ItemIcon id="layer-clans" size={46} />, big: tr('One clan of your own'), small: tr('and as many as nine others') }, { art: <HabitIcon name="tab-ranks" size={46} />, big: tr('Its own leaderboard'), small: tr('only for its members') }, { art: <ItemIcon id="runeblade" size={46} />, big: tr('A battle every week'), small: tr('against a clan of the other side') }]} />
+  const what = <Gives list={[{ art: <ItemIcon id="layer-clans" size={46} />, big: tr('Lead one clan'), small: tr('and join up to nine more') }, { art: <HabitIcon name="tab-ranks" size={46} />, big: tr('Its own leaderboard'), small: tr('only for its members') }, { art: <ItemIcon id="runeblade" size={46} />, big: tr('A battle every week'), small: tr('against a clan of the other side') }]} />
   if (!user || (b.at && !named)) return <div className="game ranks clans"><section className="join"><h2>{came ? tr('A clan invites you') : tr('Compete with your friends')}</h2>{what}
     {user ? <><p>{tr('Choose the name your clan will know you by.')}</p><div className="prow"><PixelButton main spark onClick={() => setOn('name')}>{tr('Choose your name')}</PixelButton></div></>
       : <div className="prow"><PixelButton main onClick={() => setEnter(true)}>{tr('Sign in or create account')}</PixelButton></div>}</section>
@@ -136,7 +136,7 @@ export function ClansScreen({ s }: { s: State }) {
     </section> : c.at ? <section className="join"><h2>{tr('Compete with your friends')}</h2>{what}</section>
       : c.error ? <div className="callout" role="alert"><p>{c.error}</p><button className="link" onClick={() => see({})}>{tr('Try again')}</button></div> : <p className="wait" role="status">{tr('Calling the heralds…')}</p>}
     {c.at && <div className="prow more">{!leads && c.mine.length < CLAN.each && <PixelButton main={!clan} onClick={() => setOn('make')}>{tr('Start your clan')}</PixelButton>}<PixelButton onClick={() => setOn('code')}>{tr('Join with a code')}</PixelButton>
-      <Ask say={tr('How clans work')} title={tr('Clans')} tip={<Gives list={[{ art: <ItemIcon id="layer-clans" size={46} />, big: tr('One clan of your own'), small: tr('and as many as nine others') }, { art: <HabitIcon name="tab-ranks" size={46} />, big: num(CLAN.members), small: tr('members at most') }]} />} /></div>}
+      <Ask say={tr('How clans work')} title={tr('Clans')} tip={<Gives list={[{ art: <ItemIcon id="layer-clans" size={46} />, big: tr('Lead one clan'), small: tr('and join up to nine more') }, { art: <HabitIcon name="tab-ranks" size={46} />, big: num(CLAN.members), small: tr('members at most') }]} />} /></div>}
     {on === 'make' && <Naming onClose={() => setOn(null)} />}
     {on === 'invite' && clan && <Inviting clan={clan} onClose={() => setOn(null)} />}
     {on === 'manage' && clan && <Manage clan={clan} onClose={() => setOn(null)} onBanner={() => setOn('banner')} />}

@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient, type User } from '@supabase/supabase
 import { CLOUD_KEY, CLOUD_URL, comeBack } from './cloudConfig'
 import { LAB } from './lab'
 import { withApple } from './apple'
-import { listenForGoogle, takes, withGoogle } from './google'
+import { listenForGoogle, takesApple, withGoogle } from './google'
 import { isIOS } from './native'
 import { adopt, combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, startOver, syncOnce } from './engine'
 import { blank, flush, get, getMeta, setBoth, subscribe } from './store'
@@ -19,11 +19,10 @@ export interface Account {
   last: number | null
   choose: boolean // this device and the account both have data
   recovering: boolean // arrived from a password reset email
-  google: boolean // the account service takes Google accounts
-  apple: boolean // and Apple accounts, which only the iPhone app offers
+  apple: boolean // the account service takes Apple accounts, which only the iPhone app offers
   trouble: string // why coming back from Google or an emailed link did not sign in
 }
-let acc: Account = { user: null, phase: 'idle', error: '', last: null, choose: false, recovering: false, google: false, apple: false, trouble: '' }
+let acc: Account = { user: null, phase: 'idle', error: '', last: null, choose: false, recovering: false, apple: false, trouble: '' }
 const subs = new Set<() => void>()
 const put = (p: Partial<Account>) => { acc = { ...acc, ...p }; subs.forEach(f => f()) }
 export const useAccount = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => acc, () => acc)
@@ -80,12 +79,12 @@ export async function choose(how: 'combine' | 'account') {
 
 let timer: ReturnType<typeof setTimeout> | undefined
 const later = (ms = 1500) => { clearTimeout(timer); timer = setTimeout(syncNow, ms) }
-/** Asked when the app starts, and again when someone wants to sign in. Without an answer the button just stays away. */
-export const askGoogle = () => { if (db && !acc.google) takes().then(t => put({ google: t.google, apple: isIOS && t.apple })).catch(() => {}) }
+/** Asked when the app starts, and again when someone wants to sign in. Without an answer the button for Apple just stays away. Google's is always there. */
+export const askApple = () => { if (db && isIOS && !acc.apple) takesApple().then(apple => put({ apple })).catch(() => {}) }
 export const clearTrouble = () => put({ trouble: '' })
 export function startCloud() {
   if (!db) return
-  askGoogle(); listenForGoogle(db, e => put({ trouble: say(e as Error) }))
+  askApple(); listenForGoogle(db, e => put({ trouble: say(e as Error) }))
   const why = came?.get('error_description')
   if (came?.get('error') && why) { if (!/denied/i.test(why)) put({ trouble: say({ message: why, code: came.get('error_code') ?? '' }) }); history.replaceState(null, '', location.pathname) }
   db.auth.onAuthStateChange((event, session) => {
@@ -124,13 +123,6 @@ export const signIn = (email: string, password: string) => run(db!.auth.signInWi
 /** True once signed in. False when the person changed their mind, or the page is leaving for Google. */
 export const signInWithGoogle = async () => { try { return await withGoogle(db!) } catch (e) { throw new Error(say(e as Error)) } }
 export const signInWithApple = async () => { try { return await withApple(db!) } catch (e) { throw new Error(say(e as Error)) } }
-/** Returns true when signed in straight away, false when a confirmation email is on its way. */
-export async function signUp(email: string, password: string): Promise<boolean> {
-  const { data, error } = await db!.auth.signUp({ email, password, options: { emailRedirectTo: comeBack() } })
-  if (error) throw new Error(/already/i.test(error.message) ? tr('That email already has an account. Sign in instead.') : say(error))
-  if (data.user && !data.user.identities?.length) throw new Error(tr('That email already has an account. Sign in instead.'))
-  return !!data.session
-}
 export const sendReset = (email: string) => run(db!.auth.resetPasswordForEmail(email, { redirectTo: comeBack() }))
 export const newPassword = async (password: string) => { await run(db!.auth.updateUser({ password })); put({ recovering: false }) }
 export const skipRecovery = () => put({ recovering: false })

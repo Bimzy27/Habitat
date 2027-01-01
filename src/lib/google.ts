@@ -11,12 +11,11 @@ import { GoogleAccount, isAndroid, isPhone, onOpened } from './native'
  */
 const BACK = 'com.bimzy27.streakbound://signed-in', STORE = 'streakbound-google', VERIFIER = `${STORE}-code-verifier`
 
-/** Which accounts the account service takes. The buttons stay away until it does. */
-export async function takes(): Promise<{ google: boolean; apple: boolean }> {
+/** Whether the account service takes Apple accounts. That button stays away until it does. */
+export async function takesApple(): Promise<boolean> {
   const r = await fetch(`${CLOUD_URL}/auth/v1/settings`, { headers: { apikey: CLOUD_KEY } })
   if (!r.ok) throw new Error(`The account service answered ${r.status}`)
-  const on = (await r.json())?.external
-  return { google: on?.google === true, apple: on?.apple === true }
+  return (await r.json())?.external?.apple === true
 }
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('')
@@ -73,6 +72,7 @@ let left = false
 /** True once signed in, false when the person changed their mind or the page is on its way to Google. */
 export async function withGoogle(db: SupabaseClient): Promise<boolean> {
   if (!isPhone) {
+    if (!navigator.onLine) throw new Error('No network') // or the page would leave for one that cannot load
     const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: comeBack(), queryParams: { prompt: 'select_account' } } })
     if (error) throw error
     return false

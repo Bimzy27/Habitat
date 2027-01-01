@@ -26,6 +26,6 @@ export function Leave() {
         {user ? <><p>{tr('Signed in as {email}', { email: user.email ?? '' })}</p><button className="btn full danger" disabled={busy} onClick={go}>{busy ? tr('One moment…') : tr('Delete my account')}</button></>
           : <button className="btn solid full" onClick={() => setEnter(true)}>{tr('Sign in to continue')}</button>}
         <button className="link" onClick={back}>{tr('Keep my account')}</button></>}
-    {enter && !user && <SignIn first="in" onClose={() => setEnter(false)} />}
+    {enter && !user && <SignIn known onClose={() => setEnter(false)} />}
   </main>
 }

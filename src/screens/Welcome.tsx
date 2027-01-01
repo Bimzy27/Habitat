@@ -48,7 +48,7 @@ function Hello({ hero, onNext }: { hero: boolean; onNext: () => void }) {
       {cloudReady && !account.user && <button className="link" onClick={() => setEnter(true)}>{tr('I already have an account')}</button>}
       {account.user && <p className="note" role="status">{account.phase === 'syncing' ? tr('Getting your profile…') : account.phase === 'offline' ? tr('Signed in, but offline. Your profile will load once you reconnect.') : tr('Signed in as {email}', { email: account.user.email ?? '' })}</p>}</div>
     {away && <Elsewhere onClose={() => setAway(false)} onStay={onNext} />}
-    {enter && <SignIn first="in" onClose={() => setEnter(false)} />}
+    {enter && <SignIn known onClose={() => setEnter(false)} />}
   </main>
 }
 

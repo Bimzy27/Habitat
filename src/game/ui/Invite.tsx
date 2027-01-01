@@ -67,7 +67,7 @@ function Code({ user, streak }: { user: string; streak: number }) {
 }
 
 export function Invite({ s, g, go }: { s: State; g: Game; go: Go }) {
-  const user = useAccount().user?.id, news = useNews(), { v } = useToday(s), { p } = useMe(s, v), named = useBoard().me?.name, [enter, setEnter] = useState<'in' | 'up' | null>(null), streak = bestStreak(s, today()).days
+  const user = useAccount().user?.id, news = useNews(), { v } = useToday(s), { p } = useMe(s, v), named = useBoard().me?.name, [enter, setEnter] = useState(false), streak = bestStreak(s, today()).days
   useEffect(() => { if (user) loadNews(user, streak) }, [user])
   const guests = rowsOf(g, news.friends)
   const packs = packsFor(g, news.friends), n = heralds(g), has = !!plateOf(g), code = news.code ?? (user ? myCode() : null)
@@ -79,7 +79,7 @@ export function Invite({ s, g, go }: { s: State; g: Game; go: Go }) {
       <Nameplate p={{ ...p, worn: { ...p.worn, plate: 'herald' } }} />
       <div className="tolls"><span className="steps10 teal" role="img" aria-label={tr('{n} of {max}', { n, max: T.invite.plate })}>{Array.from({ length: T.invite.plate }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span><b aria-hidden>{n}/{T.invite.plate}</b></div>
       <p className="says">{has ? tr('Everyone sees that you brought your people along.') : tr('{n} friend with 7 days in a row|{n} friends with 7 days in a row each', { n: T.invite.plate })}</p>
-      {LAB ? <p className="note">Links are off in the test lab.</p> : !user ? cloudReady && <div className="prow"><PixelButton main onClick={() => setEnter('up')}>{tr('Create account')}</PixelButton><PixelButton onClick={() => setEnter('in')}>{tr('Sign in')}</PixelButton></div>
+      {LAB ? <p className="note">Links are off in the test lab.</p> : !user ? cloudReady && <div className="prow"><PixelButton main onClick={() => setEnter(true)}>{tr('Sign in or create account')}</PixelButton></div>
         : code ? <><div className="prow"><PixelButton main spark onClick={send}>{tr('Send your link')}</PixelButton></div><p className="mycode">{tr('Your code')} <b>{code}</b></p></> : <p className="wait" role="status">{news.bad ? tr('You are offline. Your link is here once you are connected.') : tr('One moment…')}</p>}</section>
     <section className="craft guests"><h2><Gem size={26} /><span>{tr('Your friends')}</span><small>{guests.length}/{T.invite.friends}</small></h2>
       {packs.length > 0 && <div className="prow"><PixelButton main spark onClick={collect}>{tr('Collect {n}', { n: num(gemsOfPacks(packs)) })}<Gem size={20} /></PixelButton></div>}
@@ -88,6 +88,6 @@ export function Invite({ s, g, go }: { s: State; g: Game; go: Go }) {
     {user && news.open && <Code user={user} streak={streak} />}
     {user && named && <button className="link" onClick={() => go('friends')}>{tr('Add a friend')}</button>}
     {user && !named && <button className="link" onClick={() => go('ranks')}>{tr('Choose a name, so friends know who invites them')}</button>}
-    {enter && <SignIn first={enter} onClose={() => setEnter(null)} />}
+    {enter && <SignIn onClose={() => setEnter(false)} />}
   </div>
 }

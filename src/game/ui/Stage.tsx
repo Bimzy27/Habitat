@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { boonOf } from '../rules/artifact'
-import { lookOf } from '../rules/oath'
+import { lookOf } from '../rules/wardrobe'
 import { coins, COINS, inPurse } from '../rules/coin'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'

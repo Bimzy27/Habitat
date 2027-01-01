@@ -122,10 +122,12 @@ export function imbueAll(g: Game, level: number): Game {
 // ---- how it is seen
 /** Great talents that show in the fight (../art/artifact.js). */
 export const boonOf = (g: Has) => { const k = kindOf(g); return k ? TREE[k].filter(t => t.branch === 0 && t.kind === 'great' && points(g, t.id)).map(t => t.id) : [] }
-/** As others get it: "axe-4", the kind and its shape. */
+/** As others get it: "axe-4", the kind and its shape. "axe-4-x" when another look lies over it: then only its aura and its effects show (wardrobe.ts). */
 export const shownAs = (f: Known): string | undefined => { const v = artOf(f); return v ? `${v.kind}-${v.form}` : undefined }
-export const readArtifact = (s: unknown) => typeof s === 'string' && /^(axe|bow|staff)-[1-4]$/.test(s) ? s : ''
-export const paintingOf = (w: Pick<Look, 'artifact'>) => w.artifact ? `aw-${w.artifact}` : undefined
+export const readArtifact = (s: unknown) => typeof s === 'string' && /^(axe|bow|staff)-[1-4](-x)?$/.test(s) ? s : ''
+export const paintingOf = (w: Pick<Look, 'artifact'>) => w.artifact && !w.artifact.endsWith('-x') ? `aw-${w.artifact}` : undefined
+/** Whose aura stands around him, also under another look. */
+export const auraOf = (w: Pick<Look, 'artifact'>) => w.artifact ? `aw-${w.artifact.slice(0, w.artifact.lastIndexOf('-x') > 0 ? -2 : undefined)}` : undefined
 export const stanceShown = (w: Pick<Look, 'artifact'>): StanceId | null => w.artifact ? ARTIFACT[w.artifact.split('-')[0] as ArtKind]?.stance ?? null : null
 /** Two devices: the one that was changed more often for a pause, or else what the device used last (own) says. Never fewer points than the same weapon has on either. */
 export function joinArtifact(own: Artifact | null | undefined, other: Artifact | null | undefined): Artifact | null {

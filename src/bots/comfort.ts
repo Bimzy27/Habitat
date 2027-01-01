@@ -3,6 +3,7 @@ import type { DayLine } from '../game/rules/dayline'
 import { ranksOf } from '../game/rules/spoils'
 import { addDays, keyOf, midnight, range } from '../lib/dates'
 import { bookOf } from '../game/rules/book'
+import { collected } from '../game/rules/wardrobe'
 import { teaches, TRACKS } from '../game/rules/drills'
 import { view } from '../game/rules/game'
 import { mustHave } from '../game/rules/waves'
@@ -74,6 +75,7 @@ export const SYSTEMS: System[] = [
   { id: 'wood', name: 'Woodcutting', layer: 'wood', unit: 'level', opens: byWave(T.opens.wood), at: trade('wood') },
   { id: 'fish', name: 'Fishing', layer: 'fish', unit: 'level', opens: byWave(T.opens.fish), at: trade('fish') },
   { id: 'book', name: 'Book of Deeds', layer: 'book', unit: '% filled', opens: [3, 21], at: (s, _, v) => { const b = bookOf(s.game, v); return s.game.deeds ? Math.floor(b.n / b.of * 100) : null } },
+  { id: 'wardrobe', name: 'Wardrobe', layer: 'wardrobe', unit: '% found', opens: [3, 21], at: (s, _, v) => { const { n, of } = collected(v.owned); return s.game.looks?.mark ? Math.floor(n / of * 100) : null } },
   { id: 'march', name: 'The Long March', unit: 'fortresses', opens: byWave(T.opens.march), at: s => s.game.march ? s.game.march.won?.length ?? 0 : null },
   { id: 'oath', name: 'Oath Weapon', unit: 'steps forged', opens: byWave(T.opens.oath), at: s => s.game.oath ? Object.keys(s.game.oath.done).length * 6 + (s.game.oath.kind ? s.game.oath.step : 0) : null },
   { id: 'artifact', name: 'Artifact weapon', layer: 'artifact', unit: 'level', opens: byWave(T.opens.artifact), at: (_, __, v) => v.artifact?.level ?? null },

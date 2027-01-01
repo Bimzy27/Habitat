@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { artEffort, ARTIFACTS, artLevel, artOf, boonOf, BRANCH_ICONS, imbue, imbueAll, joinArtifact, lent, lift, opened, readArtifact, shownAs, swap, take, TREE, unbind, type ArtKind } from './artifact'
 import { ascend, blankGame, reconcile, view } from './game'
 import { toArtifact, toPurse, toWave } from './lab'
-import { lookOf } from './oath'
+import { lookOf } from './wardrobe'
 import { tokensOf } from './purse'
 
 import { held, poses } from './stances'

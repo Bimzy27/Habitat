@@ -4,7 +4,7 @@ import { Painted, picture } from './painted.js'
 import { ART } from './gear.js'
 import { drawSkill } from './skills.js'
 import { drawProc } from './procs.js'
-import { drawArtifact, kindOfArtifact } from './artifact.js'
+import { auraKind, drawArtifact } from './artifact.js'
 import { tr } from '../../lib/words'
 /* Effects: everything that sparkles, bursts and flies. Glows and twinkles are small pictures made once per colour and stamped with added
    light, so hundreds of them cost very little. Fight extends this class. Nothing here changes how a fight goes. */
@@ -41,7 +41,7 @@ const halo = (kind, c) => SPRITES[kind + c] ||= (() => {
 class Fx extends Painted {
   /** What an outfit of epic and legendary pieces gives off, behind him. n: see gloryOf in gear.js. */
   glory(n, y = 0) {
-    if (!n || this.emit || kindOfArtifact(this.gear.weapon)) return; const g = this.g, c = this.fx[2], x = this.hx + this.c.ox * .8, t = this.t, R = [0, 40, 50, 62][n], beat = 1 + Math.sin(t * 2.2) * .05
+    if (!n || this.emit || auraKind(this.gear)) return; const g = this.g, c = this.fx[2], x = this.hx + this.c.ox * .8, t = this.t, R = [0, 40, 50, 62][n], beat = 1 + Math.sin(t * 2.2) * .05
     if (n > 1) { g.save(); g.globalCompositeOperation = 'lighter'; const over = new Path2D(); over.rect(x - 200, GY - 300, 400, 302); g.clip(over); g.translate(x, GY - 52 + y); g.rotate(t * .22); g.globalAlpha = n > 2 ? .5 : .3; const r = (n > 2 ? 128 : 100) * beat; g.drawImage(halo('fan', c), -r, -r, r * 2, r * 2); g.restore() }
     g.save(); g.translate(x, GY + 1); g.scale(1, .27); g.rotate(t * .5); g.globalAlpha = n > 2 ? .95 : .7; g.drawImage(halo('ring', c), -R, -R, R * 2, R * 2); g.restore()
   }

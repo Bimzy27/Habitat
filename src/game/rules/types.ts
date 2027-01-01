@@ -22,6 +22,7 @@ import type { PetId, PetView } from './pets'
  *   weekly.ts   days + rewards     ->  sigils        a theme each week, won with habits, for the nameplate. Only for show
  *   patron.ts   packs bought           ->  tiers         an optional thank you for supporting the app: small bonuses for what is there already. Never Power
  *   deeds.ts    how full the book is   ->  Mods          a bonus for good at each mark, and a seal beside the name
+ *   wardrobe.ts items found        ->  Look, Mods    what is seen over the gear, which never changes Power, and a small bonus for good at each share of all items found
  *   stances.ts  wave -> stance    melee, ranged or magic: what a wave is weak to, and which of the three weapons is in his hands
  *   spells.ts   weapons found + effort ->  Mods          what each weapon teaches, raised with scrolls. Works in its own stance only
  *   tree.ts     feathers               ->  nodes         what feathers buy, and what each node changes elsewhere
@@ -48,7 +49,7 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 /** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Each stance has a weapon of its own: weapon is the one for melee. */
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
-/** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in oath.ts). sigil: the one on his nameplate (weekly.ts), which only the leaderboard gets. Never saved with the outfit. */
+/** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in wardrobe.ts). artifact: his artifact weapon and its shape, "axe-3", and "axe-3-x" when another look lies over it, so only its aura shows. sigil: the one on his nameplate (weekly.ts), which only the leaderboard gets. Never saved with the outfit. */
 export type Look = Worn & { oath?: string; artifact?: string; sigil?: string; plate?: string; frame?: string }
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
@@ -76,10 +77,12 @@ export interface Chapter { c: number; f: number; d: number; v: string[] }
 export interface Delve { from: number; spent: number; runs: { at: number; door: number; score: number }[]; weeks?: Record<string, { s: number; w: number }> }
 /** The Long March. from: the effort from which steps are counted, spent: steps used, fort: fortresses taken, way: the stop taken in each row of the map he is on, siege: days outside the walls, won: when each fortress fell. */
 export interface March { from: number; spent: number; fort: number; way: number[]; siege: number; won?: number[] }
-/** The Oath Weapon. kind: the one he is forging, step: steps finished, from: the effort from which its days are counted, base and at: how often the deed had been done and what time it was when the step began, met: it has been done since. done: the finished ones with their names. hide: he shows his real weapons. */
+/** The Oath Weapon. kind: the one he is forging, step: steps finished, from: the effort from which its days are counted, base and at: how often the deed had been done and what time it was when the step began, met: it has been done since. done: the finished ones with their names. hide: he shows his real weapons, from before there was a wardrobe. */
 export interface Oath { kind: string; step: number; from: number; base: number; at: number; met?: 1; hide?: 1; done: Partial<Record<'blade' | 'bow' | 'staff', { name: number; at: number }>> }
 /** The artifact weapon. kind: axe, bow or staff, from: the effort from which its level is counted, tree: points by talent, swaps: how often it became another one, each time for a streak pause. */
 export interface Artifact { kind: string; from: number; at: number; tree: Record<string, number>; swaps?: number }
+/** The wardrobe (wardrobe.ts). on: the look chosen for a place, an item, a shape of an Oath Weapon, '-' for nothing or '=' for the weapon he really holds. kits: outfits he keeps. mark: the highest share of all items found so far, in percent, that brought a bonus. */
+export interface Looks { on: Partial<Record<Slot, string>>; kits?: (Partial<Record<Slot, string>> | null)[]; mark?: number }
 /** Rivals. seen: the Monday of the last week whose duel was fought or that came before, beat: rivals beaten, wins: against the one he faces now, won: when each was beaten. */
 export interface Rivals { seen: DateKey; beat: number; wins: number; won?: number[] }
 /** The weekly challenge. from: the Monday of the first one, won: the Mondays of the weeks each sigil was won in, wear: the one on his nameplate, empty once it was taken off, seen: how many wins he has looked at, shut: the last week for dungeon runs in which there were no dungeons yet. */
@@ -131,6 +134,7 @@ export interface Game {
   march: March | null // the Long March
   oath: Oath | null // the Oath Weapon
   artifact: Artifact | null // the artifact weapon, empty until he takes one (artifact.ts)
+  looks: Looks | null // the wardrobe: what he shows over his gear
   rivals: Rivals | null // the champions of the other side
   weekly: Weekly | null // the weekly challenge and its sigils
   pets: Pets | null // empty until the first one is found

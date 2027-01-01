@@ -1,5 +1,5 @@
 import type { ItemSlot, Look, Worn } from './types'
-import { paintingOf, stanceShown } from './artifact'
+import { auraOf, paintingOf, stanceShown } from './artifact'
 import { ITEM, RARITIES, REALMS } from './items'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
@@ -43,7 +43,7 @@ export const poses = (worn: Look): StanceId => stanceShown(worn) ?? STANCES.find
 const fine = (id?: string) => RARITIES.indexOf(ITEM[id ?? '']?.rarity)
 
 /** What he has in his hands in one stance: its weapon as the weapon, and the other hand only if it is free. Everything that draws him gets this. */
-export function held(worn: Look, s: StanceId): Worn {
+export function held(worn: Look, s: StanceId): Worn & { aura?: string } {
   const mighty = stanceShown(worn) === s ? paintingOf(worn) : undefined, { ranged: _r, magic: _m, off, oath: _o, artifact: _a, sigil: _s, plate: _p, frame: _f, ...rest } = worn, real = worn[STANCE[s].arm], weapon = mighty ?? sworn(worn, STANCES.indexOf(STANCE[s])) ?? real
-  return { ...rest, ...(weapon ? { weapon } : { weapon: undefined }), ...(off && !mighty && !ITEM[real ?? '']?.two && { off }) }
+  return { ...rest, ...(weapon ? { weapon } : { weapon: undefined }), ...(off && !mighty && !ITEM[real ?? '']?.two && { off }), ...(stanceShown(worn) === s && !mighty && { aura: auraOf(worn) }) }
 }

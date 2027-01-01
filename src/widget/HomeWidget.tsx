@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { lookOf } from '../game/rules/oath'
+import { lookOf } from '../game/rules/wardrobe'
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import type { State } from '../lib/types'
 import { aiReady } from '../lib/ai'

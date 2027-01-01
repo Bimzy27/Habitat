@@ -8,7 +8,8 @@ import { HabitIcon, onBack, Sheet } from '../../components/ui'
 import { useDesk } from '../../lib/desk'
 import { isOpen } from '../rules/chapters'
 import { gather } from '../rules/layers'
-import { formAt, forgeOath, lookOf, NAMES, OATHS, oathOf, type OathKind, STEPS, swearTo } from '../rules/oath'
+import { formAt, forgeOath, NAMES, OATHS, oathOf, type OathKind, STEPS, swearTo } from '../rules/oath'
+import { lookOf } from '../rules/wardrobe'
 import { inCoins } from '../rules/coin'
 import { STANCES } from '../rules/stances'
 import { TUNING } from '../rules/tuning'
@@ -36,7 +37,7 @@ export function OathPage({ s, g, v, go }: { s: State; g: Game; v: View; go: (id:
   const done = OATHS.filter(k => o.done[k.id]), seen = done.length > 0 || !!now && formAt(o.step) > 0
   return <>
     {kind && <section className="craft smithy"><h2><ItemIcon id={art(kind, 3)} size={28} /><span>{now ? nameOf(kind) : tr('Choose your weapon')}</span><Ask say={tr('How an Oath Weapon is made')} title={tr('One weapon, forged by your habits')} tip={<Rules />} /></h2>
-      {now ? <Portrait className="big-hero" worn={lookOf({ ...g, oath: { ...o, hide: undefined, done: {} } })} stance={stanceOf(kind)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} />
+      {now ? <Portrait className="big-hero" worn={lookOf({ ...g, looks: null, artifact: null, oath: { ...o, hide: undefined, done: {} } })} stance={stanceOf(kind)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} />
         : <div className="pick3" role="radiogroup" aria-label={tr('Choose your weapon')}>{left.map(k => <button key={k.id} role="radio" aria-checked={k.id === kind} onClick={() => setPick(k.id)}><ItemIcon id={art(k.id, 3)} size={96} /><b>{k.name}</b></button>)}</div>}
       <Shapes kind={kind} form={now ? formAt(o.step) : 0} /></section>}
     {kind && <section className="craft anvil">{now ? <>
@@ -52,7 +53,7 @@ export function OathPage({ s, g, v, go }: { s: State; g: Game; v: View; go: (id:
       : <div className="order step">{desk && <Portrait className="big-hero" worn={{ ...g.worn, oath: `${kind}-3` }} stance={stanceOf(kind)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} />}<PixelButton main spark onClick={() => { play(y => swearTo(gather(y, today()), kind, Date.now())); party() }}>{tr('Swear the oath')}</PixelButton></div>}</section>}
     {seen && <section className="craft rack">{done.length > 0 && <><h2><ItemIcon id="ne-oath" size={28} /><span>{tr('Oath Weapons')}</span><small>{done.length}/{OATHS.length}</small></h2>
       <ol>{done.map(k => <li key={k.id}><ItemIcon id={art(k.id, 3)} size={96} /><b>{NAMES[o.done[k.id]!.name]}</b></li>)}</ol></>}
-      <label className="check"><input type="checkbox" checked={!o.hide} onChange={e => { const on = e.target.checked; play(y => y.oath ? { ...y, oath: { ...y.oath, hide: on ? undefined : 1 } } : y) }} />{tr('Show it in your hands')}</label></section>}
+      <div className="prow"><PixelButton onClick={() => go('wardrobe')}>{tr('Wardrobe')}</PixelButton></div></section>}
     {naming && now && <Naming kind={now.kind} onClose={() => setNaming(false)} onName={named} />}
     {born && <Born s={s} g={g} v={v} kind={born.kind} name={born.name} onClose={() => setBorn(null)} />}
   </>

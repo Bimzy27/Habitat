@@ -105,6 +105,8 @@ export const toOath = (g: Game, today: DateKey, step: number, now: number): Game
 export const toArtifact = (g: Game, today: DateKey, kind: ArtKind, level: number, now: number, all = false): Game => { const f = gather(g, today), n: Game = { ...takeArtifact({ ...f, g: { ...g, artifact: null } }, kind, now) }; n.artifact = { ...n.artifact!, from: f.effort - artEffort(level) }; return all ? imbueAll(n, level) : n }
 /** Its level as it is now, for the dial in the lab. */
 export const artifactLevel = (g: Game, today: DateKey) => g.artifact ? artLevel(gather(g, today).effort - g.artifact.from).level : 1
+/** Everything there is to find, in one pretended chest. */
+export const findAll = (g: Game, now: number): Game => ({ ...g, loot: { ...g.loot, 'lab-items': { items: ITEMS.map(i => i.id), gold: 0, at: now, v: 3 } } })
 export const allOaths = (g: Game, now: number): Game => ({ ...g, oath: { ...firstOath(), done: Object.fromEntries(OATHS.map((k, i) => [k.id, { name: i * 2, at: now }])) } })
 /** Before this rival, with so many wins. ready: a duel from last week waits, and what its week asked for is there. */
 export const toRival = (g: Game, today: DateKey, beat: number, wins = 0, ready = false): Game => { const r = { ...firstRivals(today), beat, wins }; if (!ready) return { ...g, rivals: r }; const w = r.seen, days = { ...g.days }; for (let i = 0; i < 7; i++) { const d = addDays(w, i); days[d] = { ...days[d] ?? { p: 0 }, e: Math.max(days[d]?.e ?? 0, T.fullDay) } } return { ...g, days, rivals: { ...r, seen: addDays(w, -7) } } }

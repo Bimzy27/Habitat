@@ -43,7 +43,8 @@ import { Dungeons } from './Dungeons'
 import { LongMarch } from './March'
 import { OathPage } from './Oath'
 import { ArtifactPage } from './Artifact'
-import { lookOf } from '../rules/oath'
+import { collected, lookOf } from '../rules/wardrobe'
+import { Wardrobe } from './Wardrobe'
 import { Rivals } from './Rivals'
 import { Weekly } from './Weekly'
 import { weeklyOf } from '../rules/weekly'
@@ -75,7 +76,7 @@ function Might({ power, onSeen, children }: { power: number; onSeen: (seen: bool
 
 // ---- pictures that explain, see components/Hint.tsx
 
-export const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', artifact: 'aw-axe-4', mine: 'tool-mine', wood: 'tool-wood', fish: 'tool-fish', study: 'layer-study', spells: 'scroll', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
+export const ART: Record<string, string> = { gear: 'layer-gear', wardrobe: 'layer-wardrobe', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', artifact: 'aw-axe-4', mine: 'tool-mine', wood: 'tool-wood', fish: 'tool-fish', study: 'layer-study', spells: 'scroll', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
 /** What multiplies his power: teal is what habits built, gold what was bought or found. */
 export function PowerTip({ v }: { v: View }) {
   const mine = v.layers.filter(l => l.open && l.id !== 'level').sort((a, b) => +HABIT.includes(b.id) - +HABIT.includes(a.id)), top = Math.log(Math.max(2, ...mine.map(l => l.mult)))
@@ -179,6 +180,7 @@ function About({ s, g, v, go }: PageProps) {
 export interface Feature { id: string; name: string; icon: string; group?: 'upgrade' | 'explore'; opens?: Opens; brings?: () => Parameters<typeof Gives>[0]['list']; badge?: (g: Game, v: View, now: number) => string; Page: (p: PageProps) => ReactNode }
 export const FEATURES: Feature[] = [
   { id: 'gear', name: tr('Gear'), icon: 'layer-gear', group: 'upgrade', Page: Gear },
+  { id: 'wardrobe', name: tr('Wardrobe'), icon: 'layer-wardrobe', group: 'upgrade', badge: (_, v) => { const { n, of } = collected(v.owned); return pct(Math.floor(n / of * 100) / 100) }, Page: ({ s, g, v }) => <Wardrobe s={s} g={g} v={v} /> },
   { id: 'talents', name: tr('Talents'), icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
   { id: 'spells', name: tr('Spells'), icon: 'spell-star', group: 'upgrade', opens: 'spells', brings: () => [{ art: <ItemIcon id="spell-quake" size={46} />, big: tr('Weapons teach spells'), small: tr('one each, and you keep it') }, { art: <ItemIcon id="scroll" size={46} />, big: tr('Scrolls'), small: tr('raise them, star by star') }], badge: (_, v) => v.scrolls ? num(v.scrolls) : '', Page: SpellPage },
   { id: 'train', name: tr('Trainer'), icon: 'layer-train', group: 'upgrade', badge: g => `${TRACKS.filter(t => teaches(g, t)).length}/${TRACKS.length}`, Page: Train },

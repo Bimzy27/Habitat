@@ -15,7 +15,10 @@ const INK = '#12060f', NIGHT = '#0b0416', DUSK = '#1a0838'
 const KINDS = { axe: GLOW.molten, bow: GLOW.moon, staff: GLOW.night }
 /** Which artifact he holds, if any: axe, bow or staff. */
 export const kindOfArtifact = id => id?.startsWith('aw-') ? id.split('-')[1] : ''
-const of = f => kindOfArtifact(f.gear.weapon)
+/** The artifact whose aura he has: the one in his hand, or the one that lies under another look. */
+const mightOf = gear => gear?.aura ?? gear?.weapon
+export const auraKind = gear => kindOfArtifact(mightOf(gear))
+const of = f => auraKind(f.gear)
 /** How much of it there is: nothing behind him in the first form, all of it in the last. */
 const FORMS = [0, 0, .62, .82, 1], form = f => +f.gear.weapon.slice(-1), great = f => FORMS[form(f)] ?? 1
 /** Great talents of his tree that show in the fight, by their ids in rules/artifact.ts. */
@@ -25,13 +28,13 @@ const wave = (f, a, b = 0) => Math.sin(f.t * a + b)
 
 /** From a place on the painting of his weapon to where that place is now. */
 function spots(f) {
-  const p = f.pose(), W = f.arms(p), t = T['w-' + f.gear.weapon], [a, b] = t.ends || t.bow, l = Math.hypot(b[0] - a[0], b[1] - a[1]), r = -Math.atan2(b[1] - a[1], b[0] - a[0]), back = t.ends ? l * (/^aw-axe/.test(f.gear.weapon) ? .3 : .42) : 0
+  const p = f.pose(), W = f.arms(p), t = T['w-' + f.gear.weapon] ?? T['w-club'], [a, b] = t.ends || t.bow, l = Math.hypot(b[0] - a[0], b[1] - a[1]), r = -Math.atan2(b[1] - a[1], b[0] - a[0]), back = t.ends ? l * (/^aw-axe/.test(f.gear.weapon) ? .3 : .42) : 0
   const c = Math.cos(r), s = Math.sin(r), C = Math.cos(W.a), S = Math.sin(W.a)
   return (x, y) => { x -= a[0]; y -= a[1]; const u = (c * x - s * y - back) * W.sx, v = (s * x + c * y) * W.sy; return f.spot(p, [W.x + C * u - S * v, W.y + S * u + C * v]) }
 }
 /* The paintings. They are asked for by themselves the first time one is missing, and until they are there nothing stands in for them. */
 const four = n => [0, 1, 2, 3].map(i => `aura-${n}-${i}`), PAINTED = { axe: four('fire'), bow: ['aura-wing', 'aura-dragon-0', 'aura-dragon-1', 'aura-dragon-2'], staff: ['aura-disc', 'aura-corona', ...four('shadow')] }
-export const auraPieces = gear => PAINTED[kindOfArtifact(gear.weapon)] ?? []
+export const auraPieces = gear => PAINTED[auraKind(gear)] ?? []
 let asked = ''
 const ready = k => { if (PAINTED[k].every(n => picture(n))) { asked = ''; return true } if (asked !== k) { asked = k; need(PAINTED[k]).then(() => { asked = '' }, () => {}) } return false }
 /** One of the four pictures of something that moves, standing on x, y. lean: how far its top is blown back. */
@@ -120,7 +123,7 @@ export function artifactWave(f, wave, was) {
   for (let i = 0; i < 16; i++) later(f, .5 + i * .05, () => { if (i % 4 === 0) f.ring('bow'); const q = f.E.find(e => e.hp > 0 && e.x < f.W + 60)?.x ?? f.hx + 200; f.shots.push({ k: 'arrow', x: q + $r(-70, 90) - 230, y: TOP - 30, vx: 330, vy: 860, a: 1.2, t: 0, life: 1.2, d: 1.6, s: 1, proc: 1, h: new Set() }) })
 }
 /** The artifact he carries, in whichever stance he stands just now. */
-const carried = f => [f.gear, ...Object.values(f.kits ?? {}).map(a => a.gear)].map(g => g?.weapon).find(w => kindOfArtifact(w))
+const carried = f => [f.gear, ...Object.values(f.kits ?? {}).map(a => a.gear)].map(mightOf).find(w => kindOfArtifact(w))
 /** The big move, after a habit or after enough blows. It comes in every stance, and is bigger in each form. */
 export function speak(f) {
   const w = carried(f), k = kindOfArtifact(w); if (!k || !ready(k)) return; const a = f.aw ||= { up: 0, n: 0, due: [], rest: 0 }, big = .7 + .1 * (+w.slice(-1) - 1); a.n = -6; a.up = 1; const all = (from, to, d, o) => { for (const e of f.E) if (e.hp > 0 && e.x > from && e.x < to) { f.hurt(e, d, { proc: 1, ...o }) } }

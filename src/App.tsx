@@ -50,7 +50,7 @@ import { Music } from './game/ui/Music'
 import './desk.css'
 
 /** Habits is real life, Game is what it feeds, and the Store is the game's shop, hidden for now (lib/flags.ts). Whatever comes next is a tile on one of the two sides. */
-const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'friends', 'settings'] as const, GAME = ['hero', 'gear', 'talents', 'spells', 'train', 'trades', 'study', 'feathers', 'dungeons', 'march', 'oath', 'artifact', 'rivals', 'weekly', 'pets', 'hunt', 'daily', 'invite', 'store', 'journey', 'relics', 'book', 'ranks', 'clans', 'stats'] as const
+const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'friends', 'settings'] as const, GAME = ['hero', 'gear', 'wardrobe', 'talents', 'spells', 'train', 'trades', 'study', 'feathers', 'dungeons', 'march', 'oath', 'artifact', 'rivals', 'weekly', 'pets', 'hunt', 'daily', 'invite', 'store', 'journey', 'relics', 'book', 'ranks', 'clans', 'stats'] as const
 const STORE = shown('store')
 export type Tab = (typeof HABITS)[number] | (typeof GAME)[number]
 const inGame = (t: Tab) => (GAME as readonly string[]).includes(t)

@@ -280,6 +280,7 @@ export const turn = (g: Game, as: As): Game => ({ ...g, as })
 /** His power in another outfit, for comparing before putting something on. */
 export function trying(g: Game, today: DateKey): (worn: Game['worn']) => number { return fitting(gather(g, today)) }
 export function upgrade(g: Game, id: string): Game {
+  if (!ITEM[id]) return g // one from a newer version
   const n = forgeOf(g, id), cost = forgeCost(ITEM[id], n, g), ore = oreCost(ITEM[id], n, g)
   return n >= capOf(g, 'forge') || g.gold < cost || stock(g, 'mine') < ore || !allItems(g).has(id) ? g : { ...g, gold: g.gold - cost, trades: ore ? store(g, { mine: ore }, -1) : g.trades, forge: { ...g.forge, [id]: n + 1 } }
 }

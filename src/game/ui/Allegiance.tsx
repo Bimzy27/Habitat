@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { State } from '../../lib/types'
 import { Gives, Hint } from '../../components/Hint'
-import { Sheet, toast } from '../../components/ui'
+import { Back, onBack as backTo, Sheet, toast } from '../../components/ui'
 import { today } from '../../lib/dates'
 import { become } from '../rules/game'
 import { lead, tokensOf } from '../rules/purse'
@@ -25,12 +25,12 @@ function Maker({ s, race, onRace }: { s: State; race: RaceId; onRace: (r: RaceId
   </div>
 }
 
-/** The first thing a new player does in the game. It is asked once, and says so before it is settled. */
-export function CreateHero({ s }: { s: State }) {
+/** The first thing a new player does, before choosing habits. It is asked once, and says so before it is settled. onBack: to the first page, for who has not begun yet. */
+export function CreateHero({ s, onBack }: { s: State; onBack?: () => void }) {
   const [race, setRace] = useState<RaceId>('human'), [sure, setSure] = useState(false), r = raceOf(race)
-  useEffect(() => { scrollTo(0, 0) }, [])
+  useEffect(() => { scrollTo(0, 0); return onBack && backTo(onBack) }, [])
   return <main className="create">
-    <h1>{tr('Create your hero')}</h1>
+    <header>{onBack && <Back onClick={onBack} />}<h1>{tr('Create your hero')}</h1></header>
     <Maker s={s} race={race} onRace={setRace} />
     <div className="game go"><PixelButton main onClick={() => setSure(true)}>{tr('Create {hero}', { hero: one(r.name) })}</PixelButton></div>
     {sure && <Sheet title={tr('Locked once you begin')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race, Date.now())); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>

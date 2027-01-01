@@ -22,27 +22,28 @@ import { locale, tr } from '../lib/words'
 import { Invited } from '../game/ui/Invite'
 import { warm } from '../game/ui/Nameplate'
 
-/** The first visit: hello, the person's own habits, and a calorie target only for those who want to log food. Nothing is ever picked for them. */
-export function Welcome({ s }: { s: State }) {
-  const have = s.habits.filter(h => !h.archived), [step, setStep] = useState<'hello' | 'habits' | 'target'>(have.length ? 'habits' : 'hello')
-  const finish = () => set(x => ({ ...x, onboarded: true })), to = (x: typeof step) => { setStep(x); scrollTo(0, 0) }, back = () => to(step === 'target' ? 'habits' : 'hello')
+/** The first visit: hello, the hero, the person's own habits, and a calorie target only for those who want to log food. Nothing is ever picked for them.
+ *  The hero comes before the habits, asked for by the owner: it makes people want to play, and habits take some thought. onHero: the way there, for who has none yet. */
+export function Welcome({ s, onHero }: { s: State; onHero?: () => void }) {
+  const have = s.habits.filter(h => !h.archived), [step, setStep] = useState<'hello' | 'habits' | 'target'>(have.length || !onHero ? 'habits' : 'hello')
+  const finish = () => { set(x => ({ ...x, onboarded: true })); requestAnimationFrame(() => scrollTo(0, 0)) /* or Today begins further down, where the fight is out of sight */ }, to = (x: typeof step) => { setStep(x); scrollTo(0, 0) }, back = () => to(step === 'target' ? 'habits' : 'hello')
   useEffect(() => step === 'hello' ? undefined : onBack(back), [step])
-  // While habits are chosen, the pictures of the next page are fetched, or creating a hero would begin with an empty frame.
-  useEffect(() => { if (step === 'hello') return; const t = setTimeout(() => warm().catch(() => {}), 600); return () => clearTimeout(t) }, [step === 'hello'])
-  if (step === 'hello') return <Hello onNext={() => to('habits')} />
+  // While the first page is read, the pictures of the next one are fetched, or creating a hero would begin with an empty frame.
+  useEffect(() => { if (!onHero) return; const t = setTimeout(() => warm().catch(() => {}), 600); return () => clearTimeout(t) }, [!onHero])
+  if (step === 'hello') return <Hello hero={!!onHero} onNext={onHero ?? (() => to('habits'))} />
   if (step === 'target') return <Target s={s} onBack={back} onNext={finish} />
   return <Choose s={s} have={have} onBack={back} onNext={() => tracks(s, 'food') ? to('target') : finish()} />
 }
 
 /** Whether Google Play is any use here: on the website, and not on an iPhone or iPad, which calls itself a Mac. */
 const toPlay = () => !isPhone && !LAB && !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
-function Hello({ onNext }: { onNext: () => void }) {
+function Hello({ hero, onNext }: { hero: boolean; onNext: () => void }) {
   const account = useAccount(), [enter, setEnter] = useState(false), [away, setAway] = useState(false)
   return <main className="welcome hello">
     <div className="key"><img src="./logo.png" alt="Streakbound" /><img src={key} alt="" /><LanguagePick quiet /></div>
     <div className="say"><h1>{tr('Your habits power your hero')}</h1><p>{tr('Keep your habits and your hero fights on. Every one you finish pushes your hero further.')}</p>
       <Invited />
-      <button className="btn solid full" onClick={() => inside() ? setAway(true) : onNext()}>{tr('Set up my habits')}</button>
+      <button className="btn solid full" onClick={() => inside() ? setAway(true) : onNext()}>{hero ? tr('Create your hero') : tr('Set up my habits')}</button>
       {toPlay() && <a className="btn full" href={playStore(undefined, campaign())} target="_blank" rel="noopener">{tr('Get it on Google Play')}</a>}
       {cloudReady && !account.user && <button className="link" onClick={() => setEnter(true)}>{tr('I already have an account')}</button>}
       {account.user && <p className="note" role="status">{account.phase === 'syncing' ? tr('Getting your profile…') : account.phase === 'offline' ? tr('Signed in, but offline. Your profile will load once you reconnect.') : tr('Signed in as {email}', { email: account.user.email ?? '' })}</p>}</div>

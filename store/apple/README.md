@@ -47,7 +47,7 @@ Nothing is used for tracking. The same list stands in `ios/App/App/PrivacyInfo.x
 
 ## Notes for the review
 
-> Streakbound works without an account: tap "Set up my habits", add any habit, and create a hero. Finishing a habit on Today strengthens the hero in the fight above it.
+> Streakbound works without an account: tap "Create your hero", choose one, and add any habit. Finishing a habit on Today strengthens the hero in the fight above it.
 >
 > Everything is inside the app and works offline: the game, the art, the sound and all data. Reminders use local notifications. Speaking a meal uses Apple's speech recognition, after asking.
 >

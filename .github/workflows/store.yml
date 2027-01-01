@@ -18,7 +18,6 @@ jobs:
       - name: Ask, and write it down
         run: |
           [ -n "$PLAY_KEY" ] || { echo 'Google Play is not connected'; exit 0; }
-          node tools/play.mjs key 1.46.503; exit 0
           gh api "repos/$GH_REPO/contents/live.json?ref=releases" -H 'Accept: application/vnd.github.raw+json' > live.json
           read -r VERSION WAS <<< "$(jq -r '.places.play.next // empty | "\(.version) \(.status)"' live.json)" || true
           [ -n "$VERSION" ] || { echo 'Nothing is on its way'; exit 0; }

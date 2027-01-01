@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blankGame, reconcile, roll, view } from './game'
 import { gather, powerOf } from './layers'
-import { ITEMS, STARTER } from './items'
+import { HUNTED, ITEMS, STARTER } from './items'
 import { chaseAll } from './chase'
 import { artEffort } from './artifact'
 import { firstOath } from './oath'
@@ -44,8 +44,8 @@ describe('the wardrobe', () => {
     const g = keep(dress(hero(), 'back', BARE), 1); expect(inKit(g, 1)).toBe(true); const later = { ...plain(g), worn: { ...g.worn, head: 'crown', back: 'wings' } }; expect(inKit(later, 1)).toBe(false); const on = wearKit(later, 1); expect(inKit(on, 1)).toBe(true); expect(lookOf(on)).toMatchObject({ head: 'visor' }); expect(lookOf(on).back).toBeUndefined(); expect(wearKit(g, 0)).toBe(g); expect(keep(g, T.wardrobe.outfits)).toBe(g)
   })
   it('brings a bonus at each mark, which stays', () => {
-    const f = (g: Game) => gather(g, D), few = hero(all.slice(0, 60)), g = noteLooks(f(few)); expect(g.looks!.mark).toBe(25); expect(noteLooks(f(g))).toBe(g); expect(looked(g, 'push')).toBe(.05); expect(looked(g, 'chest')).toBe(.15); expect(looked(g, 'all')).toBe(0)
-    const top = noteLooks(f(chaseAll(hero(all, { dig: { from: 0, spent: 0, floor: 1, open: 0, stones: {} }, grove: { trees: [], heart: 0, totems: {}, felled: 0 }, water: { from: 0, spent: 0, log: {} } }), true))), lost = { ...top, loot: {}, dig: null, grove: null, water: null }; expect(top.looks!.mark).toBe(100); expect(noteLooks(f(lost))).toBe(lost); expect(power(top)).toBeGreaterThan(power(hero())); expect(power(top) / power(hero())).toBeLessThan(1.3)
+    const f = (g: Game) => gather(g, D), few = hero(all.slice(0, Math.ceil((ITEMS.length + HUNTED.length) / 4))), g = noteLooks(f(few)); expect(g.looks!.mark).toBe(25); expect(noteLooks(f(g))).toBe(g); expect(looked(g, 'push')).toBe(.05); expect(looked(g, 'chest')).toBe(.15); expect(looked(g, 'all')).toBe(0)
+    const top = noteLooks(f(chaseAll(hero(all, { dig: { from: 0, spent: 0, floor: 1, open: 0, stones: {} }, grove: { trees: [], heart: 0, totems: {}, felled: 0 }, water: { from: 0, spent: 0, log: {} } }), true))), lost = { ...top, finds: undefined, loot: {}, dig: null, grove: null, water: null }; expect(top.looks!.mark).toBe(100); expect(noteLooks(f(lost))).toBe(lost); expect(power(top)).toBeGreaterThan(power(hero())); expect(power(top) / power(hero())).toBeLessThan(1.3)
     const chest = { id: 'chest-4', title: '', why: '', grade: 'chest' as const }; expect(roll(chest, g, NOW).gold).toBeCloseTo(roll(chest, few, NOW).gold * 1.15); const title = bookOf(lost, view(lost, [], D)).titles.find(t => t.id === 'wardrobe')!; expect(title.at).toBe(title.of)
   })
   it('joins two devices: the last choice, every outfit and the higher mark', () => {

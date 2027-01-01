@@ -6,8 +6,8 @@ const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).f
 
 it('stays a small download: what the phone app carries in pictures and sound', () => {
   const all = files('src/assets').filter(f => !/music-\w+\.mp3$/.test(f)).map(f => ({ f, size: statSync(f).size })), sum = all.reduce((n, x) => n + x.size, 0) / 1e6
-  // 16.8 MB today. 0.7 are 66 items from 1.53, which have one picture each for the bag and the body. 0.33 are the artifact weapons (three weapons in four shapes, their auras, a tree each), because they are the last tier of weapon and drawn flames looked clunky. 1.2 are the greater forms of the pets (six poses each, twelve forms), 1.1 the professions, talents, relics and sigils, which were drawn in code before. Past this, first look whether something new was saved too large: paintings are WebP at quality 75, alpha 70.
-  expect(sum).toBeLessThan(17)
+  // 18.0 MB today. 1.2 are the last 116 of the 182 items of the wardrobe, chased all over the game: 63 pieces of armor that show on the body, 12 weapons and more, each painted once. 0.7 are 66 items from 1.53, which have one picture each for the bag and the body. 0.33 are the artifact weapons (three weapons in four shapes, their auras, a tree each), because they are the last tier of weapon and drawn flames looked clunky. 1.2 are the greater forms of the pets (six poses each, twelve forms), 1.1 the professions, talents, relics and sigils, which were drawn in code before. Past this, first look whether something new was saved too large: paintings are WebP at quality 75, alpha 70.
+  expect(sum).toBeLessThan(18.3)
   expect(all.filter(x => x.f.endsWith('.webp') && x.size > 70e3).map(x => x.f)).toEqual([])
 })
 

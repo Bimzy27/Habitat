@@ -11,7 +11,8 @@ import { TUNING } from '../rules/tuning'
 import type { Game, Item, Slot, View } from '../rules/types'
 import { Bar, ItemIcon, PixelButton, Portrait, RARITY, tint } from './bits'
 import { ItemSheet } from './Items'
-import { ChaseSheet } from './Chase'
+import { Chase, ChaseSheet } from './Chase'
+import { veiled } from '../rules/quests'
 import { isChased } from '../rules/chase'
 import { GHOST } from './Signs'
 import { GLEAM } from './Artifact'
@@ -46,11 +47,12 @@ export function Wardrobe({ s, g, v }: { s: State; g: Game; v: View }) {
         {HIDES.includes(pos) && <button role="radio" aria-checked={on === BARE} aria-label={tr('Hidden@look')} onClick={() => pick(BARE)}><EyeOff size={34} strokeWidth={2.4} aria-hidden /></button>}
         {have.map(x => <button key={x.id} role="radio" aria-checked={on === x.id} aria-label={x.name} title={x.name} style={{ ['--r' as string]: colour(x.id) }} onClick={() => pick(x.id)}><ItemIcon id={x.id} size={56} /></button>)}
       </div>
-      {lost.length > 0 && <><h3>{tr('{n} still to find', { n: lost.length })}</h3><ul className="lost-bag">{lost.map(x => <li key={x.id}><button aria-label={tr('{what}, not found yet', { what: x.name })} onClick={() => setItem(ITEM[x.id])}><ItemIcon id={x.id} size={40} hidden /></button></li>)}</ul></>}
+      {lost.length > 0 && <><h3>{tr('{n} still to find', { n: lost.length })}</h3><ul className="lost-bag">{lost.map(x => <li key={x.id}><button aria-label={veiled(g, x.id) ? tr('Still a secret') : tr('{what}, not found yet', { what: x.name })} onClick={() => setItem(ITEM[x.id])}>{veiled(g, x.id) ? <b className="c-dark" aria-hidden>?</b> : <ItemIcon id={x.id} size={40} hidden />}</button></li>)}</ul></>}
     </section>
     <section className="panel outfits"><h2>{tr('Outfits')}</h2><ol>{Array.from({ length: TUNING.wardrobe.outfits }, (_, i) => { const k = kitOf(g, i), is = inKit(g, i); return <li key={i}><button className={is ? 'on' : k ? 'has' : ''} aria-label={k ? `${tr('Outfit {n}', { n: i + 1 })}${is ? `, ${tr('Worn')}` : ''}` : tr('Keep this look as outfit {n}', { n: i + 1 })} onClick={() => { if (k) return setKit(i); play(x => keep(x, i)); sfx('equip'); toast(tr('Outfit {n} kept', { n: i + 1 })) }}>{k ? <><ItemIcon id={k.body ?? 'rags'} size={44} /><b>{i + 1}</b>{is && <Check size={18} strokeWidth={4} aria-hidden />}</> : <span aria-hidden>+</span>}</button></li> })}</ol></section>
     <section className="panel filled"><header><h2>{tr('Found')}</h2><b className="huge">{pct(Math.floor(n / of * 100) / 100)}</b></header><Bar kind="xp" value={n} max={of} label={tr('Wardrobe')} /><small>{tr('{n} of {max} found', { n, max: of })}</small>
       <ul className="rows names marks-got">{LOOK_MARKS.map(m => { const has = mark >= m.at, need = Math.ceil(of * m.at / 100); return <li key={m.at} className={has ? 'on' : 'none'}><b className="share">{pct(m.at / 100)}</b><div className="wide"><b>{m.says}</b></div><span className="wait">{has ? <Check size={24} strokeWidth={4} role="img" aria-label={tr('reached')} /> : `${n}/${need}`}</span></li> })}</ul></section>
+    <Chase g={g} v={v} set="streak" motion={s.settings.motion} /><Chase g={g} v={v} set="secret" motion={s.settings.motion} />
     {item && isChased(item.id) ? <ChaseSheet g={g} v={v} item={item} motion={s.settings.motion} onClose={() => setItem(null)} /> : item && <ItemSheet s={s} g={g} item={item} pos={pos} v={v} onClose={() => setItem(null)} />}
     {kit !== null && <Sheet title={tr('Outfit {n}', { n: kit + 1 })} onClose={() => setKit(null)} foot={<div className="game prow" style={tint(art, v.realm)}>
       {!inKit(g, kit) && <><PixelButton main onClick={() => { put(x => wearKit(x, kit)); setKit(null) }}>{tr('Wear it')}</PixelButton><PixelButton onClick={() => { play(x => keep(x, kit)); sfx('equip'); setKit(null); toast(tr('Outfit {n} kept', { n: kit + 1 })) }}>{tr('Replace with this look')}</PixelButton></>}

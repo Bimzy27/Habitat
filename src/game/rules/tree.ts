@@ -1,3 +1,4 @@
+import { finished } from './chase'
 import type { Game } from './types'
 import type { Attr } from './stats'
 import { drilled } from './drills'
@@ -120,8 +121,8 @@ function grown(g: Pick<Game, 'tree'>, k: Gift): number {
   let s = sums.get(g.tree); if (!s) { s = {}; for (const id of new Set(g.tree)) for (const [q, v] of Object.entries(NODE[id]?.gives ?? {}) as [Gift, number][]) s[q] = (s[q] ?? 0) + v; sums.set(g.tree, s) }
   return s[k] ?? 0
 }
-/** What a rule asks for: his nodes, what the trainer taught him (drills.ts) and, for a supporter, the small thanks on top. */
-export const gift = (g: Pick<Game, 'tree'> & Partial<Pick<Game, 'ledger' | 'train' | 'vow' | 'artifact'>>, k: Gift): number => grown(g, k) + drilled(g, k) + perk(g, k) + lent(g, k)
+/** What a rule asks for: his nodes, what the trainer taught him (drills.ts), the chased sets he finished (chase.ts) and, for a supporter, the small thanks on top. */
+export const gift = (g: Pick<Game, 'tree'> & Partial<Pick<Game, 'ledger' | 'train' | 'vow' | 'artifact' | 'finds' | 'dig' | 'grove' | 'water'>>, k: Gift): number => grown(g, k) + drilled(g, k) + perk(g, k) + lent(g, k) + finished(g, k)
 export const hasNode = (g: Pick<Game, 'tree'>, id: string) => !!g.tree?.includes(id)
 /** The skills that show in the fight, one for each branch. Its greater one takes its place and is seen three times over. */
 export const skillsOf = (g: Pick<Game, 'tree'>) => BRANCHES.flatMap(({ id }) => { const big = hasNode(g, `${id}-y`); return big || hasNode(g, `${id}-s`) ? [{ id, name: NODE[`${id}-${big ? 'y' : 's'}`].name!, big }] : [] })

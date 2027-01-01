@@ -14,6 +14,7 @@ import { MARKS } from '../rules/deeds'
 import { LOOK_MARKS } from '../rules/wardrobe'
 import { discover, PETS } from '../rules/pets'
 import { gather } from '../rules/layers'
+import { QUESTS, seek } from '../rules/quests'
 import { credit, dailyChests, tokensOf } from '../rules/purse'
 import type { Game, Reward, View } from '../rules/types'
 import { pct, tr } from '../../lib/words'
@@ -68,6 +69,12 @@ export function Keeper({ s }: { s: State }) {
   useEffect(() => {
     if (!s.onboarded || !s.game.start || PETS.every(p => s.game.pets?.own[p.id])) return
     const h = setTimeout(() => { const x = get(), now = Date.now(), g = bank(x.game, now).game, n = discover(gather(g, day), () => streaksOf(x), now); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); if (get().game === n) { toast(tr('Something has followed you home')); sfx('found-3') } }, 600)
+    return () => clearTimeout(h)
+  }, [s, day, beat])
+  // A chased item from outside the professions, in the same way.
+  useEffect(() => {
+    if (!s.onboarded || !s.game.start || QUESTS.every(x => s.game.finds?.[x.id])) return
+    const h = setTimeout(() => { const x = get(), now = Date.now(), g = bank(x.game, now).game, n = seek(gather(g, day), () => streaksOf(x), now); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); const won = QUESTS.filter(q => n.finds?.[q.id] && !g.finds?.[q.id]); if (!won.length || get().game !== n) return; toast(won.length > 1 ? tr('{n} new looks in your wardrobe', { n: won.length }) : tr('New in your wardrobe: {name}', { name: won[0].name })); sfx('found-3') }, 900)
     return () => clearTimeout(h)
   }, [s, day, beat])
   // A deed for the Oath Weapon is written down, because dungeon runs are forgotten after some weeks.

@@ -27,6 +27,7 @@ import { firstWeekly, noteWeek, THEMES, themeOf } from './weekly'
 import { artEffort, type ArtKind, artLevel, artOf, imbueAll, take as takeArtifact } from './artifact'
 import { firstOath, forgeOath, noteDeed, OATHS, STEPS, swearTo, type OathKind } from './oath'
 import { canSet, nextGem, setGem, type Setting } from './jewels'
+import { seek } from './quests'
 import { discover, evolveAll, feedAll, growthFor, PETS } from './pets'
 import { TUNING as T } from './tuning'
 import { DISHES, HALLS, TRADES } from './trades'
@@ -192,7 +193,7 @@ export interface Moment { s: State; now: number }
 const tomorrow = (now: number) => { const d = new Date(now); d.setDate(d.getDate() + 1); return d.getTime() }
 /** Does today's habits, then sleeps until the same time tomorrow. smart: opens chests and spends along the way. */
 export function playDay({ s, now }: Moment, smart = true, keep = 1): Moment {
-  const day = keyOf(new Date(now)), did = keep > 0 ? doToday(s, now, keep) : s, g = noteWeek(noteDeed(mark(gather(discover(gather(did.game, day), () => streaksOf(did, day), now), day))), day), then = tomorrow(now)
+  const day = keyOf(new Date(now)), did = keep > 0 ? doToday(s, now, keep) : s, g = noteWeek(noteDeed(mark(gather(seek(gather(discover(gather(did.game, day), () => streaksOf(did, day), now), day), () => streaksOf(did, day), now), day))), day), then = tomorrow(now)
   return { now: then, s: { ...did, game: bank(smart ? spend(delve(openAll(g, streaksOf(did, day), day, now), lead(did, day), day, now), day, now) : g, then).game } }
 }
 export function playDays(m: Moment, days: number, smart = true, keep = 1): Moment { for (let i = 0; i < days; i++) m = playDay(m, smart, keep); return m }

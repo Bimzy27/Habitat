@@ -1,3 +1,4 @@
+import { Chase } from './Chase'
 import { useState } from 'react'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
@@ -37,6 +38,7 @@ export function Feathers({ s, g, v }: { s: State; g: Game; v: View }) {
     <div className="panel center"><b className="huge green">+{num(v.ascend)}</b><small>{tr('feathers if you ascend now')}</small>
       <div className="barnum"><Bar kind="wave" value={Math.min(TUNING.feathers.full, Math.floor(v.told))} max={TUNING.feathers.full} label={tr('Full ascension')} /><small>{tr('{n} of {max} full days', { n: Math.min(TUNING.feathers.full, Math.floor(v.told)), max: TUNING.feathers.full })}</small><Ask say={tr('Full ascension')} title={tr('Full ascension')} tip={<Steps list={[{ art: <HabitIcon name="tab-habits" size={44} />, big: tr('{n} full day|{n} full days', { n: TUNING.feathers.full }), small: tr('a full day is one with every habit of the day done') }, { art: <Feather size={44} />, big: tr('More feathers'), small: tr('every full day of habits adds feathers, and more the higher your wave') }, { art: <Chest grade="streak" size={44} />, big: tr('Then ascend for a chest'), small: tr('with new gear, a relic that helps for good, gold and goods') }]} />} /></div>
       <div className="prow"><PixelButton main={timeToGo(g, v.told)} disabled={v.ascend < 1} onClick={() => setAsk('go')}><ItemIcon id="ascension" size={26} />{tr('Ascend')}</PixelButton></div></div>
+    <Chase g={g} v={v} set="feathers" motion={s.settings.motion} />
     </>}
     {ask && <Sheet title={chapterName(g.climb + (ask === 'go' ? 1 : 0))} onClose={() => setAsk(null)} foot={<div className="game prow">{ask === 'go' ? <PixelButton main onClick={go}>{tr('Ascend')}</PixelButton> : <PixelButton main disabled={!on.length} onClick={() => { sfx('forge'); play(x => swear(x, on)); setAsk(null); setOn([]) }}>{tr('Swear it')}</PixelButton>}<PixelButton onClick={() => setAsk(null)}>{tr('Not yet')}</PixelButton></div>}>
       <div className="game itemview" style={tint(art, v.realm)}>

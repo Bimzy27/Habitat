@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { addDays, midnight } from '../../lib/dates'
 import { bank, become, begin, blankGame, fillGame, forgeOf, open, ownedItems, reconcile, settle, takeOff, trainAll, trying, view, wear, wearBest } from './game'
@@ -12,7 +13,6 @@ import { canLearn, forget, inPath, isOld, learn, learnAll, PATHS, pointsLeft, sp
 import { TUNING } from './tuning'
 import type { Deed, Game, Kind } from './types'
 import { DMG } from '../art/procs.js'
-import { TALENTS } from '../art/talents.js'
 
 const D = '2027-01-04', HOUR = 3600_000, T0 = midnight(D).getTime() + 8 * HOUR
 const game = (p: Partial<Game> = {}): Game => ({ ...begin(blankGame(), D, T0), ...p })
@@ -84,7 +84,7 @@ describe('talents', () => {
   it('can spend themselves', () => { const g = learnAll(game(), lv); expect(pointsLeft(g, lv)).toBe(0); expect(PATHS.map(p => inPath(g, p))).toEqual([13, 13, 13]) })
   it('are twelve for each stance, each with a picture and an id of its own', () => {
     const all = PATHS.flatMap(p => p.talents); expect(PATHS.map(p => [p.id, p.talents.length])).toEqual(STANCES.map(s => [s.id, 12])); expect(new Set(all.map(t => t.id)).size).toBe(36); expect(new Set(all.map(t => t.name)).size).toBe(36)
-    for (const t of all) expect(t.art in TALENTS || ITEM[t.art] || t.art === 'relic-glass', t.art).toBeTruthy()
+    for (const t of all) expect(existsSync(`src/assets/items/${t.art}.webp`), t.art).toBe(true)
   })
   it('that build on another stand below it in the same tree, and wait for it', () => {
     for (const p of PATHS) for (const t of p.talents) if (t.after) { const a = p.talents.find(x => x.id === t.after)!; expect(a.tier).toBeLessThan(t.tier); const full = { ...game(), talents: Object.fromEntries(p.talents.filter(x => x.id !== a.id && x.id !== t.id).map(x => [x.id, x.max])) }; expect(canLearn(full, t.id, 60), t.id).toBe(false); expect(canLearn({ ...full, talents: { ...full.talents, [a.id]: 1 } }, t.id, 60), t.id).toBe(true) }

@@ -18,9 +18,9 @@ export const OATHS: { id: OathKind; name: string; arm: 'weapon' | 'ranged' | 'ma
 export interface Step { id: string; name: string; deed: string; to: string; needs: string; icon: string; count: (g: Game, o: Oath) => number }
 const RARE = FISH.filter(x => x.kind === 2).map(x => x.id)
 export const STEPS: Step[] = [
-  { id: 'ore', name: tr('Ore@oath'), deed: tr('Reach a vault in the mine'), to: 'trades', needs: 'mine', icon: 'layer-mine', count: g => Math.floor((g.dig?.floor ?? 0) / T.dig.vault) },
-  { id: 'haft', name: tr('Haft@oath'), deed: tr('Fell an ancient tree'), to: 'trades', needs: 'wood', icon: 'layer-wood', count: g => g.grove?.old ?? 0 },
-  { id: 'quench', name: tr('Quench@oath'), deed: tr('Land a rare fish'), to: 'trades', needs: 'fish', icon: 'layer-fish', count: g => RARE.reduce((a, id) => a + (g.water?.log[id]?.n ?? 0), 0) },
+  { id: 'ore', name: tr('Ore@oath'), deed: tr('Reach a vault in the mine'), to: 'trades', needs: 'mine', icon: 'tool-mine', count: g => Math.floor((g.dig?.floor ?? 0) / T.dig.vault) },
+  { id: 'haft', name: tr('Haft@oath'), deed: tr('Fell an ancient tree'), to: 'trades', needs: 'wood', icon: 'tool-wood', count: g => g.grove?.old ?? 0 },
+  { id: 'quench', name: tr('Quench@oath'), deed: tr('Land a rare fish'), to: 'trades', needs: 'fish', icon: 'tool-fish', count: g => RARE.reduce((a, id) => a + (g.water?.log[id]?.n ?? 0), 0) },
   { id: 'trial', name: tr('Trial@oath'), deed: tr('Finish a dungeon with a score of {n}', { n: O.score }), to: 'dungeons', needs: 'dungeons', icon: 'layer-dungeons', count: (g, o) => (g.delve?.runs ?? []).filter(r => r.at > o.at && r.score >= O.score).length },
   { id: 'oath', name: tr('Oath@oath'), deed: tr('Complete a full ascension'), to: 'feathers', needs: 'feathers', icon: 'ascension', count: g => told(g) },
   { id: 'waking', name: tr('Waking@oath'), deed: tr('Bring a boss down for good'), to: 'journey', needs: '', icon: 'layer-train', count: g => [...g.tops, g.run.wave].reduce((a, w) => a + Math.floor((w - 1) / T.wave.perFall), 0) }

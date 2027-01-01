@@ -73,7 +73,7 @@ function Might({ power, onSeen, children }: { power: number; onSeen: (seen: bool
 
 // ---- pictures that explain, see components/Hint.tsx
 
-export const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', mine: 'layer-mine', wood: 'layer-wood', fish: 'layer-fish', study: 'layer-study', spells: 'scroll', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
+export const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', mine: 'tool-mine', wood: 'tool-wood', fish: 'tool-fish', study: 'layer-study', spells: 'scroll', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
 /** What multiplies his power: teal is what habits built, gold what was bought or found. */
 export function PowerTip({ v }: { v: View }) {
   const mine = v.layers.filter(l => l.open && l.id !== 'level').sort((a, b) => +HABIT.includes(b.id) - +HABIT.includes(a.id)), top = Math.log(Math.max(2, ...mine.map(l => l.mult)))

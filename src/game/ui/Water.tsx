@@ -9,7 +9,7 @@ import { baitOf, bite, bookBoost, bookStars, castAll, type Catch, cmOf, FISH, la
 import { TUNING } from '../rules/tuning'
 import { TRADE } from '../rules/trades'
 import type { Game } from '../rules/types'
-import { ItemIcon, PixelButton, RealmArt } from './bits'
+import { ItemIcon, PixelButton, Plain, waterOf } from './bits'
 import { play } from './useGame'
 import { num, pct, tr } from '../../lib/words'
 import { sfx, soon } from '../../lib/sound'
@@ -36,15 +36,15 @@ export function WaterSide({ g }: { g: Game }) {
   const now = () => pull(1 - Math.min(1, Math.abs(performance.now() - since.current - RING.meets) / RING.off))
   const stars = bookStars(g)
   return <section className="craft">
-    <h2><span>{TRADE.fish.spots[water]}</span><Ask say={tr('How fishing works')} title={tr('Wait for it')} tip={<Gives list={[{ art: <span className="ringtip"><i /></span>, big: tr('Pull'), small: tr('when the ring meets the float') }, { art: <Stars n={3} />, big: tr('Bigger fish'), small: tr('for a better moment') }, { art: <ItemIcon id="bait" size={44} />, big: tr('1 bait'), small: tr("for every {p} of a day's habits", { p: pct(TUNING.water.effort / 100) }) }]} />} /></h2>
+    <h2><span>{TRADE.fish.spots[water]}</span><Ask say={tr('How fishing works')} title={tr('Wait for it')} tip={<Gives list={[{ art: <span className="ringtip"><Plain id="float" size={30} /></span>, big: tr('Pull'), small: tr('when the ring meets the float') }, { art: <Stars n={3} />, big: tr('Bigger fish'), small: tr('for a better moment') }, { art: <ItemIcon id="bait" size={44} />, big: tr('1 bait'), small: tr("for every {p} of a day's habits", { p: pct(TUNING.water.effort / 100) }) }]} />} /></h2>
     <div className="gauge"><span className={bait ? 'have' : ''}><ItemIcon id="bait" size={30} />{tr('{n} bait', { n: bait })}</span><span>{hour() >= TUNING.water.dawn && hour() < TUNING.water.dusk ? <><Sun size={18} />{tr('Day@not night')}</> : <><Moon size={18} />{tr('Night')}</>}</span></div>
-    <div className={`waterside ${at}`} ref={ref}><RealmArt i={water} /><div className="lake" />
-      {at !== 'idle' && <span className="float" aria-hidden><b />{at === 'bite' && <i style={{ animationDuration: `${RING.ends}ms` }} />}</span>}
+    <div className={`waterside ${at}`} ref={ref}><img className="realm-art" src={waterOf(water)} alt="" />
+      {at !== 'idle' && <span className="float" aria-hidden><b><Plain id="float" size={46} /></b>{at === 'bite' && <i style={{ animationDuration: `${RING.ends}ms` }} />}</span>}
       {got && at === 'idle' && <div className="catch" key={g.water?.spent}><ItemIcon id={`fish-${got.fish.id}`} size={104} /><div><small>{got.fresh ? tr('New in your book') : got.record ? tr('A new record') : tr('You caught a@fish')}</small><b>{got.fish.name}</b><span>{long(got.cm)}<Stars n={got.stars} /></span></div></div>}
       <p className="sr-only" role="status">{at === 'wait' ? tr('Waiting for a bite') : at === 'bite' ? tr('A bite, pull now') : got ? `${got.fish.name}, ${long(got.cm)}, ${tr('{n} of {max} stars', { n: got.stars, max: 3 })}` : ''}</p></div>
     <div className="prow line">{at === 'bite' ? <PixelButton main onClick={now}>{tr('Pull!')}</PixelButton> : at === 'wait' ? <PixelButton disabled onClick={() => {}}>{tr('Wait for a bite')}</PixelButton> : <PixelButton main disabled={!bait} onClick={cast}>{bait ? got ? tr('Cast again') : tr('Cast') : tr('Your habits bring bait')}</PixelButton>}
       {at === 'idle' && bait > 0 && <PixelButton onClick={() => { sfx('cast'); sfx('catch', { wait: .8 }); play(x => castAll(gather(x, d), hour(), water)); setGot(null) }}>{tr('Fish for me')}</PixelButton>}</div>
-    {known > 1 && <div className="waters" role="radiogroup" aria-label={tr('Water')}>{Array.from({ length: known }, (_, i) => <button key={i} role="radio" aria-checked={water === i} aria-label={`${TRADE.fish.spots[i]}, ${REALMS[i].name}`} disabled={at !== 'idle'} onClick={() => { setWater(i); setGot(null) }}><RealmArt i={i} /></button>)}</div>}
+    {known > 1 && <div className="waters" role="radiogroup" aria-label={tr('Water')}>{Array.from({ length: known }, (_, i) => <button key={i} role="radio" aria-checked={water === i} aria-label={`${TRADE.fish.spots[i]}, ${REALMS[i].name}`} disabled={at !== 'idle'} onClick={() => { setWater(i); setGot(null) }}><img src={waterOf(i)} alt="" /></button>)}</div>}
     <h2><span>{tr('Fish book')}</span><small>{tr('{n} of {max} stars', { n: stars, max: FISH.length * 3 })}, +{pct(bookBoost(g) - 1)}</small></h2>
     <div className="book">{FISH.filter(x => x.water === water).map(x => { const l = g.water?.log[x.id]; return <Hint key={x.id} className={l ? 'has' : ''} say={l ? `${x.name}, ${long(cmOf(x, l.best))}` : `${tr('Not caught yet')}, ${bites(x)}`} title={l ? x.name : tr('Not caught yet')} tip={<Gives list={[{ art: <ItemIcon id={`fish-${x.id}`} size={64} hidden={!l} />, big: l ? tr('{n} caught', { n: l.n }) : '?', small: x.kind === 2 && !x.when ? tr('rare@fish') : bites(x) }, { art: <Stars n={starsOf(l?.best)} />, big: `+${pct(TUNING.water.star)}`, small: tr('all attributes, each star') }, ...(l ? [{ art: <ItemIcon id="tool-fish" size={48} />, big: long(cmOf(x, l.best)), small: tr('of {most}', { most: long(x.cm[1]) }) }] : [])]} />}><ItemIcon id={`fish-${x.id}`} size={64} hidden={!l} /><b>{l ? long(cmOf(x, l.best)) : x.when === 'day' ? <><Sun size={15} />{tr('Day@not night')}</> : x.when === 'night' ? <><Moon size={15} />{tr('Night')}</> : x.kind === 2 ? tr('Rare@fish') : '?'}</b><Stars n={starsOf(l?.best)} /></Hint> })}</div>
   </section>

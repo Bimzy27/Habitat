@@ -1,8 +1,7 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { addDays } from '../../lib/dates'
 import { blankGame, view } from './game'
-// @ts-expect-error plain JavaScript without types
-import { ICONS } from '../art/icons.js'
 import { firstWeekly, freshSigil, goalOf, joinWeekly, lookAtSigils, noteWeek, readSigil, sigilOf, themeOf, THEMES, wearSigil, weeklyOf, weeklyOpens, weeksUntil } from './weekly'
 import { TUNING as T } from './tuning'
 import type { Game } from './types'
@@ -22,7 +21,7 @@ describe('The weekly challenge', () => {
     THEMES.forEach((x, i) => expect(x.aim).not.toBe(THEMES[(i + 1) % THEMES.length].aim)); expect(weeksUntil('wolf', '2027-01-03')).toBe(0); expect(weeksUntil('wolf', '2027-01-04')).toBe(THEMES.length - 1)
     expect(weeklyOf(hero(WOLF, 5), WOLF).days).toBe(7); expect(weeklyOf(hero(WOLF, 5), '2027-01-03').days).toBe(1)
   })
-  it('has a drawing for every sigil, plain and gold', () => { for (const x of THEMES) { expect(ICONS).toHaveProperty(`sigil-${x.id}`); expect(ICONS).toHaveProperty(`sigil-${x.id}-2`) } })
+  it('has a picture for every sigil, plain and gold', () => { for (const x of THEMES) { for (const k of ['', '-2']) expect(existsSync(`src/assets/items/sigil-${x.id}${k}.webp`), x.id + k).toBe(true) } })
   it('asks for a usual week, never for a perfect one', () => { const w = of('anvil'); expect(goalOf(hero(w, 7), w).need).toBe(W.most); expect(goalOf(hero(w, 3), w).need).toBe(3); expect(goalOf(hero(w, 0), w).need).toBe(W.least); expect(goalOf({ ...hero(w, 0), start: w }, w).need).toBe(W.least) })
   it('counts nothing past a full day', () => { const w = of('anvil'); expect(goalOf(hero(w, 5, [F * 9]), w).n).toBe(1) })
   it('days in a row: rest does not break them, a missed day does', () => { expect(goalOf(hero(WOLF, 5, [F, 'r', F, F]), WOLF)).toMatchObject({ n: 3, done: true }); expect(goalOf(hero(WOLF, 5, [F, F, 0, F]), WOLF)).toMatchObject({ n: 2, done: false }) })

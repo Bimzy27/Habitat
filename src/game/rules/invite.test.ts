@@ -1,7 +1,6 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { blankGame, view } from './game'
-// @ts-expect-error plain JavaScript without types
-import { ICONS } from '../art/icons.js'
 import { befriended, collectPacks, forgetFriends, gemsOfPacks, type Guest, heralds, MARKS, packsFor, plateOf, readGuests, readPlate, rowsOf } from './invite'
 import { gemsOf } from './purse'
 import { held } from './stances'
@@ -28,5 +27,5 @@ describe('Inviting friends', () => {
     expect(readPlate('herald')).toBe('herald'); for (const x of ['constructor', 5, null, {}]) expect(readPlate(x)).toBe(''); expect(readGuests('no')).toEqual([])
     expect(readGuests([{ id: 'aaaaaaaa', reached: 12, name: '<b>', race: 'dragon' }, { id: '../x', reached: 7 }, null, { id: 'bbbbbbbb', reached: 'x', name: 'Lyra', race: 'elf' }])).toEqual([{ id: 'aaaaaaaa', reached: 7, name: '', race: null }, { id: 'bbbbbbbb', reached: 0, name: 'Lyra', race: 'elf' }])
   })
-  it('has a drawing', () => expect(ICONS).toHaveProperty('layer-invite'))
+  it('has a picture', () => expect(existsSync('src/assets/items/layer-invite.webp')).toBe(true))
 })

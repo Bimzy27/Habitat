@@ -99,6 +99,8 @@ export function toCrafts(g: Game, today: DateKey, n: number): Game {
   const { effort } = gather(g, today)
   return { ...g, dig: g.dig && { ...g.dig, from: effort - (g.dig.spent + n) * T.dig.effort }, water: g.water && { ...g.water, from: effort - (g.water.spent + n) * T.water.effort }, delve: g.delve && { ...g.delve, from: effort - (g.delve.spent + n) * T.delve.effort }, march: toSteps(g, effort, n), grove: g.grove && { ...g.grove, trees: g.grove.trees.map(t => t && { ...t, at: effort - 16 * T.fullDay }) } }
 }
+/** As somebody who played before the six new peoples came: one free change, and the sheet that says so. */
+export const toSwap = (g: Game): Game => { const { swap: _s, 'swap-told': _t, ...ledger } = g.ledger; return { ...g, ledger } }
 /** So many steps for the march, which opens if it has not. */
 export const toSteps = (g: Game, effort: number, n: number): March => { const m = g.march ?? { from: 0, spent: 0, fort: 0, way: [], siege: 0 }; return { ...m, from: effort - (m.spent + n) * T.fullDay } }
 /** A step of the Oath Weapon with everything it asks for. all: every weapon finished. */
@@ -228,7 +230,7 @@ export function build(p: Profile, now: number, who: { race?: RaceId } = {}): Mom
   const d = new Date(now); d.setDate(d.getDate() - p.about); const first = d.getTime(), day = keyOf(d)
   const habits = TEMPLATES.slice(0, HABITS).map((t, i) => ({ ...fromTemplate(t, i + 1), id: `lab-${t.icon}`, created: day, source: { kind: 'manual' as const } })), b = blank(), profile = { ...b.profile, tracks: { food: true, weight: true } }
   // The one place where a profile gets its character.
-  const game = begin({ ...blankGame(), race: who.race ?? 'human' }, day, first)
+  const game = begin({ ...blankGame(), race: who.race ?? 'human', ledger: { swap: { at: first } } }, day, first)
   let m: Moment = { s: { ...b, onboarded: true, profile, habits, game }, now: first }
   if (p.until) for (let i = 0; i < 400 && !p.until(view(m.s.game, [], keyOf(new Date(m.now))), i); i++) m = playDay(m, p.smart, p.keep)
   else if (p.id !== 'new') m = playDays(m, p.id === 'back' ? 30 : p.about, p.smart, p.keep)

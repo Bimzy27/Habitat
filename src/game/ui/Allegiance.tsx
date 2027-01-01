@@ -3,7 +3,8 @@ import type { State } from '../../lib/types'
 import { Gives, Hint } from '../../components/Hint'
 import { Back, onBack as backTo, Sheet, toast } from '../../components/ui'
 import { today } from '../../lib/dates'
-import { become, turn } from '../rules/game'
+import { set } from '../../lib/store'
+import { become, freeSwap, toldSwap, turn } from '../rules/game'
 import { lead, tokensOf } from '../rules/purse'
 import { STARTER } from '../rules/items'
 import { bornAs, RACES, SIDES, raceOf, type RaceId, type Side } from '../rules/races'
@@ -26,8 +27,8 @@ function Maker({ s, race, as, onRace, onAs }: { s: State; race: RaceId; as: As; 
   const r = raceOf(race), side = r.side, worn = { ...(Object.keys(s.game.worn).length ? s.game.worn : STARTER), as }
   return <div className={'game maker ' + side}>
     <div className="sides" role="radiogroup" aria-label={tr('Side')}>{(Object.keys(SIDES) as Side[]).map(k => <button key={k} role="radio" aria-checked={side === k} className={k} onClick={() => { if (k !== side) onRace(RACES.find(x => x.side === k)!.id) }}><Crest side={k} size={48} /><span><b>{SIDES[k].name}</b><small>{SIDES[k].motto}</small></span></button>)}</div>
+    <div className="folk" role="radiogroup" aria-label={tr('People')}>{RACES.filter(x => x.side === side).map(x => <button key={x.id} role="radio" aria-checked={race === x.id} onClick={() => onRace(x.id)}><Face race={x.id} as={as} size={54} /><b>{x.name}</b></button>)}</div>
     <div className="who"><Banner side={side} className="left" /><Banner side={side} className="right" /><Portrait worn={worn} race={race} realm={side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} className="big-hero" shot={[1.75, 0, -54]} label={tr('{people} hero', { people: r.name })} /><Kin as={as} onAs={onAs} /><div><h3>{r.name}</h3><p>{r.about}</p><p className="trait">{r.trait}</p></div></div>
-    <div className="folk" role="radiogroup" aria-label={tr('People')}>{RACES.filter(x => x.side === side).map(x => <button key={x.id} role="radio" aria-checked={race === x.id} onClick={() => onRace(x.id)}><Face race={x.id} as={as} size={58} /><b>{x.name}</b></button>)}</div>
   </div>
 }
 
@@ -48,8 +49,8 @@ export function CreateHero({ s, onBack }: { s: State; onBack?: () => void }) {
 
 /** Becoming someone else later, for one streak pause. */
 function Allegiance({ s, onClose }: { s: State; onClose: (changed: boolean) => void }) {
-  const was = raceOf(s.game.race), wasAs = s.game.as ?? bornAs(was.id), [as, setAs] = useState<As>(wasAs), [race, setRace] = useState<RaceId>(was.id), r = raceOf(race), same = race === was.id, free = same && as !== wasAs
-  return <Sheet title={tr('Change your hero')} onClose={() => onClose(false)} foot={<div className="game"><PixelButton main disabled={same && !free} onClick={() => { play(x => free ? turn(x, as) : become(x, race, Date.now(), as)); toast(tr('You are {hero} now', { hero: one(r.name) })); onClose(true) }}>{free ? tr('Change for free') : same ? tr('You are {hero}', { hero: one(was.name) }) : <><ItemIcon id="pause" size={30} />{tr('Spend 1 pause, become {hero}', { hero: one(r.name) })}</>}</PixelButton></div>}>
+  const was = raceOf(s.game.race), wasAs = s.game.as ?? bornAs(was.id), [as, setAs] = useState<As>(wasAs), [race, setRace] = useState<RaceId>(was.id), r = raceOf(race), same = race === was.id, free = same && as !== wasAs, gift = freeSwap(s.game)
+  return <Sheet title={tr('Change your hero')} onClose={() => onClose(false)} foot={<div className="game"><PixelButton main disabled={same && !free} onClick={() => { play(x => free ? turn(x, as) : become(x, race, Date.now(), as)); toast(tr('You are {hero} now', { hero: one(r.name) })); onClose(true) }}>{free ? tr('Change for free') : same ? tr('You are {hero}', { hero: one(was.name) }) : gift ? tr('Become {hero} for free', { hero: one(r.name) }) : <><ItemIcon id="pause" size={30} />{tr('Spend 1 pause, become {hero}', { hero: one(r.name) })}</>}</PixelButton></div>}>
     <Maker s={s} race={race} as={as} onRace={setRace} onAs={setAs} />
   </Sheet>
 }
@@ -63,7 +64,20 @@ export function NextPause({ s, plain }: { s: State; plain?: boolean }) {
 }
 /** Changes the hero while there is a streak pause to pay for it. Otherwise a lock, which shows how to earn one. full: says what it changes, where nothing beside it does. */
 export function Reshape({ s, className, full, onDone }: { s: State; className: string; full?: boolean; onDone?: () => void }) {
-  const [open, setOpen] = useState(false), n = tokensOf(s.game, 'pause')
+  const [open, setOpen] = useState(false), n = tokensOf(s.game, 'pause'), gift = freeSwap(s.game)
+  if (gift && !open) return <button className={className + ' reshape'} onClick={() => setOpen(true)}>{tr('Change your hero for free')}</button>
   if (n || open) return <><button className={className + ' reshape'} aria-label={tr('Change your hero, {n} streak pause|Change your hero, {n} streak pauses', { n })} onClick={() => setOpen(true)}><ItemIcon id="pause" size={26} />{full ? tr('Change your hero') : tr('Change')}</button>{open && <Allegiance s={s} onClose={done => { setOpen(false); if (done) onDone?.() }} />}</>
   return <Hint className={className + ' reshape'} say={tr('Your hero is locked')} title={tr('Your hero is locked')} tip={<NextPause s={s} />}><ItemIcon id="lock" size={26} />{full ? tr('Your hero is locked') : tr('Locked')}</Hint>
+}
+
+/** Said once to everyone who played before there were twelve peoples: one change is free, now or whenever they like. */
+export function SwapNews({ s }: { s: State }) {
+  const [at, setAt] = useState<'' | 'news' | 'pick'>(''), due = freeSwap(s.game) && !s.game.ledger['swap-told'], side = raceOf(s.game.race).side
+  // It waits its turn: never on top of a chest, a report or anything else that is open.
+  useEffect(() => { if (!due || at) return; const h = setInterval(() => { if (document.hidden || document.querySelector('dialog[open], .trove')) return; setAt('news'); set(x => ({ ...x, game: toldSwap(x.game, Date.now()) })) }, 1200); return () => clearInterval(h) }, [due, at])
+  if (at === 'pick') return <Allegiance s={s} onClose={() => setAt('')} />
+  return at && <Sheet title={tr('Six new peoples')} onClose={() => setAt('')} foot={<div className="game prow"><PixelButton onClick={() => setAt('')}>{tr('Later')}</PixelButton><PixelButton main onClick={() => setAt('pick')}>{tr('Have a look')}</PixelButton></div>}>
+    <div className="game newfolk">{[side, side === 'dawn' ? 'maw' as const : 'dawn' as const].flatMap(k => RACES.filter(r => r.side === k).slice(3)).map((r, i) => <div key={r.id}><Face race={r.id} as={i % 2 ? 'f' : 'm'} size={84} /><b>{r.name}</b></div>)}</div>
+    <p className="swapsay"><b>{tr('You can change your hero once for free, now or any time later.')}</b></p>
+  </Sheet>
 }

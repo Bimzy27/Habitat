@@ -101,7 +101,7 @@ function visit(b: Bot, s: State, now: number): State {
   if (b.climbs) {
     const v = view(g, [], day); g = growAll(g)
     // A different vow each time, so every one of them gets played.
-    if (timeToGo(g, v.told) && v.ascend) { const e = v.full * TUNING.fullDay, l = offers(g, e, g.climb + 1).map(x => x.id), n = Math.floor(luck(b.id, g.climb, 'vow') * l.length); g = growAll(ascend(g, day, b.vows ?? [...l.slice(n), ...l.slice(0, n)].slice(0, vowsAtOnce(e)))) }
+    if (timeToGo(g, v.told) && v.ascend) { const l = offers(g, g.climb + 1).map(x => x.id), n = Math.floor(luck(b.id, g.climb, 'vow') * l.length); g = growAll(ascend(g, day, b.vows ?? [...l.slice(n), ...l.slice(0, n)].slice(0, vowsAtOnce(g)))) }
   }
   return { ...s, game: { ...noteWeek(g, day), acted: now } }
 }

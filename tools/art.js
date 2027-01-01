@@ -93,12 +93,13 @@ const SHOWS = {
   /** The artifact weapons in the fight: each form standing, then the last one running and striking, and its big move in two moments. Fails when there is nothing around the last form. */
   artifacts: async () => {
     const race = { axe: 'orc', bow: 'elf', staff: 'goblin' }, W = 330, H = 360
-    for (const { id } of ARTIFACTS) {
-      const k = id.split('-')[1], realm = { axe: 4, bow: 5, staff: 0 }[k], gear = { ...SET({ axe: 5, bow: 4, staff: 1 }[k]), weapon: id, off: undefined }, side = hero(race[k]); await sight(realm); await need([...heroPieces(side, gear), ...auraPieces(gear), ...lairPieces(sideOf(side), realm, true)])
+    // The last one of each kind is there twice, the second time with another look over it (rules/wardrobe.ts).
+    for (const [id, over] of ARTIFACTS.flatMap(({ id }) => [[id], ...(id.endsWith('4') ? [[id, { axe: 'dragon', bow: 'bo-star', staff: 'st-tree' }[id.split('-')[1]]]] : [])])) {
+      const k = id.split('-')[1], realm = { axe: 4, bow: 5, staff: 0 }[k], gear = { ...SET({ axe: 5, bow: 4, staff: 1 }[k]), weapon: over ?? id, ...(over && { aura: id }), off: undefined }, side = hero(race[k]); await sight(realm); await need([...heroPieces(side, gear), ...auraPieces(gear), ...lairPieces(sideOf(side), realm, true)])
       const c = document.createElement('canvas'); c.width = 1100; c.height = 860; const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm, gear, race: race[k], might: 900 }), go = secs => { for (let i = 0; i < secs * 60; i++) { f.word = null; f.step(1 / 60) } }, spawn = f.spawn
       const shoot = () => { f.draw(); const o = mk(W, H); o.getContext('2d').drawImage(c, 0, 100, 696, 760, 0, 0, W, H); return o }
       f.E = []; f.spawn = () => {}; go(1.2); f.pace = 0; go(.4); shoot(); if (!id.endsWith('4')) continue
-      const ring = f.P.length; if (!ring) throw Error(id + ' has nothing around it'); f.pace = 1; f.spawn = spawn; f.E = []; f.spawn(f.hx + 420); go(.5); shoot(); f.E = []; f.spawn(f.hx + 110); go(.8); shoot(); speak(f); go(.55); shoot(); go(.4); shoot()
+      const ring = f.P.length; if (!ring) throw Error(id + ' has nothing around it' + (over ? ' under another look' : '')); f.pace = 1; f.spawn = spawn; f.E = []; f.spawn(f.hx + 420); go(.5); shoot(); f.E = []; f.spawn(f.hx + 110); go(.8); shoot(); speak(f); go(.55); shoot(); go(.4); shoot()
     }
   },
   /** The Oath Weapons in the hand of every people, resting and striking. */

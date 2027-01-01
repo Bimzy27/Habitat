@@ -9,6 +9,7 @@ import { settleRaid, weekOf } from '../game/rules/dungeon'
 import { lead } from '../game/rules/purse'
 import { standing } from '../game/rules/standing'
 import { type Bot, BOTS } from './people'
+import { bornAs } from '../game/rules/races'
 import { catchUp, newBot } from './play'
 import type { Played } from './report'
 
@@ -40,7 +41,7 @@ const same = (a: State, b: State) => { const x = flatten(a), y = flatten(b); ret
 
 async function move(ask: Ask, b: Bot, now: number, app: string, check: boolean, notes: string[]): Promise<Played> {
   const { who, days } = await ask(b.id, 'start') as { who: string; days: DayLine[] }, d = await device(ask, b.id, who)
-  if (!d.s.onboarded) d.s = newBot(b)
+  if (!d.s.onboarded) d.s = newBot(b); else if (!d.s.game.as) d.s = { ...d.s, game: { ...d.s.game, as: b.as ?? bornAs(b.race) } }
   const r = catchUp(b, d.s, now, app), today = keyOf(new Date(now))
   if (r.visits) {
     // The days go first. If anything after them fails, the next run plays these visits again and comes to the same lines.

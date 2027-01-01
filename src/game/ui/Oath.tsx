@@ -50,7 +50,7 @@ export function OathPage({ s, g, v, go }: { s: State; g: Game; v: View; go: (id:
         </ul>
         <PixelButton main spark disabled={!now.can} onClick={forge}>{now.last ? tr('Wake it') : tr('Forge@oath')}</PixelButton>
       </div></>
-      : <div className="order step">{desk && <Portrait className="big-hero" worn={{ ...g.worn, oath: `${kind}-3` }} stance={stanceOf(kind)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} />}<PixelButton main spark onClick={() => { play(y => swearTo(gather(y, today()), kind, Date.now())); party() }}>{tr('Swear the oath')}</PixelButton></div>}</section>}
+      : <div className="order step">{desk && <Portrait className="big-hero" worn={{ ...g.worn, as: g.as, oath: `${kind}-3` }} stance={stanceOf(kind)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} />}<PixelButton main spark onClick={() => { play(y => swearTo(gather(y, today()), kind, Date.now())); party() }}>{tr('Swear the oath')}</PixelButton></div>}</section>}
     {seen && <section className="craft rack">{done.length > 0 && <><h2><ItemIcon id="ne-oath" size={28} /><span>{tr('Oath Weapons')}</span><small>{done.length}/{OATHS.length}</small></h2>
       <ol>{done.map(k => <li key={k.id}><ItemIcon id={art(k.id, 3)} size={96} /><b>{NAMES[o.done[k.id]!.name]}</b></li>)}</ol></>}
       <div className="prow"><PixelButton onClick={() => go('wardrobe')}>{tr('Wardrobe')}</PixelButton></div></section>}
@@ -72,7 +72,7 @@ function Born({ s, g, v, kind, name, onClose }: { s: State; g: Game; v: View; ki
   useEffect(() => { const d = box.current!; d.showModal(); sfx('legend'); party(); const h = setTimeout(() => burst(d.querySelector('canvas'), { n: 26, reach: 150 }), 350); const off = onBack(() => close.current()); return () => { clearTimeout(h); off(); d.close() } }, [])
   return <dialog ref={box} className="game delve born" onCancel={e => { e.preventDefault(); onClose() }}><div className="in">
     <button className="icon-btn" aria-label={tr('Close')} onClick={onClose}><X /></button>
-    <Portrait className="big-hero" worn={{ ...g.worn, oath: `${kind}-3` }} stance={stanceOf(kind)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} cheer={1} />
+    <Portrait className="big-hero" worn={{ ...g.worn, as: g.as, oath: `${kind}-3` }} stance={stanceOf(kind)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} cheer={1} />
     <h2>{name}</h2><p>{nameOf(kind)}</p>
     <PixelButton main onClick={onClose}>{tr('Carry on')}</PixelButton></div></dialog>
 }

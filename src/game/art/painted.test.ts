@@ -8,6 +8,8 @@ import { MARKS } from '../rules/deeds'
 import { FISH } from '../rules/water'
 // @ts-expect-error plain JavaScript without types
 import { ICONS } from './icons.js'
+import { figure } from './heroes.js'
+import { bornAs, RACES } from '../rules/races'
 
 const has = (id: string) => existsSync(`src/assets/items/${id}.webp`)
 /** A picture that is missing is simply not drawn, so nobody would notice before a player does. */
@@ -22,4 +24,10 @@ it('names no picture that is not there', () => {
   const named = [...src('src/game/ui'), ...src('src/game/rules'), ...src('src/screens'), ...src('src/components')].flatMap(f => [...readFileSync(f, 'utf8').matchAll(/(?:ItemIcon id="|icon: '|art: ')([a-z0-9-]+)["']/g)].map(m => `${m[1]}`))
   // Three tiles show something of the day in place of an icon (Features.tsx).
   expect([...new Set(named)].filter(id => !['daily', 'realm', 'sigil'].includes(id) && !has(id) && !(id in ICONS) && !existsSync(`src/assets/icons/${id}.webp`))).toEqual([])
+})
+
+it('has a man and a woman of every people, and the one it began with when nothing is said', () => {
+  const pieces = new Set(readdirSync('src/assets/pieces')), all = new Set<string>()
+  for (const r of RACES) { const was = figure(r.id, {}), other = figure(r.id, { as: bornAs(r.id) === 'm' ? 'f' : 'm' }); expect(figure(r.id, { as: bornAs(r.id) })).toBe(was); expect(other).not.toBe(was); all.add(was).add(other); for (const k of ['head', 'bald', 'flat', 'body']) expect(pieces.has(`${other.replace('wanderer', 'human')}-${k}.webp`), other + k).toBe(true) }
+  expect(all.size).toBe(RACES.length * 2)
 })

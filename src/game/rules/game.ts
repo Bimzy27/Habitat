@@ -1,11 +1,11 @@
 import type { DateKey } from '../../lib/types'
 import { hangs, learnt, made, topOf, TOPIC, TOPICS } from './workshop'
 import { addDays, keyOf, range } from '../../lib/dates'
-import type { Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
+import type { As, Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
 import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, WEIGHT } from './items'
 import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
 import { bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf } from './gear'
-import type { RaceId } from './races'
+import { bornAs, type RaceId } from './races'
 import { ARMS, by, type By, isArm, weakAt } from './stances'
 import { joinRunes } from './runes'
 import { joinSpells, learnAll as studySpells, scrollsLeft, spellsOf } from './spells'
@@ -260,11 +260,13 @@ export const open = (g: Game, r: Reward, now: number): Game => { if (g.loot[r.id
  * Who he is. This is chosen once: after that another people, on either side, costs a streak pause. How he fights is not asked, it follows his gear.
  * The line in the ledger is named after which change it is, so two devices that both make it pay once.
  */
-export function become(g: Game, race: RaceId, now: number): Game {
-  if (!g.race) return { ...g, race }
+export function become(g: Game, race: RaceId, now: number, as: As = bornAs(race)): Game {
+  if (!g.race) return { ...g, race, as }
   const n = (g.remade ?? 0) + 1
-  return race === g.race || !tokensOf(g, 'pause') ? g : { ...g, race, remade: n, ledger: { ...g.ledger, [`become-${n}`]: { p: -1, at: now } } }
+  return race === g.race || !tokensOf(g, 'pause') ? g : { ...g, race, as, remade: n, ledger: { ...g.ledger, [`become-${n}`]: { p: -1, at: now } } }
 }
+/** Man or woman, which is free to change at any time: it is a look and nothing else. */
+export const turn = (g: Game, as: As): Game => ({ ...g, as })
 /** His power in another outfit, for comparing before putting something on. */
 export function trying(g: Game, today: DateKey): (worn: Game['worn']) => number { return fitting(gather(g, today)) }
 export function upgrade(g: Game, id: string): Game {
@@ -334,5 +336,5 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...hero } = own
   // Who he is follows the device where a pause was spent, so a change is never undone and never paid twice.
   const spent = (x: Game) => x.race ? x.remade ?? 0 : -1, who = spent(other) > spent(own) ? other : own, kept = [...new Set([...keptOf(own), ...keptOf(other)])].sort()
-  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...joinTree(own, other, far.feathers), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.deeds || other.deeds) && { deeds: Math.max(own.deeds ?? 0, other.deeds ?? 0) }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, ...((own.spells || other.spells) && { spells: joinSpells(own.spells, other.spells) }), ...((own.runes || other.runes) && { runes: joinRunes(own.runes, other.runes) }), tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), march: joinMarch(own.march, other.march), oath: joinOath(own.oath, other.oath), looks: joinLooks(own.looks, other.looks), rivals: joinRivals(own.rivals, other.rivals), weekly: joinWeekly(own.weekly, other.weekly), pets: joinPets(own.pets, other.pets), hunt: joinHunt(own.hunt, other.hunt), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
+  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}), ...(who === other && who.race !== own.race && { as: who.as }) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...joinTree(own, other, far.feathers), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.deeds || other.deeds) && { deeds: Math.max(own.deeds ?? 0, other.deeds ?? 0) }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, ...((own.spells || other.spells) && { spells: joinSpells(own.spells, other.spells) }), ...((own.runes || other.runes) && { runes: joinRunes(own.runes, other.runes) }), tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), march: joinMarch(own.march, other.march), oath: joinOath(own.oath, other.oath), looks: joinLooks(own.looks, other.looks), rivals: joinRivals(own.rivals, other.rivals), weekly: joinWeekly(own.weekly, other.weekly), pets: joinPets(own.pets, other.pets), hunt: joinHunt(own.hunt, other.hunt), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
 }

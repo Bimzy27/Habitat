@@ -62,7 +62,7 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
   </div>
   return <Sheet title={item.name} onClose={onClose} foot={foot}>
     <div className="game itemview" style={{ ...tint(art, v.realm), ['--r' as string]: RARITY[item.rarity].color }}>
-      {FOCUS[item.slot] ? <Portrait className="big-hero" worn={show.worn} stance={stanceFor(item, show.worn)} race={g.race} realm={v.realm} tier={v.tier} shot={FOCUS[item.slot]} motion={s.settings.motion} label={tr('Your hero with {what}', { what: item.name })} cheer={n} /> : <div className="lone"><ItemIcon id={item.id} size={132} /></div>}
+      {FOCUS[item.slot] ? <Portrait className="big-hero" worn={{ ...show.worn, as: g.as }} stance={stanceFor(item, show.worn)} race={g.race} realm={v.realm} tier={v.tier} shot={FOCUS[item.slot]} motion={s.settings.motion} label={tr('Your hero with {what}', { what: item.name })} cheer={n} /> : <div className="lone"><ItemIcon id={item.id} size={132} /></div>}
       <PowerPop power={v.power} inside /><Tooltip item={item} g={g} level={v.level} />
       {has ? <>
         {!at && <Compare g={g} item={item} pos={pos} level={v.level} />}

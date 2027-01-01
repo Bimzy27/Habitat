@@ -36,8 +36,9 @@ export function seenAt(g: Pick<Game, 'looks' | 'oath' | 'worn'>, slot: Slot): st
   const own = at(g)[slot], id = own && fits(g, slot, own) ? own : undefined; if (id === BARE) return undefined; if (id && id !== REAL) return id
   const n = id === REAL || g.oath?.hide ? 0 : grownTo(g, slot); return n ? `oa-${oathAt(slot)!.id}-${n}` : g.worn[slot]
 }
-/** His outfit as everyone sees it, others too. An Oath Weapon goes along as "blade-3-7 bow-1": the kind, its shape, and its name once it has one. */
-export function lookOf(g: Game): Look {
+/** His outfit as everyone sees it, others too, and whether a man or a woman wears it. An Oath Weapon goes along as "blade-3-7 bow-1": the kind, its shape, and its name once it has one. */
+export const lookOf = (g: Game): Look => g.as ? { ...clad(g), as: g.as } : clad(g)
+function clad(g: Game): Look {
   const look: Look = { ...g.worn }, oath: string[] = []; let same = true
   for (const slot of PLACES) {
     const id = seenAt(g, slot), o = oathForm(id); if (id === g.worn[slot]) continue
@@ -66,7 +67,7 @@ export function dress(g: Game, slot: Slot, id?: string): Game {
 /** What a place has been told to show, for the page: BARE, an id, or nothing when it is simply what he wears. */
 export const chosen = (g: Game, slot: Slot): string | undefined => { const id = seenAt(g, slot); return !id && HIDES.includes(slot) && at(g)[slot] === BARE ? BARE : id === undefined || id === g.worn[slot] && at(g)[slot] !== id ? undefined : id }
 /** Whether anything he shows is not what he wears. */
-export const disguised = (g: Game) => lookOf(g) !== g.worn
+export const disguised = (g: Game) => clad(g) !== g.worn
 /** Everything as it is worn again. */
 export const plain = (g: Game): Game => disguised(g) || Object.keys(at(g)).length ? { ...g, ...(g.oath?.hide && { oath: { ...g.oath, hide: undefined } }), looks: { ...g.looks, on: Object.fromEntries(ARMS.flatMap(a => grownTo(g, a) ? [[a, REAL]] : [])) } } : g
 

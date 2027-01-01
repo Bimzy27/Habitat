@@ -10,12 +10,14 @@ import { get } from '../../lib/store'
 import { HabitIcon } from '../../components/ui'
 import { bookOf } from '../rules/book'
 import { isOpen } from '../rules/chapters'
-import { raceOf } from '../rules/races'
+import { bornAs, raceOf } from '../rules/races'
 import { renownOf, standing, type Player } from '../rules/standing'
 import { spent } from '../rules/talents'
 import { TRADE } from '../rules/trades'
 import type { Game, View } from '../rules/types'
-import { Reshape } from './Allegiance'
+import { Kin, Reshape } from './Allegiance'
+import { turn } from '../rules/game'
+import { play } from './useGame'
 import { Bar, ItemIcon, PixelButton, Rank, RealmArt } from './bits'
 import { days, Nameplate } from './Nameplate'
 import { NamePicker, Poster, Profile } from './Ranks'
@@ -40,6 +42,7 @@ export function Card({ s, v, go }: Props) {
     <Poster s={s} p={p} />
     <Nameplate p={p} onClick={named ? () => setOpen(true) : undefined} />
     <ShareHero p={p} named={named} realm={v.realm}>
+      <Kin as={s.game.as ?? bornAs(s.game.race)} onAs={as => play(g => turn(g, as))} />
       {/* The leaderboard hears of it at once. If that fails, it goes along the next time his numbers are sent. */}
       <Reshape s={s} className="pbtn" full onDone={() => { if (user && named && !LAB) sendNow(user, standing(get(), today(), Date.now())).catch(() => {}) }} />
     </ShareHero>

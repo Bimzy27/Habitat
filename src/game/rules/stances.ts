@@ -42,7 +42,7 @@ export const poses = (worn: Look): StanceId => STANCES.find((_, i) => sworn(worn
 const fine = (id?: string) => RARITIES.indexOf(ITEM[id ?? '']?.rarity)
 
 /** What he has in his hands in one stance: its weapon as the weapon, and the other hand only if it is free. Everything that draws him gets this. */
-export function held(worn: Look, s: StanceId): Worn {
+export function held(worn: Look, s: StanceId): Worn & Pick<Look, 'as'> {
   const { ranged: _r, magic: _m, off, oath: _o, sigil: _s, plate: _p, frame: _f, ...rest } = worn, real = worn[STANCE[s].arm], weapon = sworn(worn, STANCES.indexOf(STANCE[s])) ?? real
   return { ...rest, ...(weapon ? { weapon } : { weapon: undefined }), ...(off && !ITEM[real ?? '']?.two && { off }) }
 }

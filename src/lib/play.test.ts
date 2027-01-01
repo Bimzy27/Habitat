@@ -9,6 +9,7 @@ describe('what Google Play says is new', () => {
     expect(of('1.45.458', '1.43.400')).toEqual([{ language: 'en-US', text: '• A timer' }, { language: 'de-DE', text: '• Ein Timer' }])
     expect(of('1.46.470', '1.43.400', ['en-US'])).toEqual([{ language: 'en-US', text: '• A timer' }])
   })
+  it('finds notes that were written before their build had a number', () => { const f = { ...files, '1.48.0.txt': '<en-US>\nEarly\n</en-US>' } as Record<string, string>; expect(notes(Object.keys(f), x => f[x], '1.48.510', '1.47.500', [], ['en-US'])).toEqual([{ language: 'en-US', text: 'Early' }]); expect(notes(Object.keys(f), x => f[x], '1.49.520', '1.48.510', ['Small things'], ['en-US'])[0].text).toBe('• Small things') })
   it('never repeats notes from before, or tells of a later version', () => expect(of('1.46.470', '1.45.458')).toEqual([{ language: 'en-US', text: '• A new pet' }]))
   it('stays within the 500 characters Google allows', () => {
     const [n] = of('1.46.470', '1.45.458', ['en-US'], Array.from({ length: 40 }, (_, i) => `Change number ${i} of many`))

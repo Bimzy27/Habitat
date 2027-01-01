@@ -5,11 +5,12 @@ const GLOW = {
   wood: ['#ffffff', '#ecffd6', '#a4ee6c', '#2f9a4a'], tide: ['#ffffff', '#cdfbff', '#38d6ff', '#1266d6'], dust: ['#ffffff', '#dafff5', '#3cf0d0', '#0f8f9a'], gloam: ['#ffffff', '#ffdcff', '#ff5fe0', '#8a1fd0'],
   frost: ['#ffffff', '#eafaff', '#79c9ff', '#2f6ae8'], cinder: ['#ffffff', '#fff0b4', '#ff9a2e', '#d63a0a'], eclipse: ['#ffffff', '#fffae0', '#ffd96c', '#b8842a'],
   dull: ['#ffffff', '#f1ece0', '#cfc4ae', '#8a7c66'], steel: ['#ffffff', '#eef4ff', '#b9d0ff', '#5b78c8'], stone: ['#ffffff', '#fff3d8', '#e8c48a', '#94643a'], blood: ['#ffffff', '#ffe0d8', '#ff6a6a', '#a81f3c'], rune: ['#ffffff', '#e2dcff', '#9a84ff', '#4a2fd0'], petal: ['#ffffff', '#ffe6f2', '#ff8fc0', '#c22f7a'],
+  molten: ['#ffffff', '#ffe27a', '#ff8a1e', '#c22a0c'], moon: ['#ffffff', '#dcebff', '#9cc4ff', '#4a6fd8'], night: ['#ffffff', '#f0c8ff', '#b04aff', '#4c12a0'],
   brass: ['#ffffff', '#fff2c0', '#ffcf4a', '#c07a10'], storm: ['#ffffff', '#fffcd0', '#ffe63a', '#3a7bff'], soul: ['#ffffff', '#dcffe9', '#5dffb0', '#0f8a5c'], dragon: ['#ffffff', '#ffe4b8', '#ff6a3c', '#a30f1e'], star: ['#ffffff', '#ffe6fb', '#ff7ab8', '#6a2fc0'], dawn: ['#ffffff', '#fffbe6', '#ffe27a', '#e09a1a'], oath: ['#ffffff', '#dcfff8', '#2fe0c8', '#0f8f86']
 }
 /** Every item by the slot it goes in, with its light. */
 const LIST = {
-  weapon: 'oa-blade-1 oa-blade-2:oath oa-blade-3:oath oa-bow-1 oa-bow-2:oath oa-bow-3:oath oa-staff-1 oa-staff-2:oath oa-staff-3:oath club:dull bo-bent st-twig knight:steel breaker:stone cleaver:blood runeblade:rune petal:petal bell:brass storm:storm soul:soul lion:brass dragon:dragon meteor:star dawn:dawn ax-wood ax-doom:rune da-shiv da-viper:wood bo-short bo-long bo-wind:tide bo-star:star bo-cross:steel st-oak:wood st-moon:frost st-ember:cinder st-tree:dawn wd-spark:storm wd-void:star thorn:wood anchor:tide jaw:dust maul:gloam fang:frost kiln:cinder black:eclipse',
+  weapon: 'aw-axe-4:molten aw-bow-4:moon aw-staff-4:night oa-blade-1 oa-blade-2:oath oa-blade-3:oath oa-bow-1 oa-bow-2:oath oa-bow-3:oath oa-staff-1 oa-staff-2:oath oa-staff-3:oath club:dull bo-bent st-twig knight:steel breaker:stone cleaver:blood runeblade:rune petal:petal bell:brass storm:storm soul:soul lion:brass dragon:dragon meteor:star dawn:dawn ax-wood ax-doom:rune da-shiv da-viper:wood bo-short bo-long bo-wind:tide bo-star:star bo-cross:steel st-oak:wood st-moon:frost st-ember:cinder st-tree:dawn wd-spark:storm wd-void:star thorn:wood anchor:tide jaw:dust maul:gloam fang:frost kiln:cinder black:eclipse',
   head: 'visor:steel hood:rune wizard:rune viking:steel crown:dawn dragonhelm:dragon antler:wood abyss:tide skull:dust rotcap:gloam icecrown:frost ember:cinder sun:eclipse',
   body: 'rags squire shadow paladin scales bark:wood tidemail:tide nomad spore wolf molten:cinder starrobe:eclipse',
   back: 'traveller royal twin seraph:dawn wings:dragon leaf:wood manta:tide banner:dust jar:gloam icicle:frost flame:cinder blades:eclipse',
@@ -27,7 +28,7 @@ const LIST = {
 const ART = {}; for (const slot in LIST) for (const s of LIST[slot].split(' ')) { const [id, x] = s.split(':'); ART[id] = { slot, ...(x && { x }) } }
 const mark = (key, l) => { for (const [v, ids] of l) for (const id of ids.split(' ')) ART[id][key] = v }
 /** How it is held, if not as a blade. How long it is, next to an ordinary weapon. What the other hand carries, and what is stiff on his back where the rest are capes. */
-mark('way', [['bow', 'oa-bow-1 oa-bow-2 oa-bow-3 bo-bent bo-short bo-long bo-wind bo-star bo-cross'], ['staff', 'oa-staff-1 oa-staff-2 oa-staff-3 st-twig st-oak st-moon st-ember st-tree wd-spark wd-void']])
+mark('way', [['bow', 'aw-bow-4 oa-bow-1 oa-bow-2 oa-bow-3 bo-bent bo-short bo-long bo-wind bo-star bo-cross'], ['staff', 'aw-staff-4 oa-staff-1 oa-staff-2 oa-staff-3 st-twig st-oak st-moon st-ember st-tree wd-spark wd-void']])
 mark('long', [[0.86, 'knight soul thorn'], [0.82, 'cleaver'], [0.9, 'petal'], [0.84, 'storm jaw'], [0.56, 'da-shiv'], [0.62, 'da-viper wd-spark'], [0.7, 'wd-void'], [0.88, 'fang']])
 mark('held', [['shield', 'of-plank of-round of-kite of-lion of-aegis'], ['tome', 'of-tome'], ['lamp', 'of-lamp'], ['skull', 'of-skull'], ['blade', 'of-dirk of-claw of-kris']])
 mark('pack', [[1, 'twin seraph wings jar blades']])
@@ -40,7 +41,7 @@ const GRADES = [
   'oa-blade-1 oa-bow-1 oa-staff-1 poor cleaver wd-spark thorn viking antler bark leaf sh-hide sh-iron sh-wood ha-hide ha-iron ha-wood wr-hide wr-wood wa-hide wa-iron wa-wood le-hide le-iron le-wood fe-hide fe-iron fe-wood ne-moon ri-jade ri-signet tr-dice tr-drum of-round of-tome of-dirk',
   'runeblade petal bell bo-long st-moon anchor jaw hood wizard abyss skull shadow tidemail nomad twin royal manta banner sh-rune sh-lion sh-tide sh-dust ha-rune ha-lion ha-tide ha-dust wr-iron wr-rune wr-tide wr-dust wa-tide wa-dust le-rune le-tide le-dust fe-rune fe-tide fe-dust ne-eye ri-rune ri-blood tr-eye tr-orb of-kite of-lamp of-claw',
   'oa-blade-2 oa-bow-2 oa-staff-2 storm soul lion ax-doom da-viper bo-cross bo-wind st-ember wd-void maul fang crown rotcap icecrown paladin spore wolf seraph jar icicle sh-storm sh-gloam sh-frost ha-giant ha-gloam ha-frost wr-gloam wr-frost wa-champ wa-gloam wa-frost le-lion le-gloam le-frost fe-road fe-gloam fe-frost ne-heart ne-star ri-tide ri-serpent tr-idol tr-watch of-lion of-skull of-kris',
-  'oa-blade-3 oa-bow-3 oa-staff-3 dragon meteor dawn bo-star st-tree kiln black dragonhelm ember sun scales molten starrobe wings flame blades sh-dragon sh-cinder sh-eclipse ha-cinder ha-eclipse wr-cinder wr-eclipse wa-cinder wa-eclipse le-cinder le-eclipse fe-cinder fe-eclipse ne-oath ri-sun tr-phoenix of-aegis'
+  'aw-axe-4 aw-bow-4 aw-staff-4 oa-blade-3 oa-bow-3 oa-staff-3 dragon meteor dawn bo-star st-tree kiln black dragonhelm ember sun scales molten starrobe wings flame blades sh-dragon sh-cinder sh-eclipse ha-cinder ha-eclipse wr-cinder wr-eclipse wa-cinder wa-eclipse le-cinder le-eclipse fe-cinder fe-eclipse ne-oath ri-sun tr-phoenix of-aegis'
 ]
 GRADES.forEach((l, g) => { for (const id of l.split(' ')) if (ART[id]) ART[id].g = g })
 const GROW = { weapon: [.72, .8, .9, 1, 1.08, 1.16], shoulder: [.6, .66, .8, .94, 1.06, 1.24], head: [1, 1, 1, 1.03, 1.08, 1.15] }, SEEN = ['weapon', 'weapon', 'head', 'shoulder', 'body', 'back', 'hands', 'legs', 'feet']

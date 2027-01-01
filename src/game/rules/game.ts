@@ -260,14 +260,19 @@ export function view(g: Game, streaks: Streak[], today: DateKey): View {
 // ---- what the person can do. Call bank() first, so time already fought is not paid at the new strength.
 export const open = (g: Game, r: Reward, now: number): Game => { if (g.loot[r.id]) return g; const l = roll(r, g, now); return { ...g, gold: g.gold + l.gold, trades: store(g, l.mats), loot: { ...g.loot, [r.id]: l } } }
 /**
- * Who he is. This is chosen once: after that another people, on either side, costs a streak pause. How he fights is not asked, it follows his gear.
+ * Who he is. This is chosen once: after that another people, on either side, costs a streak pause. Only who played before there were twelve peoples changes once for free (freeSwap). How he fights is not asked, it follows his gear.
  * The line in the ledger is named after which change it is, so two devices that both make it pay once.
  */
 export function become(g: Game, race: RaceId, now: number, as: As = bornAs(race)): Game {
-  if (!g.race) return { ...g, race, as }
+  if (!g.race) return { ...g, race, as, ledger: { ...g.ledger, swap: { at: now } } }
   const n = (g.remade ?? 0) + 1
+  if (race !== g.race && freeSwap(g)) return { ...g, race, as, remade: n, ledger: { ...g.ledger, swap: { at: now } } }
   return race === g.race || !tokensOf(g, 'pause') ? g : { ...g, race, as, remade: n, ledger: { ...g.ledger, [`become-${n}`]: { p: -1, at: now } } }
 }
+/** One change of people or side is free for every hero from before the six new peoples came. It never runs out. The line in the ledger says it was used, or that this hero could choose from all twelve. */
+export const freeSwap = (g: Game) => !!g.race && !g.ledger.swap
+/** Whether that still has to be said. It is said once. */
+export const toldSwap = (g: Game, now: number): Game => ({ ...g, ledger: { ...g.ledger, 'swap-told': { at: now } } })
 /** Man or woman, which is free to change at any time: it is a look and nothing else. */
 export const turn = (g: Game, as: As): Game => ({ ...g, as })
 /** His power in another outfit, for comparing before putting something on. */

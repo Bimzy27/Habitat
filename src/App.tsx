@@ -22,7 +22,7 @@ import { Settings } from './screens/Settings'
 import { Leave, LEAVING } from './screens/Leave'
 import { openUrl } from './lib/links'
 import { Welcome } from './screens/Welcome'
-import { CreateHero } from './game/ui/Allegiance'
+import { CreateHero, SwapNews } from './game/ui/Allegiance'
 import { Camp, GameDot } from './game/ui/Camp'
 import { FeaturePage } from './game/ui/Features'
 import { Herald } from './game/ui/Ranks'
@@ -140,6 +140,7 @@ export function App() {
     <Safe><Keeper s={s} /></Safe>
     {game && <Safe quiet><Music s={s} craft={at.tab === 'trades'} /></Safe>}
     <Safe quiet><Return s={s} quiet={!!at.given || !!at.start} /></Safe>
+    {s.onboarded && <Safe quiet><SwapNews s={s} /></Safe>}
     {game && <Safe quiet><PackNews s={s} go={go} /></Safe>}
     {cloudReady && <Safe><Herald s={s} /><Envoy s={s} /><RaidRunner s={s} /><WarRunner s={s} /></Safe>}
     {cloudReady && <Safe quiet><ClanCall s={s} go={go} /></Safe>}

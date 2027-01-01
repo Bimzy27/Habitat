@@ -28,6 +28,6 @@ it('names no picture that is not there', () => {
 
 it('has a man and a woman of every people, and the one it began with when nothing is said', () => {
   const pieces = new Set(readdirSync('src/assets/pieces')), all = new Set<string>()
-  for (const r of RACES) { const was = figure(r.id, {}), other = figure(r.id, { as: bornAs(r.id) === 'm' ? 'f' : 'm' }); expect(figure(r.id, { as: bornAs(r.id) })).toBe(was); expect(other).not.toBe(was); all.add(was).add(other); for (const k of ['head', 'bald', 'flat', 'body']) expect(pieces.has(`${other.replace('wanderer', 'human')}-${k}.webp`), other + k).toBe(true) }
+  for (const r of RACES) { const was = figure(r.id, {}), other = figure(r.id, { as: bornAs(r.id) === 'm' ? 'f' : 'm' }); expect(figure(r.id, { as: bornAs(r.id) })).toBe(was); expect(other).not.toBe(was); all.add(was).add(other); const n = other.replace('wanderer', 'human'), own = pieces.has(n + '-leg.webp'); for (const k of own ? ['head', 'bald', 'body', 'arm', 'near-fist', 'near-hammer'] : ['head', 'bald', 'flat', 'body']) expect(pieces.has(`${n}-${k}.webp`), n + k).toBe(true) }
   expect(all.size).toBe(RACES.length * 2)
 })

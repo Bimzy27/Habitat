@@ -24,7 +24,7 @@ const has = (s: State, id: Tab) => id === 'food' ? tracks(s, 'food') : id !== 'b
 function GameLines({ s, at, go }: { s: State; at: Tab; go: Go }) {
   const { g, v, now, daily } = useToday(s, true)
   const line = (f: (typeof FEATURES)[number]) => {
-    if (!isOpen(g, f.opens ?? f.id)) return <li key={f.id}><Locked v={v} name={f.name} wave={opening(f)} brings={f.brings} className="line shut"><i>{face(f, v)}</i><span>{f.name}</span><small>{tr('Wave {n}', { n: opening(f) })}</small></Locked></li>
+    if (!isOpen(g, f.opens ?? f.id)) return <li key={f.id}><Locked v={v} name={f.name} wave={opening(f)} what={f.what} brings={f.brings} className="line shut"><i>{face(f, v)}</i><span>{f.name}</span><small>{tr('Wave {n}', { n: opening(f) })}</small></Locked></li>
     const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : v.ready[f.id]
     return <Line key={f.id} id={f.id as Tab} at={at} go={go} art={face(f, v)} end={badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" role="img" aria-label={tr('Something is ready')} />}>{f.name}</Line>
   }

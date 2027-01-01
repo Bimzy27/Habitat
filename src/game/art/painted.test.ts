@@ -31,3 +31,8 @@ it('has a man and a woman of every people, and the one it began with when nothin
   for (const r of RACES) { const was = figure(r.id, {}), other = figure(r.id, { as: bornAs(r.id) === 'm' ? 'f' : 'm' }); expect(figure(r.id, { as: bornAs(r.id) })).toBe(was); expect(other).not.toBe(was); all.add(was).add(other); const n = other.replace('wanderer', 'human'), own = pieces.has(n + '-leg.webp'); for (const k of own ? ['head', 'bald', 'body', 'arm', 'near-fist', 'near-hammer'] : ['head', 'bald', 'flat', 'body']) expect(pieces.has(`${n}-${k}.webp`), n + k).toBe(true) }
   expect(all.size).toBe(RACES.length * 2)
 })
+
+it('bends no bow so deep that the hero stands inside it', () => {
+  const T = JSON.parse(readFileSync('src/game/art/pieces.json', 'utf8')) as Record<string, { bow?: [number, number][] }>
+  for (const [id, { bow }] of Object.entries(T)) if (bow?.[2]) { const [[x, y], , a, b] = bow, high = Math.hypot(a[0] - b[0], a[1] - b[1]), deep = Math.abs((b[0] - a[0]) * (a[1] - y) - (a[0] - x) * (b[1] - a[1])) / high; expect(deep / high, id).toBeLessThan(.5) }
+})

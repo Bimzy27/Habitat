@@ -8,8 +8,10 @@ import { champion } from '/src/game/art/champion.js'
 import { rivalsOf } from '/src/game/rules/rivals.ts'
 import { Poser } from '/src/game/art/poses.js'
 import PIECES from '/src/game/art/pieces.json'
-import { duelPieces, grip, heroPieces, lairPieces, LOW, foePieces, need, petPieces, sideOf } from '/src/game/art/painted.js'
-import { figure } from '/src/game/art/heroes.js'
+import { duelPieces, grip, heroPieces, lairPieces, LOW, foePieces, need, petPieces, picture, sideOf } from '/src/game/art/painted.js'
+import { Rig } from '/src/game/art/rig.js'
+import { figure, HEROES } from '/src/game/art/heroes.js'
+import { ART as GEAR } from '/src/game/art/gear.js'
 import { drawItem } from '/src/game/art/index.js'
 import { moves, Pal } from '/src/game/art/pets.js'
 import { sight } from '/src/game/art/scenes.js'
@@ -64,6 +66,26 @@ const SHOWS = {
   heroes: async () => { for (const r of RACES) await stand(r, {}); for (const [i, r] of RACES.entries()) await stand(r, SET(i)) },
   /** Man and woman of every people side by side: bare, in an open helmet, in a closed one, and in two sets. */
   kin: async () => { for (const gear of [{}, { head: 'icecrown', body: 'squire' }, SET(1), SET(5), { ...SET(3), weapon: 'bo-long', off: undefined }]) for (const r of RACES) for (const as of ['m', 'f']) await stand(r, { ...gear, as }, 0, 330) },
+  /** Does everything lie where it belongs? All 24 figures, large, in what the address says: &of=helms, chests, pads, ... and &at=0,12 for a few at a time. */
+  fit: async () => {
+    const q = new URLSearchParams(location.search), of = q.get('of') || 'bare', [from, to] = (q.get('at') || '0,99').split(',').map(Number), zoom = +(q.get('zoom') || 2), [top, low] = { head: [0, 64], legs: [62, 111], body: [44, 96] }[q.get('part')] || (/arms|artifacts|oaths/.test(of) ? [-44, 116] : [0, 112]), W = top < 0 ? 160 : 96, only = q.get('who')?.split(','), jobs = { stand: { pose: 'breath', u: .2 }, run: { pose: 'steps', u: .15 }, run2: { pose: 'steps', u: .65 }, hit: { pose: 'move', n: 'chop', t: .45 }, up: { pose: 'move', n: 'rise', t: .5 } }, poses = (q.get('pose') || 'stand').split(',')
+    const SLOTS = { helms: 'head', chests: 'body', pads: 'shoulder', capes: 'back', gloves: 'hands', belts: 'waist', legs: 'legs', boots: 'feet', necks: 'neck', wrists: 'wrist', offs: 'off' }, known = Object.entries(GEAR).filter(([id, a]) => W > 96 ? PIECES['w-' + id] && !a.held && (of === 'arms' ? !/^(aw|oa)-/.test(id) : id.startsWith(of === 'oaths' ? 'oa-' : 'aw-')) : a.slot === SLOTS[of]).map(([id]) => id)
+    const outfits = of === 'bare' ? [{}] : of === 'sets' ? [...new Set(CHESTS.map(i => i.realm).filter(r => r !== undefined))].map(SET) : known.slice(from, to).map(id => ({ [W > 96 ? 'weapon' : SLOTS[of]]: id }))
+    for (const gear of outfits) for (const who of Object.keys(HEROES).filter(h => h !== 'guard' && (!only || only.includes(h)))) for (const at of poses) {
+      const hide = q.get('hide')?.split(',') || []; if (hide.length && !Rig.prototype.all) { const w = Rig.prototype.all = Rig.prototype.wear; Rig.prototype.wear = function (l, n) { w.call(this, l, hide.some(h => l.startsWith(h)) ? '' : n) } }
+      const c = mk(W * zoom, (low - top) * zoom), g = c.getContext('2d'), f = new Poser(), j = jobs[at]; await need(heroPieces(who, gear)); f.g = g; Object.assign(f, { hero: who, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[j.pose](j); const p = f.pose(); g.fillStyle = '#8fa3b8'; g.fillRect(0, 0, c.width, c.height); g.setTransform(zoom, 0, 0, zoom, 42 * zoom, (108 - top) * zoom); g.translate(-p.x, -262); f.man(p); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillText(`${who} ${Object.values(gear)[0] || ''}`, 3, 10)
+    }
+  },
+  /** Fails when a head is not where its helmet or its neck is: every painting of a head has its eyes in one place, and covers the top of every neck, standing and in motion. */
+  aligned: async () => {
+    const S = 2, face = [-8, -3, 20, 16], names = Object.keys(PIECES), wrong = [], poses = [['breath', { u: .2 }], ['steps', { u: .15 }], ['steps', { u: .65 }], ['move', { n: 'chop', t: .45 }]]; await need(names.filter(n => /-(head|bald|flat)$/.test(n)))
+    const look = (n, dx, dy, [x, y, w, h], show) => { const c = show ? mk(w * 6, h * 6) : new OffscreenCanvas(w * S, h * S), g = c.getContext('2d', { willReadFrequently: true }), k = show ? 6 : S, t = PIECES[n]; g.fillStyle = '#888'; g.fillRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, k, -(x + dx) * k, -(y + dy) * k); g.drawImage(picture(n), t.x, t.y, t.w, t.h); return show ? c : g.getImageData(0, 0, c.width, c.height).data }
+    for (const n of names.filter(n => /-(head|flat)$/.test(n))) { const as = n.replace(/-\w+$/, '-bald'); if (!PIECES[as]) continue; const want = look(as, 0, 0, face); let best = [1e12]; for (let x = -7; x <= 7; x += .5) for (let y = -7; y <= 7; y += .5) { const is = look(n, x, y, face); let d = 0; for (let i = 0; i < is.length; i++) d += Math.min(60, Math.abs(is[i] - want[i])); if (d < best[0]) best = [d, x, y] } const off = Math.hypot(best[1], best[2]); if (off > 1.3) wrong.push(`${n} lies ${best[1]}, ${best[2]} beside ${as}`); look(n, 0, 0, face, true); look(as, 0, 0, face, true) }
+    const all = Rig.prototype.wear; let only = ''; Rig.prototype.wear = function (l, n) { all.call(this, l, l === only ? n : '') }
+    for (const who of Object.keys(HEROES).filter(h => h !== 'guard')) for (const [pose, job] of poses) { await need(heroPieces(who, {})); const part = l => { only = l; const c = new OffscreenCanvas(400, 400), g = c.getContext('2d', { willReadFrequently: true }), f = new Poser(); Object.assign(f, { g, hero: who, gear: {}, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[pose](job); const p = f.pose(); g.setTransform(2, 0, 0, 2, 200 - p.x * 2, 340 - 262 * 2); f.man(p); const d = g.getImageData(0, 0, 400, 400).data; return (x, y) => d[(y * 400 + x) * 4 + 3] > 128 }
+      const body = part('body'), head = part('head'); let y = 0, on = []; while (y < 399 && !on.length) { y++; on = [...Array(400).keys()].filter(x => body(x, y)) } on = [...Array(400).keys()].filter(x => body(x, y + 3)); const under = on.filter(x => head(x, y + 3)).length / on.length; if (!on.length || under < .6) wrong.push(`${who} (${pose} ${Object.values(job)[0]}): only ${Math.round(under * 100)}% of the neck is under the head`) }
+    Rig.prototype.wear = all; if (wrong.length) throw Error(wrong.join('\n'))
+  },
   /** From the first day to the last: rags, one outfit for each quality, then the last realms. */
   progress: async () => {
     const SLOT = ['weapon', 'head', 'shoulder', 'body', 'back', 'wrist', 'hands', 'waist', 'legs', 'feet'], of = q => Object.fromEntries(SLOT.map(s => [s, (ITEMS.find(i => i.slot === s && i.rarity === q && i.realm === undefined) || ITEMS.find(i => i.slot === s && i.rarity === q))?.id]).filter(x => x[1]))
@@ -230,4 +252,4 @@ await document.fonts.load('20px "Lilita One"')
 for (const s of ['bosses', 'clash', 'rise', 'leap', 'lock', 'spin', 'dash', 'arrows', 'comet', 'finale']) SHOWS['duel-' + s] = () => SHOWS.duel(s)
 for (const s of ['2', '3']) SHOWS['pets-' + s] = () => SHOWS.pets(s)
 for (const s of ['melee', 'ranged', 'magic']) SHOWS['spells-' + s] = () => SHOWS.spells(s)
-await SHOWS[new URLSearchParams(location.search).get('show') || 'heroes'](); document.title = 'ready'
+try { await SHOWS[new URLSearchParams(location.search).get('show') || 'heroes']() } finally { document.title = 'ready' }

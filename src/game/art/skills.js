@@ -31,7 +31,7 @@ export function skilled(f, dt) {
 export function use(f, { id, name, stars, el, by = 0 }, foe) {
   if (SPELLS[id]) return castSpell(f, { id, name, stars, el }, foe)
   const s = SKILLS[id], c = s.c; let x = id === 'ward' ? f.hx + 46 : id === 'road' ? f.hx + 20 : foe.x; x += by; f.ring(s.ring); if (name) f.say2(f.hx + 6, GY - 112, name, c[2])
-  f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 120, life: .4 }); f.p({ k: 'circle', x: f.hx, y: GY + 2, c: c[2], s: 42, life: .8, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: id === 'ward' ? .95 : id === 'hoard' ? .8 : .7, s: 1, seed: $r(9) })
+  f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 120, life: .4 }); f.p({ k: 'circle', own: 1, x: f.hx, y: GY + 2, c: c[2], s: 42, life: .8, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: id === 'ward' ? .95 : id === 'hoard' ? .8 : .7, s: 1, seed: $r(9) })
   f.dues.push({ t: s.at, go: () => land(f, id, x, c, s) })
 }
 function land(f, id, x, c, s) {

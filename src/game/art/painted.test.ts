@@ -9,6 +9,7 @@ import { FISH } from '../rules/water'
 // @ts-expect-error plain JavaScript without types
 import { ICONS } from './icons.js'
 import { figure } from './heroes.js'
+import { ART } from './gear.js'
 import { bornAs, RACES } from '../rules/races'
 
 const has = (id: string) => existsSync(`src/assets/items/${id}.webp`)
@@ -35,4 +36,13 @@ it('has a man and a woman of every people, and the one it began with when nothin
 it('bends no bow so deep that the hero stands inside it', () => {
   const T = JSON.parse(readFileSync('src/game/art/pieces.json', 'utf8')) as Record<string, { bow?: [number, number][] }>
   for (const [id, { bow }] of Object.entries(T)) if (bow?.[2]) { const [[x, y], , a, b] = bow, high = Math.hypot(a[0] - b[0], a[1] - b[1]), deep = Math.abs((b[0] - a[0]) * (a[1] - y) - (a[0] - x) * (b[1] - a[1])) / high; expect(deep / high, id).toBeLessThan(.5) }
+})
+
+/** Whoever adds a helmet, a head or a chest piece runs tools/hats.py and tools/waist.py, or it sits as if it were painted for somebody else. */
+it('knows how every helmet sits on every head, and how wide a belt has to be', () => {
+  const T = JSON.parse(readFileSync('src/game/art/pieces.json', 'utf8')) as Record<string, { waist?: number[] }>, fits = JSON.parse(readFileSync('src/game/art/hats.json', 'utf8')) as Record<string, Record<string, number[]>>
+  const worn = (slot: string) => Object.keys(ART).filter(k => ART[k].slot === slot && T[k]), heads = Object.keys(T).filter(k => k.endsWith('-bald')).map(k => k.slice(0, -5)), hats = worn('head')
+  expect(heads.length).toBe(RACES.length * 2)
+  expect(heads.flatMap(n => hats.filter(h => fits[n]?.[h]?.length !== 4).map(h => n + ' ' + h))).toEqual([])
+  expect([...Object.keys(T).filter(k => k.endsWith('-body')), ...worn('body')].filter(k => T[k].waist?.length !== 2)).toEqual([])
 })

@@ -38,6 +38,16 @@ it('bends no bow so deep that the hero stands inside it', () => {
   for (const [id, { bow }] of Object.entries(T)) if (bow?.[2]) { const [[x, y], , a, b] = bow, high = Math.hypot(a[0] - b[0], a[1] - b[1]), deep = Math.abs((b[0] - a[0]) * (a[1] - y) - (a[0] - x) * (b[1] - a[1])) / high; expect(deep / high, id).toBeLessThan(.5) }
 })
 
+/** Horns, antlers and big ears are for a bare head. Under a helmet everyone has the skull the helmets were painted round, or it gapes beside the face. */
+it('lets nothing poke out of a helmet', () => {
+  const T = JSON.parse(readFileSync('src/game/art/pieces.json', 'utf8')) as Record<string, { x: number, y: number, w: number }>, plain = T['human-bald'], wrong: string[] = []
+  for (const n of ['stone', 'mouse', 'thorn', 'mino', 'troll', 'hollow'].flatMap(k => [k, k + '2'])) {
+    const bald = T[n + '-bald'], over = T[n + '-ear']; if (!T[n + '-flat']) wrong.push(n + ' has no head for hats')
+    if (Math.abs(bald.x - plain.x) > 2 || Math.abs(bald.y - plain.y) > 1.5) wrong.push(n + ' has another skull')
+    if (over && over.x < -18 || T[n + '-mane']) wrong.push(n + ' has something past the helmet')
+  }
+  expect(wrong).toEqual([])
+})
 /** Whoever adds a helmet, a head or a chest piece runs tools/hats.py and tools/waist.py, or it sits as if it were painted for somebody else. */
 it('knows how every helmet sits on every head, and how wide a belt has to be', () => {
   const T = JSON.parse(readFileSync('src/game/art/pieces.json', 'utf8')) as Record<string, { waist?: number[] }>, fits = JSON.parse(readFileSync('src/game/art/hats.json', 'utf8')) as Record<string, Record<string, number[]>>

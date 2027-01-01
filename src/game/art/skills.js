@@ -7,11 +7,11 @@ import { drawSlain } from './slain.js'
    everything here is light and shapes on top of the fight. Flat tones and hard edges, one colour each: [core, light, main, deep]. INK is the outline. */
 const INK = '#0d0716'
 export const SKILLS = {
-  fury: { c: ['#ffffff', '#ffd9c8', '#ff5a48', '#a01430'], ring: 'swing', land: 'slam', at: .2 },
-  storm: { c: ['#ffffff', '#efe2ff', '#b98aff', '#5b2ec4'], ring: 'bolt', land: 'boom', at: .12 },
-  ward: { c: ['#ffffff', '#dcecff', '#5fa8ff', '#1f4fc0'], ring: 'block', land: 'thump', at: .3 },
-  road: { c: ['#ffffff', '#dcffe4', '#5fe87a', '#12874a'], ring: 'swing', land: 'swing', at: .16 },
-  hoard: { c: ['#ffffff', '#fff6c8', '#ffd24a', '#c06a12'], ring: 'coin', land: 'thump', at: .34 },
+  fury: { c: ['#ffffff', '#ffd9c8', '#ff5a48', '#a01430'], ring: 'swing', land: 'spell-blade', at: .2 },
+  storm: { c: ['#ffffff', '#efe2ff', '#b98aff', '#5b2ec4'], ring: 'bolt', land: 'spell-storm', at: .12 },
+  ward: { c: ['#ffffff', '#dcecff', '#5fa8ff', '#1f4fc0'], ring: 'block', land: 'block', at: .3 },
+  road: { c: ['#ffffff', '#dcffe4', '#5fe87a', '#12874a'], ring: 'swing', land: 'spell-wind', at: .16 },
+  hoard: { c: ['#ffffff', '#fff6c8', '#ffd24a', '#c06a12'], ring: 'coin', land: 'coin', at: .34 },
   craft: { c: ['#ffffff', '#ffe9c2', '#ff9a3c', '#b8401a'], ring: 'swing', land: 'slam', at: .26 }
 }
 const EVERY = 7 // seconds between two of them, less when the spells of his weapon take turns with them
@@ -31,7 +31,7 @@ export function skilled(f, dt) {
 export function use(f, { id, name, stars, el, by = 0 }, foe) {
   if (SPELLS[id]) return castSpell(f, { id, name, stars, el }, foe)
   const s = SKILLS[id], c = s.c; let x = id === 'ward' ? f.hx + 46 : id === 'road' ? f.hx + 20 : foe.x; x += by; f.ring(s.ring); if (name) f.say2(f.hx + 6, GY - 112, name, c[2])
-  f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 120, life: .4 }); f.p({ k: 'circle', x: f.hx, y: GY + 2, c: c[2], s: 42, life: .8, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: id === 'ward' ? .95 : id === 'hoard' ? .8 : .7, s: 1, seed: $r(9) })
+  f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 120, life: .4 }); f.p({ k: 'circle', own: 1, x: f.hx, y: GY + 2, c: c[2], s: 42, life: .8, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: id === 'ward' ? .95 : id === 'hoard' ? .8 : .7, s: 1, seed: $r(9) })
   f.dues.push({ t: s.at, go: () => land(f, id, x, c, s) })
 }
 function land(f, id, x, c, s) {
@@ -43,7 +43,7 @@ function land(f, id, x, c, s) {
   else if (id === 'ward') { hit(f.hx, f.hx + 170, 2, { push: 320 }); f.shake = 6; burst(16, x + 14, GY - 50, 380); f.p({ k: 'ring', x, y: GY - 48, c: c[2], s: 34, life: .4 }) }
   else if (id === 'road') { hit(f.hx, f.hx + 250, 2, { push: 190, up: 150 }); f.shake = 5; f.many(14, () => ({ k: 'streaky', x: x + $r(0, 180), y: GY - $r(6, 90), c: c[Math.random() < .6 ? 2 : 1], vx: $r(300, 700), s: $r(30, 80), life: $r(.2, .4) })); burst(10, x + 90, GY - 40, 420) }
   else if (id === 'hoard') { hit(x - 70, x + 110, 2.4, { up: 120 }); f.shake = 7; f.many(16, i => ({ k: 'coin', x: x + $r(-40, 50), y: GY - 30, vx: $r(-140, 160), vy: $r(-340, -170), g: 820, s: $r(4.4, 6), rot: $r(TAU), hold: $r(.4, .7) + i * .02, life: 2.2 })); burst(12, x, GY - 24, 420) }
-  else { hit(x - 90, x + 140, 3, { up: 240, push: 60 }); f.shake = 12; f.p({ k: 'shock', x, y: GY, s: 24, life: .45 }); chips(18, x, c[2]); burst(12, x, GY - 14, 460); f.dust(x, 14) }
+  else { hit(x - 90, x + 140, 3, { up: 240, push: 60 }); f.shake = 12; chips(18, x, c[2]); burst(12, x, GY - 14, 460); f.heave(x, 1.1) }
 }
 /** Draws one of them, p.t seconds after it began. */
 export function drawSkill(g, p) {

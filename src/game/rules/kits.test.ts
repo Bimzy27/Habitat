@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { bank, blankGame, reconcile, trying, upgradeAll, view, wearBest } from './game'
+import { ascend, bank, blankGame, reconcile, settle, trying, upgradeAll, view, wearBest } from './game'
 import { chaseAll, chasedOf } from './chase'
-import { fitting, gather, powerOf } from './layers'
+import { fitting, gather, powerOf, strongest } from './layers'
 import { allItems, itemLevel, itemPoints, ripe, wear } from './gear'
 import { CHASED, HUNTED, ITEM, STARTER } from './items'
-import { evenAt, inFight, type Kit, kitOf, KITS, ownGift, wornGifts } from './kits'
+import { evenAt, inFight, type Kit, kitsIn, kitOf, KITS, ownGift, wornGifts } from './kits'
 import { maxed } from './lab'
 import { digAll, strikesOf } from './mine'
 import { plant, treeView } from './grove'
@@ -29,14 +29,14 @@ describe('what chased items do while they are worn', () => {
   })
   it('gives each whole set something no other set gives', () => { const last = whole.map(k => k.tiers.at(-1)!.gift); expect(new Set(last).size).toBe(last.length); for (const k of whole) expect(k.tiers.map(t => t.at)).toEqual([3, 6, 9]) })
   it('grow with every boss that falls for good, lose nothing with an ascension, and stay behind the best of the last realm', () => {
-    const at = (wave: number, tops: number[] = []) => itemPoints(ripe({ run: { wave, part: 0 }, tops }, ITEM['he-link'])); let was = 0
+    const at = (wave: number, tops: number[] = []) => itemPoints(ripe({ run: { wave, part: 0 }, tops }, ITEM['he-siege'])); let was = 0
     for (let w = 1; w < 1400; w += 50) { const n = at(w); expect(n).toBeGreaterThanOrEqual(was); was = n } expect(at(1, [1400])).toBe(at(1400)); expect(at(9e3)).toBe(at(1101))
-    expect(was).toBeLessThan(itemPoints(ITEM.sun)); expect(was).toBeGreaterThan(itemPoints(ITEM.dragonhelm)); const late = { run: { wave: 9e3, part: 0 }, tops: [] }; expect(itemLevel(ripe(late, ITEM['he-link']))).toBeLessThan(itemLevel(ITEM.sun)); expect(ripe(late, ITEM.sun)).toBe(ITEM.sun)
+    expect(was).toBeLessThan(itemPoints(ITEM.sun)); expect(was).toBeGreaterThan(itemPoints(ITEM.dragonhelm)); const late = { run: { wave: 9e3, part: 0 }, tops: [] }; expect(itemLevel(ripe(late, ITEM['he-siege']))).toBeLessThan(itemLevel(ITEM.sun)); expect(ripe(late, ITEM.sun)).toBe(ITEM.sun)
   })
   it('count for nothing in the bag, so nobody grows or shrinks just because looks became items', () => { const g = hero(), none = chaseAll(g, false); expect(allItems(g).size).toBe(allItems(none).size + 152); expect(powerOf(f(g)).power).toBe(powerOf(f(none)).power) })
   it('judge an outfit before it is worn exactly as it is afterwards', () => { const g = hero(), fit = fitting(f(g)); for (const k of KITS) { const on = k.items.reduce((g, id) => wear(g, id), g); expect(fit(on.worn), k.id).toBe(powerOf(f(on)).power) } for (const i of HUNTED.filter(i => ownGift(i.id))) { const on = wear(g, i.id); expect(fit(on.worn), i.id).toBe(powerOf(f(on)).power) } })
   it('never add Power through what changes a rule elsewhere', () => { const g = inSet(hero(), whole[0]), power = powerOf(f(g)).power; for (const k of whole) for (const t of k.tiers) if (!inFight(t.gift)) { const was = whole[0].tiers; whole[0].tiers = [{ ...t, at: 3 }]; const x = { ...g, worn: { ...g.worn } }; const n = powerOf(f(x)).power; whole[0].tiers = []; const y = { ...g, worn: { ...g.worn } }; expect(n, t.gift).toBe(powerOf(f(y)).power); whole[0].tiers = was } expect(power).toBeGreaterThan(0) })
-  it('pieces of many sets never give more than one whole set', () => { for (const [a, b] of [[3, 3], [3, 6], [6, 3]]) expect(evenAt(a) + evenAt(b)).toBeLessThanOrEqual(evenAt(9)); expect(3 * evenAt(3)).toBeLessThanOrEqual(evenAt(9)); expect(evenAt(2)).toBe(0) })
+  it('pieces of many sets never give more than one whole set', () => { expect(kitsIn(Object.fromEntries(['mine', 'wood', 'fish', 'fang'].flatMap((id, i) => KITS.find(k => k.id === id)!.items.slice(0, 2).map((x, j) => [`${i}${j}`, x]))) as Game['worn'], 1).every(k => k.n === 2)).toBe(true); for (const [a, b] of [[3, 3], [3, 6], [6, 3]]) expect(evenAt(a) + evenAt(b)).toBeLessThanOrEqual(evenAt(9)); expect(3 * evenAt(3)).toBeLessThanOrEqual(evenAt(9)); expect(evenAt(2)).toBe(0) })
   it('the step in the middle is worth about the same in every set', () => {
     const g = inSet(hero(), whole[0], 6), worth = whole.map(k => { const t = k.tiers[1], was = whole[0].tiers; whole[0].tiers = []; const a = powerOf(f({ ...g, worn: { ...g.worn } })); whole[0].tiers = [t]; const b = powerOf(f({ ...g, worn: { ...g.worn } })); whole[0].tiers = was; return { id: k.id, k: t.gift, by: (t.gift === 'boss' ? b.stances.melee.boss / a.stances.melee.boss : t.gift === 'surge' ? b.surge / a.surge : b.power / a.power) - 1 } })
     for (const w of worth) { expect(w.by, `${w.id} ${w.k} ${w.by}`).toBeGreaterThan(.015); expect(w.by, `${w.id} ${w.k} ${w.by}`).toBeLessThan(.12) }
@@ -49,7 +49,11 @@ describe('whole sets against the best that chests hold', () => {
     const top = maxed({ ...hero(), artifact: null, worn: { ...STARTER } }, D, NOW), none = wearBest({ ...chaseAll(top, false), worn: { ...STARTER } }, D); g = chaseAll({ ...none }, true)
     best = trying(none, D)(none.worn); const fit = trying(g, D); by = Object.fromEntries(whole.map(k => [k.id, fit(inSet(g, k).worn) / best]))
   })
-  it('cost a little Power for what they bring, and none is far from the others', () => { const l = Object.values(by); expect(Math.max(...l), JSON.stringify(by)).toBeLessThan(1); expect(Math.min(...l), JSON.stringify(by)).toBeGreaterThan(.65); expect(Math.min(...l) / Math.max(...l), JSON.stringify(by)).toBeGreaterThan(.78) })
+  it('over the best of everything else, whatever a whole set takes away it gives back in its own way, and none falls far behind', () => { const l = Object.values(by); expect(Math.max(...l), JSON.stringify(by)).toBeLessThan(1); expect(Math.min(...l), JSON.stringify(by)).toBeGreaterThan(.6) })
+  it('with the rest of the bag to go with it, every set is about as good as the others, and all of them together are not much better', () => {
+    const bare = chaseAll(g, false), most = (ids: string[]) => { const x = { ...f(bare), owned: new Set([...allItems(bare), ...ids]) }; return fitting(x)(strongest(x)) / best }, l = Object.fromEntries(whole.map(k => [k.id, most(k.items)])), says = JSON.stringify(l)
+    expect(Math.min(...Object.values(l)), says).toBeGreaterThan(.99); expect(Math.max(...Object.values(l)), says).toBeLessThan(1.25); expect(most(HUNTED.map(i => i.id)), says).toBeLessThan(1.35)
+  }, 60_000)
 })
 
 describe('what sets change elsewhere', () => {
@@ -60,6 +64,11 @@ describe('what sets change elsewhere', () => {
   it('Amberheart plants trees a ring old, Wreckbone draws rare fish, and each speeds up its own profession', () => {
     const t = (g: Game) => treeView(f(plant(f(g), 0, 'birch')), 0)!.rings; expect(t(g)).toBe(0); expect(t(on('wood'))).toBe(1); expect(rareBy(on('fish')) - rareBy(g)).toBeCloseTo(1)
     for (const id of ['mine', 'wood', 'fish'] as const) for (const t of ['mine', 'wood', 'fish'] as const) { const n = speedOf(f(on(id)), t) / speedOf(f(g), t); if (t === id) expect(n).toBeCloseTo(1.25); else expect(n).toBeCloseTo(1) }
+  })
+  it('Skyrisen brings feathers for the days it was worn, and nothing for being put on at the last moment', () => {
+    const calm = { ...g, from: 0, worn: { ...STARTER } }, n = (g: Game) => view(g, [], D).ascend, days = (g: Game, d: string) => settle({ ...g, start: '2026-12-01' }, day => day === d ? [{ kind: 'gym', part: 1, weight: 1, key: 'x' } as never] : [], d, NOW + 864e5)
+    expect(n(calm)).toBeGreaterThan(50); expect(n(inSet(calm, kit('feathers')))).toBe(n(calm)); expect(n({ ...calm, quill: 900 })).toBeGreaterThan(n(calm)); expect(n({ ...calm, quill: 1e12 })).toBeLessThanOrEqual(n(calm) * 2 + 1)
+    const worn = days(inSet(calm, kit('feathers')), '2026-12-21'); expect(worn.quill ?? 0).toBeGreaterThan(0); expect(days(calm, '2026-12-21').quill).toBeUndefined(); expect(ascend(worn, '2026-12-21').quill).toBe(0)
   })
   it('two devices keep what was worn last and everything found', () => { const a = { ...on('wood'), acted: 5 }, b = { ...chaseAll(g, false), worn: { ...STARTER }, acted: 2 }, n = reconcile(a, b) as Game; expect(n.worn).toEqual(a.worn); expect(chasedOf(n).size).toBe(152); expect(reconcile(b, a).worn).toEqual(a.worn) })
   it('can be upgraded like everything else, and the fight goes on', () => { const x = { ...on('king'), gold: 1e5 }; expect(Object.keys(upgradeAll(x).forge).length).toBeGreaterThan(0); expect(bank(x, NOW + 36e5).game.run.wave).toBeGreaterThanOrEqual(x.run.wave); expect(view(x, [], D).kits[0]).toMatchObject({ n: 9 }) })

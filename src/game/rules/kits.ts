@@ -44,10 +44,11 @@ export const inFight = (k: string): k is Fight => (FIGHT as readonly string[]).i
 export interface KitWorn { kit: Kit; n: number }
 /** The part of it that goes into the character sheet. */
 export function fightGifts(worn: Game['worn'], extra = 0): Partial<Record<Fight, number>> { const all = wornGifts(worn, extra), of: Partial<Record<Fight, number>> = {}; if (all !== NONE) for (const k in all) if (inFight(k)) of[k] = all[k]; return of }
-/** The sets he has begun in an outfit. extra: pieces that count on top of each set with two or more (a node of the skill tree). */
+/** The sets he has begun in an outfit. extra: pieces that count on top of the largest one from three pieces on (a node of the skill tree). Never on top of each, or pairs out of many sets beat every whole one. */
 export function kitsIn(worn: Game['worn'], extra = 0): KitWorn[] {
   const n = new Map<Kit, number>(); for (const p in worn) { const id = worn[p as 'head']; const k = id && OF[id]; if (k) n.set(k, (n.get(k) ?? 0) + 1) }
-  return [...n].map(([kit, n]) => ({ kit, n: n > 1 ? n + extra : n }))
+  const all = [...n].map(([kit, n]) => ({ kit, n })).sort((a, b) => b.n - a.n || KITS.indexOf(a.kit) - KITS.indexOf(b.kit)); if (all[0]?.n > 2) all[0].n += extra
+  return all
 }
 const sums = new WeakMap<Game['worn'], { extra: number; of: Partial<Record<Gift, number>> }>()
 /** Everything an outfit gives through its chased items, added up. */

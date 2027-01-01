@@ -111,15 +111,15 @@ export const TUNING = {
   // the realm he is in gives, so they are worth wearing at any time and never simply better. fine: times this for a legendary one, which then is as good as the last realm's.
   // build: makes up for what some stats are worth less than others, and even: how much of an item is spread evenly. So nobody's habits make a set the wrong one. all: what 3, 6 and 9 pieces of any set add to every attribute.
   // sets: what so many pieces give on top. The step at six is worth about the same Power in each (tested). own: what a single cloak or secret does.
-  kits: { points: [8, 12, 15, 18, 21, 28, 34], even: .6, all: [[3, .03], [6, .06], [9, .1]] as [number, number][], level: [5, 9, 13, 16, 18, 22, 24], fine: 1.1, fineLevel: 2, build: { guard: 1.3, hardy: 1.02, might: 0.95, hunter: 1, swift: 1, balanced: 1, war: 0.97, duelist: 1.08, mystic: 1.2, sage: 1.2, calm: 1.25, mender: 1.25 }, sets: {
-    mine: [[3, 'mining', .25], [6, 'tough', .05], [9, 'lode', 4]], wood: [[3, 'felling', .25], [6, 'rec', .15], [9, 'sprout', 1]], fish: [[3, 'fishing', .25], [6, 'off', .025], [9, 'lure', 1]],
-    fang: [[3, 'hunter', .1], [6, 'crit', .03], [9, 'bounty', .5]], shell: [[3, 'jack', .2], [6, 'dodge', .05], [9, 'rush', 4]], jail: [[3, 'delve', .1], [6, 'guard', .05], [9, 'share', 1]], king: [[3, 'rend', .15], [6, 'boss', .1], [9, 'cut', .1]],
-    streak: [[3, 'coffers', .25], [6, 'all', .015], [9, 'after', .2]], march: [[3, 'camps', .25], [6, 'tough', .05], [9, 'gate', 1]], feathers: [[3, 'boots', .5], [6, 'surge', .08], [9, 'plume', .08]],
+  kits: { points: [8, 12, 15, 18, 21, 28, 34], even: .6, all: [[3, .02], [6, .05], [9, .1]] as [number, number][], level: [5, 9, 13, 16, 18, 22, 24], fine: 1.1, fineLevel: 2, slot: { weapon: .88, ranged: .88, magic: .85, off: .78, neck: .78 } as Partial<Record<string, number>>, fit: { fang: 1.16, jail: 1.18, king: 1.14, streak: 1.14, march: .9, fish: .97 } as Partial<Record<string, number>>, build: { guard: 1.3, hardy: 1.02, might: 0.95, hunter: 1, swift: 1, balanced: 1, war: 0.97, duelist: 1.08, mystic: 1.2, sage: 1.2, calm: 1.25, mender: 1.25 }, sets: {
+    mine: [[3, 'mining', .25], [6, 'tough', .05], [9, 'lode', 4]], wood: [[3, 'felling', .25], [6, 'rec', .15], [9, 'sprout', 1]], fish: [[3, 'fishing', .25], [6, 'off', .02], [9, 'lure', 1]],
+    fang: [[3, 'hunter', .1], [6, 'crit', .03], [9, 'bounty', .5]], shell: [[3, 'jack', .2], [6, 'dodge', .05], [9, 'rush', 4]], jail: [[3, 'delve', .1], [6, 'guard', .05], [9, 'share', 1]], king: [[3, 'gold', .05], [6, 'off', .025], [9, 'dash', 4]],
+    streak: [[3, 'crown', 1], [6, 'all', .015], [9, 'after', .2]], march: [[3, 'camps', .5], [6, 'tough', .05], [9, 'stride', 40]], feathers: [[3, 'boots', .5], [6, 'surge', .08], [9, 'plume', .08]],
     pets: [[1, 'pals', .05], [3, 'pals', .1], [5, 'pals', .15]], rivals: [[2, 'duels', .5]]
   } as Record<string, [number, string, number][]>, own: {
-    'ba-wolf': ['pals', .05], 'ba-smith': ['forge', .08], 'ba-stag': ['hunter', .05], 'ba-gold': ['jack', .1], 'ba-dusk': ['away', 3], 'ba-tower': ['hold', .15],
-    'cl-beggar': ['haggle', .05], 'of-dented': ['hold', .2], 'st-tides': ['lure', .25], 'ne-mirror': ['scholar', .05], 'ax-trade': ['work', .05], 'of-lantern': ['away', 4],
-    'ne-coin': ['jack', .1], 'wd-owl': ['scholar', .05], 'bo-root': ['plume', .03], 'ma-nine': ['rush', 1], 'of-hoard': ['coffers', .15], 'ne-bells': ['pals', .05]
+    'ba-wolf': ['pals', .05], 'ba-smith': ['forge', .08], 'ba-stag': ['hunter', .05], 'ba-gold': ['jack', .1], 'ba-dusk': ['away', 3], 'ba-tower': ['dash', 1],
+    'cl-beggar': ['haggle', .05], 'of-dented': ['tough', .02], 'st-tides': ['lure', .25], 'ne-mirror': ['scholar', .05], 'ax-trade': ['work', .05], 'of-lantern': ['away', 4],
+    'ne-coin': ['jack', .1], 'wd-owl': ['scholar', .05], 'bo-root': ['plume', .03], 'ma-nine': ['rush', 1], 'of-hoard': ['gold', .03], 'ne-bells': ['pals', .05]
   } as Record<string, [string, number]> },
   // Woodcutting. plots: the levels that bring one. ring: hours of timber in each. ancient: twice as old as ripe. carve: heartwood for a totem, and more for each level it has.
   grove: { plots: [1, 1, 1, 8, 16], ring: 10, ancient: 1.25, ancientHeart: 2.5, mixed: 1.2, carve: [4, 3], totem: 0.015 },

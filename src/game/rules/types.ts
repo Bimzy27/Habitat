@@ -138,6 +138,7 @@ export interface Game {
   oath: Oath | null // the Oath Weapon
   artifact: Artifact | null // the artifact weapon, empty until he takes one (artifact.ts)
   looks: Looks | null // the wardrobe: what he shows over his gear
+  quill?: number // effort that brings feathers on top, from what he wore while it came in (kits.ts)
   finds?: Record<string, number> // chased items found outside the professions, and when (quests.ts)
   hints?: Record<string, number> // the little that secret items have to remember
   rivals: Rivals | null // the champions of the other side

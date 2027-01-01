@@ -16,7 +16,7 @@ export const SETS: Record<ChaseId, { name: string; about: string }> = {
   feathers: { name: tr('Skyrisen'), about: tr('You let go of the top and kept this.') }, weekly: { name: tr('Cloaks'), about: tr('Sewn from weeks that went well.') }, secret: { name: tr('Secrets'), about: tr('Nobody told you. You found out.') }
 }
 /** What a finished set gives for good, always to something that is there already and never Power. */
-export const GIFTS: Partial<Record<ChaseId, 'work' | 'hunter' | 'delve' | 'pals' | 'coffers' | 'boots' | 'plume'>> = { mine: 'work', wood: 'work', fish: 'work', hunt: 'hunter', delve: 'delve', pets: 'pals', streak: 'coffers', march: 'boots', feathers: 'plume' }
+export const GIFTS: Partial<Record<ChaseId, 'work' | 'hunter' | 'delve' | 'pals' | 'after' | 'boots' | 'plume'>> = { mine: 'work', wood: 'work', fish: 'work', hunt: 'hunter', delve: 'delve', pets: 'pals', streak: 'after', march: 'boots', feathers: 'plume' }
 type Found = Partial<Pick<Game, 'dig' | 'grove' | 'water' | 'finds'>>
 const whole = (g: Found, set: ChaseId) => set === 'mine' ? (g.dig?.pieces ?? 0) >= PIECES : set === 'wood' ? (g.grove?.cut?.length ?? 0) >= CHASED.wood.length : set === 'fish' ? (g.water?.deep ?? 0) >= DEEPEST : !!g.finds && CHASED[set].every(i => g.finds![i.id])
 /** What the sets he finished give of one kind, for gift() in tree.ts. */

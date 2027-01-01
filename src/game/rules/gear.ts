@@ -3,7 +3,7 @@ import { BUILDS, spread, type School, type Stats } from './stats'
 import { ARMS, isArm, STANCE, type StanceId } from './stances'
 import { gift } from './tree'
 import { chasedOf, isChased } from './chase'
-import { type Fight, fightGifts, type KitWorn, kitsIn } from './kits'
+import { type Fight, fightGifts, type KitWorn, kitOf, kitsIn } from './kits'
 import { fallsBefore } from './waves'
 import { TUNING as T } from './tuning'
 import type { Game, Item, ItemSlot, Loot, Slot } from './types'
@@ -20,7 +20,7 @@ export const itemLevel = (i: Item, forge = 0, level = 1) => level + (i.grown?.le
 const depth = (g: Pick<Game, 'run' | 'tops'>) => Math.max(0, Math.min(REALMS.length - 1, (fallsBefore(Math.max(g.run.wave, ...g.tops)) - 1) / T.wave.fallsPerRealm))
 const along = (l: number[], x: number) => { const n = Math.min(l.length - 2, Math.floor(x)); return l[n] + (l[n + 1] - l[n]) * (x - n) }
 /** A chased item as strong as it is for him now: they grow with every boss that falls for good. Everything else stays what it is. */
-export function ripe(g: Pick<Game, 'run' | 'tops'>, i: Item): Item { if (!isChased(i.id)) return i; const d = depth(g), fine = i.rarity === 'legendary'; return { ...i, grown: { points: along(T.kits.points, d) * (fine ? T.kits.fine : 1) * T.kits.build[i.build], level: Math.round(along(T.kits.level, d)) + (fine ? T.kits.fineLevel : 0) } } }
+export function ripe(g: Pick<Game, 'run' | 'tops'>, i: Item): Item { if (!isChased(i.id)) return i; const d = depth(g), fine = i.rarity === 'legendary'; return { ...i, grown: { points: along(T.kits.points, d) * (fine ? T.kits.fine : 1) * T.kits.build[i.build] * (T.kits.slot[i.slot] ?? 1) * (T.kits.fit[kitOf(i.id)?.id ?? ''] ?? 1), level: Math.round(along(T.kits.level, d)) + (fine ? T.kits.fineLevel : 0) } } }
 /** All the points an item brings. A two-handed weapon also carries those of the empty other hand. */
 export const itemPoints = (i: Item, forge = 0, level = 1) => grown(level) * (i.grown?.points ?? T.itemPoints[i.rarity]) * (WEIGHT[i.slot] + (i.two ? WEIGHT.off : 0)) * (1 + (i.realm ?? 0) * T.power.perRealm) * (1 + T.power.perForge * forge)
 export function itemStats(i: Item, forge = 0, level = 1): Stats {

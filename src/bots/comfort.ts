@@ -6,6 +6,7 @@ import { bookOf } from '../game/rules/book'
 import { collected } from '../game/rules/wardrobe'
 import { teaches, TRACKS } from '../game/rules/drills'
 import { view } from '../game/rules/game'
+import { ownedItems } from '../game/rules/gear'
 import { mustHave } from '../game/rules/waves'
 import { TUNING as T } from '../game/rules/tuning'
 import { type Bot, LAUNCH } from './people'
@@ -60,7 +61,7 @@ const byWave = (w: number): Edge => [dayOf(w, 2), Math.max(SOON, dayOf(w, 1))]
 const sum = (l: Record<string, number> | undefined) => Object.values(l ?? {}).reduce((a, b) => a + b, 0)
 const trade = (id: string) => (_: State, __: DateKey, v: ReturnType<typeof view>) => { const t = v.trades.find(x => x.id === id); return t?.open ? t.level : null }
 export const SYSTEMS: System[] = [
-  { id: 'gear', name: 'Gear', layer: 'gear', unit: 'items found', opens: [1, SOON], at: (_, __, v) => v.owned.size },
+  { id: 'gear', name: 'Gear', layer: 'gear', unit: 'items found', opens: [1, SOON], at: s => ownedItems(s.game).size },
   { id: 'train', name: 'Trainer', layer: 'train', unit: 'drills open', opens: [1, SOON], at: s => TRACKS.filter(t => teaches(s.game, t)).length },
   { id: 'talents', name: 'Talents', layer: 'talents', unit: 'points spent', opens: [1, 5], at: (s, _, v) => sum(s.game.talents) + v.points ? sum(s.game.talents) : null },
   { id: 'spells', name: 'Spells', layer: 'spells', unit: 'known', opens: byWave(T.opens.spells), at: (s, _, v) => v.best >= T.opens.spells ? v.spells.filter(x => x.known).length : null },

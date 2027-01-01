@@ -1,6 +1,7 @@
 import type { DateKey } from '../../lib/types'
 import { addDays, range } from '../../lib/dates'
-import { BUILDS_UP, ITEM, KINDS, POSITIONS, REALMS, slotsFor } from './items'
+import { BUILDS_UP, ITEM, KINDS, POSITIONS, REALMS, slotsFor, STARTER } from './items'
+import { isChased } from './chase'
 import { made } from './workshop'
 import { allItems, gearOf, reader, wear } from './gear'
 import { add, ATTRS, derive, noMods, type Mods, type School, type Sheet, type Stats } from './stats'
@@ -142,7 +143,8 @@ function searched(f: Facts, fit: (worn: Game['worn']) => number): Game['worn'] {
   const have = [...f.owned].map(id => ITEM[id]), offs = have.filter(i => i.slot === 'off'), begun = [...new Set(have.flatMap(i => i.realm ?? []))].filter(r => have.filter(i => i.realm === r).length > 3)
   const suits = [...begun.map(r => have.filter(i => i.realm === r)), ...KITS.map(k => have.filter(i => k.items.includes(i.id))).filter(l => l.length > 2)]
   const from = [f.g.worn, ...suits.map(l => l.reduce((g, i) => wear(g, i.id), f.g).worn).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)]
-  let best = f.g.worn, top = score(best)
+  const plain = Object.values(f.g.worn).some(id => isChased(id!)) ? POSITIONS.reduce((w, p) => { const now = w[p]; if (!now || !isChased(now)) return w; const { [p]: _, ...bare } = w; return STARTER[p] ? { ...bare, [p]: STARTER[p] } : bare }, f.g.worn) : f.g.worn // without the chased ones: from there it climbs to the best of the chests
+  let best = f.g.worn, top = score(best); if (f.g.worn !== plain) from.push(plain)
   for (let worn of from) {
     let at = score(worn)
     const take = (w: Game['worn']) => { const n = score(w); if (n > at) { at = n; worn = w } }
@@ -155,6 +157,8 @@ function searched(f: Facts, fit: (worn: Game['worn']) => number): Game['worn'] {
         const arms = have.filter(i => i.slot === arm), light = arms.find(i => !i.two), now = worn, few = light ? offs.map(o => ({ o, n: score({ ...now, [arm]: light.id, off: o.id }) })).sort((a, b) => b.n - a.n).slice(0, 3) : []
         for (const w of arms) { take({ ...worn, [arm]: w.id }); if (!w.two) for (const { o } of few) take({ ...worn, [arm]: w.id, off: o.id }) }
       }
+      // A set only pays at its steps, so its best pieces are also tried on together.
+      for (const l of suits) { let now = worn; for (const { i } of l.filter(i => !Object.values(now).includes(i.id)).map(i => ({ i, n: score(wear({ ...f.g, worn: now }, i.id).worn) })).sort((a, b) => b.n - a.n).slice(0, 6)) { now = wear({ ...f.g, worn: now }, i.id).worn; take(now) } }
       if (at === was) break
     }
     if (at > top) { top = at; best = worn }

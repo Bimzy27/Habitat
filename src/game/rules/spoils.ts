@@ -3,6 +3,7 @@ import { REALMS } from './items'
 import { seed } from './luck'
 import { STANCES, type StanceId, weakAt } from './stances'
 import { isBoss } from './waves'
+import { gift } from './tree'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -69,6 +70,6 @@ export const huntPush = (g: Game) => g.hunt ? ranksIn(g, realmOf(g.run.wave)).re
 /** Its first ones come from the realm he is in, so there is something to look at. */
 export const firstHunt = (g: Pick<Game, 'run'>): Hunt => ({ e: REALMS.map((_, i) => i === realmOf(g.run.wave) ? H.start * H.effort : 0) })
 /** Effort that was just made is spent on the hunt where he stands. */
-export const hunted = (g: Game, effort: number): Game => g.hunt && effort > 0 ? { ...g, hunt: { ...g.hunt, e: REALMS.map((_, i) => (g.hunt!.e[i] ?? 0) + (i === realmOf(g.run.wave) ? effort : 0)) } } : g
+export const hunted = (g: Game, effort: number): Game => g.hunt && effort > 0 ? { ...g, hunt: { ...g.hunt, e: REALMS.map((_, i) => (g.hunt!.e[i] ?? 0) + (i === realmOf(g.run.wave) ? effort * (1 + gift(g, 'hunter')) : 0)) } } : g
 /** Two devices: whichever hunted more in a realm. */
 export const joinHunt = (a: Hunt | null | undefined, b: Hunt | null | undefined): Hunt | null => a && b ? { e: REALMS.map((_, i) => Math.max(a.e[i] ?? 0, b.e[i] ?? 0)) } : a ?? b ?? null

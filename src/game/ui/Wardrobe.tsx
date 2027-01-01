@@ -5,18 +5,20 @@ import { Ask, Gives } from '../../components/Hint'
 import { toast, Sheet } from '../../components/ui'
 import { ITEM, itemSlot, SLOTS } from '../rules/items'
 import { poses, STANCES, type StanceId } from '../rules/stances'
-import { BARE, chosen, collected, disguised, dress, HIDES, inKit, keep, kitOf, looksFor, lookOf, LOOK_MARKS, plain, seenAt, SEEN, wearKit } from '../rules/wardrobe'
+import { BARE, chosen, collected, disguised, dress, HIDES, inKit, keep, kitOf, looksFor, lookOf, LOOK_MARKS, ownAt, plain, seenAt, SEEN, wearKit } from '../rules/wardrobe'
+import { ARTIFACT, kindOf } from '../rules/artifact'
 import { TUNING } from '../rules/tuning'
 import type { Game, Item, Slot, View } from '../rules/types'
 import { Bar, ItemIcon, PixelButton, Portrait, RARITY, tint } from './bits'
 import { ItemSheet } from './Items'
 import { GHOST } from './Signs'
+import { GLEAM } from './Artifact'
 import { play, useArt } from './useGame'
 import { sfx } from '../../lib/sound'
 import { pct, tr } from '../../lib/words'
 import './wardrobe.css'
 
-const OATH = '#ffd45c', colour = (id?: string) => id?.startsWith('oa-') ? OATH : id && ITEM[id] ? RARITY[ITEM[id].rarity].color : undefined
+const OATH = '#ffd45c', colour = (id?: string) => id?.startsWith('aw-') ? GLEAM : id?.startsWith('oa-') ? OATH : id && ITEM[id] ? RARITY[ITEM[id].rarity].color : undefined
 /** Far enough away that a whole greatsword fits between the places. */
 const WHOLE: [number, number, number] = [1.42, 10, -66]
 /** The stance that shows a place: its own for a weapon, one that leaves the other hand free for a shield. */
@@ -25,10 +27,10 @@ const stanceAt = (pos: Slot, g: Game): StanceId => { const look = lookOf(g); ret
 /** The wardrobe: the hero as everyone sees him with every place around him, all looks for the chosen place, outfits to keep, and what a full wardrobe brings. */
 export function Wardrobe({ s, g, v }: { s: State; g: Game; v: View }) {
   const [pos, setPos] = useState<Slot>('head'), [item, setItem] = useState<Item | null>(null), [kit, setKit] = useState<number | null>(null), [cheer, setCheer] = useState(0), art = useArt()
-  const all = looksFor(g, v.owned, pos), have = all.filter(x => x.has), lost = all.filter(x => !x.has), on = chosen(g, pos), nameOf = (id?: string) => all.find(x => x.id === id)?.name, real = ITEM[g.worn[pos] ?? '']
+  const all = looksFor(g, v.owned, pos), have = all.filter(x => x.has), lost = all.filter(x => !x.has), on = chosen(g, pos), nameOf = (id?: string) => all.find(x => x.id === id)?.name, mine = ownAt(g, pos), real = mine?.startsWith('aw-') ? { id: mine, name: ARTIFACT[kindOf(g)!].name } : ITEM[mine ?? '']
   const put = (f: (g: Game) => Game) => { play(f); sfx('equip'); setCheer(n => n + 1) }, pick = (id?: string) => { if (id !== on) put(x => dress(x, pos, id)) }
-  const say = (k: Slot) => { const id = seenAt(g, k); return id ? id.startsWith('oa-') ? tr('Oath Weapon') : ITEM[id]?.name ?? '' : tr('empty') }
-  const cell = (k: Slot) => { const id = seenAt(g, k), st = STANCES.find(x => x.arm === k); return <button key={k} role="radio" aria-checked={k === pos} className={id ? 'has' : ''} style={{ ['--r' as string]: colour(id) }} aria-label={`${SLOTS[k]}: ${say(k)}`} onClick={() => setPos(k)}><ItemIcon id={id ?? GHOST[itemSlot(k)]} size={40} hidden={!id} />{st && <span className="badge"><ItemIcon id={`stance-${st.id}`} size={20} /></span>}{id !== g.worn[k] && <i className="veiled" aria-hidden />}</button> }
+  const say = (k: Slot) => { const id = seenAt(g, k); return id ? id.startsWith('aw-') ? tr('Artifact weapon') : id.startsWith('oa-') ? tr('Oath Weapon') : ITEM[id]?.name ?? '' : tr('empty') }
+  const cell = (k: Slot) => { const id = seenAt(g, k), st = STANCES.find(x => x.arm === k); return <button key={k} role="radio" aria-checked={k === pos} className={id ? 'has' : ''} style={{ ['--r' as string]: colour(id) }} aria-label={`${SLOTS[k]}: ${say(k)}`} onClick={() => setPos(k)}><ItemIcon id={id ?? GHOST[itemSlot(k)]} size={40} hidden={!id} />{st && <span className="badge"><ItemIcon id={`stance-${st.id}`} size={20} /></span>}{id !== ownAt(g, k) && <i className="veiled" aria-hidden />}</button> }
   const { n, of } = collected(v.owned), mark = g.looks?.mark ?? 0
   return <>
     <section className="sheet-hero fitting">

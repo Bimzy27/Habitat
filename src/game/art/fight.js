@@ -11,6 +11,7 @@ import { ICONS } from './icons.js'
 import { REEL } from './reel.js'
 import { skilled } from './skills.js'
 import { slain } from './slain.js'
+import { artifactBack, artifactFront, artifactHit, artifactMissile, artifactSky, artifactStep, artifactSwing, artifactWave, speak } from './artifact.js'
 import { edge, grade, haste, parried, struck, sure, ticking } from './procs.js'
 import { gather, gathered, Poser, settle, stand } from './poses.js'
 import { TIERS, FOE, LAIR, WEAK, RIVALS, REST, RUN, STANCE } from './figure.js'
@@ -33,7 +34,7 @@ const GRANDEUR = new WeakMap(), DRESS = new WeakMap() // what he wears, as a wor
 
 /** The colours each pet leaves sparkling behind it. */
 const TRAIL = { raven: ['#9fc8ff', '#3f6fd0'], boar: ['#ffb02e', '#c9361f'], tortoise: ['#a8b04a', '#b5702a'], mimic: ['#ffd45c', '#e6f23a'], mole: ['#5ff5dc', '#19c9b4'], phoenix: ['#ffb02e', '#ff7a1a', '#d8262a'] }
-const DIM = new Set(['amb', 'ash', 'dust', 'twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc', 'spoil', 'rock', 'wave', 'breath', 'crit']) // sparks that add nothing to the glow, as in spark() and bit()
+const DIM = new Set(['amb', 'ash', 'dust', 'twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc', 'spoil', 'rock', 'wave', 'breath', 'crit', 'aw']) // sparks that add nothing to the glow, as in spark() and bit()
 class Fight extends Fx {
   constructor(cv, o = {}) {
     super(); if (o.race) o.hero = FIGURE[o.race] || 'wanderer'; Object.assign(this, { cv, realm: 0, hero: 'wanderer', gear: {}, tier: 1, journey: true, app: false, might: 100, moves: null, next: null }, o); this.g = cv.getContext('2d', { alpha: !!o.shot }); this.t = this.cam = this.stop = this.shake = this.flash = this.slow = this.gust = this.run = this.pace = this.zoom = this.hits = this.hitT = 0; this.wave = -1
@@ -63,7 +64,7 @@ class Fight extends Fx {
   // lost: it has thrown him back, and he fights in the waves before it.
   // weak: what this wave is weak to, as the rules say (rules/stances.ts). Whoever comes next is, and he changes his weapon for them (arm).
   on(wave, part, boss, lost, weak) {
-    this.weak = weak; if (weak && !this.arm) this.arm = weak; const was = this.stage; this.stage = { wave, part, boss, lost }; const b = this.E.find(e => e.boss)
+    this.weak = weak; if (weak && !this.arm) this.arm = weak; const was = this.stage; this.stage = { wave, part, boss, lost }; if (was) artifactWave(this, wave, was.wave); const b = this.E.find(e => e.boss)
     if (!was) { if (boss) { this.E = []; this.spawn(this.hx + 190) } return }
     if (b && lost && !was.lost && !this.calm) return this.fall()
     if (b && wave < was.wave) { this.E = this.E.filter(e => !e.boss); return this.spawn() }
@@ -91,7 +92,7 @@ class Fight extends Fx {
   get busy() { return !!(this.stage?.boss || this.stage?.lost) }
   get lies() { return !!this.fallen && this.fallen.t < DOWN }
   cast(h, label) {
-    this.comboName = ''; if (!label) this.talk(h, h === 'focus' ? 1.5 : 1.1); this.spell(h, label || { stretch: 'Swift', food: 'Fuelled', gym: 'Heavy blow', move: 'Fleet', rest: 'Rested', water: 'Renewed', focus: 'Focus' }[h])
+    if (!this.calm) speak(this); this.comboName = ''; if (!label) this.talk(h, h === 'focus' ? 1.5 : 1.1); this.spell(h, label || { stretch: 'Swift', food: 'Fuelled', gym: 'Heavy blow', move: 'Fleet', rest: 'Rested', water: 'Renewed', focus: 'Focus' }[h])
     if (h === 'stretch') this.buff.swift = 5; else if (h === 'food') this.buff.fuel = 7; else if (h === 'gym') this.play(['slam'], 1); else if (h === 'move') { this.buff.swift = 2.5; this.play(['dash', 'spin']) } else if (h === 'focus') { this.slow = 1.1; this.ult = { t: 0 } } else this.play(['launch', 'flip', 'slam'], 1)
   }
   play(list, big) { if (this.lies) return; const swap = INSTEAD[this.way]; this.queue = swap ? list.map(m => swap[m] || m) : [...list]; this.big = big; if (this.atk) { this.last = 'cut'; this.since = 0 } this.atk = null; this.nextMove() }
@@ -124,7 +125,7 @@ class Fight extends Fx {
   hurt(e, d, o = {}) {
     if (e.hp <= 0) return; if (this.sheet && !e.boss && Math.random() < this.sheet.miss) return this.ring('swing'), this.say2(e.x, GY - e.z - FOE[e.k].h * e.s * 1.8, tr('Miss@fight'), '#dfe6f5'); const f = FOE[e.k], y = GY - e.z - f.h * e.s, B = this.R.blade, fresh = e.hp >= e.max, own = this.procs && !o.proc, more = own ? edge(this, e) : 1; if (!(e.boss && this.stage)) e.hp -= d; e.hit = .13; e.sq = 1; if (!e.boss) { e.vx += (o.push ?? 95) * (FOE[e.k].hp > 4 ? .5 : 1); if (o.up) e.vz = Math.max(e.vz, o.up * (FOE[e.k].hp > 4 ? .4 : 1)) } else e.vx += 14
     this.hits++; this.hitT = 1.6; const n = Math.round(d * (this.sheet ? this.sheet.dps * 1.9 : this.app ? this.might * .3 : 31 * (1 + this.tier * 1.4)) * more * $r(.85, 1.2)), crit = !o.proc && d > 1.5 || own && sure(this) || Math.random() < (own && this.sheet ? Math.max(.16, (this.sheet.crit + this.sheet.spellCrit) / 2) : .16), up = crit && own ? grade(this) : +crit; this.ring(crit ? 'crit' : o.shot === 'arrow' ? 'arrow' : o.shot || this.way === 'staff' ? 'boom' : this.tier > 1 && Math.random() < .5 ? 'thump' : 'hit')
-    { const lane = this.F.filter(o => o.t < .12).length % 5; this.F.push({ x: e.x + $r(-1, 1) * f.r * e.s * .5, y: y - f.h * e.s * $r(.5, .8) - 10 - lane * 18, vx: $r(-14, 34), vy: crit ? -150 : -115, a: $r(-.14, .14), t: 0, n: (n * 2 ** up).toLocaleString(locale), crit, up, call: up > 2 ? tr('Mega Crit') : up > 1 ? tr('Overcrit') : '', tag: up > 1 || crit && d < 3 && !this.F.some(o => o.tag && o.t < .4) }) } if (crit) this.stop = Math.max(this.stop, .1); this.impact(e.x - 5, y, Math.min(46, f.r * e.s), crit); if (own) struck(this, e, { crit: up, fresh })
+    { const lane = this.F.filter(o => o.t < .12).length % 5; this.F.push({ x: e.x + $r(-1, 1) * f.r * e.s * .5, y: y - f.h * e.s * $r(.5, .8) - 10 - lane * 18, vx: $r(-14, 34), vy: crit ? -150 : -115, a: $r(-.14, .14), t: 0, n: (n * 2 ** up).toLocaleString(locale), crit, up, call: up > 2 ? tr('Mega Crit') : up > 1 ? tr('Overcrit') : '', tag: up > 1 || crit && d < 3 && !this.F.some(o => o.tag && o.t < .4) }) } if (crit) this.stop = Math.max(this.stop, .1); this.impact(e.x - 5, y, Math.min(46, f.r * e.s), crit); if (own) struck(this, e, { crit: up, fresh }); if (!o.proc) artifactHit(this, e, crit)
     if (e.hp <= 0) this.kill(e, y, f)
   }
   /** A word from the fight: Dodge, Parry, Block, Miss, or what he took. */
@@ -168,7 +169,7 @@ class Fight extends Fx {
   }
   event(a, e) {
     const [, k, ...v] = e, x = this.hx + this.c.ox, y = GY - 48 + this.c.jy * 1.2, r = (this.Q.L + 20) * this.Q.arc * this.size
-    const noise = k === 'rain' ? v[1] === 'bolt' ? 'bolt' : 'bow' : NOISE[k]; if (noise) this.ring(noise); if (k === 'arc' || k === 'flat') this.swoosh(k === 'flat'); if (k === 'hit') this.strike(v[0]); else if (k === 'arc') this.arcs.push({ x: x + 6, y, a0: v[0], a1: v[1], r, f: 1, t: 0, life: .3 }); else if (k === 'flat') this.arcs.push({ x: x + 4, y: y + 4, a0: v[0], a1: v[1], r: r * 1.05, f: .3, t: 0, life: .3 })
+    const noise = k === 'rain' ? v[1] === 'bolt' ? 'bolt' : 'bow' : NOISE[k]; if (noise) this.ring(noise); if (k === 'arc' || k === 'flat') this.swoosh(k === 'flat'); if (k === 'hit') this.strike(v[0]); else if (k === 'arc') { this.arcs.push({ x: x + 6, y, a0: v[0], a1: v[1], r, f: 1, t: 0, life: .3 }); artifactSwing(this, this.arcs.at(-1)) } else if (k === 'flat') { this.arcs.push({ x: x + 4, y: y + 4, a0: v[0], a1: v[1], r: r * 1.05, f: .3, t: 0, life: .3 }); artifactSwing(this, this.arcs.at(-1)) }
     else if (k === 'lance') this.p({ k: 'lance', x: x + 26, y: y + 2, s: r * 1.5, life: .22, rot: 0 }); else if (k === 'charge') for (let i = 0; i < 7; i++) { const q = $r(TAU), d = $r(40, 70); this.p({ k: 'mote', x: x - 20 + Math.cos(q) * d, y: y - 40 + Math.sin(q) * d, vx: -Math.cos(q) * d * 3, vy: -Math.sin(q) * d * 3, s: $r(1.5, 3), life: .32 }) }
     else if (k === 'beam') this.arcs.push({ fly: 1, x: x + 40, y: GY - 54, a0: -1.25, a1: 1.25, r: 60 + this.tier * 9, f: 1, t: 0, life: .7, vx: 430, h: new Set() })
     else if (k === 'streak') this.p({ k: 'lance', x: x - 20, y: GY - 46, s: 170, life: .28, rot: 0 })
@@ -194,6 +195,7 @@ class Fight extends Fx {
     this.shots = this.shots.filter(s => s.t < s.life)
   }
   missile(s) {
+    if (artifactMissile(this, s)) return
     const g = this.g, B = this.fx; g.save(); g.translate(s.x, s.y); g.rotate(s.a)
     if (s.k === 'arrow') { g.globalAlpha = this.emit ? .5 : .75; g.fillStyle = B[2]; g.fill(poly([[-46, 0], [-4, -2.6], [-4, 2.6]])); g.globalAlpha = 1; if (!this.emit) { g.fillStyle = '#c99a62'; g.fillRect(-20, -1.2, 26, 2.4); g.fillStyle = '#e8edf6'; g.fill(poly([[4, -4.4], [16, 0], [4, 4.4]])); g.fillStyle = '#d8412c'; g.fill(poly([[-24, -4.4], [-14, 0], [-24, 4.4], [-20, 0]])) } }
     else { const r = 9 * s.s, w = Math.sin(this.t * 40) * .1; for (const [k, c, al] of [[2.1, B[2], .32], [1.35, B[2], .9], [.95, B[1], 1], [.55, B[0], 1]]) { g.globalAlpha = al; g.fillStyle = c; g.fill(form([[-r * k * (2.6 + w), 0, 1], [-r * k * .5, -r * k * .8], [r * k * .7, -r * k * .6], [r * k, 0], [r * k * .7, r * k * .6], [-r * k * .5, r * k * .8]])) } }
@@ -223,7 +225,7 @@ class Fight extends Fx {
     { const S = this.E.filter(e => !FOE[e.k].fly).sort((a, b) => a.x - b.x); for (let i = 1; i < S.length; i++) { const m = (FOE[S[i].k].r * S[i].s + FOE[S[i - 1].k].r * S[i - 1].s) * .82, d = S[i].x - S[i - 1].x; if (d < m) S[i].x += (m - d) * Math.min(1, dt * 10) } } this.E = this.E.filter(e => e.hp > 0); if (!this.E.length && !(this.won > 0) && !this.wipe) this.spawn()
     for (const w of this.arcs) { w.t += dt; if (w.fly) { w.x += w.vx * dt; for (const e of this.E) if (!w.h.has(e) && Math.abs(e.x - w.x - w.r * .7) < 26) { w.h.add(e); this.hurt(e, 1.2, { push: 120 }) } } } this.arcs = this.arcs.filter(a => a.t < a.life); this.flying(dt); for (const o of this.dead) { const was = o.t; o.t += dt; if (o.e.boss && was < LANDS && o.t >= LANDS) this.lands(o) } this.dead = this.dead.filter(o => o.t < o.life); for (const o of this.ghosts) o.t += dt; for (const o of this.ghosts) if (o.t >= .2) this.echoes.push(o.c); this.ghosts = this.ghosts.filter(o => o.t < .2); for (const o of this.F) { const h = raw * (o.slow || 1); o.t += h; o.x += o.vx * h; o.y += o.vy * h; o.vy += 330 * h } this.F = this.F.filter(o => o.t < .8); if (this.say && (this.say.t += raw) > 1.6) this.say = null; if (this.word && (this.word.t += raw) > 3) this.word = null
     this.drift(dt)
-    this.shimmer(raw, dt); this.air(dt); this.wind(raw); this.embers(this.grand(), dt); if (this.Q.aura && Math.random() < dt * 34) this.p({ k: 'mote', x: this.hx + this.c.ox + $r(-20, 20), y: GY - $r(6), vy: -$r(40, 110), s: $r(1, 2.4), life: $r(.35, .8) })
+    artifactStep(this, raw); this.shimmer(raw, dt); this.air(dt); this.wind(raw); this.embers(this.grand(), dt); if (this.Q.aura && Math.random() < dt * 34) this.p({ k: 'mote', x: this.hx + this.c.ox + $r(-20, 20), y: GY - $r(6), vy: -$r(40, 110), s: $r(1, 2.4), life: $r(.35, .8) })
     this.heel(dt); this.cloth(raw, sc)
   }
   /** Every spark, coin and leaf goes on its way. */
@@ -325,7 +327,7 @@ class Fight extends Fx {
   cutGlow(o) { const u = o.t / o.life, g = this.g, r = FOE[o.e.k].h * o.e.s * 1.35; if (u > .4) return; g.save(); g.translate(o.x + 8 * u, GY - o.z - FOE[o.e.k].h * o.e.s); g.rotate(o.a); const w = 3.4 * (1 - u / .4); g.fillStyle = this.R.blade[0]; g.fill(poly([[-r, 0], [0, -w], [r, 0], [0, w]], 0)); g.restore() }
   above(room = 400) { const g = this.g, q = new Path2D(); q.rect(-room, -400, this.W + room * 2, GY + 403); g.clip(q) }
   ribbon() {
-    const g = this.g, T = this.trail, B = this.fx; if (T.length < 8 || this.arcs.some(a => !a.fly && a.t < .2)) return; g.save(); this.above()
+    const g = this.g, T = this.trail, B = this.fx; if (T.length < 8 || this.way === 'bow' || this.arcs.some(a => !a.fly && a.t < .2)) return; g.save(); this.above()
     const lay = (from, col, cutA, al) => { const c0 = Math.floor(T.length * cutA); if (T.length - c0 < 4) return; const o = [], i = []; for (let n = c0; n < T.length; n++) { const p = T[n], u = (n - c0) / (T.length - c0 - 1), w = mix(1, from, u); o.push([p.x, p.y]); i.unshift([mix(p.bx, p.x, w), mix(p.by, p.y, w)]) } g.globalAlpha = al * (this.emit ? .5 : 1); g.fillStyle = col; g.fill(band(o, i)) }; const a = T[0], b = T[T.length - 1]; if (Math.hypot(a.x - b.x, a.y - b.y) > 26) { lay(.15, B[3], 0, .45); lay(.42, B[2], .1, .7); lay(.72, B[1], .3, .85); lay(.88, B[0], .45, 1) } g.restore()
   }
   arc(a) {
@@ -381,10 +383,10 @@ class Fight extends Fx {
     if (!emit) {
       g.imageSmoothingQuality = this.plain; this.back(); g.imageSmoothingQuality = 'medium'; if (this.slow > 0 || this.ult) { g.fillStyle = 'rgba(5,3,10,.4)'; g.fillRect(-30, -20, this.V + 60, H + 40) }
       this.near();
-      this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); const d = this.pet && this.dog; if (d?.s) this.shadow(d.X, (WINGED.has(d.id) ? 15 : 27) * d.s * (1 - (WINGED.has(d.id) ? 0 : d.z) / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); for (const q of this.P) if (q.k === 'circle') this.bit(q); this.motes()
+      this.shadow(this.hx + this.c.ox, 27 * (1 + this.c.jy / 170)); const d = this.pet && this.dog; if (d?.s) this.shadow(d.X, (WINGED.has(d.id) ? 15 : 27) * d.s * (1 - (WINGED.has(d.id) ? 0 : d.z) / 170)); for (const e of this.E) this.shadow(e.x, FOE[e.k].r * 1.3 * e.s * (1 - e.z / 200)); for (const q of this.P) if (q.k === 'circle') this.bit(q); this.motes(); artifactSky(this)
       for (const e of [...this.E].sort((a, b) => FOE[b.k].r * b.s - FOE[a.k].r * a.s)) this.foe(e); for (const e of this.E) this.plate(e)
       for (const o of this.ghosts) { g.globalAlpha = .45 * (1 - o.t / .2); g.drawImage(o.c, o.x, o.y, o.w, o.h) } g.globalAlpha = 1
-      for (const a of this.arcs) if (a.f < 1) this.arc(a); const pal = () => this.companion(d.id, { x: d.X, z: d.z, at: d.at, still: d.still, bite: d.bite, s: d.s }); if (d?.s && !d.far) pal(); this.glory(this.grand(), this.c.jy); this.figure(p); if (d?.s && d.far) pal()
+      for (const a of this.arcs) if (a.f < 1) this.arc(a); const pal = () => this.companion(d.id, { x: d.X, z: d.z, at: d.at, still: d.still, bite: d.bite, s: d.s }); if (d?.s && !d.far) pal(); this.glory(this.grand(), this.c.jy); artifactBack(this); this.figure(p); artifactFront(this); if (d?.s && d.far) pal()
       for (const o of this.dead) this.corpse(o); this.ribbon(); if (this.look(p).loose) this.outlined(() => this.blade(p)); for (const a of this.arcs) if (a.f === 1) this.arc(a); for (const s of this.shots) this.missile(s); for (const o of this.dead) this.cutGlow(o); for (const q of this.P) if (q.k !== 'amb' && q.k !== 'circle') this.bit(q)
       g.restore(); g.save(); g.imageSmoothingQuality = this.plain; this.tile(this.set.front, SPEED.front)
     } else {

@@ -8,7 +8,7 @@ import { burst, isStill, party, punch } from '../../components/juice'
 import { HabitIcon, onBack } from '../../components/ui'
 import { gather } from '../rules/layers'
 import { BOON, type Haul } from '../rules/dungeon'
-import { armsOf, besiege, costOf, exits, FORTRESSES, fortNow, haulAt, holderOf, joins, mapOf, marchTo, pathOf, ROWS, siegeLeft, type Stop, type StopKind, storm, strength, towards, wallsOf } from '../rules/march'
+import { armsOf, besiege, costOf, exits, extra, FORTRESSES, fortNow, haulAt, holderOf, joins, mapOf, marchTo, pathOf, ROWS, siegeLeft, type Stop, type StopKind, storm, strength, towards, wallsOf } from '../rules/march'
 import { raceOf } from '../rules/races'
 import { TRADE } from '../rules/trades'
 import type { Game, TradeId, View } from '../rules/types'
@@ -55,7 +55,7 @@ function Land({ g, v, side, map, pick, onPick }: { g: Game; v: View; side: 'dawn
 
 /** What he has for the gates so far, against what the walls take. */
 function Arms({ g, path }: { g: Game; path: Stop[] }) {
-  const m = g.march!, { boons, captains, blows } = armsOf(path, m.siege), walls = wallsOf(m.fort), sum = strength(blows)
+  const m = g.march!, { boons, captains, blows } = armsOf(path, m.siege + extra(g)), walls = wallsOf(m.fort), sum = strength(blows)
   return <div className="arms"><h3>{tr('Your blows at the gates')}</h3>
     <Blade list={blows} max={Math.max(3, ...blows)} />
     <div className="held">{boons.map(b => <ItemIcon key={b} id={BOON[b].icon} size={34} />)}{Array.from({ length: captains }, (_, i) => <ItemIcon key={i} id="march-captain" size={34} />)}</div>
@@ -93,7 +93,7 @@ export function LongMarch({ s, g, v }: { s: State; g: Game; v: View }) {
 
 /** Before the gates and through them, over the whole screen. The fight is there unseen from the start, so it is ready when he storms. What it brings is safe before the first blow. */
 function Gates({ s, v, onClose }: { s: State; v: View; onClose: () => void }) {
-  const box = useRef<HTMLDialogElement>(null), pit = useRef<HTMLDivElement>(null), close = useRef(onClose), was = useRef(s.game).current, fort = fortNow(was.march!), side = raceOf(was.race).side, blows = useRef(armsOf(pathOf(was), was.march!.siege).blows).current, [end, setEnd] = useState<ReturnType<typeof storm>>(null), [at, setAt] = useState(0), [over, setOver] = useState(false), [top, setTop] = useState(0), done = !!end && over; close.current = onClose
+  const box = useRef<HTMLDialogElement>(null), pit = useRef<HTMLDivElement>(null), close = useRef(onClose), was = useRef(s.game).current, fort = fortNow(was.march!), side = raceOf(was.race).side, blows = useRef(armsOf(pathOf(was), was.march!.siege + extra(was)).blows).current, [end, setEnd] = useState<ReturnType<typeof storm>>(null), [at, setAt] = useState(0), [over, setOver] = useState(false), [top, setTop] = useState(0), done = !!end && over; close.current = onClose
   useLayoutEffect(() => { soon('swing', 'hit', 'thump', 'crit', 'parry', 'slam', 'land', 'bow', 'block', 'bolt', 'fell', 'victory', 'roar-' + fort.realm); const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current()) }, [])
   const go = () => { let out: ReturnType<typeof storm> = null; play(g => { out = storm(gather(g, today()), v.rate, Date.now()); return out?.g ?? g }); if (!out) return onClose(); setAt(isStill() ? blows.length : 0); setOver(isStill()); setEnd(out) }
   const hit = (b: number) => Math.max(1, Math.round(v.power * b)), hits = useMemo<Hit[] | null>(() => end && blows.map(b => ({ text: num(hit(b)), top: b >= Math.max(...blows) * .99 })), [end]), max = blows.reduce((a, b) => a + hit(b), 0), left = done ? 0 : max - blows.slice(0, at).reduce((a, b) => a + hit(b), 0)

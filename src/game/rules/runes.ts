@@ -3,6 +3,7 @@ import type { Mods, School } from './stats'
 import type { Spell, SpellKind } from './spells'
 import { type Cost, stockIn } from './evolve'
 import { REALMS } from './items'
+import { gift } from './tree'
 import { TUNING as T } from './tuning'
 
 /**
@@ -32,7 +33,10 @@ export function attune(g: Game, id: string, level: number, school: School): Game
   const r = runesOf(g, id, level)?.find(x => x.school === school); if (!r || r.on || !r.learnt && !r.can) return g
   return { ...g, runes: { ...g.runes, [id]: { on: school, all: [...(g.runes?.[id]?.all ?? []), ...(r.learnt ? [] : [r.cost.realm])] } } }
 }
-export function empower(g: Pick<Game, 'runes'>, s: Spell, stars: number, m: Mods, times: number) { const on = runeOn(g, s.id); if (!on) return; const n = runeWorth(on, stars) * times, k = DOES[on]; if (k === 'crit') m.crit += n; else m[k] *= 1 + n }
+export function empower(g: Pick<Game, 'runes' | 'artifact'>, s: Spell, stars: number, m: Mods, times: number) {
+  const on = runeOn(g, s.id), more = 1 + gift(g, 'nature'), five = gift(g, 'five')
+  for (const e of learntIn(g, s.id)) { const n = runeWorth(e, stars) * times * more * (e === on ? 1 : five), k = DOES[e]; if (!n) continue; if (k === 'crit') m.crit += n; else m[k] *= 1 + n }
+}
 /** Two devices: whatever either of them learned, carried as on the one used last (a). */
 export function joinRunes(a: Game['runes'], b: Game['runes']): Game['runes'] {
   if (!a || !b) return a ?? b; const m = { ...b, ...a }

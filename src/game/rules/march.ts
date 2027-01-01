@@ -3,6 +3,7 @@ import { REALMS } from './items'
 import { blowsOf, BOONS, type BoonId, type Haul } from './dungeon'
 import { isOpen } from './chapters'
 import { seed } from './luck'
+import { gift } from './tree'
 import { type Crew, goods, store, TRADES } from './trades'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
@@ -51,8 +52,10 @@ export const armsOf = (path: Stop[], siege = 0) => { const boons = path.flatMap(
 /** How much the walls of a fortress take. Later ones are stronger, but a good road still gets through them without a siege or nearly so. */
 export const wallsOf = (fort: number) => Math.round(M.walls * (1 + M.stronger * Math.min(fort, M.strongest)))
 export const strength = (blows: number[]) => blows.reduce((a, b) => a + b, 0)
+/** Blows he has anyway, from a talent of the artifact axe. */
+export const extra = (g: Game) => gift(g, 'gate')
 /** Days of siege still needed with what he has. */
-export function siegeLeft(g: Game): number { const m = g.march; if (!m) return 0; const path = pathOf(g); for (let n = 0; n < 99; n++) if (strength(armsOf(path, m.siege + n).blows) >= wallsOf(m.fort)) return n; return 99 }
+export function siegeLeft(g: Game): number { const m = g.march; if (!m) return 0; const path = pathOf(g); for (let n = 0; n < 99; n++) if (strength(armsOf(path, m.siege + extra(g) + n).blows) >= wallsOf(m.fort)) return n; return 99 }
 
 // ---- steps
 export const firstMarch = (effort: number): March => ({ from: effort - M.start * T.fullDay, spent: 0, fort: 0, way: [], siege: 0 })
@@ -81,7 +84,7 @@ export const besiege = (f: Pick<Crew, 'g' | 'effort'>): Game => { const { g } = 
 export function storm(f: Crew, rate: number, now: number): { g: Game; fort: number; blows: number[]; haul: Haul } | null {
   const { g } = f, m = g.march; if (!m || !atGate(g) || stepsOf(f) < 1 || siegeLeft(g) > 0) return null
   const haul = { gold: Math.round(rate * M.fortress), mats: goods(f, M.fortress) }
-  return { fort: m.fort, haul, blows: armsOf(pathOf(g), m.siege).blows, g: { ...paid(g, haul), march: { ...m, spent: m.spent + 1, fort: m.fort + 1, way: [], siege: 0, won: [...m.won ?? [], now] } } }
+  return { fort: m.fort, haul, blows: armsOf(pathOf(g), m.siege + extra(g)).blows, g: { ...paid(g, haul), march: { ...m, spent: m.spent + 1, fort: m.fort + 1, way: [], siege: 0, won: [...m.won ?? [], now] } } }
 }
 /** Uses every step on the road that looks best from where he stands: what makes him strong at the end first, then a captain. */
 export function marchAll(f: Crew, rate: number, now: number): Game {

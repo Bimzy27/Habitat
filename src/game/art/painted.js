@@ -66,8 +66,8 @@ const HATS = slot('head'), CHESTS = slot('body'), SLEEVE = names(/^sleeve-.*[^0]
 /* Helmets are painted on one plain turned head, so they all fit it as they come. These leave ears and temples free: under them he keeps his hair, lying flat. Under every other one he shows no hair at all, and long ears are tucked away. */
 const OPEN = new Set(['icecrown', 'visor', 'wizard', 'crown', 'rotcap'])
 /* Staves are as long as their hero is tall, foot above the ground, and no thicker than fits his fist: about half of what a blade gets, because they are held near the middle. */
-const SCALE = { 'oa-staff-1': .52, 'oa-staff-2': .48, 'oa-staff-3': .46, 'oa-bow-1': 1.1, 'oa-bow-2': 1.2, 'oa-bow-3': 1.3, 'st-twig': .6, 'st-oak': .58, 'st-moon': .49, 'st-ember': .44, 'bo-wind': 1, kiln: .84, dragon: .92, maul: .9, anchor: 1, 'ax-doom': .9, black: .95, breaker: .95, bell: .88, 'st-tree': .47, cleaver: .82, meteor: .8, 'da-shiv': .9 }
-const art = id => T[id] ? id : '', armed = gear => T['w-' + gear.weapon] ? gear.weapon : 'club', TWO = id => !!ITEM[id]?.two, STAFF = id => /^(st-|oa-st)/.test(id)
+const SCALE = { 'aw-axe-1': .98, 'aw-axe-2': .98, 'aw-axe-3': .98, 'aw-bow-1': 1.1, 'aw-bow-2': 1.18, 'aw-bow-3': 1.2, 'aw-staff-1': .48, 'aw-staff-2': .46, 'aw-staff-3': .46, 'aw-axe-4': .98, 'aw-bow-4': 1.22, 'aw-staff-4': .47, 'oa-staff-1': .52, 'oa-staff-2': .48, 'oa-staff-3': .46, 'oa-bow-1': 1.1, 'oa-bow-2': 1.2, 'oa-bow-3': 1.3, 'st-twig': .6, 'st-oak': .58, 'st-moon': .49, 'st-ember': .44, 'bo-wind': 1, kiln: .84, dragon: .92, maul: .9, anchor: 1, 'ax-doom': .9, black: .95, breaker: .95, bell: .88, 'st-tree': .47, cleaver: .82, meteor: .8, 'da-shiv': .9 }
+const art = id => T[id] ? id : '', armed = gear => T['w-' + gear.weapon] ? gear.weapon : 'club', TWO = id => !!ITEM[id]?.two || /^aw-axe/.test(id), STAFF = id => /^(st-|oa-st|aw-st)/.test(id)
 /** How far up a weapon the fist closes, from its foot to its tip. */
 /** How a weapon is carried between blows: its angle, and where the fist is from the shoulder. Daggers hang low with the point behind him (REAR).
     Everything longer stands upright in front of him (FRONT), beside his face and never over it. LEAN: the widest ones lean a little further away. */
@@ -77,7 +77,7 @@ const REAR = [-2.93, -13, 23], FRONT = [-1.2, 32, 24], LEAN = { anchor: -1.1, 'a
 const TURN = 3
 /** Where a cape is tied, from the nape. */
 const CAPE = [0, 1]
-export const grip = id => STAFF(id) ? .42 : TWO(id) ? .15 : .11
+export const grip = id => STAFF(id) ? .42 : /^aw-axe/.test(id) ? .3 : TWO(id) ? .15 : .11
 /** The skeleton of each people, made once. */
 const RIGS = {}, rigOf = me => RIGS[me.n] ||= new Rig(build(T, { who: { ...me, chests: CHESTS, helms: HATS, packs: PACKS, heads: ['head', 'bald', 'flat', 'ear'].map(k => me.n + '-' + k).filter(k => T[k]) }, weapons: Object.fromEntries(names(/^w-/).map(k => { const { ends, bow } = T[k]; if (bow) return [k, { a: bow[0], b: bow[1], at: 0, l: 1 }]; const [a, b] = ends; return [k, { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]), at: grip(k.slice(2)) }] })) }), image)
 /** Every picture this hero can need in this gear, whatever he does. */

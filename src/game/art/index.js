@@ -12,10 +12,11 @@ import { FOE } from './figure.js'
 import { drop, paintScene, sight, TW } from './scenes.js'
 
 let shared = null
+const ARTS = import.meta.glob('../../assets/pieces/w-aw-*.webp', { eager: true, query: '?url', import: 'default' }) // the artifact weapons are shown with the painting he holds
 const ITEMS = import.meta.glob('../../assets/items/*.webp', { eager: true, query: '?url', import: 'default' })
 /** One item on its own, centred. Items are paintings, everything else is drawn. Tells when it is there. */
 const drawItem = async (cv, id) => {
-  const url = ITEMS[`../../assets/items/${id}.webp`]; if (url) { const c = await createImageBitmap(await (await fetch(new URL(url, import.meta.url))).blob()), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, cv.width, cv.height); c.close(); return }
+  const url = ITEMS[`../../assets/items/${id}.webp`] ?? ARTS[`../../assets/pieces/w-${id}.webp`]; if (url) { const c = await createImageBitmap(await (await fetch(new URL(url, import.meta.url))).blob()), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, cv.width, cv.height); c.close(); return }
   shared ??= new Fight(document.createElement('canvas'), { fixed: 1, app: true }); shared.t = 1; shared.icon(cv, id)
 }
 /** An enemy of a realm on guard, in the light its rank in the bestiary gives it, as it stands in the fight. dark: only its shadow, for one that was never met. */

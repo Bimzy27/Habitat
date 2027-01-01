@@ -31,7 +31,7 @@ const GRAND = 1.3 // bosses tower over him
 const GRANDEUR = new WeakMap(), DRESS = new WeakMap() // what he wears, as a word for his pictures
 
 /** The colours each pet leaves sparkling behind it. */
-const TRAIL = { raven: ['#22d8ff', '#a62bff'], boar: ['#ffd45c', '#ff8a3c'], tortoise: ['#ff8fc0', '#ffc4de'], mimic: ['#ffd45c', '#3fe0d0', '#ff4fc3'], mole: ['#5ff5dc', '#ff5fb0', '#8ff08a'], phoenix: ['#ffc23a', '#f0286a', '#b02ae0'] }
+const TRAIL = { raven: ['#9fc8ff', '#3f6fd0'], boar: ['#ffb02e', '#c9361f'], tortoise: ['#a8b04a', '#b5702a'], mimic: ['#ffd45c', '#e6f23a'], mole: ['#5ff5dc', '#19c9b4'], phoenix: ['#ffb02e', '#ff7a1a', '#d8262a'] }
 const DIM = new Set(['amb', 'ash', 'dust', 'twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc', 'spoil']) // sparks that add nothing to the glow, as in spark() and bit()
 class Fight extends Fx {
   constructor(cv, o = {}) {

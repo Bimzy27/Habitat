@@ -1,5 +1,3 @@
-import { get } from '../../lib/store'
-import { Chase } from './Chase'
 import { useEffect, useRef, useState } from 'react'
 import { Lock } from 'lucide-react'
 import { Ask, Gives, Hint } from '../../components/Hint'
@@ -43,6 +41,5 @@ export function Bestiary({ g, v }: { g: Game; v: View }) {
     </section>
     <div className="lands" role="radiogroup" aria-label={tr('Realms')}>{REALMS.map((r, i) => { const open = v.best >= waveOf(i), ranks = open ? bestiary(g, i).reduce((a, x) => a + x.rank, 0) : 0
       return <button key={r.name} role="radio" aria-checked={i === realm} disabled={!open} className={i === here ? 'here' : ''} onClick={() => { setPick(i); scrollTo({ top: 0, behavior: isStill() ? 'auto' : 'smooth' }) }}><ItemIcon id={SPOILS[i].id} size={46} hidden={!open} /><b>{r.name}</b>{open ? <small>{num(ranks)}/{num(3 * TOP)}</small> : <small className="shut"><Lock size={14} />{tr('Wave {n}', { n: num(waveOf(i)) })}</small>}{i === here && <small className="you">{tr('You are here')}</small>}</button> })}</div>
-    <Chase g={g} v={v} set="hunt" motion={get().settings.motion} />
   </>
 }

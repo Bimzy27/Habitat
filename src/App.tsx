@@ -63,7 +63,7 @@ const kept = (): Tab => { const t = history.state?.tab; return !isPhone && isDes
 export function App() {
   useGlints()
   const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), [making, setMaking] = useState(false), create = (s.onboarded || making) && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
-  const before: Tab = at.start === 'home' ? 'home' : 'hero' // where the way back leads from a page of the game: Today, for whoever came from there
+  const before: Tab = at.start === 'home' || at.start === 'book' ? at.start : 'hero' // where the way back leads from a page of the game: Today or the Book of Deeds, for whoever came from there
   const opened: Tab = at.start === 'hero' ? 'hero' : 'home' // the side the settings were opened from
   const go: Go = (tab, start, given) => { if (!isPhone && isDesk() && history.state?.tab !== tab) history.pushState({ tab }, ''); setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
   const wish = (w: Wish) => { if (w.what === 'photo') go('food', 'photo', { photo: w.with || undefined }); else if (w.what === 'voice') go('food', 'voice', { text: w.with || undefined }); else if (w.what === 'workout') go('body', 'workout'); else go(w.what === 'food' ? 'food' : 'home') }

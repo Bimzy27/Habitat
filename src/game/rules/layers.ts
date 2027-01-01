@@ -143,15 +143,16 @@ function searched(f: Facts, fit: (worn: Game['worn']) => number, near?: Game['wo
   const known = new Map<string, number>(), score = (w: Game['worn']) => { const k = POSITIONS.map(p => w[p] ?? '').join(); let n = known.get(k); if (n === undefined) known.set(k, n = fit(w)); return n }
   const have = [...f.owned].map(id => ITEM[id]), offs = have.filter(i => i.slot === 'off'), begun = [...new Set(have.flatMap(i => i.realm ?? []))].filter(r => have.filter(i => i.realm === r).length > 3)
   const suits = [...begun.map(r => have.filter(i => i.realm === r)), ...KITS.map(k => have.filter(i => k.items.includes(i.id))).filter(l => l.length > 2)]
-  const from = near ? [near] : [f.g.worn, ...suits.map(l => l.reduce((g, i) => wear(g, i.id), f.g).worn).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)]
-  const plain = Object.values(f.g.worn).some(id => isChased(id!)) ? POSITIONS.reduce((w, p) => { const now = w[p]; if (!now || !isChased(now)) return w; const { [p]: _, ...bare } = w; return STARTER[p] ? { ...bare, [p]: STARTER[p] } : bare }, f.g.worn) : f.g.worn // without the chased ones: from there it climbs to the best of the chests
+  const over = (base: Game['worn']) => suits.map(l => l.reduce((worn, i) => wear({ ...f.g, worn }, i.id).worn, base)).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)
+  const plain = Object.values(f.g.worn).some(id => isChased(id!)) ? POSITIONS.reduce<Game['worn']>((w, p) => { const now = w[p]; if (!now || !isChased(now)) return w; const { [p]: _, ...bare } = w; return STARTER[p] ? { ...bare, [p]: STARTER[p] } : bare }, f.g.worn) : f.g.worn // without the chased ones: from there it climbs to the best of the chests
   // Loose items only differ in how strong they are, so the few best for each place are found once. Only pieces of a set depend on what else he wears.
-  const loose = have.filter(i => !isChased(i.id) && !(i.realm !== undefined && begun.includes(i.realm))), base = from[1] ?? f.g.worn, good = new Set<string>(Object.values(f.g.worn) as string[])
+  const loose = have.filter(i => !isChased(i.id) && !(i.realm !== undefined && begun.includes(i.realm))), base = near ?? f.g.worn, good = new Set<string>(Object.values(f.g.worn) as string[])
   for (const slot of new Set(loose.map(i => i.slot))) for (const { i } of loose.filter(i => i.slot === slot).map(i => ({ i, n: score(wear({ ...f.g, worn: base }, i.id).worn) })).sort((a, b) => b.n - a.n).slice(0, 4)) good.add(i.id)
   const few = new Set(loose.map(i => i.id)), likely = have.filter(i => !few.has(i.id) || good.has(i.id))
-  let best = near ?? f.g.worn, top = score(best); if (!near && f.g.worn !== plain) from.push(plain)
-  for (let worn of from) {
-    let at = score(worn)
+  let best = near ?? f.g.worn, top = score(best); const from = near ? [near] : f.g.worn === plain ? [plain] : [f.g.worn, plain]
+  let laid: Game['worn'] | null = null
+  for (let k = 0; k < from.length; k++) {
+    let worn = from[k]; let at = score(worn)
     const take = (w: Game['worn']) => { const n = score(w); if (n > at) { at = n; worn = w } }
     for (let round = 0; round < 6; round++) {
       const was = at
@@ -167,6 +168,7 @@ function searched(f: Facts, fit: (worn: Game['worn']) => number, near?: Game['wo
       if (at === was) break
     }
     if (at > top) { top = at; best = worn }
+    if (!near && k === from.length - 1 && laid !== best && from.length < 9) { laid = best; from.push(...over(best)) } // each set is laid over the best so far, so the two that are most worth going on with show
   }
   return best
 }

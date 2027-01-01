@@ -18,6 +18,7 @@ import { digAll, joinDig, strikesOf } from './mine'
 import { carve, firstGrove, joinGrove, tend, TOTEMS, waiting } from './grove'
 import { baitOf, castAll, joinWater } from './water'
 import { delveAll, firstDelve, type Hero as Fighter, joinDelve, keysOf, raidChests, raidHaul } from './dungeon'
+import { isWar, warChests, warHaul } from './war'
 import { duelOf, firstRivals, joinRivals } from './rivals'
 import { firstWeekly, freshSigil, joinWeekly } from './weekly'
 import { firstOath, joinOath, oathOf } from './oath'
@@ -170,7 +171,7 @@ const streakChests: Source = (f, streaks) => {
 const bossChests: Source = f => [...f.g.tops, f.g.run.wave].flatMap((wave, climb, all) => Array.from({ length: fallsBefore(wave) }, (_, i) => i).slice(fallsBefore(Math.max(1, ...all.slice(0, climb)))).map(i => ({ id: `b${climb}-${i + 1}`, grade: 'boss' as const, title: bossAt(i + 1), why: tr('Wave {n}', { n: (i + 1) * T.wave.perFall }) })))
 /** What a full chapter leaves behind. */
 const chapterChests: Source = f => (f.g.chapters ?? []).filter(c => isFull(c)).map(c => ({ id: `chapter-${c.c}`, grade: 'streak' as const, title: tr('Spoils of ascension {n}', { n: c.c + 1 }), why: tr('{n} feather|{n} feathers', { n: c.f }) }))
-export const SOURCES: Source[] = [f => raidChests(f.g), chapterChests, bossChests, effortChests, streakChests]
+export const SOURCES: Source[] = [f => raidChests(f.g), f => warChests(f.g), chapterChests, bossChests, effortChests, streakChests]
 const PER = T.wave.fallsPerRealm
 export const realmAt = (n: number) => Math.floor((n - 1) / PER) % REALMS.length
 export const bossAt = (n: number) => REALMS[realmAt(n)].bosses[(n - 1) % PER]
@@ -192,7 +193,7 @@ function having(owned: Iterable<string>) {
  */
 export function roll(r: Reward, g: Game, now: number): Loot {
   if (r.grade === 'daily') return { items: [], gold: 0, gems: gemsIn(r, g), at: now, v: 3 }
-  if (r.grade === 'raid') { const f = gather(g, keyOf(new Date(now))), p = powerOf(f); return { items: [], ...raidHaul(f, rateOf(f, p.power, p.gold), r.id.slice(5)), at: now, v: 3 } }
+  if (r.grade === 'raid') { const f = gather(g, keyOf(new Date(now))), p = powerOf(f); return { items: [], ...(isWar(r.id) ? warHaul(f, rateOf(f, p.power, p.gold), r.id) : raidHaul(f, rateOf(f, p.power, p.gold), r.id.slice(5))), at: now, v: 3 } }
   const owned = ownedItems(g), rnd = seed(`${r.id}/${g.start}`), has = having(owned), one = <X,>(l: X[]): X | undefined => l[Math.floor(rnd() * l.length)], n = +r.id.split('-').pop()!
   const least = (l: Item[]) => { const low = Math.min(...l.map(i => has(i.slot))); return l.filter(i => has(i.slot) === low) }
   const rich = 1 + gift(g, 'coffers')

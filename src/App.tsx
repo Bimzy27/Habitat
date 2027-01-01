@@ -29,6 +29,7 @@ import { Herald } from './game/ui/Ranks'
 import { Envoy } from './game/ui/Invite'
 import { ClanCall } from './game/ui/Clans'
 import { RaidRunner } from './game/ui/Dungeons'
+import { WarRunner } from './game/ui/War'
 import { cloudReady } from './lib/cloud'
 import { useFrom } from './lib/from'
 import { useOpens } from './lib/opens'
@@ -140,7 +141,7 @@ export function App() {
     {game && <Safe quiet><Music s={s} craft={at.tab === 'trades'} /></Safe>}
     <Safe quiet><Return s={s} quiet={!!at.given || !!at.start} /></Safe>
     {game && <Safe quiet><PackNews s={s} go={go} /></Safe>}
-    {cloudReady && <Safe><Herald s={s} /><Envoy s={s} /><RaidRunner s={s} /></Safe>}
+    {cloudReady && <Safe><Herald s={s} /><Envoy s={s} /><RaidRunner s={s} /><WarRunner s={s} /></Safe>}
     {cloudReady && <Safe quiet><ClanCall s={s} go={go} /></Safe>}
     {cloudReady && <Safe quiet><FriendsKeeper s={s} /></Safe>}
     {isAndroid && !LAB && <Safe><HomeWidget s={s} onWish={wish} /></Safe>}

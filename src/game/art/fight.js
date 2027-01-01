@@ -8,8 +8,6 @@ import { Fx } from './fx.js'
 import { GLOW, gloryOf } from './gear.js'
 import { formOf, kindOf, WINGED } from './painted.js'
 import { ICONS } from './icons.js'
-import { GOODS } from './trades.js'
-import { TALENTS } from './talents.js'
 import { REEL } from './reel.js'
 import { skilled } from './skills.js'
 import { slain } from './slain.js'
@@ -385,7 +383,7 @@ class Fight extends Fx {
   echo() { const s = this.shot0?.gone ? null : this.shot0; if (this.lite || this.ghosts.length > 5 || !s) return; const c = this.echoes.pop() || document.createElement('canvas'), g = c.getContext('2d'); c.width = s.c.width >> 1; c.height = s.c.height >> 1; g.drawImage(s.c, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = this.fx[2]; g.fillRect(0, 0, c.width, c.height); this.ghosts.push({ t: 0, c, x: s.x + this.hx + this.c.ox - s.px, y: s.y, w: s.w, h: s.h }) }
   // One thing on its own, such as a relic, a tool or a habit. A small test drawing finds its edges, then it is drawn once at full size.
   icon(cv, id, room = .92) {
-    const it = ICONS[id] || GOODS[id] || TALENTS[id]; if (!it) return; const was = this.g, pc = this.pace; this.pace = this.sway = 0
+    const it = ICONS[id]; if (!it) return; const was = this.g, pc = this.pace; this.pace = this.sway = 0
     const paint = () => { const g = this.g; g.save(); it.draw(this.kit('icon', { X: GLOW[it.x] || this.R.blade })); g.restore() }
     const t = document.createElement('canvas'), q = t.getContext('2d', { willReadFrequently: true }), N = 220; t.width = t.height = N; q.translate(60, 60); this.g = q; this.outlined(paint)
     const d = q.getImageData(0, 0, N, N).data; let a = N, b = N, c = 0, e = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 20) { a = Math.min(a, x); c = Math.max(c, x + 1); b = Math.min(b, y); e = Math.max(e, y + 1) }

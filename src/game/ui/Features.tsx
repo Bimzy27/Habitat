@@ -50,6 +50,7 @@ import { Invite } from './Invite'
 import { RanksScreen } from './Ranks'
 import { ClansScreen } from './Clans'
 import { asking } from '../../lib/clans'
+import { unseen } from '../../lib/war'
 import { Daily, Store } from './Store'
 import { Pets } from './Pets'
 import { newFinds, Trades } from './Trades'
@@ -73,7 +74,7 @@ function Might({ power, onSeen, children }: { power: number; onSeen: (seen: bool
 
 // ---- pictures that explain, see components/Hint.tsx
 
-export const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', mine: 'layer-mine', wood: 'layer-wood', fish: 'layer-fish', study: 'layer-study', spells: 'scroll', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
+export const ART: Record<string, string> = { gear: 'layer-gear', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', mine: 'tool-mine', wood: 'tool-wood', fish: 'tool-fish', study: 'layer-study', spells: 'scroll', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
 /** What multiplies his power: teal is what habits built, gold what was bought or found. */
 export function PowerTip({ v }: { v: View }) {
   const mine = v.layers.filter(l => l.open && l.id !== 'level').sort((a, b) => +HABIT.includes(b.id) - +HABIT.includes(a.id)), top = Math.log(Math.max(2, ...mine.map(l => l.mult)))
@@ -195,7 +196,7 @@ export const FEATURES: Feature[] = [
   { id: 'book', name: tr('Book of Deeds'), icon: 'of-tome', group: 'explore', badge: (g, v) => { const b = bookOf(g, v); return pct(Math.floor(b.n / b.of * 100) / 100) }, Page: Book },
   { id: 'ranks', name: tr('Ranks'), icon: 'tab-ranks', group: 'explore', Page: ({ s }) => <RanksScreen s={s} /> },
   { id: 'invite', name: tr('Invite friends'), icon: 'layer-invite', group: 'explore', Page: ({ s, g, go }) => <Invite s={s} g={g} go={go} /> },
-  { id: 'clans', name: tr('Clans'), icon: 'layer-clans', group: 'explore', badge: () => asking() ? num(asking()) : '', Page: ({ s }) => <ClansScreen s={s} /> },
+  { id: 'clans', name: tr('Clans'), icon: 'layer-clans', group: 'explore', badge: () => asking() + unseen() ? num(asking() + unseen()) : '', Page: ({ s }) => <ClansScreen s={s} /> },
   { id: 'stats', name: tr('Character'), icon: 'layer-mastery', group: 'explore', Page: About },
   { id: 'store', name: tr('Store'), icon: 'gem', Page: ({ g }) => <Store g={g} /> }
 ]

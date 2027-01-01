@@ -17,7 +17,7 @@ export const TUNING = {
 
   // Every attribute starts at `attribute` and grows by `perLevel`, and past level growsFrom + 1 faster and faster (levelGrows). Gear comes on top: about ten times the Power after a month, where it once was 35.
   // With more of `gear` or gearGrows it dwarfs every other system again: a test in lab.test.ts and the bots both watch that.
-  power: { attribute: 21.5, perLevel: 2.1, levelGrows: 0.15, growsFrom: 5, unworn: 0.08, perForge: 0.07, perRealm: 0.05, gear: 0.19, gearGrows: 0.04 },
+  power: { attribute: 21.5, perLevel: 2.1, levelGrows: 0.15, growsFrom: 5, unworn: 0.08, perForge: 0.07, perRealm: 0.05, gear: 0.19, gearGrows: 0.05 },
   // Points an item brings at full weight, and its item level. The sixteen other slots are why this is less than half of what four slots once gave.
   // Each quality is worth about half as much again as the one before, so a better colour is always felt.
   itemPoints: { poor: 1.5, common: 5, uncommon: 8, rare: 12, epic: 18, legendary: 27 } as Record<Rarity, number>,

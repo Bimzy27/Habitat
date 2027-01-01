@@ -32,6 +32,8 @@ export class Fight {
   talk(line: string, wait?: number): void
 }
 /** A pet that lives: it breathes, blinks, and does something of its own now and then. calm: less often, for the small ones. */
+/** Where the feet of a pet are in its picture, 0 at the top to 1, and the colours of what flies about it. */
+export function traits(id: string): { foot: number; light: string; hues: string[] }
 export class Pal {
   constructor(id: string, o?: { calm?: boolean })
   /** Resolves once its painting is there. */

@@ -67,6 +67,11 @@ const lang = arg('lang') || 'en', book = lang === 'en' || lang === 'xx' ? {} : J
 const said = en => (book[en] ?? en.replace(/@[\w ]+$/, '')).split('|').map(s => lang === 'xx' ? stretch(s) : s), T = en => new RegExp(`^(?:${said(en).map(s => s.split(/\{\w+\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*?')).join('|')})$`)
 // On a desktop there is no arrow back: the side one is on, at the top of the list, leads to its front page.
 const button = (name, o = {}) => wide && name === 'Back' ? page.locator('.deskbar .both [aria-current=page]') : page.getByRole('button', { name, ...o }).first(), pause = ms => page.waitForTimeout(ms), close = () => page.keyboard.press('Escape').then(() => pause(350)), tab = n => page.locator('nav').getByRole('button', { name: n }).first().click()
+/** Two fingers that move apart on something, as on a real screen. Answers how much larger the whole page is afterwards, which should be 1 everywhere. */
+const pinch = async on => {
+  const e = page.locator(on).first(); await e.scrollIntoViewIfNeeded(); const r = await e.boundingBox(), x = r.x + r.width / 2, tall = page.viewportSize().height, y = (Math.max(0, r.y) + Math.min(tall, r.y + r.height)) / 2, c = await page.context().newCDPSession(page), send = (type, d) => c.send('Input.dispatchTouchEvent', { type, touchPoints: d ? [{ x: x - d, y, id: 0 }, { x: x + d, y, id: 1 }] : [] })
+  await send('touchStart', 20); for (let d = 30; d <= 140; d += 10) { await send('touchMove', d); await pause(16) } await send('touchEnd'); await pause(300); await c.detach(); return page.evaluate(() => visualViewport.scale)
+}
 /** In the test lab the game tells of the supporter packs after a week, once per loaded profile. */
 const letter = async () => { await page.locator('.letter').waitFor(); await button('Carry on').click(); await page.locator('.letter').waitFor({ state: 'detached' }) }
 async function look(name, fullPage = false) {
@@ -630,7 +635,8 @@ const WALKS = {
   async chapters() {
     const lab = page.getByRole('dialog', { name: 'Test lab' }), tools = async t => { await button('Test lab').click(); await lab.getByRole('radio', { name: t }).click(); await pause(300) }, sheet = async (as, then) => { await page.getByRole('dialog').waitFor(); await pause(450); await look(as); await then?.() }
     await page.goto(url + '?debug'); await lab.waitFor(); await Promise.all([page.waitForEvent('load', { timeout: 30000 }), button('Load Ready to ascend').click()]); await button('Test lab').waitFor(); await pause(600)
-    await tab('Game'); await letter(); await pause(900); await look('chapter-camp', true); 
+    await tab('Game'); await letter(); await pause(900); await look('chapter-camp', true)
+    check(await pinch('main') === 1, 'Two fingers enlarge the game'); await tab('Habits'); await pause(500); check(await pinch('main') === 1, 'Two fingers enlarge the page Today'); await tab('Game'); await pause(500)
     // The trainer: what he teaches, what comes later with its wave, and that the gold can be spent.
     await feature('Trainer', async () => { const taught = await page.locator('.p-train .rows li').count(); check(taught > 4 && taught + await page.locator('.later .shut').count() === 16, `The trainer shows ${taught} drills`); await look('chapter-trainer', true); await hint(/^Grand Mastery, opens at wave/, 'chapter-trainer-later'); await button('Spend all on training').click(); await pause(700); check(!await button('Spend all on training').count(), 'Gold for lessons was left over'); await look('chapter-trained', true) })
     await page.locator('.gtiles').getByRole('button', { name: /^Ascension/ }).click(); await page.locator('.page').waitFor(); await pause(700); await guide('chapter-guide'); await look('chapter-first', true); await hint('Bonus chest', 'chapter-hint'); await button('Ascend').click()
@@ -640,7 +646,9 @@ const WALKS = {
     check(await button(/^Learn/).isDisabled(), 'A keystone can be had for nothing'); await button('Start the tree over').click(); await sheet('chapter-over', () => button('Take them back').click()); for (let i = 0; i < 40 && await left() !== had; i++) await pause(150); check(await left() === had, 'Not every feather came back'); const again = async () => { await page.locator('[data-node=fury-s]').click(); await button(/^Learn/).click(); await pause(600); await button('Start the tree over').click(); await button('Not yet').waitFor() }; await again()
     // The day of the week decides whether the streak has earned one shield or two, so spend what is left first.
     for (let i = 0; i < 3 && await button('Take them back').isEnabled(); i++) { await button('Take them back').click(); await button('Not yet').waitFor({ state: 'detached' }); await pause(900); await again() }
-    await sheet('chapter-over-none', async () => { check(await button('Take them back').isDisabled(), 'The tree can be started over without a streak shield'); await button('Not yet').click() })
+    await sheet('chapter-over-none', async () => { check(await button('Take them back').isDisabled(), 'The tree can be started over without a streak shield'); check(await pinch('dialog[open]') === 1, 'Two fingers enlarge an open sheet'); await button('Not yet').click() })
+    // The tree is the one place where two fingers do something: it comes closer, and the page around it stays as it is.
+    const web = () => page.locator('.web').evaluate(e => e.scrollWidth), far = await web(), scale = await pinch('.web'), near = await web(); log(`the tree grew from ${far} to ${near}`); check(scale === 1, 'Two fingers enlarge the whole page around the skill tree'); check(near > far * 1.2, 'Two fingers do not bring the skill tree closer')
     await page.getByRole('tab', { name: 'Ascend' }).click(); await pause(300); check(await button('Ascend').isDisabled(), 'He can ascend again at once'); await button('Back').click()
     // What comes after the last wave that opens something.
     await tools('Hero'); await lab.getByRole('button', { name: /^The Long March \d/ }).click(); await close(); await pause(600); await hint(/^Vow of the Empty Hand, opens at wave/, 'chapter-next')

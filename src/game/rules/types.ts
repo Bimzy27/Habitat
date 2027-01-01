@@ -81,7 +81,7 @@ export interface Rivals { seen: DateKey; beat: number; wins: number; won?: numbe
 /** The weekly challenge. from: the Monday of the first one, won: the Mondays of the weeks each sigil was won in, wear: the one on his nameplate, empty once it was taken off, seen: how many wins he has looked at, shut: the last week for dungeon runs in which there were no dungeons yet. */
 export interface Weekly { from: DateKey; won: Record<string, DateKey[]>; wear?: string; seen?: number; shut?: DateKey }
 /** Pets. from: the effort from which treats are counted, pal: who walks beside him, own: when each was found, how much of what it loves had been done by then, its treats, and whether he has seen it. */
-export interface Pets { from: number; pal: string; own: Record<string, { at: number; n: number; fed: number; met?: 1 }> }
+export interface Pets { from: number; pal: string; own: Record<string, { at: number; n: number; fed: number; met?: 1; /** 1 or 2 once it has evolved (evolve.ts) */ form?: number }> }
 /** Spoils. e: the effort made in each realm, by its place in REALMS (spoils.ts). */
 export interface Hunt { e: number[] }
 /** part: 0 to 1 through this wave. At a boss it is what habits have wounded it by, which stays. f: seconds into the fight with the boss, or since it threw him back. down: it did, and he fights in the waves before it until he is strong enough. */
@@ -162,7 +162,7 @@ export interface View {
   mastery: Record<Kind, { level: number; into: number; need: number }>
   keys: number // runs waiting in the dungeons
   steps: number // stops his army can march on
-  pets: PetView[]; treats: number; pal: { id: PetId; level: number } | null // who walks beside him
+  pets: PetView[]; treats: number; pal: { id: PetId; level: number; form: number } | null // who walks beside him
   trades: TradeView[]; crafts: Record<TradeId, number> // professions, and what waits to be done in each: strikes, trees and plots, bait
   feast: boolean // whether today's habits put the feast on the table
   ascend: number // feathers waiting if he sets out again now

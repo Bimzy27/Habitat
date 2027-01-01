@@ -122,7 +122,7 @@ export const TUNING = {
   // Pets. effort: what a treat takes, start: treats that come with the first pet. next: growth from a level to the one after, treat: growth in one treat.
   // love: growth for each thing a pet loves, chosen so that every one brings about four a day. beside: how much more the one that walks along counts.
   // The rest is what one level is worth: habits push further, gold, hours away, dungeon runs, professions, power against bosses. ravenFalls: bosses that have to fall for good.
-  pets: { effort: 50, start: 3, max: 10, next: (level: number) => 10 + 10 * level, treat: 5, love: { full: 4, active: 4, bosses: 0.5, runs: 2, work: 0.25, falls: 2 }, beside: 2, boarDays: 7, tortoiseDays: 30, ravenFalls: 4,
+  pets: { effort: 50, start: 3, max: 10, next: (level: number) => 10 + 10 * level, treat: 5, love: { full: 4, active: 4, bosses: 0.5, runs: 2, work: 0.25, falls: 2 }, beside: 2, /* evolving: the level it takes, spoils of its own realm and of the last one, and what a form makes its help worth */ forms: [{ level: 4, own: 40, last: 0 }, { level: 8, own: 80, last: 40 }], help: [1, 1.25, 1.5], boarDays: 7, tortoiseDays: 30, ravenFalls: 4,
     surge: 0.02, gold: 0.03, away: 1, haul: 0.05, work: 0.02, boss: 0.02 },
 
   // Spoils (spoils.ts). effort: what a hunt takes, start: hunts to begin with, two: how often one leaves two. ranks: what a kind has to have left behind for each rank.

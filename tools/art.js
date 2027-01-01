@@ -132,11 +132,11 @@ const SHOWS = {
       to(.3); to(.7); t.charge(C.slice(0, rank + 1)); const full = (rank + 1) * .34; to(.7 + full * .5); to(.7 + full); t.burst(C[rank], rank); for (const s of [.1, .25, .5, 2.5]) to(.7 + full + s); t.stop()
     }
   },
-  /** Every pet on its page: a line at rest, with a blink at the end, then a line for each thing it does. */
-  pets: async () => {
+  /** Every pet on its page: a line at rest, with a blink at the end, then a line for each thing it does. pets-2 and pets-3 are their greater forms. */
+  pets: async form => {
     document.body.style.background = '#1d3557'; const c = document.createElement('canvas'); c.width = c.height = 328
-    for (const id of ['raven', 'boar', 'tortoise', 'mimic', 'mole', 'phoenix']) for (const [name, s] of [['', 2], ...moves(id)]) {
-      const f = new Pal(id); await f.ready(); await need(petPieces(id)); f.t = 0; f.blink = name ? 99 : 1.68; f.wait = 99; if (name) f.start(name); let at = 0
+    for (const kind of ['raven', 'boar', 'tortoise', 'mimic', 'mole', 'phoenix']) for (const [name, s] of [['', 2], ...moves(kind)]) {
+      const id = kind + (form || ''), f = new Pal(id); await f.ready(); await need(petPieces(id)); f.t = 0; f.blink = name ? 99 : 1.68; f.wait = 99; if (name) f.start(name); let at = 0
       for (const u of [.12, .28, .42, .58, .72, .86]) { for (; at < s * u; at += 1 / 60) f.step(1 / 60); f.draw(c); mk(328, 328).getContext('2d').drawImage(c, 0, 0) } f.dispose()
     }
   },
@@ -181,5 +181,6 @@ const SHOWS = {
 }
 await document.fonts.load('20px "Lilita One"')
 for (const s of ['bosses', 'clash', 'rise', 'leap', 'lock', 'spin', 'dash', 'arrows', 'comet', 'finale']) SHOWS['duel-' + s] = () => SHOWS.duel(s)
+for (const s of ['2', '3']) SHOWS['pets-' + s] = () => SHOWS.pets(s)
 for (const s of ['melee', 'ranged', 'magic']) SHOWS['spells-' + s] = () => SHOWS.spells(s)
 await SHOWS[new URLSearchParams(location.search).get('show') || 'heroes'](); document.title = 'ready'

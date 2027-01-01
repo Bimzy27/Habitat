@@ -6,7 +6,7 @@ import { MOVES, COMBOS, INSTEAD, WAYS } from './moves.js'
 import { FIGURE } from './heroes.js'
 import { Fx } from './fx.js'
 import { GLOW, gloryOf } from './gear.js'
-import { WINGED } from './painted.js'
+import { formOf, kindOf, WINGED } from './painted.js'
 import { ICONS } from './icons.js'
 import { GOODS } from './trades.js'
 import { TALENTS } from './talents.js'
@@ -227,7 +227,7 @@ class Fight extends Fx {
     if (o.bite < 1) { o.bite = Math.min(1, o.bite + dt / .62); if (o.bite > .5 && !o.hit) { o.hit = true; const e = o.foe; if (e && e.hp > 0) { this.p({ k: 'cut', x: e.x - 6, y: GY - 34 - e.z, rot: -.5, s: 80, life: .2 }); for (let i = 0; i < 5; i++) this.p({ k: 'spark', x: e.x - 8, y: GY - 34 - e.z, vx: $r(-60, 170), vy: $r(-190, -30), g: 460, s: $r(.8, 1.8), life: $r(.2, .4) }) } } }
     else if (foe && still && o.rest <= 0 && !this.wipe && !this.ult) { o.bite = 0; o.hit = false; o.foe = foe; o.rest = $r(2.6, 4.6) }
     // What it leaves behind, in its own colours: a few sparkles, more of them while it runs or strikes, and most from the two that fly.
-    if (o.s && !this.wipe && Math.random() < dt * (up ? 9 : 4.5) * (still ? o.bite < 1 ? 1.6 : .4 : 1)) { const c = TRAIL[pet.id] ?? TRAIL.boar; this.p({ k: 'twinkle', c: c[Math.floor(Math.random() * c.length)], x: o.X - $r(4, 34) * o.s, y: GY - o.z - (up ? $r(-22, 22) : $r(8, 46)) * o.s, vx: -$r(4, 26), vy: -$r(4, 22), s: $r(1.6, 3.2), rot: $r(TAU), life: $r(.4, .8) }) }
+    if (o.s && !this.wipe && Math.random() < dt * (up ? 9 : 4.5) * (1 + formOf(pet.id) * .8) * (still ? o.bite < 1 ? 1.6 : .4 : 1)) { const c = TRAIL[kindOf(pet.id)] ?? TRAIL.boar; this.p({ k: 'twinkle', c: c[Math.floor(Math.random() * c.length)], x: o.X - $r(4, 34) * o.s, y: GY - o.z - (up ? $r(-22, 22) : $r(8, 46)) * o.s, vx: -$r(4, 26), vy: -$r(4, 22), s: $r(1.6, 3.2), rot: $r(TAU), life: $r(.4, .8) }) }
     const leap = o.bite < 1 ? Math.sin(Math.PI * o.bite) : 0, goal = o.bite < 1 && o.foe ? o.foe.x - FOE[o.foe.k].r * o.foe.s * .6 - 34 : 0, home = Math.max(38, this.hx - 96)
     o.far = goal > home ? leap * leap * (3 - 2 * leap) : 0; o.X = home + o.x + (goal > home ? (goal - home) * o.far : 0); o.z = (up ? 78 + Math.sin(this.t * 3.1) * 5 - 30 * o.far : 0) + leap * (up ? 0 : 34); o.s = 1.12 + .022 * (pet.level - 1)
   }

@@ -102,7 +102,9 @@ export const duelPieces = realm => [4, 5, 6, 7, 8, 9, 10, 11].map(i => `boss${re
 /** The six paintings of a pet: 0 to 3 are its steps, 4 is at rest, 5 strikes. */
 export const petPieces = id => id ? POSES.map(i => `pet-${id}-${i}`) : []
 /** These two are in the air. */
-export const WINGED = new Set(['raven', 'phoenix'])
+export const WINGED = new Set(['raven', 'raven2', 'raven3', 'phoenix', 'phoenix2', 'phoenix3'])
+/** Which pet a painting is of: its greater forms have a number behind the name. */
+export const kindOf = id => id.replace(/\d$/, ''), formOf = id => +(id.match(/\d$/) ?? [1])[0] - 1
 
 export const sideOf = hero => new Figure({ hero }).side
 

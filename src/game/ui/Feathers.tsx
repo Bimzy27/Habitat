@@ -1,5 +1,4 @@
-import { Chase } from './Chase'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { Ask, Hint, Steps } from '../../components/Hint'
@@ -12,6 +11,7 @@ import { TUNING } from '../rules/tuning'
 import type { Game, Reward, View } from '../rules/types'
 import { Bar, Chest, ItemIcon, PixelButton, realmStill, tint } from './bits'
 import { Rewards } from './Rewards'
+import { spot } from './spot'
 import { Tree } from './Tree'
 import { play, useArt } from './useGame'
 import { num, tr } from '../../lib/words'
@@ -26,7 +26,8 @@ function Oaths({ list, many, on, set }: { list: Vow[]; many: number; on: string[
   return <><h3>{many > 1 ? tr('Choose up to {n} vows', { n: many }) : tr('Choose a vow')}</h3><ul className="oaths">{list.map(v => <li key={v.id}><button aria-pressed={on.includes(v.id)} onClick={() => tap(v.id)}><ItemIcon id={v.icon} size={46} /><Says v={v} /></button></li>)}</ul></>
 }
 export function Feathers({ s, g, v }: { s: State; g: Game; v: View }) {
-  const [ask, setAsk] = useState<'go' | 'vow' | null>(null), [on, setOn] = useState<string[]>([]), [won, setWon] = useState<Reward[] | null>(null), art = useArt(), full = isFull({ d: v.told }), [tab, setTab] = useState<'tree' | 'chapter'>(() => g.tree?.length || canGrow(g) ? 'tree' : 'chapter')
+  const [ask, setAsk] = useState<'go' | 'vow' | null>(null), [on, setOn] = useState<string[]>([]), [won, setWon] = useState<Reward[] | null>(null), art = useArt(), full = isFull({ d: v.told }), [tab, setTab] = useState<'tree' | 'chapter'>(() => !spot.ascend && (g.tree?.length || canGrow(g)) ? 'tree' : 'chapter')
+  useEffect(() => { spot.ascend = false }, [])
   const list = offers(g, g.climb + (ask === 'go' ? 1 : 0))
   const go = () => { sfx('surge'); sfx('gate', { wait: .3 }); play(x => ascend(x, today(), on)); setAsk(null); setOn([]); const x = get().game, chest = view(x, [], today()).rewards.filter(r => r.id === `chapter-${x.climb - 1}`); if (chest.length) setWon(chest); else setTab('tree') }
   return <>
@@ -38,7 +39,6 @@ export function Feathers({ s, g, v }: { s: State; g: Game; v: View }) {
     <div className="panel center"><b className="huge green">+{num(v.ascend)}</b><small>{v.ascend < 1 ? tr('a full day of habits brings feathers') : tr('feathers if you ascend now')}</small>
       <div className="barnum"><Bar kind="wave" value={Math.min(TUNING.feathers.full, Math.floor(v.told))} max={TUNING.feathers.full} label={tr('Bonus chest')} /><small>{tr('{n} of {max} full days', { n: Math.min(TUNING.feathers.full, Math.floor(v.told)), max: TUNING.feathers.full })}</small><Ask say={tr('Bonus chest')} title={tr('Bonus chest')} tip={<Steps list={[{ art: <HabitIcon name="tab-habits" size={44} />, big: tr('Do every habit on {n} days', { n: TUNING.feathers.full }), small: tr('each of those days fills the bar') }, { art: <Chest grade="streak" size={44} />, big: tr('Then ascend for a chest'), small: tr('gear, a relic and gold are inside. Go sooner and you get only the feathers') }]} />} /></div>
       <div className="prow"><PixelButton main={timeToGo(g, v.told)} disabled={v.ascend < 1} onClick={() => setAsk('go')}><ItemIcon id="ascension" size={26} />{tr('Ascend')}</PixelButton></div></div>
-    <Chase g={g} v={v} set="feathers" motion={s.settings.motion} />
     </>}
     {ask && <Sheet title={chapterName(g.climb + (ask === 'go' ? 1 : 0))} onClose={() => setAsk(null)} foot={<div className="game prow">{ask === 'go' ? <PixelButton main onClick={go}>{tr('Ascend')}</PixelButton> : <PixelButton main disabled={!on.length} onClick={() => { sfx('forge'); play(x => swear(x, on)); setAsk(null); setOn([]) }}>{tr('Swear it')}</PixelButton>}<PixelButton onClick={() => setAsk(null)}>{tr('Not yet')}</PixelButton></div>}>
       <div className="game itemview" style={tint(art, v.realm)}>

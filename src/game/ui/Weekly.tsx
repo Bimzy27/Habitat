@@ -1,4 +1,3 @@
-import { Chase } from './Chase'
 import { useEffect, useState } from 'react'
 import type { State } from '../../lib/types'
 import type { Go, Tab } from '../../App'
@@ -34,6 +33,5 @@ export function Weekly({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) 
       <Nameplate p={{ ...p, worn: { ...p.worn, sigil: formOf(g, at) } }} />
       <div className="chosen"><p><b>{pick.name}</b>{!has && <small>{wait ? tr('In {n} week|In {n} weeks', { n: wait }) : tr('This week')}</small>}</p>{has && <PixelButton main={!on} onClick={() => { play(x => wearSigil(x, at)); sfx('equip') }}>{on ? tr('Take off') : tr('Wear it')}</PixelButton>}</div>
       <div className="sigil-rack" role="radiogroup" aria-label={tr('Sigils')}>{THEMES.map(x => <button key={x.id} role="radio" aria-checked={x.id === at} className={hasSigil(g, x.id) ? 'has' : ''} aria-label={hasSigil(g, x.id) ? x.name : tr('{what}, not found yet', { what: x.name })} onClick={() => setAt(x.id)}><ItemIcon id={`sigil-${formOf(g, x.id)}`} size={62} />{g.weekly?.wear === x.id && <i aria-hidden />}</button>)}</div></section>
-    <Chase g={g} v={v} set="weekly" motion={s.settings.motion} />
   </>
 }

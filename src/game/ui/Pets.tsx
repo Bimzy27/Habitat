@@ -52,7 +52,7 @@ function Alive({ id, size: wide = '100%' as number | string, joy = 0, calm }: { 
 /** Its form as stones: one, two or three of them lit. */
 const Form = ({ form }: { form: number }) => <span className="stages" role="img" aria-label={tr('Form {n} of {max}', { n: form + 1, max: FORMS + 1 })}>{Array.from({ length: FORMS + 1 }, (_, i) => <i key={i} className={i <= form ? 'on' : ''} />)}</span>
 /** The colour of the place each of them stands out from, and its shade: the same as on the page (pets.css). */
-const PLACE: Record<PetId, [string, string]> = { raven: ['#b87a1c', '#4a2c08'], boar: ['#2f62c8', '#12265c'], tortoise: ['#bf5a7c', '#4f1c34'], mimic: ['#1f8a86', '#08343a'], mole: ['#35895a', '#103826'], phoenix: ['#3f3da6', '#17154a'] }
+const PLACE: Record<PetId, [string, string]> = { raven: ['#8f6026', '#332107'], boar: ['#40618c', '#16243a'], tortoise: ['#8f4d38', '#35180f'], mimic: ['#2f6e6c', '#0c292c'], mole: ['#80434d', '#2e141c'], phoenix: ['#484e92', '#171a3a'] }
 /** A moment that belongs to one pet alone, over the whole screen, so nothing of the page is seen beside it: light gathers on the ground, and then it is there.
  *  was: what it looked like before, which shakes in the light. With less motion it is there at once. */
 function Moment({ p, title, look, was, size, rank, onDone, foot, children }: { p: PetView; title: string; look: string; was?: string; size: number; rank: number; onDone: () => void; foot: ReactNode; children: (out: boolean) => ReactNode }) {

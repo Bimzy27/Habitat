@@ -105,6 +105,8 @@ export const TUNING = {
   // fish: perfect pulls for the first chest and more for each after it, perfect: how good a pull that is, and the hours of dawn and dusk, when any pull counts.
   chase: { mine: { pieces: 3, gap: 3, slower: 2 }, fish: { first: 8, more: 3, perfect: .85, hours: [[5, 8], [17, 20]] },
     wood: [[2, 0, 0, 3], [3, 0, 0, 4], [2, 1, 0, 5], [1, 2, 0, 6], [0, 3, 0, 8], [3, 2, 0, 9], [1, 4, 0, 10], [6, 2, 0, 12], [0, 3, 1, 14], [0, 3, 2, 16], [2, 2, 2, 18], [0, 0, 4, 20]] as [number, number, number, number][] },
+  // The other chased items (quests.ts). gift: what a finished set gives. doors: days and score. pet: the level for its first gift. vows: for the last three of ascension. The rest is for secrets.
+  quests: { gift: 0.05, doors: [[1, 50], [1, 75], [3, 50], [3, 75], [7, 50], [7, 70], [7, 90], [30, 50], [30, 75]] as [number, number][], pet: 5, streak: [7, 14, 21, 30, 45, 60, 75, 90, 120], vows: [1, 3, 6], downs: 3, trades: 10, silence: 7, rest: 10, gems: 300 },
   // Woodcutting. plots: the levels that bring one. ring: hours of timber in each. ancient: twice as old as ripe. carve: heartwood for a totem, and more for each level it has.
   grove: { plots: [1, 1, 1, 8, 16], ring: 10, ancient: 1.25, ancientHeart: 2.5, mixed: 1.2, carve: [4, 3], totem: 0.015 },
   // Fishing. effort: what a bait takes. odds and rich: by kind, everyday to rare. unseen: how much likelier a kind he has not caught yet is. skill: how much of the size is his moment. plain: the moment when the rod is left alone.

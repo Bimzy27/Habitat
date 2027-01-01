@@ -8,6 +8,7 @@ import { gather } from '../game/rules/layers'
 import { growAll } from '../game/rules/tree'
 import { openAll, spend } from '../game/rules/lab'
 import { mark } from '../game/rules/book'
+import { seek } from '../game/rules/quests'
 import { discover } from '../game/rules/pets'
 import { buy, credit, dailyChests, lead, rescue, tokensOf, useShields } from '../game/rules/purse'
 import { TUNING } from '../game/rules/tuning'
@@ -93,7 +94,7 @@ function visit(b: Bot, s: State, now: number): State {
   const day = keyOf(new Date(now)), first = firstDay(b), from = addDays(day, -6); s = edit(b, s, day)
   for (const d of range(from > first ? from : first, day)) s = live(b, s, d, now)
   let g = settle(begin(bank(s.game, now).game, day, now), d => deedsOn(s, d), day, now)
-  g = credit({ ...s, game: g }, day, now); g = noteDeed(mark(gather(discover(gather(g, day), () => streaksOf(s, day), now), day)))
+  g = credit({ ...s, game: g }, day, now); g = noteDeed(mark(gather(seek(gather(discover(gather(g, day), () => streaksOf(s, day), now), day), () => streaksOf(s, day), now), day)))
   if (b.opens !== 'never') { g = openAll(g, streaksOf(s, day), day, now); for (const r of dailyChests(g, d => deedsOn(s, d), day)) g = open(g, r, now) }
   // The store: a streak that broke is saved while there are shields for it, and gems buy the next one.
   const lost = rescue({ ...s, game: g }, day); if (lost) g = useShields(g, lost.days); if (TUNING.shop && b.spends !== 'never' && !tokensOf(g, 'shield')) g = buy(g, 'shield', `${b.id}-${now}`, now)

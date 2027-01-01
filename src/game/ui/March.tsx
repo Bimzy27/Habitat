@@ -1,3 +1,4 @@
+import { Chase } from './Chase'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { toHeading } from '../../lib/access'
@@ -88,6 +89,7 @@ export function LongMarch({ s, g, v }: { s: State; g: Game; v: View }) {
     <section className="craft taken"><h2><ItemIcon id="trophy-night" size={28} /><span>{tr('Fortresses')}</span><small>{Math.min(m.fort, FORTRESSES.length)}/{FORTRESSES.length}</small></h2>
       <ol className="forts">{FORTRESSES.map((x, i) => { const has = m.fort > i; return <li key={x.id} className={has ? 'has' : x === fort ? 'now' : ''}><span><img className="keep" src={keep(x.id)} alt="" />{has && <Crest side={side} size={30} />}</span><b>{x.name}</b>{has && <small><ItemIcon id={`trophy-${x.id}`} size={28} />{x.trophy}</small>}</li> })}</ol></section>
     {gate && <Gates s={s} v={v} onClose={() => { setGate(false); setWon(null) }} />}
+    <Chase g={g} v={v} set="march" motion={s.settings.motion} />
   </>
 }
 

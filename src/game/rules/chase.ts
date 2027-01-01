@@ -6,12 +6,22 @@ import { tr } from '../../lib/words'
 /**
  * Items that are chased, asked for by the owner: no chest holds them, and every set is found by playing one part of the game in its own way. They are looks for the wardrobe.
  * Mining: now and then a floor hides a piece of the next one, which the numbers lead to, and a piece that was left behind waits on the floor below. Woodcutting: he picks one, lets trees grow
- * ancient and carves it. Fishing: perfect pulls, or any pull at dawn and dusk, until a chest comes up. All of it comes from effort, nothing can be missed for good, and nothing is saved but what was done.
+ * ancient and carves it. Fishing: perfect pulls, or any pull at dawn and dusk, until a chest comes up. How the sets of the other parts of the game are found stands in quests.ts. All of it comes from effort, nothing can be missed for good, and nothing is saved but what was done.
  */
 const C = T.chase
 export const SETS: Record<ChaseId, { name: string; about: string }> = {
-  mine: { name: tr('Deepvein'), about: tr('The mountain grew it. You only dug it out.') }, wood: { name: tr('Amberheart'), about: tr('A hundred quiet years, and then you came by.') }, fish: { name: tr('Wreckbone'), about: tr('The sea gives back what it is tired of.') }
+  mine: { name: tr('Deepvein'), about: tr('The mountain grew it. You only dug it out.') }, wood: { name: tr('Amberheart'), about: tr('A hundred quiet years, and then you came by.') }, fish: { name: tr('Wreckbone'), about: tr('The sea gives back what it is tired of.') },
+  hunt: { name: tr('Hunting trophies'), about: tr('It was theirs until you knew them better than they did.') }, delve: { name: tr('Dungeon loot'), about: tr('Someone down there was saving it for later.') }, pets: { name: tr('Gifts'), about: tr('You fed them. This is what they think it was worth.') },
+  streak: { name: tr('Neverbreak'), about: tr('Forged one day at a time.') }, march: { name: tr('Wallbreaker'), about: tr('It used to be somebody’s wall.') }, rivals: { name: tr('Won in a duel'), about: tr('They still ask for it back.') },
+  feathers: { name: tr('Skyrisen'), about: tr('You let go of the top and kept this.') }, weekly: { name: tr('Cloaks'), about: tr('Sewn from weeks that went well.') }, secret: { name: tr('Secrets'), about: tr('Nobody told you. You found out.') }
 }
+/** What a finished set gives for good, always to something that is there already and never Power. */
+export const GIFTS: Partial<Record<ChaseId, 'work' | 'hunter' | 'delve' | 'pals' | 'coffers' | 'boots' | 'plume'>> = { mine: 'work', wood: 'work', fish: 'work', hunt: 'hunter', delve: 'delve', pets: 'pals', streak: 'coffers', march: 'boots', feathers: 'plume' }
+type Found = Partial<Pick<Game, 'dig' | 'grove' | 'water' | 'finds'>>
+const whole = (g: Found, set: ChaseId) => set === 'mine' ? (g.dig?.pieces ?? 0) >= PIECES : set === 'wood' ? (g.grove?.cut?.length ?? 0) >= CHASED.wood.length : set === 'fish' ? (g.water?.deep ?? 0) >= DEEPEST : !!g.finds && CHASED[set].every(i => g.finds![i.id])
+/** What the sets he finished give of one kind, for gift() in tree.ts. */
+const GIVEN = new Set<string>(Object.values(GIFTS))
+export const finished = (g: Found, k: string) => { if (!GIVEN.has(k)) return 0; let n = 0; for (const set in GIFTS) if (GIFTS[set as ChaseId] === k && whole(g, set as ChaseId)) n += T.quests.gift; return n }
 /** Which chase an item belongs to, and its place in it. */
 export const chaseOf = (id: string): { set: ChaseId; n: number } | null => { for (const set in CHASED) { const n = CHASED[set as ChaseId].findIndex(i => i.id === id); if (n >= 0) return { set: set as ChaseId, n } } return null }
 
@@ -50,17 +60,18 @@ export const deeper = (o: Water, by: number): Partial<Water> => by ? { deep: Mat
 export function chestsUp(o: Pick<Water, 'deep'> | null): { n: number; into: number; need: number } { let left = o?.deep ?? 0, n = 0; while (n < CHASED.fish.length && left >= pullsFor(n)) left -= pullsFor(n++); return { n, into: left, need: pullsFor(n) } }
 
 // ---- what he has of them
-export const chasedOf = (g: Pick<Game, 'dig' | 'grove' | 'water'>): Set<string> => new Set([...CHASED.mine.slice(0, Math.floor((g.dig?.pieces ?? 0) / C.mine.pieces)), ...CHASED.fish.slice(0, chestsUp(g.water).n)].map(i => i.id).concat((g.grove?.cut ?? []).filter(id => RECIPES[id])))
+export const chasedOf = (g: Pick<Game, 'dig' | 'grove' | 'water'> & Partial<Pick<Game, 'finds'>>): Set<string> => new Set([...CHASED.mine.slice(0, Math.floor((g.dig?.pieces ?? 0) / C.mine.pieces)), ...CHASED.fish.slice(0, chestsUp(g.water).n)].map(i => i.id).concat((g.grove?.cut ?? []).filter(id => RECIPES[id]), Object.keys(g.finds ?? {}).filter(isChased)))
 /** How far he is with one of them, from 0 to 1. */
 export function nearTo(g: Pick<Game, 'dig' | 'grove' | 'water'>, id: string): number {
   const c = chaseOf(id); if (!c) return 0; if (chasedOf(g).has(id)) return 1
-  if (c.set === 'mine') return Math.max(0, Math.min(1, (g.dig?.pieces ?? 0) / C.mine.pieces - c.n)); if (c.set === 'fish') { const u = chestsUp(g.water); return u.n === c.n ? u.into / u.need : 0 }
+  if (c.set !== 'mine' && c.set !== 'fish' && c.set !== 'wood') return 0; if (c.set === 'mine') return Math.max(0, Math.min(1, (g.dig?.pieces ?? 0) / C.mine.pieces - c.n)); if (c.set === 'fish') { const u = chestsUp(g.water); return u.n === c.n ? u.into / u.need : 0 }
   const r = RECIPES[id], o = g.grove; return o ? (r.trees.reduce((a, t) => a + Math.min(t.n, agedLeft(o, t.k)), 0) + Math.min(1, o.heart / r.heart)) / (r.trees.reduce((a, t) => a + t.n, 0) + 1) : 0
 }
 /** For whoever lets the game do it all: carves what can be carved and saves up for the next one. */
 export function carveNext(g: Game): Game { const next = () => CHASED.wood.find(i => !g.grove!.cut?.includes(i.id))?.id; if (!g.grove) return g; for (let id = next(); id && canCut(g, id); id = next()) g = cut(g, id); const id = next(); return id && g.grove!.aim !== id ? aim(g, id) : g }
 /** For the test lab: every one of them, or none. */
-export const chaseAll = (g: Game, all: boolean): Game => ({ ...g, dig: g.dig && { ...g.dig, pieces: all ? PIECES : 0, open: 0, due: g.dig.floor, hit: undefined }, grove: g.grove && { ...g.grove, aim: undefined, aged: all ? Object.fromEntries(KINDS.map((k, j) => [k, C.wood.reduce((a, r) => a + r[j], 0)])) : {}, cut: all ? CHASED.wood.map(i => i.id) : [] }, water: g.water && { ...g.water, deep: all ? DEEPEST : 0 } })
+export const chaseAll = (g: Game, all: boolean): Game => ({ ...g, finds: all ? Object.fromEntries(HUNTED.filter(i => !['mine', 'wood', 'fish'].includes(chaseOf(i.id)!.set)).map(i => [i.id, g.at])) : {}, hints: undefined, dig: g.dig && { ...g.dig, pieces: all ? PIECES : 0, open: 0, due: g.dig.floor, hit: undefined }, grove: g.grove && { ...g.grove, aim: undefined, aged: all ? Object.fromEntries(KINDS.map((k, j) => [k, C.wood.reduce((a, r) => a + r[j], 0)])) : {}, cut: all ? CHASED.wood.map(i => i.id) : [] }, water: g.water && { ...g.water, deep: all ? DEEPEST : 0 } })
 /** One step further in all three, for the test lab: the next piece lies here, ten ancient trees of each kind, and the next chest comes with the next good pull. */
 export const chaseOn = (g: Game): Game => { const u = chestsUp(g.water); return { ...g, dig: g.dig && { ...g.dig, open: 0, hit: undefined, due: g.dig.floor }, grove: g.grove && { ...g.grove, heart: g.grove.heart + 50, aged: Object.fromEntries(KINDS.map(k => [k, (g.grove!.aged?.[k] ?? 0) + 10])) }, water: g.water && { ...g.water, deep: Math.min(DEEPEST, (g.water.deep ?? 0) + u.need - u.into - 1) } } }
-export const isChased = (id: string) => HUNTED.some(i => i.id === id)
+const IDS = new Set(HUNTED.map(i => i.id))
+export const isChased = (id: string) => IDS.has(id)

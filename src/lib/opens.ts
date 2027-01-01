@@ -10,7 +10,7 @@ import type { DateKey } from './types'
  * how many days since it was last opened, and how many since its hero was made. Both are worked out here, so nothing is sent that would let anybody recognise it.
  */
 export interface Opens { first: DateKey; last: DateKey }
-const KEY = 'streakbound-opens', between = (a: DateKey, b: DateKey) => Math.round((+toDate(b) - +toDate(a)) / 864e5)
+const KEY = 'streakbound-opens', OFF = 'streakbound-no-count', between = (a: DateKey, b: DateKey) => Math.round((+toDate(b) - +toDate(a)) / 864e5)
 
 /** What to add today, or null when today is counted already. A gap of 0 is a new hero, 32 one from before this device counted. */
 export function tally(was: Opens | null, start: DateKey | null, day: DateKey): { gap: number; age: number; now: Opens } | null {
@@ -22,11 +22,15 @@ const load = (): Opens | null => { try { const o = JSON.parse(localStorage.getIt
 /** False when nothing can be written down here: then it is not counted either, or it would be counted at every opening. */
 const save = (o: Opens | null) => { try { if (o) localStorage.setItem(KEY, JSON.stringify(o)); else localStorage.removeItem(KEY); return true } catch { return false } }
 
+/** Everyone can stop being counted, with or without an account: Google Play asks for that, or the numbers would have to be called required. The switch is in Settings, under About. */
+export const counting = () => { try { return localStorage.getItem(OFF) !== '1' } catch { return true } }
+export const setCounting = (on: boolean) => { try { if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, '1') } catch { /* then nothing is counted either, see save */ } }
+
 export function useOpens(race: string, start: DateKey | null, day: DateKey) {
   useEffect(() => {
     if (!race || !cloudReady || !counted) return
     const count = () => {
-      if (document.visibilityState !== 'visible') return
+      if (document.visibilityState !== 'visible' || !counting()) return
       const was = load(), t = tally(was, start, day)
       // Written down first, so that nothing is counted twice. Without a connection it is tried again the next time.
       if (t && save(t.now)) rpc('count_open', { platform: isAndroid ? 'android' : isIOS ? 'ios' : 'web', day, gap: t.gap, age: t.age }).catch(() => { save(was) })

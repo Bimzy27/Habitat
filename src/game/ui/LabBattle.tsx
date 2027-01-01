@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { lookOf } from '../rules/wardrobe'
 import type { State } from '../../lib/types'
 import { FIRST, type Flag } from '../rules/banner'
 import { whole } from '../rules/battle'
@@ -16,7 +17,7 @@ const KITS = [0, 1, 2, 3, 4, 5, 6].map(r => Object.fromEntries([...PARTS.flatMap
 /** For the test lab: a battle between made-up clans, so the fight can be looked at without an account. */
 function madeUp(s: State, n: number, outfits: Record<string, string>[]): { replay: Replay; cards: [Card, Card] } {
   const folk = { dawn: ['human', 'dwarf', 'elf'], maw: ['orc', 'goblin', 'ogre'] }, names = ['Aelwyn', 'Borin', 'Celandine', 'Dunstan', 'Edda', 'Falk', 'Gisela', 'Hobb', 'Isolde', 'Joss', 'Kestrel', 'Lorn'], own = raceOf(s.game.race), army = (side: Side) => Array.from({ length: n }, (_, i) => ({ n: `${names[i % 12]}${i >= 12 ? Math.floor(i / 12) : ''}${side === 'maw' ? '_x' : ''}`, r: folk[side][i % 3], s: STANCES[Math.floor(i / 2) % 3].id, m: .75 + (i * 7 % 10) / 40, w: outfits[(i * 5 + (side === 'maw' ? 3 : 0)) % outfits.length] }))
-  const armies = [army('dawn'), army('maw')] as Replay['armies'], me = own.side === 'dawn' ? 0 : 1; armies[me][0] = { n: 'You', r: own.id, s: 'melee', m: 1, w: s.game.worn as Record<string, string>, me: true }
+  const armies = [army('dawn'), army('maw')] as Replay['armies'], me = own.side === 'dawn' ? 0 : 1; armies[me][0] = { n: 'You', r: own.id, s: 'melee', m: 1, w: lookOf(s.game) as Record<string, string>, me: true }
   const card = (name: string, side: Side, rating: number, b: Partial<Flag>): Card => ({ name, side, rating, battles: 9, bot: false, banner: { ...FIRST[side], ...b } })
   return { replay: { seed: 20 + n, armies, won: 0 }, cards: [card('The Early Birds', 'dawn', 1340, { emblem: 2, pattern: 2, shape: 1 }), card('Black Tusk', 'maw', 1170, { emblem: 1, pattern: 5 })] }
 }

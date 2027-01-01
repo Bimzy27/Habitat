@@ -100,6 +100,8 @@ export function toCrafts(g: Game, today: DateKey, n: number): Game {
 export const toSteps = (g: Game, effort: number, n: number): March => { const m = g.march ?? { from: 0, spent: 0, fort: 0, way: [], siege: 0 }; return { ...m, from: effort - (m.spent + n) * T.fullDay } }
 /** A step of the Oath Weapon with everything it asks for. all: every weapon finished. */
 export const toOath = (g: Game, today: DateKey, step: number, now: number): Game => { const { effort } = gather(g, today), o = { ...g.oath ?? firstOath() }, kind = (o.kind || OATHS.find(k => !o.done[k.id])?.id || '') as OathKind | ''; return kind ? { ...g, gold: Math.max(g.gold, 1e9), oath: { ...o, kind, step: Math.min(STEPS.length - 1, step), from: effort - T.oath.days * T.fullDay, base: 0, at: now, met: 1 } } : g }
+/** Everything there is to find, in one pretended chest. */
+export const findAll = (g: Game, now: number): Game => ({ ...g, loot: { ...g.loot, 'lab-items': { items: ITEMS.map(i => i.id), gold: 0, at: now, v: 3 } } })
 export const allOaths = (g: Game, now: number): Game => ({ ...g, oath: { ...firstOath(), done: Object.fromEntries(OATHS.map((k, i) => [k.id, { name: i * 2, at: now }])) } })
 /** Before this rival, with so many wins. ready: a duel from last week waits, and what its week asked for is there. */
 export const toRival = (g: Game, today: DateKey, beat: number, wins = 0, ready = false): Game => { const r = { ...firstRivals(today), beat, wins }; if (!ready) return { ...g, rivals: r }; const w = r.seen, days = { ...g.days }; for (let i = 0; i < 7; i++) { const d = addDays(w, i); days[d] = { ...days[d] ?? { p: 0 }, e: Math.max(days[d]?.e ?? 0, T.fullDay) } } return { ...g, days, rivals: { ...r, seen: addDays(w, -7) } } }

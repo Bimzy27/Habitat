@@ -217,4 +217,6 @@ export class Pal {
   }
   dispose() { if (this.gone) return; this.gone = true; this.still?.close(); this.still = null; if (--guests === 0 && chip) { const { gl, cv } = chip; chip = null; gl?.getExtension('WEBGL_lose_context')?.loseContext(); cv.width = cv.height = 0 } }
 }
+/** Where its feet are in its picture, from 0 at the top to 1, and the colours of what flies about it. */
+export const traits = id => ({ foot: PETS[id].foot / 100, light: GLINT[kindOf(id)], hues: HUES[kindOf(id)] })
 export const moves = id => Object.entries(ACTS[id]).map(([k, a]) => [k, a.s])

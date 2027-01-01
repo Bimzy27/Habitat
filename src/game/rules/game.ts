@@ -223,7 +223,7 @@ export function roll(r: Reward, g: Game, now: number): Loot {
 // The best outfit is only looked for when something about it changed, not every second.
 let last: { key: string; worn: Game['worn'] } | null = null
 function bestOutfit(f: Facts): Game['worn'] {
-  const { worn, forge, loot, talents, train, study, tree, vow, climb, spells, runes } = f.g, key = JSON.stringify([worn, forge, Object.keys(loot).length, talents, train, study, tree, vow, climb, spells, runes, f.level])
+  const { worn, forge, loot, talents, train, study, tree, vow, climb, spells, runes, artifact } = f.g, key = JSON.stringify([worn, forge, Object.keys(loot).length, talents, train, study, tree, vow, climb, spells, runes, artifact, f.level])
   return (last?.key === key ? last : last = { key, worn: strongest(f) }).worn
 }
 const sameOutfit = (a: Game['worn'], b: Game['worn']) => { const list = (w: Game['worn']) => Object.values(w).filter(Boolean).sort().join(); return list(a) === list(b) }

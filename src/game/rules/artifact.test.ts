@@ -1,13 +1,13 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { artEffort, ARTIFACTS, artLevel, artOf, boonOf, BRANCH_ICONS, imbue, imbueAll, joinArtifact, lent, lift, opened, readArtifact, shownAs, swap, take, TREE, unbind, type ArtKind } from './artifact'
-import { ascend, blankGame, reconcile, view } from './game'
-import { toArtifact, toPurse, toWave } from './lab'
+import { ascend, blankGame, reconcile, trying, view, wearBest } from './game'
+import { maxed, toArtifact, toPurse, toWave } from './lab'
 import { lookOf } from './wardrobe'
 import { tokensOf } from './purse'
 
 import { held, poses } from './stances'
-import { STARTER } from './items'
+import { ITEM, STARTER } from './items'
 import { TUNING as T } from './tuning'
 import type { Game } from './types'
 
@@ -27,6 +27,14 @@ describe('artifact weapons', () => {
       expect(boonOf(g)).toEqual([`${k}-0-2`, `${k}-0-4`])
     }
   })
+  it('leave his best weapons in his hands when the strongest outfit is put on', () => {
+    const all = maxed(hero(), D, NOW), best = wearBest({ ...all, artifact: null }, D).worn
+    for (const k of KINDS) for (const level of [1, 40]) for (const worn of [{ ...STARTER }, { ...best, magic: 'wd-spark', off: 'of-plank' }]) {
+      const g = toArtifact({ ...all, worn }, D, k, level, NOW, true), on = wearBest(g, D), fit = trying(g, D)
+      for (const arm of ['weapon', 'ranged', 'magic'] as const) expect(ITEM[on.worn[arm]!].rarity, `${k} ${level} ${arm}`).toBe('legendary')
+      expect(fit(on.worn)).toBeGreaterThan(fit(worn) * (1 - A.tie)); expect(wearBest(on, D)).toBe(on)
+    }
+  }, 30_000)
   it('are worth the same, whichever one he takes, and never make a stance weaker', () => {
     const one = { melee: 100, ranged: 140, magic: 80 }, own = KINDS.map(k => lent(at(k, A.tree, true), 'own')); for (const n of own) expect(n).toBeCloseTo(own[0], 9); const bare = see(hero()).power
     for (const k of KINDS) for (const level of [1, 12, A.tree, 60]) { const l = lift(at(k, level), level, one); for (const s of Object.keys(one) as (keyof typeof one)[]) expect(l[s]).toBeGreaterThanOrEqual(one[s]) }

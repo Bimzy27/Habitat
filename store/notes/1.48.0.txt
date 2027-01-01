@@ -1,64 +1,64 @@
 <en-US>
 • New: the bestiary. Every habit brings spoils from the enemies of the realm you are in and raises their rank.
-• The higher the rank, the more light they stand in, and the more they pay.
+• The higher the rank, the more spectacular their fall, and the more they pay.
 </en-US>
 <de-DE>
 • Neu: das Bestiarium. Jede Gewohnheit bringt Beute von den Gegnern des Reichs, in dem du bist, und hebt ihren Rang.
-• Je höher der Rang, desto mehr leuchten sie und desto mehr bringen sie ein.
+• Je höher der Rang, desto spektakulärer fallen sie und desto mehr bringen sie ein.
 </de-DE>
 <es-ES>
 • Nuevo: el bestiario. Cada hábito trae botín de los enemigos del reino en el que estás y sube su rango.
-• Cuanto más alto el rango, más brillan y más dan.
+• Cuanto más alto el rango, más espectacular es su caída y más dan.
 </es-ES>
 <fr-FR>
 • Nouveau : le bestiaire. Chaque habitude rapporte du butin des ennemis du royaume où tu es et élève leur rang.
-• Plus le rang est haut, plus ils brillent et plus ils rapportent.
+• Plus le rang est haut, plus leur chute est spectaculaire et plus ils rapportent.
 </fr-FR>
 <it-IT>
 • Novità: il bestiario. Ogni abitudine porta bottino dai nemici del regno in cui sei e alza il loro rango.
-• Più alto è il rango, più brillano e più rendono.
+• Più alto è il rango, più spettacolare è la loro caduta e più rendono.
 </it-IT>
 <pt-BR>
 • Novo: o bestiário. Cada hábito traz espólios dos inimigos do reino em que você está e sobe a patente deles.
-• Quanto maior a patente, mais eles brilham e mais rendem.
+• Quanto maior a patente, mais espetacular é a queda deles e mais rendem.
 </pt-BR>
 <pl-PL>
 • Nowość: bestiariusz. Każdy nawyk przynosi łupy od wrogów krainy, w której jesteś, i podnosi ich rangę.
-• Im wyższa ranga, tym mocniej świecą i tym więcej dają.
+• Im wyższa ranga, tym efektowniej padają i tym więcej dają.
 </pl-PL>
 <ru-RU>
 • Новое: бестиарий. Каждая привычка приносит трофеи с врагов края, где ты сейчас, и повышает их ранг.
-• Чем выше ранг, тем ярче они светятся и тем больше дают.
+• Чем выше ранг, тем эффектнее они погибают и тем больше дают.
 </ru-RU>
 <tr-TR>
 • Yeni: yaratık kitabı. Her alışkanlık bulunduğun diyarın düşmanlarından ganimet getirir ve rütbelerini yükseltir.
-• Rütbe yükseldikçe daha çok parlar, daha çok kazandırırlar.
+• Rütbe yükseldikçe daha gösterişli devrilir, daha çok kazandırırlar.
 </tr-TR>
 <id>
 • Baru: bestiarium. Tiap kebiasaan membawa rampasan dari musuh di alam tempatmu berada dan menaikkan peringkat mereka.
-• Makin tinggi peringkatnya, makin terang mereka dan makin besar hasilnya.
+• Makin tinggi peringkatnya, makin spektakuler tumbangnya dan makin besar hasilnya.
 </id>
 <vi>
 • Mới: sách quái thú. Mỗi thói quen mang về chiến lợi phẩm từ kẻ địch của vương quốc bạn đang ở và nâng bậc của chúng.
-• Bậc càng cao, chúng càng sáng và càng trả nhiều.
+• Bậc càng cao, chúng gục ngã càng mãn nhãn và càng trả nhiều.
 </vi>
 <hi-IN>
 • नया: जीव ग्रंथ। हर आदत उस लोक के दुश्मनों से लूट लाती है जिसमें आप हैं, और उनका दर्जा बढ़ाती है।
-• दर्जा जितना ऊँचा, उतनी ज़्यादा रोशनी और उतनी ज़्यादा कमाई।
+• दर्जा जितना ऊँचा, उनका गिरना उतना ही शानदार और उतनी ज़्यादा कमाई।
 </hi-IN>
 <ja-JP>
 • 新機能：魔物図鑑。習慣をこなすたびに、今いる領域の敵から戦利品が手に入り、敵のランクが上がります。
-• ランクが高いほど敵は輝き、見返りも増えます。
+• ランクが高いほど倒したときの演出が派手になり、見返りも増えます。
 </ja-JP>
 <ko-KR>
 • 새로운 기능: 괴물 도감. 습관마다 지금 있는 영역의 적에게서 전리품을 얻고 적의 등급이 올라가요.
-• 등급이 높을수록 더 빛나고 더 많이 줘요.
+• 등급이 높을수록 더 화려하게 쓰러지고 더 많이 줘요.
 </ko-KR>
 <zh-CN>
 • 新增：怪物图鉴。每个习惯都会从你所在领域的敌人那里带来战利品，并提升它们的等阶。
-• 等阶越高，它们的光芒越盛，给得也越多。
+• 等阶越高，它们倒下时越华丽，给得也越多。
 </zh-CN>
 <zh-TW>
 • 新增：怪物圖鑑。每個習慣都會從你所在領域的敵人那裡帶來戰利品，並提升牠們的等階。
-• 等階越高，牠們的光芒越盛，給得也越多。
+• 等階越高，牠們倒下時越華麗，給得也越多。
 </zh-TW>

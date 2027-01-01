@@ -50,7 +50,7 @@ export function dress(race: string | undefined, worn: Worn): Promise<void>
 export function stand(cv: HTMLCanvasElement, o: { realm?: number; tier?: number; worn: Worn; race?: string; shot?: [number, number, number] }): Fight
 /** The scenery of a realm as a still, over the whole canvas. s: how large, feet: how far down the ground is. */
 /** An enemy of a realm in the light of its rank. dark: only its shadow. */
-export function drawFoe(cv: HTMLCanvasElement, id: string, realm: number, rank: number, dark?: boolean): Promise<void>
+export function drawFoe(cv: HTMLCanvasElement, id: string, realm: number, dark?: boolean): Promise<void>
 export function backdrop(cv: HTMLCanvasElement, realm: number, o: { s: number; feet: number }): Promise<void>
 export const palette: { dark: string; panel: string; rim: string; hot: string }[]
 /** One live fight with its own clock, see src/game/ui/live.ts for what it can be told. */

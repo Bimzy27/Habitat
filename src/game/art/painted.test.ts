@@ -1,0 +1,25 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { expect, it } from 'vitest'
+import { WOODS } from '../rules/grove'
+import { RELICS } from '../rules/items'
+import { STONES } from '../rules/mine'
+import { TRADES } from '../rules/trades'
+import { MARKS } from '../rules/deeds'
+import { FISH } from '../rules/water'
+// @ts-expect-error plain JavaScript without types
+import { ICONS } from './icons.js'
+
+const has = (id: string) => existsSync(`src/assets/items/${id}.webp`)
+/** A picture that is missing is simply not drawn, so nobody would notice before a player does. */
+it('has a painting for everything the professions, relics and the book show', () => {
+  const all = [...RELICS.map(r => `relic-${r.id}`), ...STONES.map(s => `stone-${s.attr}`), ...FISH.map(x => `fish-${x.id}`), ...MARKS.map(m => `seal-${m.at}`), ...WOODS.flatMap(w => ['sapling', 'young', 'ripe', 'ancient'].map(a => `tree-${w.id}-${a}`)),
+    ...TRADES.flatMap(t => [`tool-${t.id}`, t.icon, `jewel-${t.id}`, ...t.finds.map((_, i) => `find-${t.id}-${i}`)])]
+  expect(all.filter(id => !has(id))).toEqual([])
+  for (let i = 0; i < 7; i++) for (const p of ['rock', 'water']) expect(existsSync(`src/assets/places/${p}-${i}.webp`), p + i).toBe(true)
+})
+it('names no picture that is not there', () => {
+  const src = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(f => f.isDirectory() ? src(`${d}/${f.name}`) : /\.tsx?$/.test(f.name) && !/\.test\./.test(f.name) ? [`${d}/${f.name}`] : [])
+  const named = [...src('src/game/ui'), ...src('src/game/rules'), ...src('src/screens'), ...src('src/components')].flatMap(f => [...readFileSync(f, 'utf8').matchAll(/(?:ItemIcon id="|icon: '|art: ')([a-z0-9-]+)["']/g)].map(m => `${m[1]}`))
+  // Three tiles show something of the day in place of an icon (Features.tsx).
+  expect([...new Set(named)].filter(id => !['daily', 'realm', 'sigil'].includes(id) && !has(id) && !(id in ICONS) && !existsSync(`src/assets/icons/${id}.webp`))).toEqual([])
+})

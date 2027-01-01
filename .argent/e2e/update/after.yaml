@@ -4,6 +4,12 @@ steps:
   - launch: com.bimzy27.streakbound
   - await: { visible: { text: 1 of 3 habits done }, timeout: 60000 }
   - assert: { hidden: { text: The game hit a problem } }
+  # Whoever played before the six new peoples came is told about them once, a moment after the app opened.
+  - wait: 6000
+  - when: { visible: { text: Six new peoples } }
+    steps:
+      - tap: { text: { equals: Later } }
+      - await: { hidden: { text: Six new peoples }, timeout: 45000 }
   - tap: { text: { matches: '^Game' } }
   - await: { visible: { text: Fed by your habits }, timeout: 60000 }
   - assert: { hidden: { text: The game hit a problem } }

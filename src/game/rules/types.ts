@@ -65,12 +65,12 @@ export interface Entry { g?: number; s?: number; p?: number; pack?: string; /** 
 /** A day on which no streak breaks. A pause covers a few days and remembers the first, so that it counts as one. */
 export type Guard = { k: 'shield' } | { k: 'pause'; from: DateKey }
 /** The mine. from: the effort from which strikes are counted, spent: strikes used, open: blocks broken on this floor, one bit each, stones: found so far, by attribute. */
-export interface Dig { from: number; spent: number; floor: number; open: number; stones: Partial<Record<Attr, number>> }
+export interface Dig { from: number; spent: number; floor: number; open: number; stones: Partial<Record<Attr, number>>; pieces?: number; due?: number; hit?: number } // pieces of chased items found, due: the floor from which the next one lies hidden, hit: the floor of the last one
 /** A tree, and all the effort there was when it was planted. Its rings follow from what came after. */
 export interface Tree { k: 'birch' | 'oak' | 'iron'; at: number }
-export interface Grove { trees: (Tree | null)[]; heart: number; totems: Record<string, number>; felled: number; old?: number } // old: ancient ones felled
+export interface Grove { trees: (Tree | null)[]; heart: number; totems: Record<string, number>; felled: number; old?: number; aged?: Partial<Record<Tree['k'], number>>; cut?: string[]; aim?: string } // old: ancient ones felled, aged: those by kind since items are carved from them, cut: items carved, aim: the one he saves up for
 /** Fishing. log: by kind of fish, how many and the best size from 0 to 1. */
-export interface Water { from: number; spent: number; log: Record<string, { n: number; best: number }> }
+export interface Water { from: number; spent: number; log: Record<string, { n: number; best: number }>; deep?: number } // deep: what perfect pulls and dawn and dusk have added up to
 /** A chapter that is over. c: which climb, f: the feathers it brought, d: the full days of habits in it, v: its vows. */
 export interface Chapter { c: number; f: number; d: number; v: string[] }
 /** Dungeons. from: the effort from which keys are counted, spent: keys used, runs: those of the last weeks, weeks: how the ones that are over ended, s the share of the boss and w whether his side won. */

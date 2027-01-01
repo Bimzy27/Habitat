@@ -9,21 +9,22 @@ import { TUNING } from '../rules/tuning'
 import type { Game } from '../rules/types'
 import { ItemIcon, PixelButton, rockOf } from './bits'
 import { play } from './useGame'
+import { pieceOf } from '../rules/chase'
 import { STAT } from '../rules/stats'
 import { pct, tr } from '../../lib/words'
 import { sfx, soon } from '../../lib/sound'
 
-const FOUND = { rock: tr('Bare rock'), vein: tr('A vein of ore'), geode: tr('A geode'), down: tr('The way down') }
+const FOUND = { rock: tr('Bare rock'), vein: tr('A vein of ore'), geode: tr('A geode'), down: tr('The way down'), piece: tr('A piece of something old') }
 
 /** The floor he is digging, block by block. */
 export function MineFace({ g, spot }: { g: Game; spot: number }) {
-  useEffect(() => soon('pick', 'crumble', 'gem', 'coin', 'gate', 'found-1'), [])
+  useEffect(() => soon('pick', 'crumble', 'gem', 'coin', 'gate', 'found-1', 'found-2'), [])
   const d = today(), v = digView(gather(g, d)), ref = useRef<HTMLDivElement>(null), [says, setSays] = useState(''); if (!v) return null
   const hit = (i: number, el: Element) => {
     const f = gather(g, d), n = strike(f, i); if (n === g) return
     const s = digView({ ...f, g: n })!.spots[i]; play(x => strike(gather(x, d), i)); punch(el); sfx('pick'); sfx('crumble', { wait: .1, vol: .7 })
     const stone = STONES.find(x => x.attr === s.stone); setSays(stone ? tr('You found a {stone}', { stone: stone.name }) : FOUND[s.block!])
-    if (stone) { sfx('gem', { wait: .2 }); party(el); burst(el, { n: 22, reach: 110, size: 18, ring: true }) } else if (s.block === 'vein') { sfx('coin', { wait: .18 }); burst(el, { n: 12, reach: 60 }) } else if (s.block === 'down') sfx('found-1', { wait: .2 }), burst(el, { n: 12, reach: 60, colors: ['#79c9ff', '#eafaff'], ring: true })
+    if (stone) { sfx('gem', { wait: .2 }); party(el); burst(el, { n: 22, reach: 110, size: 18, ring: true }) } else if (s.block === 'piece') { sfx('found-2', { wait: .2 }); party(el); burst(el, { n: 20, reach: 100, size: 16, ring: true }); setSays(tr('A piece: {what}', { what: pieceOf(n.dig!.pieces!, true)!.name })) } else if (s.block === 'vein') { sfx('coin', { wait: .18 }); burst(el, { n: 12, reach: 60 }) } else if (s.block === 'down') sfx('found-1', { wait: .2 }), burst(el, { n: 12, reach: 60, colors: ['#79c9ff', '#eafaff'], ring: true })
   }
   const next = () => { sfx('gate', { rate: .8 }); play(descend); flash(ref.current); setSays('') }
   return <section className="craft" ref={ref}>
@@ -32,7 +33,7 @@ export function MineFace({ g, spot }: { g: Game; spot: number }) {
     <div className="rockface" role="group" aria-label={tr('Floor {n}', { n: v.floor })} style={{ gridTemplateColumns: `repeat(${SIDE}, minmax(0, 1fr))`, '--rock': `url(${rockOf(spot)})` } as React.CSSProperties}>{v.spots.map((s, i) => {
       const where = tr('row {n}, block {k}', { n: Math.floor(i / SIDE) + 1, k: i % SIDE + 1 })
       return s.broken ? <div key={i} className={`dug ${s.block}`} role="img" aria-label={[FOUND[s.block!], where, tr('{n} find near|{n} finds near', { n: s.near }), s.draft && tr('a draft')].filter(Boolean).join(', ')}>
-        {s.block === 'vein' && <ItemIcon id="mat-ore" size={38} />}{s.block === 'geode' && <ItemIcon id={`stone-${s.stone}`} size={42} />}{s.block === 'down' && <ItemIcon id="way" size={44} />}
+        {s.block === 'vein' && <ItemIcon id="mat-ore" size={38} />}{s.block === 'geode' && <ItemIcon id={`stone-${s.stone}`} size={42} />}{s.block === 'down' && <ItemIcon id="way" size={44} />}{s.block === 'piece' && <ItemIcon id={pieceOf(g.dig?.pieces ?? 1, true)?.id ?? 'geode'} size={46} />}
         {s.near > 0 && <b className="clue">{s.near}</b>}{s.draft && <i><ItemIcon id="draft" size={20} /></i>}</div>
         : <button key={i} className={`block b${(i * 7 + v.floor) % 4}${s.lit ? ' lit' : ''}`} aria-label={tr('Break {where}', { where }) + (s.lit ? `, ${tr('something glimmers')}` : '')} disabled={!v.strikes} onClick={e => hit(i, e.currentTarget)} />
     })}</div>

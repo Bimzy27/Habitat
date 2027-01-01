@@ -22,12 +22,13 @@ import { Trove } from '/src/game/ui/trove.ts'
 import { layers } from '/src/game/ui/chest.ts'
 import * as ART from '/src/game/art/index.js'
 import { heroCard } from '/src/game/ui/herocard.tsx'
-import { ITEMS, STARTER } from '/src/game/rules/items.ts'
+import { HUNTED, CHASED, ITEMS as CHESTS, STARTER } from '/src/game/rules/items.ts'
 
 document.body.style.cssText = 'margin:0;background:#8fa3b8;display:flex;flex-wrap:wrap;gap:6px'
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; document.body.append(c); return c }
 const PAINTED = Object.keys(import.meta.glob('/src/assets/items/*.webp')).map(f => f.replace(/.*\/|\.webp/g, '')), some = r => PAINTED.filter(k => r.test(k))
 const ARM = i => ['weapon', 'ranged', 'magic'].includes(i.slot) // whatever the stance, a figure holds it as its weapon
+const ITEMS = [...CHESTS, ...HUNTED]
 const RACES = [undefined, 'dwarf', 'elf', 'orc', 'goblin', 'ogre'], SET = n => Object.fromEntries(ITEMS.filter(i => i.realm === n).map(i => [i.slot === 'ring' ? 'ring1' : i.slot === 'trinket' ? 'trinket1' : ARM(i) ? 'weapon' : i.slot, i.id])), FIRST = [{ weapon: 'runeblade' }, { weapon: 'knight', off: 'of-kite' }, { weapon: 'bo-long' }, { weapon: 'st-moon' }]
 const has = id => ITEMS.some(i => i.id === id), arms = [FIRST[0], FIRST[1], ...['Bow', 'Staff', 'Dagger'].map(t => ({ weapon: ITEMS.find(i => i.type === t && ARM(i) && i.realm === undefined)?.id }))].filter(x => has(x.weapon))
 const hero = race => FIGURE[race] || 'wanderer'
@@ -66,6 +67,10 @@ const SHOWS = {
     await battle('human', STARTER, 0, false); await battle('human', of('uncommon'), 1, false); await battle('human', of('epic'), 4, false); await battle('human', SET(6), 6, false)
   },
   /** Every way to fight. */
+  /** The items that are chased: each full set on every people, with its own weapons. */
+  chased: async () => {
+    for (const set of Object.values(CHASED)) for (const [n, r] of RACES.entries()) { const c = mk(330, 330), all = Object.fromEntries(set.map(i => [i.slot, i.id])), arms = ['weapon', 'ranged', 'magic'].filter(k => all[k]), gear = { ...all, weapon: all[arms[n % arms.length]] }; await need(heroPieces(hero(r), gear)); const f = new Fight(c, { tier: 1, realm: 1, fixed: 1, app: true, race: r, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [2.2, -4, -76]; f.c.sw = w === 'bow' ? .35 : f.holdAt; f.c.re = w === 'bow' ? 16 : w === 'staff' ? 15 : 9; f.t = 2; f.sc = null; for (let i = 0; i < 40; i++) f.idle(1 / 60); f.draw() }
+  },
   /** Every item on every people. */
   worn: async () => {
     const close = async (race, gear) => { const c = mk(118, 150), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 0 }); f.breath({ u: .2 }); f.g = g; g.setTransform(1.35, 0, 0, 1.35, 62, 142); g.translate(-f.pose().x, -262); f.man(f.pose()) }
@@ -74,7 +79,7 @@ const SHOWS = {
   },
   /** Everything that is worn, on the smallest and the biggest, running and striking: where boots, gloves, plates and capes would come loose from the limb under them. Fails when a cape does not stream out behind. */
   moving: async () => {
-    const CAPES = ['traveller', 'royal', 'leaf', 'manta', 'icicle', 'flame'], with0 = { weapon: 'knight', body: 'squire', legs: 'le-wool', feet: 'fe-shoes' }, draw = async (race, gear, job, c) => { const g = c.getContext('2d', { willReadFrequently: true }), f = new Poser(); await need(heroPieces(hero(race), gear)); Object.assign(f, { hero: hero(race), gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f.g = g; f[job.pose](job); const p = f.pose(); g.setTransform(1.35, 0, 0, 1.35, 78, 150); g.translate(-p.x, -262); f.man(p); return g.getImageData(0, 0, c.width, c.height).data }
+    const CAPES = ['traveller', 'royal', 'leaf', 'manta', 'icicle', 'flame', 'ba-vein', 'ba-amber', 'ba-wreck'], with0 = { weapon: 'knight', body: 'squire', legs: 'le-wool', feet: 'fe-shoes' }, draw = async (race, gear, job, c) => { const g = c.getContext('2d', { willReadFrequently: true }), f = new Poser(); await need(heroPieces(hero(race), gear)); Object.assign(f, { hero: hero(race), gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f.g = g; f[job.pose](job); const p = f.pose(); g.setTransform(1.35, 0, 0, 1.35, 78, 150); g.translate(-p.x, -262); f.man(p); return g.getImageData(0, 0, c.width, c.height).data }
     for (const s of ['back', 'feet', 'hands', 'legs', 'shoulder', 'wrist', 'body', 'waist', 'head', 'off']) for (const { id } of ITEMS.filter(i => i.slot === s)) for (const r of ['goblin', 'orc']) for (const j of [{ pose: 'breath', u: .2 }, { pose: 'steps', u: .1 }, { pose: 'steps', u: .4 }, { pose: 'move', n: 'chop', t: .3 }, { pose: 'move', n: 'chop', t: .44 }]) {
       const gear = { ...with0, ...(s === 'off' && { weapon: 'da-shiv' }), [s]: id }, on = await draw(r, gear, j, mk(160, 165)); if (!CAPES.includes(id)) continue
       const off = await draw(r, with0, j, Object.assign(document.createElement('canvas'), { width: 160, height: 165 })); let back = 0, front = 0; for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) + Math.abs(on[i + 3] - off[i + 3]) > 60) i / 4 % 160 < 78 ? back++ : front++

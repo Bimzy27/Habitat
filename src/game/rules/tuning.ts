@@ -101,6 +101,10 @@ export const TUNING = {
 
   // Mining. effort: what a strike takes. veins: in a floor of 25 blocks. vein, rubble: hours of ore. deeper: more ore with each floor, up to `deepest`. vault: every so many floors one holds more geodes. stone: one attribute, per level of its stone.
   dig: { effort: 10, start: 10, veins: 5, vein: 11, rubble: 1.2, deeper: 0.02, deepest: 50, vault: 10, vaultGeodes: 3, stone: 0.01 },
+  // Items that are chased (chase.ts). mine: pieces to each, floors between two of them, and one floor more with every so many items. wood: ancient trees (birch, oak, ironwood) and heartwood for each.
+  // fish: perfect pulls for the first chest and more for each after it, perfect: how good a pull that is, and the hours of dawn and dusk, when any pull counts.
+  chase: { mine: { pieces: 3, gap: 3, slower: 2 }, fish: { first: 8, more: 3, perfect: .85, hours: [[5, 8], [17, 20]] },
+    wood: [[2, 0, 0, 3], [3, 0, 0, 4], [2, 1, 0, 5], [1, 2, 0, 6], [0, 3, 0, 8], [3, 2, 0, 9], [1, 4, 0, 10], [6, 2, 0, 12], [0, 3, 1, 14], [0, 3, 2, 16], [2, 2, 2, 18], [0, 0, 4, 20]] as [number, number, number, number][] },
   // Woodcutting. plots: the levels that bring one. ring: hours of timber in each. ancient: twice as old as ripe. carve: heartwood for a totem, and more for each level it has.
   grove: { plots: [1, 1, 1, 8, 16], ring: 10, ancient: 1.25, ancientHeart: 2.5, mixed: 1.2, carve: [4, 3], totem: 0.015 },
   // Fishing. effort: what a bait takes. odds and rich: by kind, everyday to rare. unseen: how much likelier a kind he has not caught yet is. skill: how much of the size is his moment. plain: the moment when the rod is left alone.

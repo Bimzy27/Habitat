@@ -15,7 +15,7 @@ import { TUNING as T } from './tuning'
 import { gemsIn, tokensOf } from './purse'
 import { seed } from './luck'
 import { digAll, joinDig, strikesOf } from './mine'
-import { carve, firstGrove, joinGrove, tend, TOTEMS, waiting } from './grove'
+import { carve, firstGrove, heartFree, joinGrove, tend, TOTEMS, totemCost, waiting } from './grove'
 import { baitOf, castAll, joinWater } from './water'
 import { delveAll, firstDelve, type Hero as Fighter, joinDelve, keysOf, raidChests, raidHaul } from './dungeon'
 import { isWar, warChests, warHaul } from './war'
@@ -208,8 +208,9 @@ export function roll(r: Reward, g: Game, now: number): Loot {
   const told = r.id.startsWith('chapter-'), more = 1 + gift(g, 'trunk'), gold = rich * (told ? T.chapter.gold * more : r.grade === 'streak' ? T.streakGold : T.chestGold), luck = Object.values(g.loot).filter(l => l.relic === 'clover').length, know = { g, level: levelNow(g) }
   if (!told && r.grade === 'streak' && n < T.streakFind) return { items: [], gold, mats: goods(know, T.chestHours.streak), at: now, v: 3 }
   const all = ITEMS.filter(i => i.realm === undefined && !owned.has(i.id)), full = bothBusy(g.worn), arm = stanceOf(g) && STANCE[stanceOf(g)!].arm, better = all.filter(i => i.slot !== arm && RARITIES.indexOf(i.rarity) > has(i.slot) && !(full && i.slot === 'off'))
-  // The very first find is a plain weapon for any stance, and every third one is a weapon for a stance that still fights with what it had on the first day. So nobody waits long for the three of them and their spells.
-  const arms = /^chest-/.test(r.id) && n % 3 === 0 ? better.filter(i => isArm(i.slot) && !has(i.slot) && (n > 0 || i.rarity === 'common')) : [], from = arms.length ? arms : better.length ? better : all
+  // The very first find is a plain weapon for any stance, and every third one is a weapon for a stance that still fights with what it had on the first day, or with something two qualities behind the best of the three. So nobody waits long for the three of them and their spells, and none falls far behind.
+  const top = Math.max(...ARMS.map(a => has(a)))
+  const arms = /^chest-/.test(r.id) && n % 3 === 0 ? better.filter(i => isArm(i.slot) && (!has(i.slot) || has(i.slot) <= top - 2) && (n > 0 || i.rarity === 'common')) : [], from = arms.length ? arms : better.length ? better : all
   const chance = oddsFor(r, g), odds = RARITIES.map((k, i) => (chance[k] ?? 0) * (1 + luck * .08 * (i - 1))); let x = rnd() * odds.reduce((a, b) => a + b, 0), pick = odds.findIndex(o => o > 0 && (x -= o) < 0); if (pick < 0) pick = odds.length - 1
   // Nothing of that quality would help him: then it is the next one up that does, or the best of what is left.
   const q = RARITIES.map((_, i) => i).filter(i => from.some(y => y.rarity === RARITIES[i])), rarity = RARITIES[q.find(i => i >= pick) ?? q[q.length - 1]]
@@ -292,7 +293,10 @@ export function workAll(g: Game, today: DateKey, now: number, only?: TradeId): G
   does('mine', digAll); does('wood', tend); does('fish', f => castAll(f, new Date(now).getHours())); return g
 }
 /** Turns heartwood into the totem that is furthest behind, for as long as it lasts. */
-export function carveAll(g: Game, cap: number): Game { for (let i = 0; i < 400; i++) { const n = carve(g, [...TOTEMS].sort((a, b) => (g.grove?.totems[a.id] ?? 0) - (g.grove?.totems[b.id] ?? 0))[0].id, cap); if (n === g) break; g = n } return g }
+export function carveAll(g: Game, cap: number): Game {
+  for (let i = 0; i < 400 && g.grove; i++) { const o = g.grove, id = [...TOTEMS].sort((a, b) => (o.totems[a.id] ?? 0) - (o.totems[b.id] ?? 0))[0].id, n = heartFree(o) < totemCost(o.totems[id] ?? 0) ? g : carve(g, id, cap); if (n === g) break; g = n }
+  return g
+}
 /** What he brings to a dungeon: his longest running streak (lead in purse.ts, so a day saved by a shield counts), his Power and his gold an hour. */
 export const fighter = (v: Pick<View, 'power' | 'rate'>, streak: number): Fighter => ({ streak, power: v.power, rate: v.rate })
 /** Uses every key in a plain way. */

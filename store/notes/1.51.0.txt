@@ -1,82 +1,79 @@
 <en-US>
 • Clan battles: every week your clan meets one of the other side. Keep your habits, march along and watch both armies clash.
-• Design your clan's banner. More emblems open with each battle.
+• New: artifact weapons. From wave 1801 you choose one of three. Your habits raise its level, and it has a tree of its own.
 • War chests, ranks, seasons and gems for the best clans.
 • New: elements for your spells. From level 10 a spell takes on nature, frost, fire, shadow or arcane, for spoils of a realm with that magic.
-• New: your pets evolve. Two greater forms each, for the spoils of the realm that suits them.
 </en-US>
 <de-DE>
 • Clanschlachten: Jede Woche trifft dein Clan auf einen der anderen Seite. Bleib bei deinen Gewohnheiten, zieh mit und sieh zu, wie die Heere aufeinandertreffen.
-• Gestalte das Banner deines Clans. Mit jeder Schlacht kommen Embleme dazu.
+• Neu: Artefaktwaffen. Ab Welle 1801 wählst du eine von drei. Deine Gewohnheiten erhöhen ihre Stufe, und sie hat ihren eigenen Baum.
 • Kriegstruhen, Ränge, Saisons und Edelsteine für die besten Clans.
-• Neu: Elemente für deine Zauber. Ab Stufe 10 nimmt ein Zauber Natur, Frost, Feuer, Schatten oder Arkan an, für Beute aus einem Reich mit dieser Magie.
 </de-DE>
 <es-ES>
 • Batallas de clanes: cada semana tu clan se enfrenta a uno del otro bando. Cumple tus hábitos, marcha y mira cómo chocan los ejércitos.
-• Diseña el estandarte de tu clan. Con las batallas se abren más emblemas.
+• Nuevo: armas artefacto. Desde la oleada 1801 eliges una de tres. Tus hábitos suben su nivel y tiene su propio árbol.
 • Cofres de guerra, rangos, temporadas y gemas para los mejores clanes.
 • Nuevo: elementos para tus hechizos. Desde el nivel 10, un hechizo adopta naturaleza, escarcha, fuego, sombra o arcano a cambio de botín.
 </es-ES>
 <fr-FR>
 • Batailles de clans : chaque semaine, ton clan en affronte un de l’autre camp. Tiens tes habitudes, marche avec lui et regarde les armées s’affronter.
-• Crée la bannière de ton clan. Les batailles ouvrent d’autres emblèmes.
+• Nouveau : les armes artefacts. Dès la vague 1801, choisis-en une sur trois. Tes habitudes font monter son niveau.
 • Coffres de guerre, rangs, saisons et gemmes pour les meilleurs clans.
 • Nouveau : des éléments pour tes sorts. Dès le niveau 10, un sort prend la nature, le givre, le feu, l’ombre ou l’arcane contre du butin.
 </fr-FR>
 <it-IT>
 • Battaglie tra clan: ogni settimana il tuo clan ne affronta uno dell’altra fazione. Segui le tue abitudini, marcia e guarda gli eserciti scontrarsi.
-• Crea lo stendardo del tuo clan. Con le battaglie si aprono altri emblemi.
+• Novità: le armi artefatto. Dall’ondata 1801 ne scegli una su tre. Le tue abitudini alzano il suo livello.
 • Forzieri di guerra, gradi, stagioni e gemme per i clan migliori.
 • Novità: elementi per i tuoi incantesimi. Dal livello 10 un incantesimo assume natura, gelo, fuoco, ombra o arcano in cambio di bottino.
 </it-IT>
 <pt-BR>
 • Batalhas de clãs: toda semana seu clã enfrenta um do outro lado. Cumpra seus hábitos, marche e veja os exércitos se enfrentarem.
-• Crie o estandarte do seu clã. As batalhas abrem mais emblemas.
+• Novo: armas artefato. A partir da onda 1801, escolha uma de três. Seus hábitos sobem o nível dela.
 • Baús de guerra, níveis, temporadas e gemas para os melhores clãs.
 • Novo: elementos para seus feitiços. A partir do nível 10, um feitiço assume natureza, gelo, fogo, sombra ou arcano em troca de espólios.
 </pt-BR>
 <pl-PL>
 • Bitwy klanów: co tydzień twój klan staje przeciw klanowi drugiej strony. Trzymaj się nawyków, maszeruj i patrz, jak ścierają się armie.
+• Nowość: bronie artefakty. Od fali 1801 wybierasz jedną z trzech. Nawyki podnoszą jej poziom.
 • Zaprojektuj sztandar klanu. Kolejne bitwy otwierają nowe godła.
 • Skrzynie wojenne, rangi, sezony i klejnoty dla najlepszych klanów.
 • Nowość: żywioły dla twoich zaklęć. Od poziomu 10 zaklęcie przyjmuje naturę, mróz, ogień, cień lub arkana w zamian za łupy.
 </pl-PL>
 <ru-RU>
 • Битвы кланов: каждую неделю твой клан встречает клан другой стороны. Держись привычек, иди в поход и смотри, как сходятся армии.
-• Создай знамя своего клана. С битвами открываются новые эмблемы.
+• Новое: артефактное оружие. С волны 1801 выбери одно из трёх. Привычки повышают его уровень.
 • Военные сундуки, ранги, сезоны и самоцветы для лучших кланов.
 • Новое: стихии для заклинаний. С 10 уровня заклинание принимает природу, лёд, огонь, тень или тайную магию за трофеи.
-• Новое: питомцы развиваются. У каждого две высшие формы за трофеи края, который ему подходит.
 </ru-RU>
 <tr-TR>
 • Klan savaşları: Klanın her hafta karşı taraftan bir klanla karşılaşır. Alışkanlıklarını sürdür, yürüyüşe katıl ve orduların çarpışmasını izle.
-• Klanının sancağını tasarla. Savaştıkça yeni amblemler açılır.
+• Yeni: kadim silahlar. 1801. dalgadan itibaren üçünden birini seç. Alışkanlıkların seviyesini yükseltir.
 • Savaş sandıkları, rütbeler, sezonlar ve en iyi klanlara mücevher.
 • Yeni: büyülerin için elementler. 10. seviyeden itibaren bir büyü, ganimet karşılığında doğa, buz, ateş, gölge ya da gizem alır.
 </tr-TR>
 <id>
 • Pertempuran klan: setiap minggu klanmu bertemu klan dari pihak lain. Jaga kebiasaanmu, ikut maju, dan tonton kedua pasukan beradu.
-• Rancang panji klanmu. Lambang baru terbuka lewat pertempuran.
+• Baru: senjata artefak. Mulai gelombang 1801, pilih satu dari tiga. Kebiasaanmu menaikkan levelnya.
 • Peti perang, peringkat, musim, dan permata untuk klan terbaik.
 • Baru: elemen untuk mantramu. Mulai level 10, mantra bisa mengambil alam, es, api, bayangan, atau arkana dengan rampasan.
-• Baru: peliharaanmu berevolusi. Masing-masing punya dua wujud lebih hebat, dari rampasan alam yang cocok.
 </id>
 <vi>
 • Trận chiến bang: mỗi tuần bang của bạn gặp một bang phe kia. Giữ thói quen, ra trận và xem hai đạo quân giao tranh.
-• Thiết kế lá cờ của bang. Thêm biểu tượng mở ra sau các trận chiến.
+• Mới: vũ khí cổ vật. Từ đợt 1801, chọn một trong ba. Thói quen của bạn nâng cấp của nó.
 • Rương chiến tranh, hạng, mùa giải và ngọc cho các bang giỏi nhất.
 • Mới: nguyên tố cho phép thuật. Từ cấp 10, một phép nhận tự nhiên, băng, lửa, bóng tối hoặc bí thuật, đổi bằng chiến lợi phẩm.
-• Mới: thú cưng của bạn tiến hóa. Mỗi con có hai dạng vĩ đại hơn, đổi bằng chiến lợi phẩm của vương quốc hợp với nó.
 </vi>
 <hi-IN>
 • कुलों की लड़ाइयाँ: हर हफ़्ते आपका कुल दूसरे पक्ष के एक कुल से भिड़ता है। अपनी आदतें निभाएँ, साथ चलें और सेनाओं को टकराते देखें।
-• अपने कुल का ध्वज बनाएँ। लड़ाइयों के साथ नए प्रतीक खुलते हैं।
+• नया: आर्टिफ़ैक्ट हथियार। लहर 1801 से तीन में से एक चुनें। आपकी आदतें इसका लेवल बढ़ाती हैं।
 • युद्ध के संदूक, दर्जे, सीज़न और सबसे अच्छे कुलों के लिए रत्न।
 • नया: आपके मंत्रों के लिए तत्व। लेवल 10 से मंत्र लूट के बदले प्रकृति, बर्फ़, आग, छाया या रहस्य अपना सकता है।
 • नया: आपके साथी जीव विकसित होते हैं। हर एक के दो बड़े रूप, उसके मनपसंद लोक की लूट से।
 </hi-IN>
 <ja-JP>
 • クラン戦：毎週、敵陣営のクランと対戦します。習慣を守って出陣し、両軍の激突を見届けましょう。
+• 新機能：アーティファクト武器。ウェーブ1801から3つのうち1つを選択。習慣がレベルを上げます。
 • クランの旗をデザインできます。戦うたびに新しい紋章が増えていきます。
 • 戦の宝箱、ランク、シーズン、そして上位クランには宝石を。
 • 新機能:呪文に属性。レベル10から、戦利品と引き換えに自然・氷・炎・影・秘術の力をまといます。
@@ -85,6 +82,7 @@
 </ja-JP>
 <ko-KR>
 • 클랜 전투: 매주 상대 진영의 클랜과 맞붙어요. 습관을 지키며 출전하고 두 군대의 격돌을 지켜보세요.
+• 새 기능: 유물 무기. 1801웨이브부터 셋 중 하나를 골라요. 습관이 레벨을 올려요.
 • 클랜 깃발을 직접 꾸며 보세요. 전투를 치를수록 새 문장이 열려요.
 • 전쟁 상자, 등급, 시즌, 그리고 최고의 클랜을 위한 보석.
 • 새 기능: 주문에 원소를. 10레벨부터 전리품으로 자연, 얼음, 불, 그림자, 비전의 힘을 입혀요.
@@ -93,6 +91,7 @@
 </ko-KR>
 <zh-CN>
 • 战队之战：你的战队每周迎战另一阵营的战队。坚持习惯，一同出征，观看两军交锋。
+• 新增：神器武器。从第1801波起三选一，你的习惯提升它的等级。
 • 设计战队旗帜，参加战斗会解锁更多徽记。
 • 战争宝箱、段位、赛季，顶尖战队还有宝石。
 • 新增:法术元素。法术到10级后,可用战利品获得自然、冰霜、火焰、暗影或奥术之力。
@@ -101,6 +100,7 @@
 </zh-CN>
 <zh-TW>
 • 戰隊之戰：你的戰隊每週迎戰另一陣營的戰隊。堅持習慣，一同出征，觀看兩軍交鋒。
+• 新增：神器武器。從第1801波起三選一，你的習慣提升它的等級。
 • 設計戰隊旗幟，參加戰鬥會解鎖更多徽記。
 • 戰爭寶箱、段位、賽季，頂尖戰隊還有寶石。
 • 新增:法術元素。法術到10級後,可用戰利品獲得自然、冰霜、火焰、暗影或奧術之力。

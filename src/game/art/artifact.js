@@ -29,11 +29,6 @@ function spots(f) {
   const c = Math.cos(r), s = Math.sin(r), C = Math.cos(W.a), S = Math.sin(W.a)
   return (x, y) => { x -= a[0]; y -= a[1]; const u = (c * x - s * y - back) * W.sx, v = (s * x + c * y) * W.sy; return f.spot(p, [W.x + C * u - S * v, W.y + S * u + C * v]) }
 }
-/** One tongue of fire: its foot, which way it leans, how long and how wide. Two flat tones in one shape. */
-function tongue(g, x, y, a, l, w, c, in_) {
-  const s = Math.sin(a), k = Math.cos(a), at = (u, v) => [x + k * u - s * v, y + s * u + k * v], go = (q, col) => fill(g, col, [at(0, -w * q), at(l * .34 * q, -w * 1.05 * q), at(l * .62 * q, -w * .34 * q), at(l * q, w * .2 * q), at(l * .55 * q, w * .8 * q), at(l * .2 * q, w * 1.1 * q), at(0, w * .9 * q)])
-  go(1, c); if (in_) go(.58, in_)
-}
 /* The paintings. They are asked for by themselves the first time one is missing, and until they are there nothing stands in for them. */
 const four = n => [0, 1, 2, 3].map(i => `aura-${n}-${i}`), PAINTED = { axe: four('fire'), bow: ['aura-wing', 'aura-dragon-0', 'aura-dragon-1', 'aura-dragon-2'], staff: ['aura-disc', 'aura-corona', ...four('shadow')] }
 export const auraPieces = gear => PAINTED[kindOfArtifact(gear.weapon)] ?? []

@@ -56,6 +56,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | The weekly challenge (`rules/weekly.ts`, `ui/Weekly.tsx`) | `npm run smoke -- --walk weekly --narrow --big`, and `--wide`. Its sigils: `npm run art -- sigils` | `shots/weekly-*.png`, `art-sigils.png` |
 | The workshop (`rules/workshop.ts`, `ui/Workshop.tsx`) | `npm run smoke -- --walk workshop --narrow --big`, and `--wide` | `shots/workshop-*.png` |
 | The Oath Weapon (`rules/oath.ts`, `ui/Oath.tsx`) | `npm run smoke -- --walk oath --narrow --big`, and `--wide`. Its paintings in the hand: `npm run art -- oaths` | `shots/oath-*.png`, `art-oaths.png` |
+| Artifact weapons (`rules/artifact.ts`, `ui/Artifact.tsx`, `art/artifact.js`) | `npm run smoke -- --walk artifact --narrow --big`, and `--wide --access`. The shapes, auras and big moves: `npm run art -- artifacts`, in the hand: `held` | `shots/artifact-*.png`, `art-artifacts.png` |
 | The store, shields and pauses | `npm run smoke -- --walk store` | `shots/store*.png` |
 | Supporter packs (`rules/patron.ts`, `ui/Patron.tsx`) | `npm run smoke -- --walk packs` | `shots/packs-*.png` |
 | Ascension, the skill tree, vows, the Book of Deeds, the report on coming back | `npm run smoke -- --walk chapters --narrow --big` | `shots/chapter-*.png`, `book*.png`, `return.png` |
@@ -298,6 +299,13 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
     - Its name comes from `NAMES`, saved by its place there: only add to the end, and never let people type one, because others see it. The leaderboard gets it as `worn.oath`, and `readOath` cleans what comes back.
     - While the second step is open, the button that does all the woodcutting leaves ripe trees standing until one is ancient (`keepsTrees`).
     - The raw sheet and the script that cuts it, with the points where he grips them, are in the project's files, `oath-weapon/raw`.
+  - `rules/artifact.ts` (`ui/Artifact.tsx`, `art/artifact.js`) artifact weapons, asked for by the owner as the final tier of weapons: from wave 1801 one of three (an axe, a bow, a staff), with a level and a tree of its own. Rules to keep:
+    - One only. A streak pause swaps it (ledger line, like `become`) and keeps the level. Taking points back out of the tree is free.
+    - Its level comes from effort alone, counted from the day it was taken up (`from`), and is worked out. Saved are only the kind, `from`, when and the tree.
+    - None of the three may be the right one: they stay close to each other in Power (tested). It lies over the weapon of its stance and lends the other two some of its strength, so found weapons go on counting.
+    - It changes shape at the levels in `TUNING.artifact.forms`. Each talent id is saved, so never rename one. A great talent does something that can be seen, and the crown gives the big move a second part.
+    - It is shown as `worn.artifact`, cleaned by `readArtifact`, and the painting is `aw-<kind>-<1..4>`. Its aura and its effects are paintings (`aura-*`), fetched by `auraPieces`: no flat gradients behind him, the owner found them clunky. They go by the weapon in `gear.weapon`.
+    - The raw sheets and the script that cuts them are in the project's files, `artifact-weapons/raw`.
   - `rules/rivals.ts` (`ui/Rivals.tsx`) Rivals, the third of those goals: six champions of the other side, one after the other, with a duel every Sunday. Rules to keep:
     - The habits of the week decide the duel, never Power: it is won with one full day less than usual (the mean of the three weeks before), five at most. So nobody needs a perfect week, and a day counts as one however much was done.
     - Three wins beat a rival, who leaves a trophy (`rival-<n>`). A lost week takes no win away, and a duel that was won waits until it is fought. It brings gold and goods, never Power, an item or a layer.

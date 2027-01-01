@@ -39,7 +39,6 @@ export const rivalsOf = (race?: string): Rival[] => WHO[other(raceOf(race).side)
 export const rivalNow = (g: Game) => rivalsOf(g.race)[(g.rivals?.beat ?? 0) % KITS.length]
 
 export const monday = (d: DateKey): DateKey => weekOf(Date.parse(d + 'T12:00:00Z'))
-export const rivalsOpen = (effort: number, days: number) => { const full = effort / T.fullDay; return full >= R.opens || days >= R.weeks[0] * 7 && full >= R.weeks[1] }
 /** The first duel is about the week he is in. */
 export const firstRivals = (day: DateKey): Rivals => ({ seen: addDays(monday(day), -7), beat: 0, wins: 0 })
 

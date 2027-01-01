@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { State } from '../lib/types'
 import { FEATURES } from '../game/ui/Features'
-import { face, GameDot, Locked, opening, opensAt } from '../game/ui/Camp'
+import { face, GameDot, Locked, opening } from '../game/ui/Camp'
 import { Safe } from '../game/ui/bits'
 import { isOpen } from '../game/rules/chapters'
 import { useToday } from '../game/ui/useGame'
@@ -24,7 +24,7 @@ const has = (s: State, id: Tab) => id === 'food' ? tracks(s, 'food') : id !== 'b
 function GameLines({ s, at, go }: { s: State; at: Tab; go: Go }) {
   const { g, v, now, daily } = useToday(s, true)
   const line = (f: (typeof FEATURES)[number]) => {
-    if (!isOpen(g, f.opens ?? f.id)) return <li key={f.id}><Locked v={v} what={{ name: f.name, ...opening(f) }} brings={f.brings} className="line shut"><i>{face(f, v)}</i><span>{f.name}</span><small>{opensAt(opening(f))}</small></Locked></li>
+    if (!isOpen(g, f.opens ?? f.id)) return <li key={f.id}><Locked v={v} name={f.name} wave={opening(f)} brings={f.brings} className="line shut"><i>{face(f, v)}</i><span>{f.name}</span><small>{tr('Wave {n}', { n: opening(f) })}</small></Locked></li>
     const badge = f.badge?.(g, v, now), ready = f.id === 'daily' ? daily.length > 0 : v.ready[f.id]
     return <Line key={f.id} id={f.id as Tab} at={at} go={go} art={face(f, v)} end={badge ? <em className={ready ? 'gold' : ''}>{badge}</em> : ready && <i className="ping" role="img" aria-label={tr('Something is ready')} />}>{f.name}</Line>
   }

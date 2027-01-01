@@ -8,7 +8,7 @@ import { rivalsOf } from '/src/game/rules/rivals.ts'
 import { Poser } from '/src/game/art/poses.js'
 import PIECES from '/src/game/art/pieces.json'
 import { duelPieces, grip, heroPieces, lairPieces, LOW, foePieces, need, petPieces, sideOf } from '/src/game/art/painted.js'
-import { FIGURE } from '/src/game/art/heroes.js'
+import { figure } from '/src/game/art/heroes.js'
 import { drawItem } from '/src/game/art/index.js'
 import { moves, Pal } from '/src/game/art/pets.js'
 import { sight } from '/src/game/art/scenes.js'
@@ -27,11 +27,11 @@ document.body.style.cssText = 'margin:0;background:#8fa3b8;display:flex;flex-wra
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; document.body.append(c); return c }
 const PAINTED = Object.keys(import.meta.glob('/src/assets/items/*.webp')).map(f => f.replace(/.*\/|\.webp/g, '')), some = r => PAINTED.filter(k => r.test(k))
 const ARM = i => ['weapon', 'ranged', 'magic'].includes(i.slot) // whatever the stance, a figure holds it as its weapon
-const RACES = [undefined, 'dwarf', 'elf', 'orc', 'goblin', 'ogre'], SET = n => Object.fromEntries(ITEMS.filter(i => i.realm === n).map(i => [i.slot === 'ring' ? 'ring1' : i.slot === 'trinket' ? 'trinket1' : ARM(i) ? 'weapon' : i.slot, i.id])), FIRST = [{ weapon: 'runeblade' }, { weapon: 'knight', off: 'of-kite' }, { weapon: 'bo-long' }, { weapon: 'st-moon' }]
+const RACES = ['human', 'dwarf', 'elf', 'orc', 'goblin', 'ogre'], SET = n => Object.fromEntries(ITEMS.filter(i => i.realm === n).map(i => [i.slot === 'ring' ? 'ring1' : i.slot === 'trinket' ? 'trinket1' : ARM(i) ? 'weapon' : i.slot, i.id])), FIRST = [{ weapon: 'runeblade' }, { weapon: 'knight', off: 'of-kite' }, { weapon: 'bo-long' }, { weapon: 'st-moon' }]
 const has = id => ITEMS.some(i => i.id === id), arms = [FIRST[0], FIRST[1], ...['Bow', 'Staff', 'Dagger'].map(t => ({ weapon: ITEMS.find(i => i.type === t && ARM(i) && i.realm === undefined)?.id }))].filter(x => has(x.weapon))
-const hero = race => FIGURE[race] || 'wanderer'
-async function stand(race, gear, realm = 0) {
-  const c = mk(330, 330); await need(heroPieces(hero(race), gear)); const f = new Fight(c, { tier: 1, realm, fixed: 1, app: true, race, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [1.45, -6, -66]; f.c = { ...f.c, sw: w === 'bow' ? .1 : f.holdAt, re: w === 'bow' ? 17 : w === 'staff' ? 15 : 9 }
+const hero = (race, gear) => { const f = figure(race, gear); return new URLSearchParams(location.search).has('other') && !f.endsWith('2') ? f + '2' : f }
+async function stand(race, gear, realm = 0, size = 330) {
+  const c = mk(size, size); await need(heroPieces(hero(race, gear), gear)); const f = new Fight(c, { tier: 1, realm, fixed: 1, app: true, race, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [1.45, -6, -66]; f.c = { ...f.c, sw: w === 'bow' ? .1 : f.holdAt, re: w === 'bow' ? 17 : w === 'staff' ? 15 : 9 }
   for (let i = 0; i < 90; i++) f.idle(1 / 60); f.blink = 1; f.draw()
 }
 async function battle(race, gear, realm, boss, steps = 70) {
@@ -58,6 +58,8 @@ const SHOWS = {
   },
   /** Every race, bare and in a full set. */
   heroes: async () => { for (const r of RACES) await stand(r, {}); for (const [i, r] of RACES.entries()) await stand(r, SET(i)) },
+  /** Man and woman of every people side by side: bare, in an open helmet, in a closed one, and in two sets. */
+  kin: async () => { for (const gear of [{}, { head: 'icecrown', body: 'squire' }, SET(1), SET(5), { ...SET(3), weapon: 'bo-long', off: undefined }]) for (const r of RACES) for (const as of ['m', 'f']) await stand(r, { ...gear, as }, 0, 330) },
   /** From the first day to the last: rags, one outfit for each quality, then the last realms. */
   progress: async () => {
     const SLOT = ['weapon', 'head', 'shoulder', 'body', 'back', 'wrist', 'hands', 'waist', 'legs', 'feet'], of = q => Object.fromEntries(SLOT.map(s => [s, (ITEMS.find(i => i.slot === s && i.rarity === q && i.realm === undefined) || ITEMS.find(i => i.slot === s && i.rarity === q))?.id]).filter(x => x[1]))

@@ -7,7 +7,7 @@ import { gather } from '../rules/layers'
 import { descend, digAll, digView, SIDE, stoneLevel, STONES, stonesFor, strike } from '../rules/mine'
 import { TUNING } from '../rules/tuning'
 import type { Game } from '../rules/types'
-import { ItemIcon, PixelButton } from './bits'
+import { ItemIcon, PixelButton, rockOf } from './bits'
 import { play } from './useGame'
 import { STAT } from '../rules/stats'
 import { pct, tr } from '../../lib/words'
@@ -16,7 +16,7 @@ import { sfx, soon } from '../../lib/sound'
 const FOUND = { rock: tr('Bare rock'), vein: tr('A vein of ore'), geode: tr('A geode'), down: tr('The way down') }
 
 /** The floor he is digging, block by block. */
-export function MineFace({ g }: { g: Game }) {
+export function MineFace({ g, spot }: { g: Game; spot: number }) {
   useEffect(() => soon('pick', 'crumble', 'gem', 'coin', 'gate', 'found-1'), [])
   const d = today(), v = digView(gather(g, d)), ref = useRef<HTMLDivElement>(null), [says, setSays] = useState(''); if (!v) return null
   const hit = (i: number, el: Element) => {
@@ -29,7 +29,7 @@ export function MineFace({ g }: { g: Game }) {
   return <section className="craft" ref={ref}>
     <h2><span>{v.vault ? tr('Vault, floor {n}', { n: v.floor }) : tr('Floor {n}', { n: v.floor })}</span><Ask say={tr('How digging works')} title={tr('Read the rock')} tip={<Gives list={[{ art: <span className="around">{Array.from({ length: 9 }, (_, i) => <i key={i} className={i === 4 ? 'mid' : i === 2 || i === 3 ? 'hit' : ''}>{i === 4 && 2}</i>)}</span>, big: tr('Two finds'), small: tr('hidden right around it') }, { art: <ItemIcon id="draft" size={44} />, big: tr('A draft'), small: tr('the way down is next to it') }, { art: <ItemIcon id="mat-ore" size={44} />, big: `+${pct(TUNING.dig.deeper)}`, small: tr('ore with each floor') }]} />} /></h2>
     <div className="gauge"><span className={v.strikes ? 'have' : ''}><ItemIcon id="tool-mine" size={30} />{tr('{n} strike|{n} strikes', { n: v.strikes })}</span><span>{v.left ? tr('{n} find hidden|{n} finds hidden', { n: v.left }) : tr('Nothing left here')}</span></div>
-    <div className="rockface" role="group" aria-label={tr('Floor {n}', { n: v.floor })} style={{ gridTemplateColumns: `repeat(${SIDE}, minmax(0, 1fr))` }}>{v.spots.map((s, i) => {
+    <div className="rockface" role="group" aria-label={tr('Floor {n}', { n: v.floor })} style={{ gridTemplateColumns: `repeat(${SIDE}, minmax(0, 1fr))`, '--rock': `url(${rockOf(spot)})` } as React.CSSProperties}>{v.spots.map((s, i) => {
       const where = tr('row {n}, block {k}', { n: Math.floor(i / SIDE) + 1, k: i % SIDE + 1 })
       return s.broken ? <div key={i} className={`dug ${s.block}`} role="img" aria-label={[FOUND[s.block!], where, tr('{n} find near|{n} finds near', { n: s.near }), s.draft && tr('a draft')].filter(Boolean).join(', ')}>
         {s.block === 'vein' && <ItemIcon id="mat-ore" size={38} />}{s.block === 'geode' && <ItemIcon id={`stone-${s.stone}`} size={42} />}{s.block === 'down' && <ItemIcon id="way" size={44} />}

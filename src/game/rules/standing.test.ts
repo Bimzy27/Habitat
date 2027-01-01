@@ -23,6 +23,6 @@ describe('what others see', () => {
     const p = readPlayer({ name: 'Odd', race: 'dragon', side: 'maw', style: 'x', level: -4, book: 37, power: 'lots', streak: Infinity, worn: { weapon: 'constructor', head: 'dawn', off: 'of-kite', nope: 'dawn', as: 'dawn' }, me: 'yes' })!
     expect(p).toMatchObject({ race: 'orc', side: 'maw', level: 1, power: 0, streak: 0, book: 25, me: false, worn: { off: 'of-kite' } }); expect(Object.values(p.worn).every(i => ITEM[i!])).toBe(true)
   })
-  it('shows a people it does not know yet as the first of that side, and whether it is a man or a woman', () => { const p = (x: object) => readPlayer({ name: 'Odd', ...x })!; expect(p({ race: 'troll', side: 'maw', worn: { as: 'f' } })).toMatchObject({ race: 'orc', worn: { as: 'f' } }); expect(p({ race: 'troll' }).race).toBe('human'); expect(p({ race: 'elf', side: 'maw' }).side).toBe('dawn') })
+  it('shows a people it does not know yet as the first of that side, and whether it is a man or a woman', () => { const p = (x: object) => readPlayer({ name: 'Odd', ...x })!; expect(p({ race: 'centaur', side: 'maw', worn: { as: 'f' } })).toMatchObject({ race: 'orc', worn: { as: 'f' } }); expect(p({ race: 'centaur' }).race).toBe('human'); expect(p({ race: 'elf', side: 'maw' }).side).toBe('dawn') })
   it('puts the bow of an older app where bows go now', () => { expect(readPlayer({ name: 'Odd', race: 'elf', worn: { weapon: 'bo-long' } })!.worn).toEqual({ ranged: 'bo-long' }) })
 })

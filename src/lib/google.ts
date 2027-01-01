@@ -2,7 +2,7 @@ import { App as Native } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { CLOUD_KEY, CLOUD_URL, GOOGLE_CLIENT, comeBack } from './cloudConfig'
-import { GoogleAccount, isAndroid, isPhone } from './native'
+import { GoogleAccount, isAndroid, isPhone, onOpened } from './native'
 
 /**
  * Signing in with a Google account. On the web Google opens in place of the page and comes back to it. On Android the phone offers its own
@@ -63,7 +63,7 @@ async function arrived(url: string, db: SupabaseClient, trouble: (e: unknown) =>
 /** Listens for the way back from the browser. Android may have closed the app in the meantime, so the address it was opened with counts too. */
 export function listenForGoogle(db: SupabaseClient, trouble: (e: unknown) => void) {
   if (!isPhone) return
-  Native.addListener('appUrlOpen', o => { arrived(o.url, db, trouble) })
+  onOpened(url => { arrived(url, db, trouble) })
   Native.getLaunchUrl().then(o => { if (o?.url) arrived(o.url, db, trouble) }).catch(() => {})
   // Closed without choosing an account. This can also come just before the address does, so it waits a moment.
   Browser.addListener('browserFinished', () => { const w = waiting; setTimeout(() => { if (w && waiting === w) { waiting = null; w.ok(false) } }, 1500) }).catch(() => {})

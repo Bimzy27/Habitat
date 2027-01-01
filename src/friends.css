@@ -13,3 +13,6 @@
 .prow.stack { display: grid; gap: 8px; }
 html[data-big] :is(.palrow, .pals li > button:not(.btn), .shown li) { flex-wrap: wrap; } html[data-big] .palname { flex: 1 1 60%; }
 @media (min-width: 1000px) { .friends .pals { grid-template-columns: repeat(2, minmax(0, 1fr)); } .friends > .btn.full { width: auto; justify-self: start; } .friends .plainlist { max-width: 560px; } }
+
+/* One's own code, to read out to a friend. */
+.owncode { margin: 0; text-align: center; color: var(--ink-2); } .owncode b { margin-left: 6px; font: 700 1.25rem/1.2 var(--head); letter-spacing: .06em; color: var(--ink); user-select: all; }

@@ -172,7 +172,7 @@ restarts
 wait_for "0 of 3 habits done"; shot 2-today
 mem() { echo "MEM $1: $(adb shell dumpsys meminfo "$APP" | grep -E "TOTAL PSS|TOTAL RSS" | tr -s ' ') | $(adb shell cat /proc/meminfo | grep -E "MemTotal|MemAvailable" | tr -s ' \n' ' ')"; }
 if [ "$PART" != widget ]; then
-go "Settings" "Create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
+go "Settings" "Sign in or create account"; wait_for "Health Connect"; sleep 3; shot 3-settings
 wait_for 'text="On"' # access to app usage was seen. Health Connect has the same word, but is not connected here
 adb shell input keyevent KEYCODE_BACK; wait_for "Stretch"
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"
@@ -198,7 +198,7 @@ onscreen() { screen | grep -oE "text=\"$1\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9
 # Android can start the app again at any moment, when a part of the phone it uses was updated. That ends on the first screen, so then it goes back.
 asked() {
   if ! screen | grep -qF "Add to home screen"; then
-    go "Settings" "Create account"
+    go "Settings" "Sign in or create account"
     for _ in $(seq 8); do y=$(onscreen "Add to home screen"); if [ -n "$y" ] && [ "$y" -gt 300 ] && [ "$y" -lt 2050 ]; then break; fi; adb shell input swipe 500 1700 500 900 600; sleep 1; done
   fi
   tap_if "Add to home screen" 3 || return 1

@@ -47,6 +47,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | Hero, items, saved data | `npm run smoke -- --walk old` | an old save has to carry over |
 | Making, changing, linking or deleting habits, and what is tracked beside them (`lib/extras.ts`) | `npm run smoke -- --walk habits` | `shots/habit-*.png`, `extras-*.png` |
 | Timed habits (`lib/timer.ts`, `components/Timer.tsx`, `TimeIt.tsx`), reminders | `npm run smoke -- --walk timer --narrow --big` | `shots/timer-*.png` |
+| Being told about a new version (`lib/upgrade.ts`, `components/Upgrade.tsx`) | `npm run smoke -- --walk upgrade --narrow --big`, and `--play` | `shots/upgrade-*.png`. Play's own card only shows in a copy installed from Google Play |
 | `src/widget`, food by photo or voice | `npm run smoke -- --walk android` | `shots/widget.png` |
 | `game/art/show*`, `reel.js`, `ui/live.ts`, effects | `npm run smoke -- --walk speed` (16 s) | the numbers it prints, about 5 ms of scripts a second is normal |
 | Dungeons and the raid | `npm run smoke -- --walk dungeons`, the boss fight also `npm run art -- duel` | `shots/dungeon*.png`, `art-duel*.png`. It uses a pretend account service |
@@ -180,6 +181,9 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
   - Whoever can sign in with Google must be able to sign in with Apple (`lib/apple.ts`), and the account can be deleted in the app. Both are Apple's rules.
   - `lib/safe.ts` keeps a second copy of the save in a file, because iOS may throw away what a web page stored. It is read only when the database is empty.
   - Our own Swift is all in `ios/App/App/Shell.swift`. Why the app asks for the microphone stands in `*.lproj/InfoPlist.strings`, in all 16 languages. A new Capacitor package has to be named in `includePlugins` in `capacitor.config.json`, or it is missing on the iPhone. The one for health stays out: Apple asks about anything that links HealthKit.
+- `src/lib/upgrade.ts` (`components/Upgrade.tsx`, `AppUpdatePlugin.java`) tells about a newer version when the app is opened or comes back, asked for by the owner. Rules to keep:
+  - Each copy asks only the place it came from: Google Play through its in-app updates (the flexible kind: Play's card asks, a bar offers the restart once it is downloaded), the APK asks GitHub, the website its own `version.txt`. Play can be days behind, so that copy never hears of a version from elsewhere. The iPhone app says nothing.
+  - After an offer it is quiet for a day, and nobody is ever forced. It waits until no sheet is open, and saves before it restarts.
 - `src/lib/rating.ts` asks for a rating with Google Play's own card (`RatingPlugin.java`), only in the version from Google Play and only after the chest of a boss, from three full days on, three times at most with 120 days between. Google's rules: no question of our own before the card (such as "do you like it?"), no button that opens it, nothing given for a rating.
 - `src/lib/sound.ts` everything that is heard. `sfx('coin')` plays a sound, `ui/Music.tsx` picks the track. Rules to keep:
   - Habits stay calm: no music there and no clatter from the fight, only what is worth a sound (a habit done, a level, a boss that falls: `BIG`). The owner found more than that obnoxious: finishing any habit is the same one quiet note, never one per habit, and nothing of the fight on top.

@@ -25,6 +25,7 @@
      npm run smoke -- --walk invite  inviting friends: the packs and the nameplate in the test lab, then arriving through a link, with a pretend account service
      npm run smoke -- --walk rivals  the rivals: a duel that waits, the fight, the third win and its trophy, in the test lab
      npm run smoke -- --walk pets    goals and riddles, meeting a new pet, treats, and each pet in the fight, in the test lab
+     npm run smoke -- --walk upgrade being told about a newer version: on the website and in the APK, with --play in the version from Google Play
      npm run smoke -- --walk google  signing in with Google on the web and on a pretend phone, with a pretend account service
      npm run smoke -- --walk iphone  what is different in the iPhone app: Apple's sign-in, reminders, voice, sharing, and the second copy of the save
      npm run smoke -- --walk move    from the old address of the website to streakbound.com, with the save
@@ -869,6 +870,24 @@ const WALKS = {
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')) }); await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('pretend-files:'))); await pause(500)
     const kept = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('pretend-files:'))); check(kept.every(([k]) => k.includes('LIBRARY_NO_CLOUD')), 'The second copy would go to iCloud: ' + kept.map(k => k[0])); check(!/claudeKey":"\w/.test(kept[0][1]), 'A key is in the second copy')
     await page.goto('about:blank'); await page.goto(url + 'icon-192.png'); await page.evaluate(() => new Promise((r, no) => { const d = indexedDB.deleteDatabase('streakbound'); d.onsuccess = r; d.onerror = d.onblocked = no })); await page.goto(url); await page.getByText('Stretch').first().waitFor(); check(!await page.getByRole('heading', { name: 'Create your hero' }).count(), 'The hero did not come back'); await pause(3000); await fighting('after the save came back'); log('the save came back from the second copy')
+  },
+  /** Each copy hears of a newer version from where it came from. */
+  async upgrade() {
+    const back = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))), bar = page.locator('.update'), play = !!arg('play'), asked = { site: 0, github: 0 }, forget = () => page.evaluate(() => localStorage.removeItem('streakbound-update-asked'))
+    let site = '<!doctype html>'; await page.route('**/version.txt', r => { asked.site++; return r.fulfill({ body: site }) }); await page.route(/api\.github\.com/, r => { asked.github++; return r.fulfill({ json: { tag_name: 'v9.9.9', body: '', assets: [{ name: 'Streakbound.apk', browser_download_url: 'https://example.com/Streakbound.apk' }] } }) })
+    if (!play) {
+      await start(); await pause(2000); check(asked.site > 0 && !await bar.count(), 'The website calls a page that is no version an update'); site = '9.9.9\n'; await page.reload(); await bar.waitFor(); await look('upgrade-site'); await tab('Game'); await bar.waitFor(); await pause(1500); await look('upgrade-site-game')
+      await Promise.all([page.waitForEvent('load'), button('Reload').click()]); await bar.waitFor(); await button('Later').click(); await page.reload(); await pause(2500); check(!await bar.count(), 'The website asks again right after "Later"'); check(!asked.github, 'The website asked GitHub'); log('the website'); await forget()
+    }
+    const site0 = asked.site; await page.addInitScript({ content: readFileSync('tools/fake-android.js', 'utf8') })
+    if (play) {
+      await page.addInitScript(() => { W.play = sessionStorage.getItem('play') }); await start(); await pause(2500); check(!await page.evaluate(() => W.offers), 'Play was asked for its card without an update')
+      await page.evaluate(() => { W.play = 'available' }); await back(); await page.waitForFunction(() => W.offers === 1); await back(); await pause(2500); check(await page.evaluate(() => W.offers) === 1, "Play's card comes twice in a day"); check(!await bar.count(), 'It asks for a restart before the download is done')
+      await page.evaluate(() => { W.play = 'ready'; downloaded() }); await bar.waitFor(); await look('upgrade-play'); await button('Later').click(); await back(); await pause(500); check(!await bar.count(), 'It asks for the restart again right after "Later"')
+      await page.evaluate(() => sessionStorage.setItem('play', 'ready')); await page.reload(); await bar.waitFor(); await button('Restart').click(); await page.waitForFunction(() => W.finished); check(!asked.github && asked.site === site0, 'The version from Google Play asked somewhere else than Play')
+    } else {
+      await page.reload(); await page.getByRole('heading', { name: 'A new version is here' }).waitFor(); await pause(400); await look('upgrade-apk'); await button('Download').click(); await page.waitForFunction(() => W.opened === 'https://example.com/Streakbound.apk'); await page.reload(); await pause(4000); check(!await page.getByRole('heading', { name: 'A new version is here' }).count(), 'The APK asks again right after the download'); check(asked.site === site0, 'The APK asked the website'); check(!await page.evaluate(() => W.offers), 'The APK asked Google Play')
+    }
   },
   async android() {
     await page.addInitScript({ content: readFileSync('tools/fake-android.js', 'utf8') }); await start(); const snap = () => page.evaluate(() => W.snap); check((await snap())?.days[0].habits.length === 3, 'The widget got no habits'); check((await snap()).words.food === 'Log food', 'The food buttons on the widget do not say what they are for')

@@ -6,6 +6,7 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def androidxCredentialsVersion = rootProject.ext.androidxCredentialsVersion
 def googleIdVersion = rootProject.ext.googleIdVersion
 def playReviewVersion = rootProject.ext.playReviewVersion
+def playUpdateVersion = rootProject.ext.playUpdateVersion
 def installReferrerVersion = rootProject.ext.installReferrerVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
@@ -71,6 +72,8 @@ dependencies {
     implementation "com.google.android.libraries.identity.googleid:googleid:$googleIdVersion"
     // Google Play's own card for a rating (RatingPlugin).
     implementation "com.google.android.play:review:$playReviewVersion"
+    // Google Play's own in-app update (AppUpdatePlugin).
+    implementation "com.google.android.play:app-update:$playUpdateVersion"
     // Which invite link led to an install from Google Play (ReferrerPlugin).
     implementation "com.android.installreferrer:installreferrer:$installReferrerVersion"
     testImplementation "junit:junit:$junitVersion"

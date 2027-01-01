@@ -13,6 +13,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetPlugin.class);
         registerPlugin(GoogleAccountPlugin.class);
         registerPlugin(RatingPlugin.class);
+        registerPlugin(AppUpdatePlugin.class);
         registerPlugin(ReferrerPlugin.class);
         // Opened again from the list of recent apps, or brought back by Android, it still carries the link that started it. That one was dealt with long ago.
         Intent from = getIntent();

@@ -20,8 +20,8 @@ const down = (g: Game) => descend(open(g, 'down'))
 
 describe('items that are chased', () => {
   it('are never in a chest or in the bag, and never change his Power', () => {
-    expect(HUNTED).toHaveLength(36); expect(ITEMS.some(i => HUNTED.includes(i))).toBe(false); const g = hero(), all = chaseAll(g, true); expect(chasedOf(all).size).toBe(36); expect(chasedOf(g).size).toBe(0); expect([...ownedItems(all)]).toEqual([...ownedItems(g)]); expect(give(g, ['he-vein'])).toBe(g)
-    const on = dress(dress(all, 'head', 'he-vein'), 'ranged', 'bo-wreck'); expect(lookOf(on)).toMatchObject({ head: 'he-vein', ranged: 'bo-wreck' }); expect(power(on)).toBe(power(all)); expect(dress(g, 'head', 'he-vein')).toBe(g); expect(looksOf(all, new Set()).size).toBe(36); expect(looksFor(all, ownedItems(all), 'head').filter(x => x.has).map(x => x.id)).toEqual(expect.arrayContaining(['he-vein', 'he-amber', 'he-wreck']))
+    expect(HUNTED).toHaveLength(152); expect(ITEMS.some(i => HUNTED.includes(i))).toBe(false); const g = hero(), all = chaseAll(g, true); expect(chasedOf(all).size).toBe(152); expect(chasedOf(g).size).toBe(0); expect([...ownedItems(all)]).toEqual([...ownedItems(g)]); expect(give(g, ['he-vein'])).toBe(g)
+    const on = dress(dress(all, 'head', 'he-vein'), 'ranged', 'bo-wreck'); expect(lookOf(on)).toMatchObject({ head: 'he-vein', ranged: 'bo-wreck' }); expect(power(on)).toBe(power(all)); expect(dress(g, 'head', 'he-vein')).toBe(g); expect(looksOf(all, new Set()).size).toBe(152); expect(looksFor(all, ownedItems(all), 'head').filter(x => x.has).map(x => x.id)).toEqual(expect.arrayContaining(['he-vein', 'he-amber', 'he-wreck']))
   })
   it('mining: a piece lies on the next floor, the numbers count it, and one left behind waits below', () => {
     const g = hero(); expect(faceOf(g, 4)).not.toContain('piece'); const a = down(g), at = faceOf(a, 5).indexOf('piece'), was = faceOf({ ...a, dig: { ...a.dig!, due: undefined } }, 5); expect(at).toBeGreaterThan(-1); expect(was[at]).toBe('rock'); expect(faceOf(a, 5).filter((b, i) => b !== was[i])).toEqual(['piece'])

@@ -80,11 +80,13 @@ export function marchTo(f: Crew, rate: number, at: number): { g: Game; stop: Sto
 const atGate = (g: Game) => !!g.march && g.march.way.length >= ROWS
 /** One more day outside the walls. Only when it is needed. */
 export const besiege = (f: Pick<Crew, 'g' | 'effort'>): Game => { const { g } = f; return atGate(g) && stepsOf(f) > 0 && siegeLeft(g) > 0 ? { ...g, march: { ...g.march!, spent: g.march!.spent + 1, siege: g.march!.siege + 1 } } : g }
+/** Marches on which he beat a captain on the road, this one too. */
+export const captainsOf = (g: Game) => (g.march?.caps ?? 0) + +(!!g.march && pathOf(g).some(s => s.kind === 'captain'))
 /** Takes the fortress and sets out for the next one. */
 export function storm(f: Crew, rate: number, now: number): { g: Game; fort: number; blows: number[]; haul: Haul } | null {
   const { g } = f, m = g.march; if (!m || !atGate(g) || stepsOf(f) < 1 || siegeLeft(g) > 0) return null
   const haul = { gold: Math.round(rate * M.fortress), mats: goods(f, M.fortress) }
-  return { fort: m.fort, haul, blows: armsOf(pathOf(g), m.siege + extra(g)).blows, g: { ...paid(g, haul), march: { ...m, spent: m.spent + 1, fort: m.fort + 1, way: [], siege: 0, won: [...m.won ?? [], now] } } }
+  return { fort: m.fort, haul, blows: armsOf(pathOf(g), m.siege + extra(g)).blows, g: { ...paid(g, haul), march: { ...m, spent: m.spent + 1, fort: m.fort + 1, way: [], siege: 0, won: [...m.won ?? [], now], caps: captainsOf(g) } } }
 }
 /** Uses every step on the road that looks best from where he stands: what makes him strong at the end first, then a captain. */
 export function marchAll(f: Crew, rate: number, now: number): Game {
@@ -103,5 +105,5 @@ export const holderOf = (f: Fortress) => REALMS[f.realm].bosses[2]
 export function joinMarch(a: March | null | undefined, b: March | null | undefined): March | null {
   if (!a || !b) return a ?? b ?? null
   const far = b.fort - a.fort || b.way.length - a.way.length || b.siege - a.siege || a.way.join().localeCompare(b.way.join()), top = far > 0 ? b : a
-  return { ...top, from: Math.min(a.from, b.from), spent: Math.max(a.spent, b.spent) }
+  const caps = Math.max(a.caps ?? 0, b.caps ?? 0); return { ...top, from: Math.min(a.from, b.from), spent: Math.max(a.spent, b.spent), ...(caps && { caps }) }
 }

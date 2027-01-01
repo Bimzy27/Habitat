@@ -78,7 +78,7 @@ export interface Chapter { c: number; f: number; d: number; v: string[] }
 /** Dungeons. from: the effort from which keys are counted, spent: keys used, runs: those of the last weeks, weeks: how the ones that are over ended, s the share of the boss and w whether his side won. */
 export interface Delve { from: number; spent: number; runs: { at: number; door: number; score: number }[]; weeks?: Record<string, { s: number; w: number }> }
 /** The Long March. from: the effort from which steps are counted, spent: steps used, fort: fortresses taken, way: the stop taken in each row of the map he is on, siege: days outside the walls, won: when each fortress fell. */
-export interface March { from: number; spent: number; fort: number; way: number[]; siege: number; won?: number[] }
+export interface March { from: number; spent: number; fort: number; way: number[]; siege: number; won?: number[]; /** marches that are over on which he beat a captain */ caps?: number }
 /** The Oath Weapon. kind: the one he is forging, step: steps finished, from: the effort from which its days are counted, base and at: how often the deed had been done and what time it was when the step began, met: it has been done since. done: the finished ones with their names. hide: he shows his real weapons, from before there was a wardrobe. */
 export interface Oath { kind: string; step: number; from: number; base: number; at: number; met?: 1; hide?: 1; done: Partial<Record<'blade' | 'bow' | 'staff', { name: number; at: number }>> }
 /** The artifact weapon. kind: axe, bow or staff, from: the effort from which its level is counted, tree: points by talent, swaps: how often it became another one, each time for a streak pause. */
@@ -137,6 +137,8 @@ export interface Game {
   oath: Oath | null // the Oath Weapon
   artifact: Artifact | null // the artifact weapon, empty until he takes one (artifact.ts)
   looks: Looks | null // the wardrobe: what he shows over his gear
+  finds?: Record<string, number> // chased items found outside the professions, and when (quests.ts)
+  hints?: Record<string, number> // the little that secret items have to remember
   rivals: Rivals | null // the champions of the other side
   weekly: Weekly | null // the weekly challenge and its sigils
   pets: Pets | null // empty until the first one is found

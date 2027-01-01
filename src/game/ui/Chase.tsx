@@ -1,32 +1,62 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Moon } from 'lucide-react'
 import { Ask, Gives } from '../../components/Hint'
 import { burst, party } from '../../components/juice'
 import { Sheet } from '../../components/ui'
-import { agedLeft, aim, canCut, chasedOf, chaseOf, chestsUp, cut, nearTo, RECIPES, SETS } from '../rules/chase'
+import { agedLeft, aim, canCut, chasedOf, chaseOf, chestsUp, cut, GIFTS, nearTo, RECIPES, SETS } from '../rules/chase'
+import { gather } from '../rules/layers'
+import { questOf, type Seeker, veiled } from '../rules/quests'
+import { streaksOf } from '../rules/signals'
+import { says } from '../rules/tree'
+import { HabitIcon } from '../../components/ui'
+import { get } from '../../lib/store'
+import { today } from '../../lib/dates'
 import { WOOD } from '../rules/grove'
 import { type ChaseId, CHASED, slotsFor } from '../rules/items'
 import { TRADE } from '../rules/trades'
 import { TUNING } from '../rules/tuning'
 import { dress, lookOf, seenAt } from '../rules/wardrobe'
-import type { Game, Item, View } from '../rules/types'
+import type { Game, Item, TradeId, View } from '../rules/types'
 import { Bar, ItemIcon, PixelButton, Portrait, RARITY, tint } from './bits'
 import { FOCUS, stanceFor } from './Items'
 import { play, useArt } from './useGame'
 import { sfx, soon } from '../../lib/sound'
-import { locale, tr } from '../../lib/words'
+import { locale, pct, tr } from '../../lib/words'
 import './chase.css'
 
 const C = TUNING.chase, at = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(locale, { hour: 'numeric' }), HOURS = C.fish.hours.map(([a, b]) => `${at(a)} – ${at(b)}`)
+type Tips = Parameters<typeof Gives>[0]['list']
+const tip = (id: string, big: string, small: string) => ({ art: <ItemIcon id={id} size={46} />, big, small })
 /** How each set is found, in pictures. */
-const HOW: Record<ChaseId, () => Parameters<typeof Gives>[0]['list']> = {
-  mine: () => [{ art: <ItemIcon id={CHASED.mine[0].id} size={46} />, big: tr('{n} pieces', { n: C.mine.pieces }), small: tr('make one item') }, { art: <ItemIcon id="way" size={44} />, big: tr('Go deeper'), small: tr('a floor hides one now and then') }],
+const HOW: Record<ChaseId, () => Tips> = {
+  mine: () => [tip(CHASED.mine[0].id, tr('{n} pieces', { n: C.mine.pieces }), tr('make one item')), { art: <ItemIcon id="way" size={44} />, big: tr('Go deeper'), small: tr('a floor hides one now and then') }],
   wood: () => [{ art: <ItemIcon id="tree-oak-ancient" size={48} />, big: tr('Ancient'), small: tr('let trees stand, then fell them') }, { art: <ItemIcon id="heartwood" size={44} />, big: tr('Carve'), small: tr('the item you like best') }],
-  fish: () => [{ art: <ItemIcon id="tool-fish" size={46} />, big: tr('Perfect pull'), small: tr('brings a chest closer') }, { art: <Moon size={40} aria-hidden />, big: tr('Dawn and dusk'), small: HOURS.join(', ') }]
+  fish: () => [tip('tool-fish', tr('Perfect pull'), tr('brings a chest closer')), { art: <Moon size={40} aria-hidden />, big: tr('Dawn and dusk'), small: HOURS.join(', ') }],
+  hunt: () => [tip('layer-hunt', tr('Highest rank'), tr('each enemy leaves one item'))],
+  delve: () => [tip('layer-dungeons', tr('A strong run'), tr('each door hides its own')), tip('relic-tooth', tr('The boss of the week'), tr('one more item each week you fight it'))],
+  pets: () => [tip('treat', tr('Level {n}', { n: TUNING.quests.pet }), tr('each pet brings you something')), tip('layer-pets', tr('Last form'), tr('and something better'))],
+  streak: () => [{ art: <HabitIcon name="tab-today" size={46} />, big: tr('One habit, day after day'), small: tr('what you found stays when a streak ends') }],
+  march: () => [tip('layer-march', tr('Take a fortress'), tr('each holds one item')), tip('relic-horn', tr('Beat a captain'), tr('one more item for each march'))],
+  rivals: () => [tip('layer-rivals', tr('First win'), tr('brings you their helmet')), tip('rival-5', tr('Beaten for good'), tr('brings you their weapon'))],
+  feathers: () => [tip('ascension', tr('Full ascension'), tr('brings one item each time')), tip('of-tome', tr('Kept vows'), tr('bring the last three'))],
+  weekly: () => [tip('sigil-wolf', tr('Different sigils'), tr('every second one brings a cloak'))],
+  secret: () => [tip('layer-wardrobe', tr('Only a riddle'), tr('try everything, in any part of the game'))]
 }
+/** The page each set belongs to, and the picture of the set. */
+const PAGE: Record<Exclude<ChaseId, TradeId>, [icon: string, name: string, front: string]> = {
+  hunt: ['layer-hunt', tr('Bestiary'), 'he-fang'], delve: ['layer-dungeons', tr('Dungeons'), 'he-jail'], pets: ['layer-pets', tr('Pets'), 'ne-tusk'], streak: ['tab', tr('Streaks'), 'he-link'], march: ['layer-march', tr('The Long March'), 'he-siege'],
+  rivals: ['layer-rivals', tr('Rivals'), 'he-horn'], feathers: ['ascension', tr('Ascension'), 'he-sky'], weekly: ['layer-spirit', tr('Weekly challenge'), 'ba-wolf'], secret: ['layer-wardrobe', tr('Wardrobe'), 'layer-wardrobe']
+}
+const crafted = (set: ChaseId): set is TradeId => set in TRADE
+/** What the rules need to know how far one is. Streaks are only worked out when something asks for them. */
+const seeker = (g: Game): Seeker => { let l: ReturnType<typeof streaksOf> | null = null; return { f: gather(g, today()), streaks: () => l ??= streaksOf(get()) } }
+/** What a finished set gives. */
+const gives = (set: ChaseId) => { const k = GIFTS[set], n = TUNING.quests.gift; return !k ? '' : k === 'hunter' ? tr('Realm enemies leave {p} more spoils', { p: pct(n) }) : says(k, n) }
 /** What is still missing for one of them. */
 function Needs({ g, item }: { g: Game; item: Item }) {
-  const { set, n } = chaseOf(item.id)!, has = chasedOf(g).has(item.id), before = CHASED[set][n - 1]; if (has) return null
+  const { set, n } = chaseOf(item.id)!, has = chasedOf(g).has(item.id), before = CHASED[set][n - 1], q = questOf(seeker(g), item.id)
+  if (q) return q.riddle ? <p className="c-riddle">{q.riddle}</p> : <><p className={'c-deed' + (has ? ' on' : '')}>{has && <Check size={22} strokeWidth={4} aria-hidden />}{q.says}</p>{!has && q.goal.of > 1 && <div className="closer"><Bar kind="xp" value={q.goal.n} max={q.goal.of} label={q.says} /><b>{q.goal.n}/{q.goal.of}</b></div>}</>
+  if (has) return null
   if (set === 'wood') { const o = g.grove, r = RECIPES[item.id], row = [...r.trees.map(t => ({ id: `tree-${t.k}-ancient`, name: tr('Ancient {tree}', { tree: WOOD[t.k].name }), have: o ? agedLeft(o, t.k) : 0, need: t.n })), { id: 'heartwood', name: tr('Heartwood'), have: o?.heart ?? 0, need: r.heart }]
     return <ul className="needs">{row.map(x => <li key={x.id} className={x.have >= x.need ? 'on' : ''}><ItemIcon id={x.id} size={46} /><span>{x.name}</span><b>{Math.min(x.have, x.need)}/{x.need}</b></li>)}</ul> }
   if (before && !chasedOf(g).has(before.id)) return <p className="after"><ItemIcon id={before.id} size={40} hidden />{tr('Comes after {what}', { what: before.name })}</p>
@@ -38,24 +68,26 @@ export function ChaseSheet({ g, v, item, motion, fresh, onClose }: { g: Game; v:
   const { set, n } = chaseOf(item.id)!, art = useArt(), slot = slotsFor(item)[0], has = chasedOf(g).has(item.id), shown = seenAt(g, slot) === item.id, look = { ...lookOf(g), [slot]: item.id }, ref = useRef<HTMLDivElement>(null)
   useEffect(() => { if (fresh) { sfx('found-3'); burst(ref.current, { n: 26, reach: 130, size: 20, ring: true }); party(ref.current) } }, [fresh])
   if (look.oath) { const mine = { weapon: 'blade', ranged: 'bow', magic: 'staff' }[slot as 'weapon']; if (mine) look.oath = look.oath.split(' ').filter(x => !x.startsWith(mine)).join(' ') || undefined }
+  if (veiled(g, item.id)) return <Sheet title={tr('Still a secret')} onClose={onClose} foot={<div className="game prow" style={tint(art, v.realm)}><PixelButton main onClick={onClose}>{tr('Close')}</PixelButton></div>}><div className="game itemview chased" style={tint(art, v.realm)}><b className="c-dark" aria-hidden>?</b><Needs g={g} item={item} /></div></Sheet>
   const foot = <div className="game prow" style={tint(art, v.realm)}>
     {has ? shown ? <PixelButton main onClick={onClose}>{tr('Close')}</PixelButton> : <PixelButton main onClick={() => { play(x => dress(x, slot, item.id)); sfx('equip'); onClose() }}>{tr('Wear this look')}</PixelButton>
       : set === 'wood' && g.grove ? <><PixelButton main spark disabled={!canCut(g, item.id)} onClick={() => play(x => cut(x, item.id))}>{tr('Carve it')}</PixelButton>{!canCut(g, item.id) && <PixelButton onClick={() => play(x => aim(x, item.id))}>{g.grove.aim === item.id ? tr('Stop saving up') : tr('Save up for it')}</PixelButton>}</> : <PixelButton main onClick={onClose}>{tr('Close')}</PixelButton>}</div>
   return <Sheet title={item.name} onClose={onClose} foot={foot}><div className="game itemview chased" ref={ref} style={{ ...tint(art, v.realm), ['--r' as string]: RARITY[item.rarity].color }}>
     <Portrait className="big-hero" worn={look} stance={stanceFor(item, look)} race={g.race} realm={v.realm} tier={v.tier} shot={FOCUS[item.slot]} motion={motion} label={tr('Your hero with {what}', { what: item.name })} cheer={+has} />
-    <p className="whence"><ItemIcon id={`tool-${set}`} size={30} />{TRADE[set].name}<span>{n + 1}/{CHASED[set].length}</span></p>
+    <p className="whence">{set === 'streak' ? <HabitIcon name="tab-today" size={28} /> : <ItemIcon id={crafted(set) ? `tool-${set}` : PAGE[set][0]} size={30} />}{crafted(set) ? TRADE[set].name : PAGE[set][1]}<span>{n + 1}/{CHASED[set].length}</span></p>
     <Needs g={g} item={item} />
     <p className="saying">{item.note ?? SETS[set].about}</p>
     {!has && g.grove?.aim === item.id && <p className="dim">{tr('The trees it needs are left to grow ancient when you let the grove be tended for you.')}</p>}
   </div></Sheet>
 }
-/** All twelve of a set on the page of their profession. A new one opens by itself the moment it is found. */
+/** All of a set on the page they belong to. A new one from a profession opens by itself the moment it is found. The others turn up in the middle of something else, so there a toast says it (Keeper). */
 export function Chase({ g, v, set, motion }: { g: Game; v: View; set: ChaseId; motion: boolean }) {
-  const has = chasedOf(g), list = CHASED[set], n = list.filter(i => has.has(i.id)).length, [item, setItem] = useState<Item | null>(null), [fresh, setFresh] = useState(false), was = useRef(has)
+  const has = chasedOf(g), list = CHASED[set], n = list.filter(i => has.has(i.id)).length, [item, setItem] = useState<Item | null>(null), [fresh, setFresh] = useState(false), was = useRef(has), k = useMemo(() => seeker(g), [g]), gift = gives(set)
   useEffect(() => soon('found-3', 'equip'), [])
-  useEffect(() => { const got = list.find(i => has.has(i.id) && !was.current.has(i.id)); was.current = has; if (!got) return; const t = setTimeout(() => { setFresh(true); setItem(got) }, set === 'wood' ? 0 : 1100); return () => clearTimeout(t) }, [n])
-  return <section className="chase"><h2><ItemIcon id={list[10].id} size={32} /><span>{SETS[set].name}</span><small>{n}/{list.length}</small><Ask say={`${SETS[set].name}, ${tr('How it works')}`} title={SETS[set].name} tip={<Gives list={HOW[set]()} />} /></h2>
-    <div className="twelve">{list.map(i => { const got = has.has(i.id), part = nearTo(g, i.id), ready = canCut(g, i.id); return <button key={i.id} className={got ? 'has' : ready ? 'ready' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color, ['--part' as string]: part }} aria-label={got ? i.name : ready ? `${i.name}, ${tr('Carve it')}` : tr('{what}, not found yet', { what: i.name })} onClick={() => { setFresh(false); setItem(i) }}><ItemIcon id={i.id} size={46} hidden={!got} />{got && seenAt(g, slotsFor(i)[0]) === i.id && <Check size={16} strokeWidth={4} aria-hidden />}{!got && part > 0 && <i aria-hidden />}{g.grove?.aim === i.id && <em aria-hidden><ItemIcon id="heartwood" size={18} /></em>}</button> })}</div>
+  useEffect(() => { const got = list.find(i => has.has(i.id) && !was.current.has(i.id)); was.current = has; if (!got || !crafted(set)) return; const t = setTimeout(() => { setFresh(true); setItem(got) }, set === 'wood' ? 0 : 1100); return () => clearTimeout(t) }, [n])
+  return <section className="chase"><h2><ItemIcon id={crafted(set) ? list[10].id : PAGE[set][2]} size={32} /><span>{SETS[set].name}</span><small>{n}/{list.length}</small><Ask say={`${SETS[set].name}, ${tr('How it works')}`} title={SETS[set].name} tip={<Gives list={HOW[set]()} />} /></h2>
+    <div className="twelve">{list.map(i => { const got = has.has(i.id), q = questOf(k, i.id), part = q ? q.riddle ? 0 : q.goal.n / q.goal.of : nearTo(g, i.id), dark = veiled(g, i.id), ready = canCut(g, i.id); return <button key={i.id} className={got ? 'has' : ready ? 'ready' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color, ['--part' as string]: part }} aria-label={dark ? tr('Still a secret') : got ? i.name : ready ? `${i.name}, ${tr('Carve it')}` : tr('{what}, not found yet', { what: i.name })} onClick={() => { setFresh(false); setItem(i) }}>{dark ? <b className="c-dark" aria-hidden>?</b> : <ItemIcon id={i.id} size={46} hidden={!got} />}{got && seenAt(g, slotsFor(i)[0]) === i.id && <Check size={16} strokeWidth={4} aria-hidden />}{!got && part > 0 && <i aria-hidden />}{g.grove?.aim === i.id && <em aria-hidden><ItemIcon id="heartwood" size={18} /></em>}</button> })}</div>
+    {gift && <p className={'c-whole' + (n === list.length ? ' on' : '')}>{n === list.length && <Check size={20} strokeWidth={4} aria-hidden />}{tr('All {n}: {what}', { n: list.length, what: gift })}</p>}
     {item && <ChaseSheet g={g} v={v} item={item} motion={motion} fresh={fresh} onClose={() => { setItem(null); setFresh(false) }} />}
   </section>
 }

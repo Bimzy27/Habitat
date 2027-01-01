@@ -14,7 +14,7 @@ import { drop, paintScene, sight, TW } from './scenes.js'
 let shared = null
 const ARTS = import.meta.glob('../../assets/pieces/w-aw-*.webp', { eager: true, query: '?url', import: 'default' }) // the artifact weapons are shown with the painting he holds
 const ITEMS = import.meta.glob('../../assets/items/*.webp', { eager: true, query: '?url', import: 'default' })
-const WORN = import.meta.glob('../../assets/pieces/*-{vein,amber,wreck}.webp', { eager: true, query: '?url', import: 'default' }), MORE = import.meta.glob('../../assets/pieces/{w-bo,w-st,w-wd,of}-*.webp', { eager: true, query: '?url', import: 'default' })
+const WORN = import.meta.glob('../../assets/pieces/*-{vein,amber,wreck,fang,shell,jail,king,link,siege,sky}.webp', { eager: true, query: '?url', import: 'default' }), MORE = import.meta.glob('../../assets/pieces/{w-bo,w-st,w-wd,w-sp,w-ax,w-ma,w-sw,w-pi,w-cl,w-gl,of,ne,he,ba}-*.webp', { eager: true, query: '?url', import: 'default' })
 /** Newer items have no second picture of their own: what is worn or held is shown, so the download stays small. */
 const wornUrl = id => ['w-' + id, id].map(n => WORN[`../../assets/pieces/${n}.webp`] ?? MORE[`../../assets/pieces/${n}.webp`]).find(Boolean)
 /** One item on its own, centred. Items are paintings, everything else is drawn. Tells when it is there. */

@@ -1,3 +1,4 @@
+import { Chase } from './Chase'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import type { State } from '../../lib/types'
@@ -109,6 +110,7 @@ export function Pets({ s, g, v }: { s: State; g: Game; v: View }) {
     </section>
     {found > 0 && <div className="cap treats"><ItemIcon id="treat" size={28} /><b>{tr('{n} treat|{n} treats', { n: v.treats })}</b><Ask say={tr('Where treats come from')} title={tr('Treats')} tip={<Gives list={[{ art: <HabitIcon name="tab-habits" size={44} />, big: tr('Full day'), small: tr('brings {n} treat|brings {n} treats', { n: Math.round(TUNING.fullDay / P.effort) }) }, { art: <ItemIcon id="treat" size={46} />, big: tr('Any pet'), small: tr('grows faster with treats') }, { art: <ItemIcon id="layer-pets" size={46} />, big: tr('Every pet'), small: tr('helps, the one beside you twice') }]} />} /></div>}
     <ul className="pets">{v.pets.map(x => { const a = x.found || x.pet.secret ? null : goal(x), name = x.found || !x.pet.secret ? x.pet.name : tr('Secret pet'); return <li key={x.pet.id}><button className={(x.found ? `has of-${x.pet.id}` : '') + (x.beside ? ' beside' : '')} aria-pressed={x.pet.id === id} onClick={() => { setPick(x.pet.id); scrollTo({ top: 0, behavior: isStill() ? 'auto' : 'smooth' }) }}><Face p={x} size={72} calm /><b>{name}</b>{x.found ? <span className="signs"><Level n={x.level} />{x.next?.can && <em>{tr('Evolve')}</em>}</span> : a ? <small>{num(a.n)}/{num(a.of)}</small> : <small>{tr('Riddle')}</small>}</button></li> })}</ul>
+    <Chase g={g} v={v} set="pets" motion={s.settings.motion} />
     {rose && <Rising p={v.pets.find(x => x.pet.id === rose)!} helps={worth(p.level)} onDone={() => setRose(null)} />}
     {fresh && !rose && <Meeting key={fresh.pet.id} p={fresh} onDone={() => { setPick(fresh.pet.id); play(x => meet(x, fresh.pet.id)) }} />}
   </>

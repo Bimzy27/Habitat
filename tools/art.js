@@ -22,13 +22,13 @@ import { Trove } from '/src/game/ui/trove.ts'
 import { layers } from '/src/game/ui/chest.ts'
 import * as ART from '/src/game/art/index.js'
 import { heroCard } from '/src/game/ui/herocard.tsx'
-import { HUNTED, CHASED, ITEMS as CHESTS, STARTER } from '/src/game/rules/items.ts'
+import { HUNTED, ITEMS as CHESTS, STARTER } from '/src/game/rules/items.ts'
 
 document.body.style.cssText = 'margin:0;background:#8fa3b8;display:flex;flex-wrap:wrap;gap:6px'
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; document.body.append(c); return c }
 const PAINTED = Object.keys(import.meta.glob('/src/assets/items/*.webp')).map(f => f.replace(/.*\/|\.webp/g, '')), some = r => PAINTED.filter(k => r.test(k))
 const ARM = i => ['weapon', 'ranged', 'magic'].includes(i.slot) // whatever the stance, a figure holds it as its weapon
-const ITEMS = [...CHESTS, ...HUNTED]
+const ITEMS = [...CHESTS, ...HUNTED], CHASED_BODIES = HUNTED.filter(i => i.slot === 'body')
 const RACES = ['human', 'dwarf', 'elf', 'orc', 'goblin', 'ogre'], SET = n => Object.fromEntries(ITEMS.filter(i => i.realm === n).map(i => [i.slot === 'ring' ? 'ring1' : i.slot === 'trinket' ? 'trinket1' : ARM(i) ? 'weapon' : i.slot, i.id])), FIRST = [{ weapon: 'runeblade' }, { weapon: 'knight', off: 'of-kite' }, { weapon: 'bo-long' }, { weapon: 'st-moon' }]
 const has = id => ITEMS.some(i => i.id === id), arms = [FIRST[0], FIRST[1], ...['Bow', 'Staff', 'Dagger'].map(t => ({ weapon: ITEMS.find(i => i.type === t && ARM(i) && i.realm === undefined)?.id }))].filter(x => has(x.weapon))
 const hero = (race, gear) => { const f = figure(race, gear); return new URLSearchParams(location.search).has('other') && !f.endsWith('2') ? f + '2' : f }
@@ -71,7 +71,10 @@ const SHOWS = {
   /** Every way to fight. */
   /** The items that are chased: each full set on every people, with its own weapons. */
   chased: async () => {
-    for (const set of Object.values(CHASED)) for (const [n, r] of RACES.entries()) { const c = mk(330, 330), all = Object.fromEntries(set.map(i => [i.slot, i.id])), arms = ['weapon', 'ranged', 'magic'].filter(k => all[k]), gear = { ...all, weapon: all[arms[n % arms.length]] }; await need(heroPieces(hero(r), gear)); const f = new Fight(c, { tier: 1, realm: 1, fixed: 1, app: true, race: r, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [2.2, -4, -76]; f.c.sw = w === 'bow' ? .35 : f.holdAt; f.c.re = w === 'bow' ? 16 : w === 'staff' ? 15 : 9; f.t = 2; f.sc = null; for (let i = 0; i < 40; i++) f.idle(1 / 60); f.draw() }
+    const one = l => Object.fromEntries(l.map(i => [i.slot, i.id])), tail = i => i.id.split('-')[1], sets = [...new Set(CHASED_BODIES.map(tail))], arms = HUNTED.filter(i => ['weapon', 'ranged', 'magic'].includes(i.slot)), of = s => HUNTED.filter(i => i.slot === s && !sets.includes(tail(i))), heads = of('head'), backs = of('back'), necks = of('neck'), offs = HUNTED.filter(i => i.slot === 'off'); let n = 0
+    const draw = async (r, armor) => { const arm = arms[n % arms.length], gear = { ...armor, weapon: arm.id, ...(!arm.two && { off: offs[n % offs.length].id }), neck: necks[n % necks.length].id }; n++; const c = mk(330, 330); await need(heroPieces(hero(r), gear)); const f = new Fight(c, { tier: 1, realm: 1, fixed: 1, app: true, race: r, gear }), w = f.way; f.E = []; f.P = []; f.word = null; f.shot = [2.2, -4, -76]; f.c.sw = w === 'bow' ? .35 : f.holdAt; f.c.re = w === 'bow' ? 16 : w === 'staff' ? 15 : 9; f.t = 2; f.sc = null; for (let i = 0; i < 40; i++) f.idle(1 / 60); f.draw() }
+    for (const t of sets) for (const r of RACES) await draw(r, one(HUNTED.filter(i => tail(i) === t && !['off', 'weapon', 'ranged', 'magic', 'neck'].includes(i.slot))))
+    for (const [i, h] of heads.entries()) await draw(RACES[i % RACES.length], { ...one(HUNTED.filter(x => tail(x) === sets[i])), head: h.id, back: backs[i % backs.length].id })
   },
   /** Every item on every people. */
   worn: async () => {

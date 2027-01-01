@@ -33,7 +33,7 @@ export interface Pet {
 }
 const P = T.pets, crafts = (g: Game) => [g.dig && Object.keys(g.dig.stones).length > 0, (g.grove?.felled ?? 0) > 0, Object.keys(g.water?.log ?? {}).length > 0].filter(Boolean).length
 /** The longest running streak of one habit, against so many days or, for a weekly goal, weeks. */
-const streak = (l: Streak[], days: number, weeks: number): Goal => ({ n: Math.min(days, Math.max(0, ...l.map(s => s.unit === 'day' ? s.best : Math.floor(s.best * days / weeks)))), of: days })
+export const streak = (l: Streak[], days: number, weeks: number): Goal => ({ n: Math.min(days, Math.max(0, ...l.map(s => s.unit === 'day' ? s.best : Math.floor(s.best * days / weeks)))), of: days })
 export const PETS: Pet[] = [
   { id: 'raven', name: tr('Tollbeak'), kind: tr('Raven'), line: tr('Takes a cut of everything.'), goal: tr('Bring down the boss of wave {n}', { n: P.ravenFalls * T.wave.perFall }), way: k => ({ n: Math.min(k.best - 1, P.ravenFalls * T.wave.perFall), of: P.ravenFalls * T.wave.perFall }), love: 'bosses', loves: tr('Grows with every boss you beat'), effect: n => tr('+{p} gold', { p: pct(n * P.gold) }) },
   { id: 'boar', name: tr('Grudge'), kind: tr('War boar'), line: tr('Never lets go of anything.'), goal: tr('Keep one habit for {n} days in a row', { n: P.boarDays }), way: (_, s) => streak(s(), P.boarDays, 2), love: 'full', loves: tr('Grows with every full day of habits'), effect: n => tr('Habits push you {p} further', { p: pct(n * P.surge) }) },

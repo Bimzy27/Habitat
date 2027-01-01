@@ -1,0 +1,128 @@
+<en-US>
+• Everything you find around the game is now real gear: 152 items in twelve sets, with bonuses for wearing 3, 6 or 9 pieces.
+• Heads, helmets and gear now sit right on every hero, man and woman.
+• Whisker and Stoneborn have a new look.
+• Clans are open to heroes of both sides, and a clan’s leader can change its side.
+• Ascension explains itself in plain words.
+• One button to sign in or create your account.
+</en-US>
+<de-DE>
+• Alles, was du im Spiel findest, ist jetzt echte Ausrüstung: 152 Gegenstände in zwölf Sets, mit Boni für 3, 6 oder 9 getragene Teile.
+• Köpfe, Helme und Ausrüstung sitzen jetzt bei allen Helden richtig, ob männlich oder weiblich.
+• Mäuseling und Steinling sehen neu aus.
+• Clans stehen Helden beider Seiten offen, und die Clanleitung kann die Seite wechseln.
+• Der Aufstieg erklärt sich in einfachen Worten.
+• Ein Knopf, um dich anzumelden oder ein Konto zu erstellen.
+</de-DE>
+<es-ES>
+• Todo lo que encuentras por el juego es ahora equipo de verdad: 152 objetos en doce conjuntos, con bonus al llevar 3, 6 o 9 piezas.
+• Cabezas, cascos y equipo encajan bien en cada héroe, masculino o femenino.
+• Bigotes y Pétreo estrenan aspecto.
+• Los clanes admiten héroes de ambos bandos, y quien lidera un clan puede cambiar su bando.
+• La Ascensión se explica con palabras sencillas.
+• Un solo botón para iniciar sesión o crear tu cuenta.
+</es-ES>
+<fr-FR>
+• Tout ce que tu trouves est maintenant un vrai équipement : 152 objets en douze ensembles, avec des bonus dès 3, 6 ou 9 pièces portées.
+• Têtes, casques et équipement sont bien en place sur chaque héros, au masculin comme au féminin.
+• Moustachu et Pétrien ont une nouvelle apparence.
+• Les clans accueillent des héros des deux camps, et la personne qui dirige un clan peut changer son camp.
+• L’Ascension s’explique en mots simples.
+• Un seul bouton pour se connecter ou créer un compte.
+</fr-FR>
+<it-IT>
+• Tutto ciò che trovi nel gioco ora è vero equipaggiamento: 152 oggetti in dodici set, con bonus se indossi 3, 6 o 9 pezzi.
+• Teste, elmi ed equipaggiamento stanno al posto giusto su ogni eroe, al maschile e al femminile.
+• Baffetto e Petrigno hanno un nuovo aspetto.
+• I clan sono aperti agli eroi di entrambe le fazioni, e chi guida un clan può cambiarne la fazione.
+• L’Ascensione si spiega con parole semplici.
+• Un solo pulsante per accedere o creare il tuo account.
+</it-IT>
+<pt-BR>
+• Tudo o que você encontra no jogo agora é equipamento de verdade: 152 itens em doze conjuntos, com bônus ao usar 3, 6 ou 9 peças.
+• Cabeças, elmos e equipamentos agora ficam no lugar em cada herói, no masculino e no feminino.
+• Bigodinho e Pétreo estão de cara nova.
+• Os clãs aceitam heróis dos dois lados, e quem lidera um clã pode mudar o lado dele.
+• A Ascensão se explica em palavras simples.
+• Um só botão para entrar ou criar sua conta.
+</pt-BR>
+<pl-PL>
+• Wszystko, co znajdujesz w grze, to teraz prawdziwy ekwipunek: 152 przedmioty w dwunastu zestawach, z premiami za 3, 6 lub 9 noszonych części.
+• Głowy, hełmy i ekwipunek leżą teraz dobrze na każdym bohaterze, w wersji męskiej i żeńskiej.
+• Wąsik i Kamiennik mają nowy wygląd.
+• Klany są otwarte dla bohaterów obu stron, a osoba prowadząca klan może zmienić jego stronę.
+• Wyniesienie objaśnia się prostymi słowami.
+• Jeden przycisk, by się zalogować lub założyć konto.
+</pl-PL>
+<ru-RU>
+• Всё, что ты находишь в игре, теперь настоящее снаряжение: 152 предмета в двенадцати наборах, с бонусами за 3, 6 или 9 надетых частей.
+• Головы, шлемы и снаряжение теперь сидят как надо на каждом герое, мужском и женском.
+• У Усатика и Камнерода новый облик.
+• Кланы открыты героям обеих сторон, а глава клана может сменить его сторону.
+• Вознесение объясняется простыми словами.
+• Одна кнопка, чтобы войти или создать аккаунт.
+</ru-RU>
+<tr-TR>
+• Oyunda bulduğun her şey artık gerçek ekipman: on iki sette 152 eşya, 3, 6 ya da 9 parça giyince bonuslarla.
+• Kafalar, miğferler ve ekipman artık her kahramanda, kadın ya da erkek, yerine oturuyor.
+• Bıyıklı ve Taşdoğan yeni bir görünüme kavuştu.
+• Klanlar iki tarafın kahramanlarına da açık ve klan lideri klanın tarafını değiştirebilir.
+• Yükseliş kendini sade sözlerle anlatıyor.
+• Giriş yapmak ya da hesap açmak için tek düğme.
+</tr-TR>
+<id>
+• Semua yang kamu temukan di game kini perlengkapan sungguhan: 152 item dalam dua belas set, dengan bonus saat memakai 3, 6, atau 9 bagian.
+• Kepala, helm, dan perlengkapan kini pas di setiap pahlawan, pria maupun wanita.
+• Kaum tikus dan Kaum batu punya tampilan baru.
+• Klan terbuka untuk pahlawan dari kedua pihak, dan pemimpin klan bisa mengganti pihaknya.
+• Kenaikan dijelaskan dengan kata-kata sederhana.
+• Satu tombol untuk masuk atau membuat akun.
+</id>
+<vi>
+• Mọi thứ bạn tìm thấy trong game giờ là trang bị thật: 152 món trong mười hai bộ, có thưởng khi mặc 3, 6 hoặc 9 món.
+• Đầu, mũ giáp và trang bị giờ nằm đúng chỗ trên mọi anh hùng, cả nam lẫn nữ.
+• Tộc chuột và Tộc đá có diện mạo mới.
+• Bang mở cửa cho anh hùng của cả hai phe, và bang chủ có thể đổi phe của bang.
+• Thăng Hoa được giải thích bằng lời đơn giản.
+• Một nút để đăng nhập hoặc tạo tài khoản.
+</vi>
+<hi-IN>
+• खेल में मिलने वाली हर चीज़ अब असली साज-सामान है: बारह सेट में 152 चीज़ें, और 3, 6 या 9 चीज़ें पहनने पर बोनस।
+• सिर, हेलमेट और साज-सामान अब हर नायक पर सही बैठते हैं, पुरुष हो या महिला।
+• मूषक और पाषाणी का नया रूप।
+• कुल अब दोनों पक्षों के नायकों के लिए खुले हैं, और कुल का मुखिया उसका पक्ष बदल सकता है।
+• आरोहण अब सरल शब्दों में समझाया गया है।
+• साइन इन करने या खाता बनाने के लिए एक ही बटन।
+</hi-IN>
+<ja-JP>
+• ゲーム内で見つかるものがすべて本物の装備になりました。12セット152点、3・6・9点の着用でボーナスが付きます。
+• 頭、兜、装備が、男女どのヒーローにもぴったり合うようになりました。
+• ウィスカーとストーンボーンの見た目が新しくなりました。
+• クランに両陣営のヒーローが参加できます。リーダーはクランの陣営を変えられます。
+• 昇華をわかりやすい言葉で説明します。
+• ログインもアカウント作成もボタンひとつで。
+</ja-JP>
+<ko-KR>
+• 게임 곳곳에서 찾는 모든 것이 이제 진짜 장비입니다. 12개 세트 152개 아이템, 3·6·9개를 착용하면 보너스가 붙습니다.
+• 머리, 투구, 장비가 이제 남녀 모든 영웅에게 딱 맞습니다.
+• 위스커와 스톤본의 모습이 새로워졌습니다.
+• 클랜은 두 진영의 영웅 모두에게 열려 있고, 리더는 클랜의 진영을 바꿀 수 있습니다.
+• 승천을 쉬운 말로 설명합니다.
+• 버튼 하나로 로그인하거나 계정을 만드세요.
+</ko-KR>
+<zh-CN>
+• 游戏中找到的一切现在都是真正的装备：十二套共152件，穿戴3、6或9件即可获得加成。
+• 头部、头盔和装备现在在每位英雄身上都合适，无论男女。
+• 须鼠和石裔有了新外观。
+• 战队向双方阵营的英雄开放，队长可以更改战队的阵营。
+• 飞升用简单的话讲清楚。
+• 一个按钮即可登录或创建账号。
+</zh-CN>
+<zh-TW>
+• 遊戲中找到的一切現在都是真正的裝備：十二套共152件，穿戴3、6或9件即可獲得加成。
+• 頭部、頭盔和裝備現在在每位英雄身上都合適，無論男女。
+• 鬚鼠和石裔有了新外觀。
+• 戰隊向雙方陣營的英雄開放，隊長可以更改戰隊的陣營。
+• 飛升用簡單的話說清楚。
+• 一個按鈕即可登入或建立帳號。
+</zh-TW>

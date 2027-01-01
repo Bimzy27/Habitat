@@ -172,7 +172,8 @@ steps:
   - assert: { visible: { text: { matches: '^(Stats|Character)' } } }
   - script: { path: ../../scripts/size.mjs, env: { SIZE: normal } }
   - tap: { text: { matches: '^Level .* power$' } }
-  - wait: 2000
+  # Read while it is still opening, this page took Android 16 more than the 12 seconds Argent waits, twice in a row.
+  - wait: 8000
   - when: { hidden: { text: { equals: Back } } }
     steps:
       - echo: The tap got lost, tapping again

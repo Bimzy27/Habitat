@@ -50,11 +50,12 @@ export function useToday(s: State, live = false): Today {
 
 /** Writes each day's effort down as it happens, and saves the fight now and then. The only place where habits flow into the game. */
 export function Keeper({ s }: { s: State }) {
+  const [beat, setBeat] = useState(0); useEffect(() => { const h = setInterval(() => { if (!document.hidden) setBeat(n => n + 1) }, 20_000); return () => clearInterval(h) }, [])
   useEffect(() => {
     if (!s.onboarded) return
     const d = today(), now = Date.now(), n = settle(begin(s.game, d, now), k => deedsOn(s, k), d, now)
     if (n !== s.game) set(x => x.game === s.game ? { ...x, game: n } : x) // not onto a hero that was just reset
-  }, [s])
+  }, [s, beat]) // and now and then, because a wave that opens something may be reached while nothing else happens
   // A streak that passed another two weeks or month has earned a token. Only looked for when a habit changed, not with every step of the fight.
   const day = today()
   useEffect(() => {
@@ -63,7 +64,6 @@ export function Keeper({ s }: { s: State }) {
     return () => clearTimeout(h)
   }, [s.onboarded, s.game.start, s.habits, s.logs, s.workouts, s.foods, s.daily, s.appUsage, s.game.guards, day])
   // A pet can be found by a habit, by the fight or by something done in the game, so this looks a moment after anything changed, and now and then while the fight goes on.
-  const [beat, setBeat] = useState(0); useEffect(() => { const h = setInterval(() => { if (!document.hidden) setBeat(n => n + 1) }, 20_000); return () => clearInterval(h) }, [])
   useEffect(() => {
     if (!s.onboarded || !s.game.start || PETS.every(p => s.game.pets?.own[p.id])) return
     const h = setTimeout(() => { const x = get(), now = Date.now(), g = bank(x.game, now).game, n = discover(gather(g, day), () => streaksOf(x), now); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); if (get().game === n) { toast(tr('Something has followed you home')); sfx('found-3') } }, 600)

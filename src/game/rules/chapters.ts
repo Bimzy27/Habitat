@@ -19,7 +19,14 @@ const EARLIER: Partial<Record<Opens, number>> = { relics: 51, mine: 101, study: 
 const bestOf = (g: Game) => Math.max(g.run.wave, ...g.tops)
 /** What a hero from before had opened by the waves of that time. */
 export const keptOf = (g: Game): Opens[] => (g.rules ?? 1) >= 3 ? (g.kept ?? []) as Opens[] : (Object.keys(EARLIER) as Opens[]).filter(k => bestOf(g) >= EARLIER[k]!)
-export const isOpen = (g: Game, id: string): boolean => id === 'march' ? !!g.march : id === 'oath' ? !!g.oath : id === 'rivals' ? !!g.rivals : id === 'weekly' ? !!g.weekly : !(id in T.opens) || bestOf(g) >= T.opens[id as Opens] || keptOf(g).includes(id as Opens)
+/** Whether his best wave has brought something in. */
+export const reached = (g: Game, id: Opens): boolean => bestOf(g) >= T.opens[id] || keptOf(g).includes(id)
+/** These begin with something of their own (openCrafts in game.ts), so they are open once that is there. */
+const OWN = ['march', 'oath', 'rivals', 'weekly'] as const
+export const isOpen = (g: Game, id: string): boolean => (OWN as readonly string[]).includes(id) ? !!g[id as typeof OWN[number]] : !(id in T.opens) || reached(g, id as Opens)
+/** Until rules 5 these opened by full days of habits. Whoever had enough of them then keeps what they opened. */
+const BY_DAYS: Partial<Record<Opens, number>> = { weekly: 3, march: 21, hand: 28, oath: 35, table: 45, rivals: 52, old: 60, twin: 84 }
+export const keptByDays = (g: Game, full: number): Opens[] => (g.rules ?? 1) >= 5 ? keptOf(g) : [...new Set([...keptOf(g), ...(Object.keys(BY_DAYS) as Opens[]).filter(k => full >= BY_DAYS[k]! && bestOf(g) < T.opens[k])])]
 
 // ---- vows
 export interface Vow { id: string; name: string; icon: string; gain: string; price: string }
@@ -39,22 +46,23 @@ export const isFull = (c: Pick<Chapter, 'd'>) => c.d >= T.feathers.full
 /** Whether the game says it is time to set out again: the first time as soon as he can, on day one, and from then on with a full chapter. */
 export const timeToGo = (g: Game, told: number) => !g.climb || isFull({ d: told })
 export const vowsKept = (g: Game) => new Set((g.chapters ?? []).filter(c => isFull(c)).flatMap(c => c.v))
-/** What comes after the last wave that opens something, by full days of habits. */
-export const LATER = [{ id: 'hand', at: T.later.hand, name: VOW.hand.name }, { id: 'table', at: T.later.table, name: VOW.table.name }, { id: 'old', at: T.later.old, name: VOW.old.name }, { id: 'twin', at: T.later.twin, name: tr('Two vows at once') }]
-const came = (id: string, effort: number) => effort / T.fullDay >= (LATER.find(l => l.id === id)?.at ?? 0)
+/** What the later waves bring to an ascension. */
+export const LATER: { id: Opens; name: string }[] = [{ id: 'hand', name: VOW.hand.name }, { id: 'table', name: VOW.table.name }, { id: 'old', name: VOW.old.name }, { id: 'twin', name: tr('Two vows at once') }]
+/** What a wave opens that is no layer of his strength. */
+export const OTHERS: { id: Opens; name: string }[] = [{ id: 'hunt', name: tr('Bestiary') }, { id: 'weekly', name: tr('Weekly challenge') }, { id: 'dungeons', name: tr('Dungeons') }, { id: 'march', name: tr('The Long March') }, { id: 'oath', name: tr('Oath Weapon') }, { id: 'rivals', name: tr('Rivals') }, ...LATER]
 /** How many vows a chapter can carry. */
-export const vowsAtOnce = (effort: number) => came('twin', effort) ? 2 : 1
+export const vowsAtOnce = (g: Game) => isOpen(g, 'twin') ? 2 : 1
 /** What a vow turns has to be open, or it is all price or all gain. */
 const NEEDS: Record<string, Opens> = { giants: 'relics', craft: 'mine', table: 'fish' }
 /** Up to three vows to choose from for a chapter. The same on every device, however often it is looked at. */
-export function offers(g: Game, effort: number, climb: number): Vow[] {
-  const open = VOWS.filter(v => came(v.id, effort) && (!NEEDS[v.id] || isOpen(g, NEEDS[v.id]))), rnd = seed(`vow/${g.start}/${climb}`), order = new Map(open.map(v => [v.id, rnd()])), three = [...open].sort((a, b) => order.get(a.id)! - order.get(b.id)!).slice(0, 3)
+export function offers(g: Game, climb: number): Vow[] {
+  const open = VOWS.filter(v => isOpen(g, v.id) && (!NEEDS[v.id] || isOpen(g, NEEDS[v.id]))), rnd = seed(`vow/${g.start}/${climb}`), order = new Map(open.map(v => [v.id, rnd()])), three = [...open].sort((a, b) => order.get(a.id)! - order.get(b.id)!).slice(0, 3)
   return open.length > 1 ? open.filter(v => three.includes(v)) : [] // one alone is no choice
 }
 /** Only what is offered can be sworn, and never more than he may carry. */
-export const allowed = (g: Game, ids: string[], effort: number, climb: number) => { const o = offers(g, effort, climb); return [...new Set(ids)].filter(id => o.some(v => v.id === id)).slice(0, vowsAtOnce(effort)) }
+export const allowed = (g: Game, ids: string[], climb: number) => { const o = offers(g, climb); return [...new Set(ids)].filter(id => o.some(v => v.id === id)).slice(0, vowsAtOnce(g)) }
 /** For whoever was already on a later climb when vows came, or set out without one. It holds until the next chapter. */
-export const swear = (g: Game, ids: string[], effort: number): Game => { const v = g.climb && !g.vow?.length ? allowed(g, ids, effort, g.climb) : []; return v.length ? { ...g, vow: v } : g }
+export const swear = (g: Game, ids: string[]): Game => { const v = g.climb && !g.vow?.length ? allowed(g, ids, g.climb) : []; return v.length ? { ...g, vow: v } : g }
 
 /** Chapters that count. Climbs from before they were written down all do, a chapter cut short does not. */
 export const told = (g: Game) => Math.max(0, g.climb - (g.chapters ?? []).filter(c => !isFull(c)).length)

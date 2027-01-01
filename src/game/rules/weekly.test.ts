@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { addDays } from '../../lib/dates'
 import { blankGame, view } from './game'
-import { firstWeekly, freshSigil, goalOf, joinWeekly, lookAtSigils, noteWeek, readSigil, sigilOf, themeOf, THEMES, wearSigil, weeklyOf, weeklyOpens, weeksUntil } from './weekly'
+import { firstWeekly, freshSigil, goalOf, joinWeekly, lookAtSigils, noteWeek, readSigil, sigilOf, themeOf, THEMES, wearSigil, weeklyOf, weeksUntil } from './weekly'
 import { TUNING as T } from './tuning'
 import type { Game } from './types'
 
@@ -15,7 +15,6 @@ const hero = (monday: string, before: number, now: (number | 'r')[] = []): Game 
 }
 const F = T.fullDay
 describe('The weekly challenge', () => {
-  it('opens after a few full days', () => { expect(weeklyOpens(W.opens * F - 1)).toBe(false); expect(weeklyOpens(W.opens * F)).toBe(true) })
   it('changes every Monday, for everybody alike, and comes round again', () => {
     expect(themeOf(WOLF).id).toBe('wolf'); expect(themeOf(addDays(WOLF, 7)).id).toBe('anvil'); expect(themeOf(addDays(WOLF, 7 * THEMES.length)).id).toBe('wolf'); expect(themeOf(addDays(WOLF, -7)).id).toBe('oak')
     THEMES.forEach((x, i) => expect(x.aim).not.toBe(THEMES[(i + 1) % THEMES.length].aim)); expect(weeksUntil('wolf', '2027-01-03')).toBe(0); expect(weeksUntil('wolf', '2027-01-04')).toBe(THEMES.length - 1)

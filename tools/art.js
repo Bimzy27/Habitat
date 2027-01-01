@@ -14,7 +14,7 @@ import { moves, Pal } from '/src/game/art/pets.js'
 import { sight } from '/src/game/art/scenes.js'
 import { SKILLS, use } from '/src/game/art/skills.js'
 import { parried } from '/src/game/art/procs.js'
-import { SPELLS } from '/src/game/art/spells.js'
+import { ELEMENTS, SPELLS } from '/src/game/art/spells.js'
 import { ICONS } from '/src/game/art/icons.js'
 import { TOKENS } from '/src/game/art/tokens.js'
 import { Trove } from '/src/game/ui/trove.ts'
@@ -149,6 +149,12 @@ const SHOWS = {
     const L = { melee: 'runeblade', ranged: 'bo-long', magic: 'st-moon' }
     for (const [i, id] of Object.keys(SPELLS).entries()) { const stance = Object.keys(L)[Math.floor(i / 6)]; if (of && of !== stance) continue; for (const [stars, at] of [[0, .12], [0, .3], [0, .5], [5, .3], [5, .55]]) { const r = i % 7, race = RACES[i % 6], gear = { ...SET(r), weapon: L[stance], off: undefined }, c = mk(360, 300); await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: r, gear, race, might: 200, moves: ['Woodcutter'] })
       f.weak = stance; f.E = []; f.spawn(f.hx + 110); for (let k = 0; k < 20; k++) f.step(1 / 60); f.E.forEach(e => e.hp = 99); use(f, { id, name: '', stars }, f.E[0]); const foe = f.E[0].x; f.P.filter(p => p.k === 'skill').forEach(p => { p.x = p.x > f.hx + 60 ? foe : p.x }); for (let k = 0; k < at * 60; k++) f.step(1 / 60); f.word = null; f.card = 0; f.draw() } }
+  },
+  /** The elements a spell can carry (rules/runes.ts): each on one spell of every stance, at two moments, the last with all five stars. */
+  elements: async () => {
+    const L = { melee: ['runeblade', 'quake'], ranged: ['bo-long', 'split'], magic: ['st-moon', 'ember'] }
+    for (const [i, el] of Object.keys(ELEMENTS).entries()) for (const [j, stance] of Object.keys(L).entries()) for (const [stars, after] of [[2, .12], [2, .45], [5, .3]]) { const r = (i + j * 2) % 7, race = RACES[(i + j) % 6], [weapon, id] = L[stance], gear = { ...SET(r), weapon, off: undefined }, c = mk(400, 330); await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: r, gear, race, might: 200, moves: ['Woodcutter'] })
+      f.weak = stance; f.E = []; f.spawn(f.hx + 110); for (let k = 0; k < 20; k++) f.step(1 / 60); f.E.forEach(e => e.hp = 99); use(f, { id, name: '', stars, el }, f.E[0]); for (let k = 0; k < (SPELLS[id].at + after) * 60; k++) f.step(1 / 60); f.word = null; f.card = 0; f.draw() }
   },
   /** What each talent sets loose in the fight, three moments of each. */
   talents: async () => {

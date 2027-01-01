@@ -71,6 +71,8 @@ export const TUNING = {
   } as Record<'gear' | 'attrs' | 'boss' | 'push' | 'gold' | 'off' | 'tough' | 'works', number[]> },
   // Spells (spells.ts). effort: what a scroll takes, weapon: scrolls that come with each weapon found. star: levels to a star, max: five stars.
   // What a level and a star add, times what that kind of bonus counts for: a hundredth of crit is worth more than a hundredth of damage.
+  // Elements for spells: from this level on, for so many spoils each. each and perStar: what one adds, before the weight of its kind.
+  runes: { level: 10, cost: 30, each: .015, perStar: .006 },
   spells: { effort: 25, weapon: 3, star: 5, max: 25, each: 0.004, perStar: 0.02, kinds: { off: 1, boss: 1.2, crit: 0.45, tough: 1, rec: 1.3, all: 0.3 } },
   // Talents (talents.ts, procs.ts). row: points in a tree for each further tier. dmg: the damage of what they set loose, next to a plain hit. low, full: how much of a fight an enemy is nearly dead or unhurt.
   // alone: what counts of a talent for crowds against a boss, brief: what counts of one for long fights against everyone else.

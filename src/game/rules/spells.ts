@@ -1,8 +1,9 @@
 import type { Game } from './types'
-import type { Mods } from './stats'
+import type { Mods, School } from './stats'
 import { STARTER } from './items'
 import type { StanceId } from './stances'
 import { TUNING as T } from './tuning'
+import { attune, empower, runeOn, type RuneView, runesOf } from './runes'
 import { pct, tr } from '../../lib/words'
 
 /**
@@ -46,7 +47,8 @@ export const starsAt = (level: number) => Math.floor(level / S.star)
 export const scrollCost = (level: number) => 1 + starsAt(level)
 /** What it adds at a level, as a fraction. */
 export const worthAt = (s: Spell, level: number) => (level * S.each + starsAt(level) * S.perStar) * S.kinds[s.kind]
-export const effectOf = (s: Spell, level: number) => { const p = { p: pct(worthAt(s, level), 1) }; return { off: tr('+{p} damage', p), boss: tr('+{p} power against bosses', p), crit: tr('+{p} crit', p), tough: tr('+{p} toughness', p), rec: tr('+{p} recovery', p), all: tr('+{p} all attributes', p) }[s.kind] }
+export const effectOf = (s: Spell, level: number) => sayKind(s.kind, worthAt(s, level))
+export const sayKind = (kind: SpellKind, n: number) => { const p = { p: pct(n, 1) }; return { off: tr('+{p} damage', p), boss: tr('+{p} power against bosses', p), crit: tr('+{p} crit', p), tough: tr('+{p} toughness', p), rec: tr('+{p} recovery', p), all: tr('+{p} all attributes', p) }[kind] }
 
 /** What this needs to know of him, see Facts in layers.ts. */
 interface Known { g: Game; effort: number; level: number; owned: Set<string> }
@@ -55,10 +57,10 @@ const starters = new Set(Object.values(STARTER))
 /** Every scroll there ever was, and what is left of them. */
 export const scrollsEver = (f: Known) => Math.floor(f.effort / S.effort) + S.weapon * [...f.owned].filter(id => TEACHES[id] && !starters.has(id)).length
 export const scrollsLeft = (f: Known) => Math.max(0, scrollsEver(f) - spent(f.g))
-export interface SpellView { spell: Spell; known: boolean; level: number; stars: number; cost: number | null; cap: boolean; can: boolean } // cost: null at the very top. cap: his level holds it back
+export interface SpellView { spell: Spell; known: boolean; level: number; stars: number; cost: number | null; cap: boolean; can: boolean; rune: School | null; runes: RuneView[] | null } // cost: null at the very top. cap: his level holds it back
 export function spellsOf(f: Known): SpellView[] {
   const k = knows(f.owned), left = scrollsLeft(f), top = Math.min(S.max, T.cap.spell(f.level))
-  return SPELLS.map(spell => { const known = k.has(spell.id), level = known ? levelIn(f.g, spell.id) : 0, cost = level < S.max ? scrollCost(Math.max(1, level)) : null, cap = level >= top; return { spell, known, level, stars: starsAt(level), cost, cap, can: known && !cap && cost !== null && cost <= left } })
+  return SPELLS.map(spell => { const known = k.has(spell.id), level = known ? levelIn(f.g, spell.id) : 0, cost = level < S.max ? scrollCost(Math.max(1, level)) : null, cap = level >= top; return { spell, known, level, stars: starsAt(level), cost, cap, can: known && !cap && cost !== null && cost <= left, rune: known ? runeOn(f.g, spell.id) : null, runes: known ? runesOf(f.g, spell.id, level) : null } })
 }
 export const learn = (f: Known, id: string): Game => spellsOf(f).find(s => s.spell.id === id)?.can ? { ...f.g, spells: { ...f.g.spells, [id]: (f.g.spells?.[id] ?? 0) + 1 } } : f.g
 /** Spends every scroll on whichever spell is furthest behind, for whoever would rather not choose. */
@@ -66,10 +68,12 @@ export function learnAll<F extends Known>(f: F): Game { for (let i = 0; i < 2000
 /** What the spells of a stance do for it. times: how often each is cast, for whoever has the talent that casts some twice. */
 export function cast(f: Known, stance: StanceId, m: Mods, times = 1) {
   const k = knows(f.owned)
-  for (const s of SPELLS) { if (s.stance !== stance || !k.has(s.id)) continue; const n = worthAt(s, levelIn(f.g, s.id)) * times; if (s.kind === 'crit') m.crit += n; else m[s.kind] *= 1 + n }
+  for (const s of SPELLS) { if (s.stance !== stance || !k.has(s.id)) continue; const n = worthAt(s, levelIn(f.g, s.id)) * times; if (s.kind === 'crit') m.crit += n; else m[s.kind] *= 1 + n; empower(f.g, s, starsAt(levelIn(f.g, s.id)), m, times) }
 }
 /** The ones he casts in a stance, for the fight. */
-export const castIn = (f: Pick<Known, 'g' | 'owned'>, stance: StanceId) => { const k = knows(f.owned); return SPELLS.filter(s => s.stance === stance && k.has(s.id)).map(s => ({ id: s.id, name: s.name, stars: starsAt(levelIn(f.g, s.id)) })) }
+export const castIn = (f: Pick<Known, 'g' | 'owned'>, stance: StanceId) => { const k = knows(f.owned); return SPELLS.filter(s => s.stance === stance && k.has(s.id)).map(s => ({ id: s.id, name: s.name, stars: starsAt(levelIn(f.g, s.id)), el: runeOn(f.g, s.id) ?? undefined })) }
+/** Gives every spell without an element one, from the realm he has most spoils of. For the bots and the lab: a person picks. */
+export function attuneAll(f: Known): Game { let { g } = f; for (const s of spellsOf(f)) { if (s.rune) continue; const r = runesOf(g, s.spell.id, s.level)?.filter(r => r.can).sort((a, b) => b.cost.has - a.cost.has)[0]; if (r) g = attune(g, s.spell.id, s.level, r.school) } return g }
 /** Two devices: a level that was bought stays bought. */
 export const joinSpells = (a: Game['spells'], b: Game['spells']): Game['spells'] => { if (!a || !b) return a ?? b; const m = { ...a }; for (const k in b) m[k] = Math.max(m[k] ?? 0, b[k]); return m }
 export const spellOfWeapon = (id: string): Spell | undefined => SPELL[TEACHES[id]]

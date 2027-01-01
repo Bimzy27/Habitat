@@ -16,6 +16,8 @@ import { gather } from '../game/rules/layers'
 import { FOES, foundIn, RANKS, ranksOf } from '../game/rules/spoils'
 import { petOf, PETS } from '../game/rules/pets'
 import { FORMS } from '../game/rules/evolve'
+import { RUNES } from '../game/rules/runes'
+import { SPELLS } from '../game/rules/spells'
 import { ARMS } from '../game/rules/stances'
 import { teaches, TRACKS } from '../game/rules/drills'
 import { ITEM } from '../game/rules/items'
@@ -100,6 +102,7 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   if (s) { const l = s.s.game.pets?.own ?? {}, n = s.lines.at(-1)?.n ?? 0, first = Math.min(...Object.values(l).map(x => range(s.s.game.start!, keyOf(new Date(x.at))).length)), v = PETS.filter(p => l[p.id]).map(p => ({ name: p.name, level: petOf(gather(s.s.game, today), p.id).level, form: l[p.id].form ?? 0, day: range(s.s.game.start!, keyOf(new Date(l[p.id].at))).length })), top = Math.max(0, ...v.map(x => x.level)); add('Pets turn up one by one and grow', n < 14 ? null : first <= 10 && v.length >= Math.min(6, n / 10) && (n >= 40 || v.some(x => x.level < T.pets.max)) && top >= Math.min(8, n / 8), `${s.bot.name} has ${v.length} of ${PETS.length} after ${n} days: ${v.map(x => `${x.name} on day ${x.day}, level ${x.level}`).join(', ')}. Wanted: the first within 10 days, another every 10 days, and not all fully grown before day 40.`); const forms = v.reduce((a, x) => a + x.form, 0); add('Pets take on greater forms', n < 30 ? null : forms >= 1 && (n > 150 || forms < PETS.length * FORMS * .75), `${s.bot.name}'s pets took on ${forms} of ${PETS.length * FORMS} greater forms in ${n} days: ${v.map(x => `${x.name} ${x.form}`).join(', ')}. Wanted: the first within a month, and a good part still ahead after five months.`) }
 
   // The bestiary: a rank every day or two at first, the top of it only after a long time, and spoils from more than one realm.
+  if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, r = Object.values(g.runes ?? {}).reduce((a, x) => a + x.all.length, 0), most = SPELLS.length * RUNES.length; add('Spells take on elements', n < 45 ? null : r >= 1 && r < most * .8, `${s.bot.name} has learned ${r} of ${most} elements in ${n} days. Wanted: the first within 45 days, and most of them still ahead: a bot gives each spell one, a person may collect them.`) }
   if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, r = g.hunt ? ranksOf(g) : 0, seen = FOES.filter((_, i) => foundIn(g, i) > 0).length; add('The bestiary fills up slowly', n < 14 ? null : r >= Math.min(12, n / 5) && (n > 150 || r < RANKS * .8) && (n < 45 || seen >= 3), `${s.bot.name} has ${r} of ${RANKS} ranks after ${n} days, with spoils from ${seen} realms. Wanted: one every five days at least up to 12, spoils from three realms after 45 days, and not nearly all of them before five months.`) }
 
   // Three stances and their spells: a found weapon in each within two weeks, stars after a few weeks, and never everything at once.

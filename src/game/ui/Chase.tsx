@@ -29,18 +29,18 @@ type Tips = Parameters<typeof Gives>[0]['list']
 const tip = (id: string, big: string, small: string) => ({ art: <ItemIcon id={id} size={46} />, big, small })
 /** How each set is found, in pictures. */
 const HOW: Record<ChaseId, () => Tips> = {
-  mine: () => [tip(CHASED.mine[0].id, tr('{n} pieces', { n: C.mine.pieces }), tr('make one item')), { art: <ItemIcon id="way" size={44} />, big: tr('Go deeper'), small: tr('a floor hides one now and then') }],
-  wood: () => [{ art: <ItemIcon id="tree-oak-ancient" size={48} />, big: tr('Ancient'), small: tr('let trees stand, then fell them') }, { art: <ItemIcon id="heartwood" size={44} />, big: tr('Carve'), small: tr('the item you like best') }],
-  fish: () => [tip('tool-fish', tr('Perfect pull'), tr('brings a chest closer')), { art: <Moon size={40} aria-hidden />, big: tr('Dawn and dusk'), small: HOURS.join(', ') }],
-  hunt: () => [tip('layer-hunt', tr('Highest rank'), tr('each enemy leaves one item'))],
-  delve: () => [tip('layer-dungeons', tr('A strong run'), tr('each door hides its own')), tip('relic-tooth', tr('The boss of the week'), tr('one more item each week you fight it'))],
-  pets: () => [tip('treat', tr('Level {n}', { n: TUNING.quests.pet }), tr('each pet brings you something')), tip('layer-pets', tr('Last form'), tr('and something better'))],
-  streak: () => [{ art: <HabitIcon name="tab-today" size={46} />, big: tr('One habit, day after day'), small: tr('what you found stays when a streak ends') }],
-  march: () => [tip('layer-march', tr('Take a fortress'), tr('each holds one item')), tip('relic-horn', tr('Beat a captain'), tr('one more item for each march'))],
-  rivals: () => [tip('layer-rivals', tr('First win'), tr('brings you their helmet')), tip('rival-5', tr('Beaten for good'), tr('brings you their weapon'))],
-  feathers: () => [tip('ascension', tr('Full ascension'), tr('brings one item each time')), tip('of-tome', tr('Kept vows'), tr('bring the last three'))],
-  weekly: () => [tip('sigil-wolf', tr('Different sigils'), tr('every second one brings a cloak'))],
-  secret: () => [tip('layer-wardrobe', tr('Only a riddle'), tr('try everything, in any part of the game'))]
+  mine: () => [tip(CHASED.mine[0].id, tr('{n} pieces', { n: C.mine.pieces }), tr('make one item')), { art: <ItemIcon id="way" size={44} />, big: tr('Go deeper'), small: tr('some floors hide a piece') }],
+  wood: () => [{ art: <ItemIcon id="tree-oak-ancient" size={48} />, big: tr('Fell ancient trees'), small: tr('let ripe trees stand until they are ancient') }, { art: <ItemIcon id="heartwood" size={44} />, big: tr('Carve an item'), small: tr('you choose which one') }],
+  fish: () => [tip('tool-fish', tr('Perfect pulls'), tr('each one brings an item closer')), { art: <Moon size={40} aria-hidden />, big: tr('Dawn and dusk'), small: tr('then every pull counts: {hours}', { hours: HOURS.join(', ') }) }],
+  hunt: () => [tip('layer-hunt', tr('Reach the highest rank'), tr('each enemy drops one item there'))],
+  delve: () => [tip('layer-dungeons', tr('Do well in a run'), tr('each dungeon has its own items')), tip('relic-tooth', tr('Fight the weekly boss'), tr('for one more item each week'))],
+  pets: () => [tip('treat', tr('Level {n}', { n: TUNING.quests.pet }), tr('a pet that reaches it brings an item')), tip('layer-pets', tr('Last form'), tr('a pet that reaches it brings a better item'))],
+  streak: () => [{ art: <HabitIcon name="tab-today" size={46} />, big: tr('Keep one habit going'), small: tr('longer streaks bring more items, and you keep them') }],
+  march: () => [tip('layer-march', tr('Take a fortress'), tr('each holds one item')), tip('relic-horn', tr('Beat a captain'), tr('for one more item on each march'))],
+  rivals: () => [tip('layer-rivals', tr('First win@rival'), tr('against a rival brings their helmet')), tip('rival-5', tr('Win {n} times', { n: TUNING.rivals.wins }), tr('and you get their weapon'))],
+  feathers: () => [tip('ascension', tr('Ascend after {n} full days', { n: TUNING.feathers.full }), tr('each time brings one item')), tip('of-tome', tr('Keep your vows'), tr('for the last three items'))],
+  weekly: () => [tip('sigil-wolf', tr('Different sigils'), tr('every second new sigil brings a cloak'))],
+  secret: () => [tip('layer-wardrobe', tr('Solve the riddles'), tr('try everything, in any part of the game'))]
 }
 /** The page each set belongs to, and the picture of the set. */
 const PAGE: Record<Exclude<ChaseId, TradeId>, [icon: string, name: string, front: string]> = {

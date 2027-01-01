@@ -38,17 +38,17 @@ function Pop({ at, label, onClose, children }: { at: HTMLElement; label: string;
 // ---- what this device has explained by itself already. Only costs a second look if it is lost.
 const TOLD = labelled('streakbound-told')
 const told = (): string[] => { try { const l = JSON.parse(localStorage.getItem(TOLD) ?? '[]'); return Array.isArray(l) ? l : [] } catch { return [] } }
-/** Something that explains itself with a picture when it is tapped. Use this instead of a paragraph. With `first` it also opens by itself, once on each device, under that name. */
-export function Hint({ say, title, className = '', first, children, tip }: { say: string; title?: string; className?: string; first?: string; children: ReactNode; tip: ReactNode }) {
-  const [at, setAt] = useState<HTMLElement | null>(null), ref = useRef<HTMLButtonElement>(null), over = useHover(!at)
+/** Something that explains itself with a picture when it is tapped. Use this instead of a paragraph. `what` says in one short sentence what the thing is. With `first` it also opens by itself, once on each device, under that name. */
+export function Hint({ say, title, what, className = '', first, children, tip }: { say: string; title?: string; what?: string; className?: string; first?: string; children: ReactNode; tip: ReactNode }) {
+  const [at, setAt] = useState<HTMLElement | null>(null), ref = useRef<HTMLButtonElement>(null), over = useHover(!at), line = what && <p className="what">{what}</p>
   useEffect(() => {
     if (!first || told().includes(first)) return
     const t = setTimeout(() => { if (!ref.current || document.querySelector('dialog[open]')) return; try { localStorage.setItem(TOLD, JSON.stringify([...told(), first])) } catch { /* opens again next time */ } setAt(ref.current) }, 450)
     return () => clearTimeout(t)
   }, [first])
-  return <><button ref={ref} className={'hint ' + className} aria-label={say} aria-haspopup="dialog" {...over.hover} onClick={e => { over.off(); setAt(e.currentTarget) }}>{children}</button>{over.at && !at && <Beside at={over.at}>{title && <h3>{title}</h3>}{tip}</Beside>}{at && <Pop at={at} label={title ?? say} onClose={() => setAt(null)}>{title && <h3>{title}</h3>}{tip}</Pop>}</>
+  return <><button ref={ref} className={'hint ' + className} aria-label={say} aria-haspopup="dialog" {...over.hover} onClick={e => { over.off(); setAt(e.currentTarget) }}>{children}</button>{over.at && !at && <Beside at={over.at}>{title && <h3>{title}</h3>}{line}{tip}</Beside>}{at && <Pop at={at} label={title ?? say} onClose={() => setAt(null)}>{title && <h3>{title}</h3>}{line}{tip}</Pop>}</>
 }
-export const Ask = ({ say, title, tip }: { say: string; title?: string; tip: ReactNode }) => <Hint say={say} title={title} className="ask" tip={tip}>?</Hint>
+export const Ask = ({ say, title, what, tip }: { say: string; title?: string; what?: string; tip: ReactNode }) => <Hint say={say} title={title} what={what} className="ask" tip={tip}>?</Hint>
 /** What something brings, as a row of pictures with a number under each. small is for what the picture and the number do not say already: leave it out otherwise. */
 export const Gives = ({ list }: { list: { art: ReactNode; big: string; small?: string }[] }) => <div className="gives">{list.map((x, i) => <div key={i}>{x.art}<b>{x.big}</b>{x.small && <small>{x.small}</small>}</div>)}</div>
 /** How something goes, one step under the other: a picture, what to do and a few words on it. Three at most. */

@@ -26,7 +26,7 @@ export const face = (f: Feature, v: View) => f.icon === 'realm' ? <span classNam
 export const opening = (f: Feature) => TUNING.opens[f.opens!]
 /** Something still to come: what it is, the wave that opens it, and how far that is. */
 export function Locked({ v, name, wave, what, brings, className, children }: { v: View; name: string; wave: number; what?: string; brings?: Feature['brings']; className: string; children: ReactNode }) {
-  return <Hint className={className} say={tr('{what}, opens at wave {n}', { what: name, n: wave })} title={name} tip={<>{what && <p className="what">{what}</p>}<div className="opens"><b>{tr('Wave {n}', { n: wave })}</b><Bar kind="wave" value={v.best} max={wave} label={tr('Way there')} /><small>{tr('You are at wave {n}', { n: v.wave })}</small>{brings && <Gives list={brings()} />}</div></>}>{children}</Hint>
+  return <Hint className={className} say={tr('{what}, opens at wave {n}', { what: name, n: wave })} title={name} what={what} tip={<div className="opens"><b>{tr('Wave {n}', { n: wave })}</b><Bar kind="wave" value={v.best} max={wave} label={tr('Way there')} /><small>{tr('You are at wave {n}', { n: v.wave })}</small>{brings && <Gives list={brings()} />}</div>}>{children}</Hint>
 }
 /** A tile that is still locked: its picture in the shade, a padlock in the corner where badges sit, and an iron strap across with the wave. The strap fills up on the way there. */
 export const Shut = ({ art, ...o }: { v: View; name: string; wave: number; what?: string; brings?: Feature['brings']; art?: ReactNode }) => <Locked {...o} className="shut">

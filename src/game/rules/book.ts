@@ -41,7 +41,7 @@ const found = (g: Game, v: Pick<View, 'owned' | 'relics' | 'best' | 'trades'>): 
   { id: 'vows', name: tr('Vows'), icon: 'of-tome', title: tr('Kept Word@title'), pages: VOWS.map(x => ({ id: x.id, name: x.name, icon: x.icon, has: vowsKept(g).has(x.id) })) }
 ]
 /** The title for the whole wardrobe. Once earned it stays, also when new items come. */
-const LOOKS = tr('Thousand Faces@title'), wardrobeTitle = (g: Game, owned: Set<string>): Byname => { const { n, of } = collected(owned); return { id: 'wardrobe', name: LOOKS, from: tr('Wardrobe'), at: (g.looks?.mark ?? 0) >= 100 ? of : n, of } }
+const LOOKS = tr('Thousand Faces@title'), wardrobeTitle = (g: Game, owned: Set<string>): Byname => { const { n, of } = collected(g, owned); return { id: 'wardrobe', name: LOOKS, from: tr('Wardrobe'), at: (g.looks?.mark ?? 0) >= 100 ? of : n, of } }
 /** Titles for the whole book, by the share of it that is filled. */
 export const SHARES = [['first', .1, tr('First Page@title')], ['road', .25, tr('Open Road@title')], ['long', .5, tr('Long Memory@title')], ['song', .75, tr('Song by the Fire@title')], ['whole', 1, tr('The Whole Story@title')]] as [string, number, string][]
 export interface Byname { id: string; name: string; from: string; at: number; of: number }

@@ -34,7 +34,7 @@ export const SPELL: Record<string, Spell> = Object.fromEntries(SPELLS.map(s => [
 /** Which weapon teaches what. Every weapon teaches one spell (tested). */
 const TAUGHT: Record<string, string> = {
   cleave: 'club knight cleaver ax-wood ax-doom', quake: 'breaker bell anchor meteor maul', gash: 'da-shiv da-viper thorn jaw petal', whirl: 'storm fang dawn', roar: 'lion soul black', flame: 'runeblade dragon kiln',
-  split: 'bo-bent', rain: 'bo-short', snare: 'bo-long', pierce: 'bo-cross', gale: 'bo-wind', star: 'bo-star', spark: 'st-twig wd-spark', roots: 'st-oak', moon: 'st-moon', ember: 'st-ember', void: 'wd-void', bloom: 'st-tree'
+  split: 'bo-bent bo-twin', rain: 'bo-short bo-yew', snare: 'bo-long bo-horn bo-snake', pierce: 'bo-cross bo-bolt bo-bat bo-drake', gale: 'bo-wind bo-blade bo-ice', star: 'bo-star bo-thunder', spark: 'st-twig wd-spark wd-bone', roots: 'st-oak st-crook', moon: 'st-moon st-raven wd-comet', ember: 'st-ember st-lamp st-claw', void: 'wd-void st-hour st-crown', bloom: 'st-tree wd-rose'
 }
 export const teachers = (spell: string) => TAUGHT[spell].split(' ')
 export const TEACHES: Record<string, string> = Object.fromEntries(Object.keys(TAUGHT).flatMap(s => teachers(s).map(w => [w, s])))

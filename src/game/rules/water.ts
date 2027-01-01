@@ -2,6 +2,7 @@ import type { Game, Water } from './types'
 import { seed } from './luck'
 import { type Crew, earn, levelOf, spotAt } from './trades'
 import { rareBy } from './jewels'
+import { deeper, pullWorth } from './chase'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -37,7 +38,7 @@ export function bite(f: Crew, water: number, grade: number, hour: number): Catch
 export function land(f: Crew, water: number, grade: number, hour: number): Game {
   const { g } = f, c = bite(f, water, grade, hour); if (!c) return g
   const o = g.water!, hours = T.trades.play * T.water.effort / T.fullDay, was = o.log[c.fish.id]
-  return { ...g, trades: earn(f, 'fish', hours, hours * T.water.rich[c.fish.kind] * (.6 + .8 * c.size)), water: { ...o, spent: o.spent + 1, log: { ...o.log, [c.fish.id]: { n: (was?.n ?? 0) + 1, best: Math.max(was?.best ?? 0, c.size) } } } }
+  return { ...g, trades: earn(f, 'fish', hours, hours * T.water.rich[c.fish.kind] * (.6 + .8 * c.size)), water: { ...o, ...deeper(o, pullWorth(grade, hour)), spent: o.spent + 1, log: { ...o.log, [c.fish.id]: { n: (was?.n ?? 0) + 1, best: Math.max(was?.best ?? 0, c.size) } } } }
 }
 /** Leaves the rod to itself for all the bait there is: ordinary fish, from the water with most left to find. */
 export function castAll(f: Crew, hour: number, water?: number): Game {
@@ -51,5 +52,5 @@ export const bookBoost = (g: Game) => 1 + bookStars(g) * T.water.star
 export function joinWater(a: Water | null, b: Water | null): Water | null {
   if (!a || !b) return a ?? b
   const log = { ...a.log }; for (const k in b.log) log[k] = { n: Math.max(log[k]?.n ?? 0, b.log[k].n), best: Math.max(log[k]?.best ?? 0, b.log[k].best) }
-  return { from: Math.min(a.from, b.from), spent: Math.max(a.spent, b.spent), log }
+  return { from: Math.min(a.from, b.from), spent: Math.max(a.spent, b.spent), log, ...((a.deep || b.deep) && { deep: Math.max(a.deep ?? 0, b.deep ?? 0) }) }
 }

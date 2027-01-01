@@ -1,5 +1,6 @@
 import type { Game, ItemSlot, Look, Looks, Slot } from './types'
-import { ITEM, ITEMS, RARITIES, slotsFor } from './items'
+import { HUNTED, ITEM, ITEMS, RARITIES, slotsFor } from './items'
+import { chasedOf } from './chase'
 import { ownedItems } from './gear'
 import { formAt, OATHS } from './oath'
 import { ARMS, isArm } from './stances'
@@ -47,19 +48,22 @@ export function lookOf(g: Game): Look {
 }
 
 // ---- choosing
+/** Every item there is, those no chest holds too, and the ones he can show: what he owns and what he chased. */
+const ALL = [...ITEMS, ...HUNTED]
+export const looksOf = (g: Game, owned: Set<string>) => new Set([...owned, ...chasedOf(g)])
 /** One look he could put on. has: it was found, or forged. */
 export interface LookView { id: string; name: string; has: boolean; rank: number }
 /** Everything there is for a place, the finest first. What is still out there comes along, so there is something to look for. */
 export const looksFor = (g: Game, owned: Set<string>, slot: Slot): LookView[] => {
-  const k = oathAt(slot), n = grownTo(g, slot), forged: LookView[] = k && n ? [3, 2, 1].filter(f => f <= n).map(f => ({ id: `oa-${k.id}-${f}`, name: tr('{name}, shape {n}', { name: k.name, n: f }), has: true, rank: RARITIES.length })) : []
-  return [...forged, ...ITEMS.filter(i => slotsFor(i).includes(slot)).map(i => ({ id: i.id, name: i.name, has: owned.has(i.id), rank: RARITIES.indexOf(i.rarity) })).sort((a, b) => b.rank - a.rank)]
+  const all = looksOf(g, owned), k = oathAt(slot), n = grownTo(g, slot), forged: LookView[] = k && n ? [3, 2, 1].filter(f => f <= n).map(f => ({ id: `oa-${k.id}-${f}`, name: tr('{name}, shape {n}', { name: k.name, n: f }), has: true, rank: RARITIES.length })) : []
+  return [...forged, ...ALL.filter(i => slotsFor(i).includes(slot)).map(i => ({ id: i.id, name: i.name, has: all.has(i.id), rank: RARITIES.indexOf(i.rarity) })).sort((a, b) => b.rank - a.rank)]
 }
 /** The switch that hid all Oath Weapons at once, from before there was a wardrobe, becomes a choice for each stance the first time he picks anything. */
 const unhide = (g: Game): Game => g.oath?.hide ? { ...g, oath: { ...g.oath, hide: undefined }, looks: { ...g.looks, on: { ...Object.fromEntries(ARMS.map(a => [a, REAL])), ...at(g) } } } : g
 /** Puts a look on a place. Without one he shows what he wears there. */
 export function dress(g: Game, slot: Slot, id?: string): Game {
   if (!PLACES.includes(slot)) return g; const was = unhide(g), { [slot]: _, ...rest } = at(was), want = id ?? (grownTo(was, slot) ? REAL : undefined)
-  if (want && (!fits(was, slot, want) || ITEM[want] && !ownedItems(g).has(want))) return g
+  if (want && (!fits(was, slot, want) || ITEM[want] && !looksOf(g, ownedItems(g)).has(want))) return g
   // The newest shape is what shows anyway. Left unsaid, it grows along with him.
   const plain = want && oathForm(want)?.form === grownTo(was, slot) && want.startsWith('oa-'); return at(g)[slot] === want && was === g ? g : { ...was, looks: { ...was.looks, on: want && !plain ? { ...rest, [slot]: want } : rest } }
 }
@@ -85,9 +89,9 @@ const says = ({ chest, push, all }: WardrobeMark['gives']) => chest ? tr('Chests
 export const LOOK_MARKS: WardrobeMark[] = W.marks.map(([at, gives]) => ({ at, gives, says: says(gives) }))
 /** What all marks he has reached give together, as a fraction. */
 export const looked = (g: Pick<Game, 'looks'>, k: keyof WardrobeMark['gives']) => LOOK_MARKS.reduce((n, m) => n + ((g.looks?.mark ?? 0) >= m.at ? m.gives[k] ?? 0 : 0), 0)
-export const collected = (owned: Set<string>) => ({ n: ITEMS.filter(i => owned.has(i.id)).length, of: ITEMS.length })
+export const collected = (g: Game, owned: Set<string>) => { const all = looksOf(g, owned); return { n: ALL.filter(i => all.has(i.id)).length, of: ALL.length } }
 /** Writes down a mark he has reached, so that new items never take one away. Returns the same object when there is no new one. */
-export function noteLooks(f: Pick<Facts, 'g' | 'owned'>): Game { const { n, of } = collected(f.owned), top = LOOK_MARKS.reduce((a, m) => n / of * 100 >= m.at ? m.at : a, 0); return top > (f.g.looks?.mark ?? 0) ? { ...f.g, looks: { ...f.g.looks, on: at(f.g), mark: top } } : f.g }
+export function noteLooks(f: Pick<Facts, 'g' | 'owned'>): Game { const { n, of } = collected(f.g, f.owned), top = LOOK_MARKS.reduce((a, m) => n / of * 100 >= m.at ? m.at : a, 0); return top > (f.g.looks?.mark ?? 0) ? { ...f.g, looks: { ...f.g.looks, on: at(f.g), mark: top } } : f.g }
 
 /** Two devices: the choices of the one used last, and no outfit or mark is lost. */
 export function joinLooks(own: Looks | null | undefined, other: Looks | null | undefined): Looks | null {

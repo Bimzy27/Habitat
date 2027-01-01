@@ -51,8 +51,8 @@ export function ItemButton({ g, item, pos, v, ...rest }: { g: Game; item?: Item;
   return <><button {...rest} {...hover} onClick={e => { off(); rest.onClick?.(e) }} />{at && item && <Beside at={at} className="game reads"><Tooltip item={item} g={g} level={v.level} />{!worn && v.owned.has(item.id) && <Compare g={g} item={item} pos={pos ?? slotsFor(item)[0]} level={v.level} />}</Beside>}</>
 }
 /** The stance that shows an item: its own for a weapon, one with a free hand for a shield. */
-const stanceFor = (i: Item, worn: Game['worn']) => STANCES.find(x => x.arm === i.slot)?.id ?? (i.slot === 'off' ? STANCES.find(x => !ITEM[worn[x.arm] ?? '']?.two)?.id : undefined)
-const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { weapon: [1.75, -24, -46], ranged: [1.6, 0, -46], magic: [1.6, 0, -50], head: [3, -4, -62], body: [3, -2, -38], back: [2.2, -14, -44], shoulder: [3, -2, -44], legs: [3.2, 0, -20], feet: [3.4, 0, -14], waist: [3.4, 0, -30], hands: [3, 0, -32], wrist: [3, 0, -36], off: [2.4, 8, -40] }
+export const stanceFor = (i: Item, worn: Game['worn']) => STANCES.find(x => x.arm === i.slot)?.id ?? (i.slot === 'off' ? STANCES.find(x => !ITEM[worn[x.arm] ?? '']?.two)?.id : undefined)
+export const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { weapon: [1.75, -24, -46], ranged: [1.6, 0, -46], magic: [1.6, 0, -50], head: [3, -4, -62], body: [3, -2, -38], back: [2.2, -14, -44], shoulder: [3, -2, -44], legs: [3.2, 0, -20], feet: [3.4, 0, -14], waist: [3.4, 0, -30], hands: [3, 0, -32], wrist: [3, 0, -36], off: [2.4, 8, -40] }
 
 export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; item: Item; pos: Slot; v: View; onClose: () => void }) {
   const has = v.owned.has(item.id), at = slotsFor(item).find(k => g.worn[k] === item.id), n = forgeOf(g, item.id), cost = forgeCost(item, n, g), ore = oreCost(item, n, g), dug = stock(g, 'mine'), art = useArt(), need = levelFor('forge', n), wait = need !== null && v.level < need, show = wear(g, item.id, pos)

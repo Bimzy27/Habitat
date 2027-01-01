@@ -1,0 +1,64 @@
+<en-US>
+• New: elements for your spells. From level 10 a spell takes on nature, frost, fire, shadow or arcane, for spoils of a realm with that magic.
+• Each element looks different in the fight and helps in its own way. Change between the ones you have for free.
+</en-US>
+<de-DE>
+• Neu: Elemente für deine Zauber. Ab Stufe 10 nimmt ein Zauber Natur, Frost, Feuer, Schatten oder Arkan an, für Beute aus einem Reich mit dieser Magie.
+• Jedes Element sieht im Kampf anders aus und hilft auf seine Art. Wechseln kostet nichts.
+</de-DE>
+<es-ES>
+• Nuevo: elementos para tus hechizos. Desde el nivel 10, un hechizo adopta naturaleza, escarcha, fuego, sombra o arcano a cambio de botín.
+• Cada elemento se ve distinto en el combate y ayuda a su manera. Cambiar entre los que tienes es gratis.
+</es-ES>
+<fr-FR>
+• Nouveau : des éléments pour tes sorts. Dès le niveau 10, un sort prend la nature, le givre, le feu, l’ombre ou l’arcane contre du butin.
+• Chaque élément a son allure au combat et aide à sa façon. Changer entre ceux que tu as est gratuit.
+</fr-FR>
+<it-IT>
+• Novità: elementi per i tuoi incantesimi. Dal livello 10 un incantesimo assume natura, gelo, fuoco, ombra o arcano in cambio di bottino.
+• Ogni elemento ha un aspetto diverso in battaglia e aiuta a modo suo. Passare tra quelli che hai è gratis.
+</it-IT>
+<pt-BR>
+• Novo: elementos para seus feitiços. A partir do nível 10, um feitiço assume natureza, gelo, fogo, sombra ou arcano em troca de espólios.
+• Cada elemento tem um visual próprio na luta e ajuda do seu jeito. Trocar entre os que você tem é grátis.
+</pt-BR>
+<pl-PL>
+• Nowość: żywioły dla twoich zaklęć. Od poziomu 10 zaklęcie przyjmuje naturę, mróz, ogień, cień lub arkana w zamian za łupy.
+• Każdy żywioł inaczej wygląda w walce i pomaga po swojemu. Zmiana między zdobytymi jest darmowa.
+</pl-PL>
+<ru-RU>
+• Новое: стихии для заклинаний. С 10 уровня заклинание принимает природу, лёд, огонь, тень или тайную магию за трофеи.
+• Каждая стихия по-своему выглядит в бою и по-своему помогает. Менять полученные можно бесплатно.
+</ru-RU>
+<tr-TR>
+• Yeni: büyülerin için elementler. 10. seviyeden itibaren bir büyü, ganimet karşılığında doğa, buz, ateş, gölge ya da gizem alır.
+• Her element dövüşte farklı görünür ve kendince yardım eder. Sahip olduklarının arasında geçiş ücretsiz.
+</tr-TR>
+<id>
+• Baru: elemen untuk mantramu. Mulai level 10, mantra bisa mengambil alam, es, api, bayangan, atau arkana dengan rampasan.
+• Tiap elemen tampak berbeda di pertarungan dan membantu dengan caranya. Berganti di antara yang kamu punya gratis.
+</id>
+<vi>
+• Mới: nguyên tố cho phép thuật. Từ cấp 10, một phép nhận tự nhiên, băng, lửa, bóng tối hoặc bí thuật, đổi bằng chiến lợi phẩm.
+• Mỗi nguyên tố trông khác nhau trong trận và giúp theo cách riêng. Đổi giữa những cái bạn có là miễn phí.
+</vi>
+<hi-IN>
+• नया: आपके मंत्रों के लिए तत्व। लेवल 10 से मंत्र लूट के बदले प्रकृति, बर्फ़, आग, छाया या रहस्य अपना सकता है।
+• हर तत्व लड़ाई में अलग दिखता है और अपने ढंग से मदद करता है। जो आपके पास हैं उनमें बदलना मुफ़्त है।
+</hi-IN>
+<ja-JP>
+• 新機能:呪文に属性。レベル10から、戦利品と引き換えに自然・氷・炎・影・秘術の力をまといます。
+• 属性ごとに戦いでの見た目も効果も変わります。覚えた属性の切り替えは無料です。
+</ja-JP>
+<ko-KR>
+• 새 기능: 주문에 원소를. 10레벨부터 전리품으로 자연, 얼음, 불, 그림자, 비전의 힘을 입혀요.
+• 원소마다 전투에서 다르게 보이고 다르게 도와요. 얻은 원소끼리는 무료로 바꿔요.
+</ko-KR>
+<zh-CN>
+• 新增:法术元素。法术到10级后,可用战利品获得自然、冰霜、火焰、暗影或奥术之力。
+• 每种元素在战斗中外观不同,作用也不同。已获得的元素可免费切换。
+</zh-CN>
+<zh-TW>
+• 新增:法術元素。法術到10級後,可用戰利品獲得自然、冰霜、火焰、暗影或奧術之力。
+• 每種元素在戰鬥中外觀不同,作用也不同。已獲得的元素可免費切換。
+</zh-TW>

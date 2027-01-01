@@ -5,11 +5,11 @@ import { setSaveErrorHandler, useStore } from './lib/store'
 import { isAndroid, isPhone } from './lib/native'
 import { syncAll } from './lib/sync'
 import { scheduleReminders } from './lib/reminders'
-import { checkForUpdate, type Update } from './lib/update'
 import { today } from './lib/dates'
 import { Token } from './components/tokens'
 import { TimeKeeper } from './components/Timer'
 import { Side } from './components/Side'
+import { Upgrade } from './components/Upgrade'
 import { freeKeys, isDesk, tickNth, useDesk } from './lib/desk'
 import { closeTopSheet, toast, Toasts } from './components/ui'
 import { Home } from './screens/Home'
@@ -20,7 +20,6 @@ import { Food } from './screens/Food'
 import { Body } from './screens/Body'
 import { Settings } from './screens/Settings'
 import { Leave, LEAVING } from './screens/Leave'
-import { openUrl } from './lib/links'
 import { Welcome } from './screens/Welcome'
 import { CreateHero } from './game/ui/Allegiance'
 import { Camp, GameDot } from './game/ui/Camp'
@@ -63,7 +62,7 @@ const kept = (): Tab => { const t = history.state?.tab; return !isPhone && isDes
 
 export function App() {
   useGlints()
-  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [up, setUp] = useState<Update | null>(null), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), [making, setMaking] = useState(false), create = (s.onboarded || making) && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
+  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), [making, setMaking] = useState(false), create = (s.onboarded || making) && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
   const before: Tab = at.start === 'home' ? 'home' : 'hero' // where the way back leads from a page of the game: Today, for whoever came from there
   const opened: Tab = at.start === 'hero' ? 'hero' : 'home' // the side the settings were opened from
   const go: Go = (tab, start, given) => { if (!isPhone && isDesk() && history.state?.tab !== tab) history.pushState({ tab }, ''); setAt(a => ({ tab, start, given, n: a.n + 1 })); requestAnimationFrame(() => { scrollTo(0, 0); if (start === 'ai') document.getElementById('ai')?.scrollIntoView() }) }
@@ -73,7 +72,6 @@ export function App() {
     const wake = () => { if (document.hidden) return; setDay(today()); if (!LAB) syncAll() }
     wake(); document.addEventListener('visibilitychange', wake)
     const tick = setInterval(() => setDay(today()), 60_000)
-    if (isAndroid && !LAB) checkForUpdate().then(setUp).catch(() => {})
     return () => { document.removeEventListener('visibilitychange', wake); clearInterval(tick) }
   }, [])
   useEffect(() => {
@@ -124,7 +122,7 @@ export function App() {
       {STORE && <button className="side" aria-current={at.tab === 'store' ? 'page' : undefined} onClick={() => go('store')}><Token name="tab-store" />{tr('Store@shop')}</button>}
       <button className="side only-wide" aria-current={at.tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}><Token name="tab-settings" />{tr('Settings')}</button></nav>}
     <main>
-      {up && !game && <div className="update"><span>{tr('Streakbound {v} is ready.', { v: up.version })}</span><button className="btn small solid" onClick={() => openUrl(up.url)}>{tr('Download')}</button><button className="link" onClick={() => setUp(null)}>{tr('Later')}</button></div>}
+      <Safe quiet><Upgrade quiet={!!at.given || !!at.start} /></Safe>
       {at.tab === 'home' && <Home s={s} go={go} />}
       {at.tab === 'habits' && <Habits key={k} s={s} go={go} start={at.start} />}
       {at.tab === 'calendar' && <Calendar s={s} go={go} />}

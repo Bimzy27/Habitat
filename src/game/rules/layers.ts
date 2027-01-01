@@ -2,7 +2,7 @@ import type { DateKey } from '../../lib/types'
 import { addDays, range } from '../../lib/dates'
 import { BUILDS_UP, ITEM, KINDS, POSITIONS, REALMS, slotsFor } from './items'
 import { made } from './workshop'
-import { gearOf, ownedItems, reader, wear } from './gear'
+import { allItems, gearOf, reader, wear } from './gear'
 import { add, ATTRS, derive, noMods, type Mods, type School, type Sheet, type Stats } from './stats'
 import { raceOf } from './races'
 import { ARMS, each, mean, STANCE, type StanceId, weakAt } from './stances'
@@ -19,6 +19,7 @@ import { isOpen, sworn, told, vowsKept } from './chapters'
 import { marked } from './deeds'
 import { looked } from './wardrobe'
 import { gift } from './tree'
+import { type Fight, KITS } from './kits'
 import { learned, TRACKS } from './drills'
 import type { Game, Kind, LayerView, Slot, TradeId } from './types'
 import { tr } from '../../lib/words'
@@ -49,7 +50,7 @@ export function gather(g: Game, day: DateKey): Facts {
   let level = 1, into = xp
   while (into >= T.xpToNext(level)) into -= T.xpToNext(level++)
   const mastery = Object.fromEntries(Object.entries(points).map(([k, p]) => { let n = 0; while (p >= T.mastery.step * (n + 1)) p -= T.mastery.step * ++n; return [k, { level: n, into: p, need: T.mastery.step * (n + 1) }] })) as Facts['mastery']
-  return { g, day, level, into, effort, active, flame, best: bestWave(g), feast: (g.days[day]?.e ?? 0) > 0, owned: ownedItems(g), relics: Object.fromEntries(Object.entries(relics).map(([k, n]) => [k, n * (sworn(g, 'giants') ? T.vows.giants.relics : 1) * (1 + gift(g, 'relics'))])), held: relics, mastery }
+  return { g, day, level, into, effort, active, flame, best: bestWave(g), feast: (g.days[day]?.e ?? 0) > 0, owned: allItems(g), relics: Object.fromEntries(Object.entries(relics).map(([k, n]) => [k, n * (sworn(g, 'giants') ? T.vows.giants.relics : 1) * (1 + gift(g, 'relics'))])), held: relics, mastery }
 }
 
 /** What all layers add up to, before it becomes a character sheet. */
@@ -92,7 +93,7 @@ const tradeLevel = (f: Facts, id: TradeId) => levelOf(f.g.trades[id]?.w ?? 0, f.
 const gearBoost = (f: Facts) => (1 + gift(f.g, 'gear')) * (1 + (f.relics.stone ?? 0) * T.stone + made(f.g, 'gear'))
 /** The habits that build an attribute add up. */
 export const habitBoost = (f: Pick<Facts, 'mastery'>, a: string) => 1 + (Object.keys(BUILDS_UP) as Kind[]).reduce((n, k) => n + (BUILDS_UP[k] === a ? f.mastery[k].level : 0), 0) * T.mastery.each
-const wearing = (t: Total, w: ReturnType<typeof gearOf>) => { t.stats = add(t.stats, w.stats); t.mods.all *= w.all; t.mods.off *= 1 + w.proc; t.shield = w.shield }
+const wearing = (t: Total, w: ReturnType<typeof gearOf>) => { t.stats = add(t.stats, w.stats); t.mods.all *= w.all; t.mods.off *= 1 + w.proc; t.shield = w.shield; for (const k in w.gives) { const n = w.gives[k as Fight]!; if (k === 'crit' || k === 'dodge' || k === 'guard') t.mods[k] += n; else t.mods[k as 'all'] *= 1 + n } }
 // One look at the bag serves every question about the same moment.
 const seen = new WeakMap<Facts, Record<StanceId, ReturnType<typeof gearOf>>>(), gearFor = (f: Facts) => { let w = seen.get(f); if (!w) { const read = reader(f.g, f.owned, f.level, gearBoost(f)); seen.set(f, w = each(s => read(f.g.worn, s.id))) } return w }
 /** The magic of the realm he is in: that is the resistance that counts. */
@@ -139,16 +140,21 @@ function searched(f: Facts, fit: (worn: Game['worn']) => number): Game['worn'] {
   // The search comes back to the same outfits again and again, so each one is only measured once.
   const known = new Map<string, number>(), score = (w: Game['worn']) => { const k = POSITIONS.map(p => w[p] ?? '').join(); let n = known.get(k); if (n === undefined) known.set(k, n = fit(w)); return n }
   const have = [...f.owned].map(id => ITEM[id]), offs = have.filter(i => i.slot === 'off'), begun = [...new Set(have.flatMap(i => i.realm ?? []))].filter(r => have.filter(i => i.realm === r).length > 3)
-  const from = [f.g.worn, ...begun.map(r => have.filter(i => i.realm === r).reduce((g, i) => wear(g, i.id), f.g).worn).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)]
+  const suits = [...begun.map(r => have.filter(i => i.realm === r)), ...KITS.map(k => have.filter(i => k.items.includes(i.id))).filter(l => l.length > 2)]
+  const from = [f.g.worn, ...suits.map(l => l.reduce((g, i) => wear(g, i.id), f.g).worn).map(w => ({ w, n: score(w) })).sort((a, b) => b.n - a.n).slice(0, 2).map(x => x.w)]
   let best = f.g.worn, top = score(best)
   for (let worn of from) {
     let at = score(worn)
     const take = (w: Game['worn']) => { const n = score(w); if (n > at) { at = n; worn = w } }
-    for (let round = 0; round < 2; round++) {
+    for (let round = 0; round < 6; round++) {
       const was = at
       for (const pos of POSITIONS) if (!(ARMS as string[]).includes(pos)) for (const i of have) if (slotsFor(i).includes(pos) && worn[pos] !== i.id) take(wear({ ...f.g, worn }, i.id, pos).worn)
       // A weapon for one hand may only be the better one together with something in the other.
-      for (const arm of ARMS) for (const w of have) if (w.slot === arm) { take({ ...worn, [arm]: w.id }); if (!w.two) for (const o of offs) take({ ...worn, [arm]: w.id, off: o.id }) }
+      // Trying every one with every other would take far too long with a full bag, so only the best few of the other hand are paired up.
+      for (const arm of ARMS) {
+        const arms = have.filter(i => i.slot === arm), light = arms.find(i => !i.two), now = worn, few = light ? offs.map(o => ({ o, n: score({ ...now, [arm]: light.id, off: o.id }) })).sort((a, b) => b.n - a.n).slice(0, 3) : []
+        for (const w of arms) { take({ ...worn, [arm]: w.id }); if (!w.two) for (const { o } of few) take({ ...worn, [arm]: w.id, off: o.id }) }
+      }
       if (at === was) break
     }
     if (at > top) { top = at; best = worn }

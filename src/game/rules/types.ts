@@ -5,6 +5,7 @@ import type { SpellView } from './spells'
 import type { TradeView } from './trades'
 import type { ArtView } from './artifact'
 import type { PetId, PetView } from './pets'
+import type { KitWorn } from './kits'
 
 /**
  * How the game is put together, so that any one part can change without the others:
@@ -56,7 +57,7 @@ export type As = 'm' | 'f'
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 /** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */
-export interface Item { id: string; slot: ItemSlot; name: string; rarity: Rarity; build: Build; type: string; realm?: number; two?: boolean; proc?: [string, number]; note?: string }
+export interface Item { id: string; slot: ItemSlot; name: string; rarity: Rarity; build: Build; type: string; realm?: number; two?: boolean; proc?: [string, number]; note?: string; /** how strong a chased one is for him by now (ripe in gear.ts) */ grown?: { points: number; level: number } }
 export type TradeId = 'mine' | 'wood' | 'fish'
 /** Ore, timber and fish, by the profession that brings them in. */
 export type Mats = Partial<Record<TradeId, number>>
@@ -159,7 +160,7 @@ export interface View {
   power: number; bossPower: number; layers: LayerView[]; sheet: Sheet // the mean of the three stances, the power against the next boss with the weapon it is weak to, and the sheet in the stance he is in
   stances: Record<StanceId, { power: number; boss: number; sheet: Sheet }>; stance: StanceId // each stance by itself, and the one he fights in now
   spells: SpellView[]; scrolls: number
-  gear: number; sets: { name: string; worn: number; bonus: number }[]; points: number // stat points from gear, sets started, talent points to spend
+  gear: number; sets: { name: string; worn: number; bonus: number }[]; kits: KitWorn[]; points: number // stat points from gear, sets started, talent points to spend
   flame: number; boost: number // days of momentum, and the XP it adds as a fraction
   effort: number; active: number // today's effort, and days with any effort
   tier: number; nextTier: number | null // size of his own sword, and the active day it next grows

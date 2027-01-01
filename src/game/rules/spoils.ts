@@ -62,9 +62,9 @@ export const bestiary = (g: Pick<Game, 'start' | 'hunt'>, realm: number): FoeVie
 
 // ---- what ranks bring
 /** How much more gold a wave pays: that of the kind it is weak to. At a boss, and in the waves before one that threw him back, all three count a third. */
-export const bountyAt = (g: Pick<Game, 'start' | 'hunt'>, wave: number, all = false): number => { if (!g.hunt) return 0; const r = ranksIn(g, realmOf(wave)); return (all || isBoss(wave) ? (r[0] + r[1] + r[2]) / 3 : r[STANCES.findIndex(s => s.id === weakAt(wave))]) * H.gold }
+export const bountyAt = (g: Pick<Game, 'start' | 'hunt' | 'tree'> & Partial<Pick<Game, 'worn'>>, wave: number, all = false): number => { if (!g.hunt) return 0; const r = ranksIn(g, realmOf(wave)); return (1 + gift(g, 'bounty')) * (all || isBoss(wave) ? (r[0] + r[1] + r[2]) / 3 : r[STANCES.findIndex(s => s.id === weakAt(wave))]) * H.gold }
 /** How much further habits push him in the realm he is in. */
-export const huntPush = (g: Game) => g.hunt ? ranksIn(g, realmOf(g.run.wave)).reduce((a, r) => a + r, 0) * H.push : 0
+export const huntPush = (g: Game) => g.hunt ? ranksIn(g, realmOf(g.run.wave)).reduce((a, r) => a + r, 0) * H.push * (1 + gift(g, 'bounty')) : 0
 
 // ---- keeping them
 /** Its first ones come from the realm he is in, so there is something to look at. */

@@ -67,9 +67,9 @@ export const canMarch = (f: Pick<Crew, 'g' | 'effort'>) => { const n = stepsOf(f
 
 /** What a stop brings: gold, or a lot of one kind of goods. A profession that is not open yet has no use for goods, so that camp holds gold. */
 export function haulAt(f: Crew, rate: number, s: Pick<Stop, 'kind'>): Haul {
-  const id = s.kind as TradeId, good = TRADES.some(t => t.id === id) && isOpen(f.g, id) ? goods(f, M.goods)?.[id] : 0
+  const id = s.kind as TradeId, more = 1 + gift(f.g, 'camps'), good = TRADES.some(t => t.id === id) && isOpen(f.g, id) ? goods(f, M.goods * more)?.[id] : 0
   if (good) return { gold: 0, mats: { [id]: good } }
-  return s.kind === 'captain' ? { gold: Math.round(rate * M.gold * M.captainLoot), mats: goods(f, M.gold * M.captainLoot) } : s.kind === 'shrine' ? { gold: 0 } : { gold: Math.round(rate * M.gold) }
+  return s.kind === 'captain' ? { gold: Math.round(rate * M.gold * M.captainLoot * more), mats: goods(f, M.gold * M.captainLoot * more) } : s.kind === 'shrine' ? { gold: 0 } : { gold: Math.round(rate * M.gold * more) }
 }
 const paid = (g: Game, h: Haul): Game => ({ ...g, gold: g.gold + h.gold, trades: store(g, h.mats as Mats | undefined) })
 /** Marches on to a stop. Null when the road does not lead there or the steps are not enough. */

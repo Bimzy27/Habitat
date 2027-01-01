@@ -5,7 +5,7 @@ import { addDays, keyOf, range } from '../../lib/dates'
 import type { As, Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
 import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, WEIGHT } from './items'
 import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
-import { bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf } from './gear'
+import { allItems, bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf } from './gear'
 import { bornAs, type RaceId } from './races'
 import { ARMS, STANCE, by, type By, isArm, weakAt } from './stances'
 import { joinRunes } from './runes'
@@ -34,7 +34,7 @@ import { allowed, alone, feathersBy, isFull, isOpen, timeToGo, keptByDays, keptO
 import { canGrow, gift, joinTree } from './tree'
 import { strict, teaches, TRACK, TRACKS } from './drills'
 import { tr } from '../../lib/words'
-export { forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
+export { allItems, forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
 
 export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, ledger: {}, guards: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, dig: null, grove: null, water: null, delve: null, march: null, oath: null, artifact: null, looks: null, rivals: null, weekly: null, pets: null, hunt: null, focus: '', feast: '' })
 /** Fills in what a newer version added, and leaves out what is gone. */
@@ -224,7 +224,7 @@ export function roll(r: Reward, g: Game, now: number): Loot {
 // The best outfit is only looked for when something about it changed, not every second.
 let last: { key: string; worn: Game['worn'] } | null = null
 function bestOutfit(f: Facts): Game['worn'] {
-  const { worn, forge, loot, talents, train, study, tree, vow, climb, spells, runes, artifact } = f.g, key = JSON.stringify([worn, forge, Object.keys(loot).length, talents, train, study, tree, vow, climb, spells, runes, artifact, f.level])
+  const { worn, forge, loot, talents, train, study, tree, vow, climb, spells, runes, artifact } = f.g, key = JSON.stringify([worn, forge, Object.keys(loot).length, talents, train, study, tree, vow, climb, spells, runes, artifact, f.level, f.owned.size, fallsBefore(f.best)])
   return (last?.key === key ? last : last = { key, worn: strongest(f) }).worn
 }
 const sameOutfit = (a: Game['worn'], b: Game['worn']) => { const list = (w: Game['worn']) => Object.values(w).filter(Boolean).sort().join(); return list(a) === list(b) }
@@ -250,7 +250,7 @@ export function view(g: Game, streaks: Streak[], today: DateKey): View {
   const told = (f.effort - g.from) / T.fullDay, ascend = isOpen(g, 'feathers') ? Math.floor((g.climb ? 0 : T.feathers.first) + told * (T.feathers.each + (wave / T.feathers.per) ** T.feathers.steep) * feathersBy(g)) : 0, full = f.effort / T.fullDay, layers = layersOf(f, power), shut = [...layers.filter(l => !l.open), ...OTHERS.filter(o => !isOpen(g, o.id)).map(o => ({ ...o, opens: T.opens[o.id] }))].sort((a, b) => a.opens - b.opens)[0], pets = petsOf(f), pal = palOf(g)
   const where = standing(g, power, might, bosses), stance = weakAt(where.at.wave)
   return {
-    level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(by(bosses, Math.ceil(wave / T.wave.perBoss) * T.wave.perBoss)), layers, sheet: stances[stance].sheet, stances, stance, spells: spellsOf(f), scrolls: scrollsLeft(f), gear: Math.round(gear.points), sets: gear.sets, points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.held.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
+    level: f.level, into: f.into, need: T.xpToNext(f.level), power, bossPower: Math.round(by(bosses, Math.ceil(wave / T.wave.perBoss) * T.wave.perBoss)), layers, sheet: stances[stance].sheet, stances, stance, spells: spellsOf(f), scrolls: scrollsLeft(f), gear: Math.round(gear.points), sets: gear.sets, kits: gear.kits, points: pointsLeft(g, f.level), flame: f.flame, boost: f.flame * T.flame.perDay + (f.held.quill ?? 0) * .04, effort: g.days[today]?.e ?? 0, active: f.active, tier, nextTier: T.swordDays[tier] ?? null,
     wave, part, best: f.best, ...where, secs: lasts(wave, might, bosses, paceOf(g)) / alone(g, today), realm: realmAt(next), lap: Math.floor((next - 1) / (PER * REALMS.length)), foe: bossAt(next),
     rewards: SOURCES.flatMap(x => x(f, streaks)).filter(r => !g.loot[r.id]), toChest: T.effortPerChest - f.effort % T.effortPerChest, rate: Math.round(rateOf(f, power, p.gold)), away: awayOf(f), surge: surgeOf(f, p.surge),
     combos: T.combos.filter(([, l]) => f.level >= l).map(([n]) => n), owned: f.owned, relics: f.held, charms: f.relics, mastery: f.mastery, keys: keysOf(f), steps: stepsOf(f), pets, treats: treatsOf(f), pal: pal && { id: pal, level: pets.find(p => p.pet.id === pal)!.level, form: pets.find(p => p.pet.id === pal)!.form }, artifact: artOf(f), trades: tradeView(f), crafts: craftsOf(f), feast: f.feast, ascend, full, told, next: shut ? { id: shut.id, name: shut.name, wave: shut.opens } : null, ready: readyOf(g, f, ascend, Math.round(rateOf(f, power, p.gold)))
@@ -279,7 +279,7 @@ export const turn = (g: Game, as: As): Game => ({ ...g, as })
 export function trying(g: Game, today: DateKey): (worn: Game['worn']) => number { return fitting(gather(g, today)) }
 export function upgrade(g: Game, id: string): Game {
   const n = forgeOf(g, id), cost = forgeCost(ITEM[id], n, g), ore = oreCost(ITEM[id], n, g)
-  return n >= capOf(g, 'forge') || g.gold < cost || stock(g, 'mine') < ore || !ownedItems(g).has(id) ? g : { ...g, gold: g.gold - cost, trades: ore ? store(g, { mine: ore }, -1) : g.trades, forge: { ...g.forge, [id]: n + 1 } }
+  return n >= capOf(g, 'forge') || g.gold < cost || stock(g, 'mine') < ore || !allItems(g).has(id) ? g : { ...g, gold: g.gold - cost, trades: ore ? store(g, { mine: ore }, -1) : g.trades, forge: { ...g.forge, [id]: n + 1 } }
 }
 /** Upgrades what he wears, the cheapest first, for as long as gold and ore last. */
 export function upgradeAll(g: Game): Game {

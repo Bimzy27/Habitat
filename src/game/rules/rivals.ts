@@ -5,6 +5,7 @@ import type { Haul } from './dungeon'
 import { weekOf } from './dungeon'
 import { raceOf, type RaceId, type Side } from './races'
 import { type Crew, goods, store } from './trades'
+import { gift } from './tree'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
@@ -57,7 +58,7 @@ export function duelOf(g: Game, today: DateKey): DuelView | null {
 /** Fights the duel that waits. It is won already, by the habits of its week. */
 export function duel(f: Crew, rate: number, today: DateKey, now: number): { g: Game; rival: Rival; beaten: boolean; trophy: number; wins: number; haul: Haul } | null {
   const { g } = f, v = duelOf(g, today), r = g.rivals; if (!v?.ready || !r) return null
-  const wins = r.wins + 1, beaten = wins >= R.wins, hours = beaten ? R.beaten : R.won, haul: Haul = { gold: Math.round(rate * hours), mats: goods(f, hours) }
+  const wins = r.wins + 1, beaten = wins >= R.wins, hours = (beaten ? R.beaten : R.won) * (1 + gift(g, 'duels')), haul: Haul = { gold: Math.round(rate * hours), mats: goods(f, hours) }
   return { rival: v.rival, beaten, trophy: r.beat % KITS.length, wins, haul, g: { ...g, gold: g.gold + haul.gold, trades: store(g, haul.mats), rivals: { ...r, seen: v.ready, wins: beaten ? 0 : wins, beat: r.beat + (beaten ? 1 : 0), ...(beaten && { won: [...r.won ?? [], now] }) } } }
 }
 export function duelAll(f: Crew, rate: number, today: DateKey, now: number): Game { let g = f.g; for (let i = 0; i < 60; i++) { const x = duel({ ...f, g }, rate, today, now); if (!x) break; g = x.g } return g }

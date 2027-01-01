@@ -36,19 +36,19 @@ const p = (n: number) => ({ p: pct(n) }), L = {
 const B = A.branch, own = (name: string, says: () => string, last = 0): Great => ['own', B.great[last], 'own', name, n => `${says()}. ${L.own(n)}`]
 const TREES: Record<ArtKind, { icons: [string, string, string]; limbs: { small: [Small, Small, Small]; great: [Great, Great] }[]; crown: Great }> = {
   axe: { icons: ['ax-doom', 'sign-boss', 'layer-dungeons'], limbs: [
-    { small: [['own', B.own, 'ax-doom'], ['own', B.own, 'sign-off'], ['own', B.own, 'ax-doom']], great: [own(tr('Closing Word'), () => tr('{move} comes twice as often', { move: tr('The Verdict') })), own(tr('Second Argument'), () => tr('A ghost of the axe repeats every critical hit'), 1)] },
+    { small: [['own', B.own, 'ax-doom'], ['own', B.own, 'sign-attrs'], ['own', B.own, 'ax-doom']], great: [own(tr('Closing Word'), () => tr('{move} comes twice as often', { move: tr('The Verdict') })), own(tr('Second Argument'), () => tr('A ghost of the axe repeats every critical hit'), 1)] },
     { small: [['boss', B.boss, 'sign-boss'], ['rend', .05, 'relic-tooth'], ['boss', B.boss, 'sign-boss']], great: [['rend', .4, 'art-crown', tr('Cracked Crown'), L.rend], ['cut', .1, 'art-king', tr('Kingsfall'), n => tr('A boss with less than {p} of its health left falls at once', p(n))]] },
     { small: [['delve', .03, 'layer-dungeons'], ['gold', .04, 'relic-coin'], ['delve', .03, 'layer-dungeons']], great: [['gate', 1, 'art-gate', tr('Gatebreaker'), n => tr('{n} more blow at every fortress|{n} more blows at every fortress', { n })], ['share', 1, 'art-share', tr("Warlord's Share"), () => tr('The first dungeon run of each day pays double')]] }
   ], crown: ['word', 1, 'art-word', tr('Final Word'), () => tr('After each full day of habits, the next boss falls in one blow')] },
-  bow: { icons: ['bo-star', 'bestiary', 'skill-road'], limbs: [
-    { small: [['own', B.own, 'bo-star'], ['own', B.own, 'sign-off'], ['own', B.own, 'bo-star']], great: [own(tr('Long Goodbye'), () => tr('An arrow that kills flies on to the next enemy')), ['first', 1, 'art-sky', tr('Dark Sky'), () => `${tr('The first wave after each boss falls to one storm of arrows')}. ${L.own(B.great[1])}`]] },
-    { small: [['hunter', .05, 'sign-works'], ['pals', .03, 'layer-pets'], ['hunter', .05, 'sign-works']], great: [['hunter', .35, 'art-trophy', tr('Trophy Hunter'), L.hunter], ['pack', 1, 'art-pack', tr('Pack Leader'), () => tr('A second pet helps as if it walked beside you: the one with the most treats')]] },
+  bow: { icons: ['bo-star', 'layer-hunt', 'skill-road'], limbs: [
+    { small: [['own', B.own, 'bo-star'], ['own', B.own, 'sign-attrs'], ['own', B.own, 'bo-star']], great: [own(tr('Long Goodbye'), () => tr('An arrow that kills flies on to the next enemy')), ['first', 1, 'art-sky', tr('Dark Sky'), () => `${tr('The first wave after each boss falls to one storm of arrows')}. ${L.own(B.great[1])}`]] },
+    { small: [['hunter', .05, 'layer-hunt'], ['pals', .03, 'layer-pets'], ['hunter', .05, 'layer-hunt']], great: [['hunter', .35, 'art-trophy', tr('Trophy Hunter'), L.hunter], ['pack', 1, 'art-pack', tr('Pack Leader'), () => tr('A second pet helps as if it walked beside you: the one with the most treats')]] },
     { small: [['boots', .1, 'skill-road'], ['plume', .02, 'layer-feathers'], ['boots', .1, 'skill-road']], great: [['boots', .6, 'art-swift', tr('Swift Farewell'), L.boots], ['plume', .15, 'art-gift', tr('Parting Gift'), L.plume]] }
   ], crown: ['third', A.third, 'art-dragon', tr('No Goodbyes'), () => tr('After a full day of habits, one wave in {n} falls to a single arrow until midnight', { n: 3 })] },
   staff: { icons: ['st-tree', 'spell-star', 'layer-trades'], limbs: [
-    { small: [['own', B.own, 'st-tree'], ['own', B.own, 'sign-off'], ['own', B.own, 'st-tree']], great: [own(tr('Lights Out'), () => tr('{move} comes twice as often', { move: tr('Nightfall@artifact') })), own(tr('Second Moon'), () => tr('The night strikes again, far bigger'), 1)] },
+    { small: [['own', B.own, 'st-tree'], ['own', B.own, 'sign-attrs'], ['own', B.own, 'st-tree']], great: [own(tr('Lights Out'), () => tr('{move} comes twice as often', { move: tr('Nightfall@artifact') })), own(tr('Second Moon'), () => tr('The night strikes again, far bigger'), 1)] },
     { small: [['spells', .02, 'spell-star'], ['nature', .05, 'scroll'], ['spells', .02, 'spell-star']], great: [['nature', .4, 'art-two', tr('Two Natures'), L.nature], ['five', .15, 'art-five', tr('Master of Five'), n => tr('Every element a spell has learned gives {p} of its help, even when another is in use', p(n))]] },
-    { small: [['work', .03, 'layer-trades'], ['masters', .03, 'sign-works'], ['work', .03, 'layer-trades']], great: [['scholar', .15, 'art-shift', tr('Night Shift'), L.scholar], ['hours', .3, 'art-hours', tr('Quiet Hours'), n => tr('A full day of habits is worth {p} more hours of work in the professions', p(n))]] }
+    { small: [['work', .03, 'layer-trades'], ['masters', .03, 'layer-mastery'], ['work', .03, 'layer-trades']], great: [['scholar', .15, 'art-shift', tr('Night Shift'), L.scholar], ['hours', .3, 'art-hours', tr('Quiet Hours'), n => tr('A full day of habits is worth {p} more hours of work in the professions', p(n))]] }
   ], crown: ['crown', A.night, 'art-night', tr('The Long Night'), n => tr('A full day of habits pushes you {n} hours further at once', { n })] }
 }
 export const TREE: Record<ArtKind, ArtTalent[]> = Object.fromEntries(ARTIFACTS.map(({ id: k }) => [k, [
@@ -78,6 +78,8 @@ export const artEffort = (level: number) => { let n = 0; for (let l = 1; l < lev
 export const formOf = (level: number) => A.forms.filter(l => level >= l).length
 export interface ArtView { kind: ArtKind; weapon: ArtWeapon; level: number; into: number; need: number; form: number; nextForm: number | null; left: number; spent: number }
 type Known = { g: Game; effort: number }
+/** All the effort there has been, the same sum as in gather(). */
+export const effortOf = (g: Pick<Game, 'days' | 'start'>) => Object.entries(g.days).reduce((n, [d, x]) => g.start && d >= g.start ? n + x.e : n, 0)
 export const levelIn = ({ g, effort }: Known) => g.artifact ? artLevel(effort - g.artifact.from) : null
 const spentIn = (g: Has) => { const k = kindOf(g); return k ? TREE[k].reduce((n, t) => n + points(g, t.id), 0) : 0 }
 /** The first point went into choosing it. */
@@ -118,6 +120,8 @@ export function imbueAll(g: Game, level: number): Game {
 }
 
 // ---- how it is seen
+/** Great talents that show in the fight (../art/artifact.js). */
+export const boonOf = (g: Has) => { const k = kindOf(g); return k ? TREE[k].filter(t => t.branch === 0 && t.kind === 'great' && points(g, t.id)).map(t => t.id) : [] }
 /** As others get it: "axe-4", the kind and its shape. */
 export const shownAs = (f: Known): string | undefined => { const v = artOf(f); return v ? `${v.kind}-${v.form}` : undefined }
 export const readArtifact = (s: unknown) => typeof s === 'string' && /^(axe|bow|staff)-[1-4]$/.test(s) ? s : ''

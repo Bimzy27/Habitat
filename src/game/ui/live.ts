@@ -11,7 +11,7 @@ import { fault } from '../../lib/faults'
 
 /** One of the three stances: what he wears and holds in it, how strong that is, and the spells its weapons taught him. procs: what his talents set loose in it. */
 export interface Arms { gear: Partial<Record<Slot, string>>; sheet: Sheet; spells: { id: string; name: string; stars: number; el?: string }[]; procs?: Procs }
-export interface Look { realm: number; tier: number; might: number; moves: string[]; kits: Record<StanceId, Arms>; race?: string; skills?: { id: string; name: string }[]; /** How far the kinds that live here have come in the bestiary. */ ranks?: Record<string, number>; pet?: { id: string; level: number } | null; /** In a duel: somebody like him in place of the boss. */ champ?: { race: string; gear: Partial<Record<Slot, string>> } }
+export interface Look { realm: number; tier: number; might: number; moves: string[]; kits: Record<StanceId, Arms>; race?: string; skills?: { id: string; name: string }[]; /** How far the kinds that live here have come in the bestiary. */ ranks?: Record<string, number>; /** Great talents of the artifact weapon that show in the fight. */ boon?: string[]; pet?: { id: string; level: number } | null; /** In a duel: somebody like him in place of the boss. */ champ?: { race: string; gear: Partial<Record<Slot, string>> } }
 export interface Size { w: number; h: number; d: number }
 export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean, weak?: StanceId]
 export type Moment = ['cast', Kind, string] | ['shout', string] | ['levelup', string] | ['surge', number] | ['fell', string]

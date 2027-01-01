@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { boonOf } from '../rules/artifact'
 import { lookOf } from '../rules/oath'
 import { coins, COINS, inPurse } from '../rules/coin'
 import type { State } from '../../lib/types'
@@ -58,7 +59,7 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   // A boss shows the health it has left in this fight, everything else how far through the wave he is.
   const scene: Wave = [v.at.wave, v.duel ? 1 - v.duel.foe : v.at.part, v.boss, v.down, weakAt(v.at.wave)], was0 = useRef(v.down)
   const here = realmOf(v.at.wave), kinds = ranksIn(g, here), ranks = Object.fromEntries(FOES[here].map((f, i) => [f.id, kinds[i]]))
-  const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(lookOf(s.game), x.id), sheet: v.stances[x.id].sheet, spells: castIn({ g, owned: v.owned }, x.id), procs: procsOf(g, x.id) })), race: s.game.race, skills: skillsOf(g), ranks, pet: v.pal && { id: lookOfPet(v.pal.id, v.pal.form), level: v.pal.level } }
+  const look: Look = { realm: list ? shown.current : v.realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(lookOf(s.game), x.id), sheet: v.stances[x.id].sheet, spells: castIn({ g, owned: v.owned }, x.id), procs: procsOf(g, x.id) })), race: s.game.race, boon: boonOf(g), skills: skillsOf(g), ranks, pet: v.pal && { id: lookOfPet(v.pal.id, v.pal.form), level: v.pal.level } }
 
   useEffect(() => {
     // Waves cleared while nobody looked are told by Return.tsx, not shouted as a jump.
@@ -80,7 +81,7 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   // A chest that waits to be opened is fetched ahead, or it would fall in unseen.
   const waiting = [...new Set(v.rewards.map(r => r.grade))].join(); useEffect(() => { if (waiting) for (const g of waiting.split(',')) layers(g as Reward['grade']).catch(() => {}) }, [waiting])
   // The scenery waits while rewards are open, so the change is seen.
-  useEffect(() => { shown.current = look.realm; fight.current?.look(look) }, [look.realm, v.tier, v.power, v.combos.length, s.game.worn, s.game.oath, s.game.spells, s.game.runes, v.owned.size, s.game.tree, v.pal?.id, v.pal?.level, v.pal?.form, kinds.join()])
+  useEffect(() => { shown.current = look.realm; fight.current?.look(look) }, [look.realm, v.tier, v.power, v.combos.length, s.game.worn, s.game.oath, lookOf(s.game).artifact, s.game.artifact, s.game.spells, s.game.runes, v.owned.size, s.game.tree, v.pal?.id, v.pal?.level, v.pal?.form, kinds.join()])
   // The fight on screen follows the waves. A jump is announced: by a habit, or by a boss that falls.
   useEffect(() => {
     const f = fight.current, was = last.current, jump = g.climb === was.climb ? v.wave - was.wave : 0, fell = jump > 0 && fallsBefore(v.wave) > fallsBefore(was.wave); last.current = { wave: v.wave, climb: g.climb }

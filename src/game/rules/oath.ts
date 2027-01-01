@@ -1,4 +1,5 @@
 import type { Game, Look, Oath } from './types'
+import { effortOf, shownAs } from './artifact'
 import { told } from './chapters'
 import type { Crew } from './trades'
 import { FISH } from './water'
@@ -59,8 +60,10 @@ export const noteDeed = (g: Game): Game => g.oath && !g.oath.met && deedDone(g) 
 export const keepsTrees = (g: Game) => !!g.oath?.kind && STEPS[g.oath.step].id === 'haft' && !deedDone(g)
 
 // ---- how it is seen
-/** What is in his hands of it, as others get it too: "blade-3-7 bow-1", the kind, its shape and its name once it has one. */
-export function lookOf(g: Game): Look {
+/** His outfit as others see it: what he wears, his artifact weapon in its stance, and his Oath Weapons in the others. Whoever draws him starts from this. */
+export function lookOf(g: Game): Look { const w = oathLook(g), artifact = g.artifact && shownAs({ g, effort: effortOf(g) }); return artifact ? { ...w, artifact } : w }
+/** What is in his hands of the Oath Weapon: "blade-3-7 bow-1", the kind, its shape and its name once it has one. */
+function oathLook(g: Game): Look {
   const o = g.oath; if (!o || o.hide) return g.worn
   const l = OATHS.flatMap(k => o.done[k.id] ? `${k.id}-3-${o.done[k.id]!.name}` : o.kind === k.id && formAt(o.step) ? `${k.id}-${formAt(o.step)}` : [])
   return l.length ? { ...g.worn, oath: l.join(' ') } : g.worn

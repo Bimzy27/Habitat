@@ -11,7 +11,7 @@ import { ICONS } from './icons.js'
 import { REEL } from './reel.js'
 import { skilled } from './skills.js'
 import { slain } from './slain.js'
-import { artifactBack, artifactFront, artifactHit, artifactMissile, artifactSky, artifactStep, artifactSwing, speak } from './artifact.js'
+import { artifactBack, artifactFront, artifactHit, artifactMissile, artifactSky, artifactStep, artifactSwing, artifactWave, speak } from './artifact.js'
 import { edge, grade, haste, parried, struck, sure, ticking } from './procs.js'
 import { gather, gathered, Poser, settle, stand } from './poses.js'
 import { TIERS, FOE, LAIR, WEAK, RIVALS, REST, RUN, STANCE } from './figure.js'
@@ -62,7 +62,7 @@ class Fight extends Fx {
   // lost: it has thrown him back, and he fights in the waves before it.
   // weak: what this wave is weak to, as the rules say (rules/stances.ts). Whoever comes next is, and he changes his weapon for them (arm).
   on(wave, part, boss, lost, weak) {
-    this.weak = weak; if (weak && !this.arm) this.arm = weak; const was = this.stage; this.stage = { wave, part, boss, lost }; const b = this.E.find(e => e.boss)
+    this.weak = weak; if (weak && !this.arm) this.arm = weak; const was = this.stage; this.stage = { wave, part, boss, lost }; if (was) artifactWave(this, wave, was.wave); const b = this.E.find(e => e.boss)
     if (!was) { if (boss) { this.E = []; this.spawn(this.hx + 190) } return }
     if (b && lost && !was.lost && !this.calm) return this.fall()
     if (b && wave < was.wave) { this.E = this.E.filter(e => !e.boss); return this.spawn() }

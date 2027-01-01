@@ -54,7 +54,7 @@ export const TUNING = {
   spirit: { today: 0.15, perFlame: 0.01 },
   heart: 0.025, stone: 0.03, horn: 0.015, // all attributes, per level of these relics
   // The wave that brings each system in, one at a time. Whoever opened something under earlier numbers keeps it (keptOf in chapters.ts).
-  opens: { spells: 11, feathers: 31, hunt: 41, relics: 51, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551 },
+  opens: { spells: 11, feathers: 31, hunt: 41, relics: 51, dungeons: 131, mine: 151, study: 231, wood: 401, fish: 551, artifact: 1801 },
   later: { hand: 28, table: 45, old: 60, twin: 84 }, // and what comes after that, in full days of habits (LATER in chapters.ts)
   // No upgrade can go past his level, and only habits raise his level. This is what keeps habits in charge.
   cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2), spell: (level: number) => 3 + Math.floor(level * .6) },
@@ -115,6 +115,10 @@ export const TUNING = {
   // blows, walls, stronger, strongest: the fight for the fortress. gold, goods: hours that a stop is worth, captainLoot times that for a captain, fortress: hours for taking one.
   // The Oath Weapon: six steps of so many full days, with gold for that many hours and one deed each. score: what a dungeon run has to reach for the fourth.
   oath: { opens: 35, weeks: [8, 12], days: 5, gold: 24, score: 80 },
+  // Artifact weapons (artifact.ts). next: effort from a level to the one after. tree: the level that fills the tree, and forms: those that change its shape. after: what each level past that adds.
+  // own: how much harder its own stance hits at the top. least, lend: how close the other two are brought to the mean, at first and at the top. Without lending, no choice would be felt.
+  // small: points in a small talent. branch: what the damage branches give, the same in all three. third and night: the crowns of the bow and the staff, set so that all three weapons end up within a few waves (tested).
+  artifact: { next: (level: number) => 100 + 18 * level, tree: 35, forms: [1, 12, 24, 35], after: 0.01, own: 1.5, least: 0.7, lend: 0.8, small: 3, branch: { own: 0.02, boss: 0.02, great: [0.1, 0.12] }, third: 0.5, night: 8 },
   // The weekly challenge (weekly.ts). opens: full days of habits. A goal is what the last three weeks usually held, at least `least`, and at most `most` days, `row` in a row, `daily` chests or `runs`. back: how many weeks later one is still counted.
   weekly: { opens: 3, least: 2, most: 5, row: 3, daily: 4, runs: 3, back: 2 },
   // Rivals: a duel every Sunday, won with `less` full days fewer than usual, between least and most. wins: how many beat a rival. won and beaten: hours of gold and goods.

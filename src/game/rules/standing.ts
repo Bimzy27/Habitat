@@ -8,6 +8,7 @@ import { raceOf, RACES, type RaceId, type Side } from './races'
 import { streaksOf } from './signals'
 import { type Arm, isArm } from './stances'
 import { lookOf, readOath } from './oath'
+import { readArtifact } from './artifact'
 import { plateOf, readPlate } from './invite'
 import { readSigil, sigilOf } from './weekly'
 import { frameOf, readFrame } from './war'
@@ -47,6 +48,7 @@ export function readWorn(from: unknown): Look {
   const worn: Look = {}, x = (from ?? {}) as Record<string, unknown>
   for (const [k, id] of Object.entries(x)) if (typeof id === 'string' && Object.hasOwn(ITEM, id)) { if (slotsFor(ITEM[id]).includes(k as Slot)) worn[k as Slot] = id; else if (k === 'weapon' && isArm(ITEM[id].slot)) worn[ITEM[id].slot as Arm] ??= id } // older apps have one place for every weapon
   const oath = readOath(x.oath); if (oath) worn.oath = oath
+  const artifact = readArtifact(x.artifact); if (artifact) worn.artifact = artifact
   const sigil = readSigil(x.sigil); if (sigil) worn.sigil = sigil
   const plate = readPlate(x.plate); if (plate) worn.plate = plate
   const frame = readFrame(x.frame); if (frame) worn.frame = frame

@@ -23,6 +23,7 @@ import { FORTRESSES, marchAll } from './march'
 import { effortFor, FOES, realmOf } from './spoils'
 import { duelAll, firstRivals, monday } from './rivals'
 import { firstWeekly, noteWeek, THEMES, themeOf } from './weekly'
+import { artEffort, artLevel, type ArtKind, artOf, imbueAll, take as takeArtifact } from './artifact'
 import { firstOath, forgeOath, noteDeed, OATHS, STEPS, swearTo, type OathKind } from './oath'
 import { canSet, nextGem, setGem, type Setting } from './jewels'
 import { discover, evolveAll, feedAll, growthFor, PETS } from './pets'
@@ -162,6 +163,7 @@ export function workOn(g: Game, now: number): Game {
 /** Spends like a sensible player: talents, the best outfit, a profession, then whatever upgrade is cheapest. */
 export function spend(g: Game, today: DateKey, now: number): Game {
   const level = gather(g, today).level; g = wearBest(learnAll(g, level), today)
+  { const f = gather(g, today), a = artOf(f); if (a?.left) g = imbueAll(g, a.level) }
   // The Oath Weapon comes before upgrades, or there would never be gold left for it.
   { const f = gather(g, today), kind = OATHS.find(k => g.oath && !g.oath.done[k.id]); g = f.g.oath?.kind ? forgeOath({ ...f, g }, view(g, [], today).rate, now) : kind ? swearTo({ ...f, g }, kind.id, now) : g }
   if (view(g, [], today).layers.find(l => l.id === 'study')?.open) g = workOn(g, now)

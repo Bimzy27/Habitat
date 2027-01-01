@@ -11,15 +11,16 @@ export const fallsBefore = (wave: number) => Math.floor((wave - 1) / W.perFall)
 export const needs = (wave: number) => W.needs * W.early ** (Math.min(wave, W.earlyTo) - 1) * W.grows ** Math.max(0, wave - W.earlyTo)
 export const seconds = (wave: number, power: number) => Math.max(W.least, W.secs * (needs(wave) / power) ** W.steep) * (isBoss(wave) ? W.boss : 1)
 
-/** to: the last wave he has been through before, known: how much faster those fall, leap: faster still when a habit pushes. every, blow: one wave in so many falls at once. rush, dash, stride: how many after a boss, before one and at the start of a realm take half as long. cut: health bosses are missing. rend: how much deeper habits wound them. hold: how much longer he lasts. */
-export interface Pace { to: number; known: number; every: number; rush: number; cut: number; blow: number; dash: number; stride: number; hold: number; rend: number; leap: number }
-export const PLAIN: Pace = { to: 0, known: 1, every: 0, rush: 0, cut: 0, blow: 0, dash: 0, stride: 0, hold: 0, rend: 0, leap: 0 }
+/** to: the last wave he has been through before, known: how much faster those fall, leap: faster still when a habit pushes. first: the first wave after a boss falls at once. every, blow: one wave in so many falls at once. rush, dash, stride: how many after a boss, before one and at the start of a realm take half as long. cut: health bosses are missing. rend: how much deeper habits wound them. hold: how much longer he lasts. */
+export interface Pace { to: number; known: number; every: number; rush: number; cut: number; blow: number; dash: number; stride: number; hold: number; rend: number; leap: number; first: number }
+export const PLAIN: Pace = { to: 0, known: 1, every: 0, rush: 0, cut: 0, blow: 0, dash: 0, stride: 0, hold: 0, rend: 0, leap: 0, first: 0 }
 const BLOW = 7 // which of them, away from the bosses
 /** How long a wave takes him, everything counted. It follows from the wave alone, so it does not matter how often anyone looks. */
 export function lasts(wave: number, power: By, bossPower: By, p: Pace): number {
   const boss = isBoss(wave), t = seconds(wave, by(boss ? bossPower : power, wave)) * (wave < p.to ? 1 / p.known : 1), at = (wave - 1) % W.perBoss
   if (boss) return t * (1 - p.cut)
   if (p.every && wave % p.every === 0 || p.blow && wave % p.blow === BLOW) return Math.min(t, W.blow)
+  if (p.first && wave > W.perBoss && !at) return Math.min(t, W.blow)
   return wave > W.perBoss && at < p.rush || at >= W.perBoss - 1 - p.dash || (wave - 1) % (W.perFall * W.fallsPerRealm) < p.stride ? t / 2 : t
 }
 
@@ -33,9 +34,10 @@ const duel = ({ wave, part }: Run, all: By, p: Pace) => { const bossPower = by(a
  * Without it this is the push a habit gives: it wounds any boss, and carries him past one that falls. spent: told how long each wave took, and whether it was won.
  */
 export function fight(run: Run, secs: number, power: By, bossPower: By = power, pace: Pace = PLAIN, alone = false, spent?: (wave: number, secs: number, won: boolean, down: boolean) => void): Run & { waves: number; bosses: number } {
-  let { wave, part, f = 0, down = false } = run, waves = 0, bosses = 0
+  let { wave, part, f = 0, down = false, word = false } = run, waves = 0, bosses = 0
   const on = () => { if (isBoss(wave)) bosses++; waves++; wave++; part = f = 0; down = false }
   for (let i = 0; i < 20_000 && secs > 0; i++) {
+    if (word && isBoss(wave)) { word = false; on(); continue }
     if (alone && isBoss(wave)) {
       const { wins, ends } = duel({ wave, part }, bossPower, pace)
       if (down && !wins) { f += secs; spent?.(wave, secs, false, true); break }
@@ -48,7 +50,7 @@ export function fight(run: Run, secs: number, power: By, bossPower: By = power, 
     if (secs < left) { part += secs / t; spent?.(wave, secs, false, false); break }
     secs -= left; spent?.(wave, left, true, false); on()
   }
-  return { wave, part, ...(f && { f }), ...(down && { down }), waves, bosses }
+  return { wave, part, ...(f && { f }), ...(down && { down }), ...(word && { word }), waves, bosses }
 }
 /** Where he is to be seen. Thrown back, he goes round and round in the waves before the boss. */
 export function place(run: Run, power: By, p: Pace = PLAIN): { wave: number; part: number; boss: boolean } {

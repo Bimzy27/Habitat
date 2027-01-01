@@ -2,6 +2,7 @@ import type { Game } from './types'
 import type { Attr } from './stats'
 import { drilled } from './drills'
 import { perk } from './patron'
+import { lent } from './artifact'
 import { tokensOf } from './purse'
 import { TUNING as T } from './tuning'
 import { num, pct, tr } from '../../lib/words'
@@ -22,6 +23,7 @@ export type NodeKind = 'small' | 'notable' | 'skill' | 'keystone'
 export type Gift = Attr | 'off' | 'tough' | 'rec' | 'all' | 'boss' | 'crit' | 'guard' | 'dodge' | 'surge' | 'gold' | 'work' | 'plume' | 'boots' | 'way' | 'drill' | 'trunk'
   | 'blood' | 'every' | 'weapon' | 'rush' | 'scars' | 'cut' | 'sets' | 'away' | 'after' | 'storm' | 'points' | 'rested' | 'creature' | 'haggle' | 'purse' | 'relics' | 'stew' | 'gear' | 'delve' | 'masters'
   | 'jewelry' | 'conquer' | 'rend' | 'blow' | 'dash' | 'crown' | 'scholar' | 'seal' | 'habit' | 'rain' | 'plate' | 'hold' | 'stones' | 'keep' | 'stride' | 'further' | 'pals' | 'wake' | 'leap' | 'forge' | 'coffers' | 'tools' | 'interest' | 'jack' | 'thrift' | 'cook' | 'finds' | 'carve' | 'spells'
+  | 'own' | 'gate' | 'share' | 'word' | 'first' | 'hunter' | 'pack' | 'third' | 'nature' | 'five' | 'hours' // only on artifact weapons (artifact.ts), which say them in their own words
 export interface Node { id: string; kind: NodeKind; branch: number; name?: string; icon: string; cost: number; gives: Partial<Record<Gift, number>>; at: [number, number]; next: string[] }
 export interface Branch { id: string; name: string; color: string }
 export const BRANCHES: Branch[] = [
@@ -31,7 +33,7 @@ export const BRANCHES: Branch[] = [
 
 // ---- what each gift says
 const p = (n: number) => ({ p: pct(n) })
-const SAYS: Record<Gift, (n: number) => string> = {
+const SAYS: Record<Exclude<Gift, 'own' | 'gate' | 'share' | 'word' | 'first' | 'hunter' | 'pack' | 'third' | 'nature' | 'five' | 'hours'>, (n: number) => string> = {
   str: n => tr('+{p} Strength', p(n)), agi: n => tr('+{p} Agility', p(n)), sta: n => tr('+{p} Stamina', p(n)), int: n => tr('+{p} Intellect', p(n)), spi: n => tr('+{p} Spirit', p(n)),
   off: n => tr('+{p} damage', p(n)), tough: n => tr('+{p} toughness and armor', p(n)), rec: n => tr('+{p} health and mana regeneration', p(n)),
   all: n => tr('+{p} all attributes', p(n)), boss: n => tr('+{p} power against bosses', p(n)), crit: n => tr('+{p} critical strike chance', p(n)), guard: n => tr('+{p} chance to parry and block', p(n)), dodge: n => tr('+{p} chance to dodge', p(n)),
@@ -49,9 +51,9 @@ const SAYS: Record<Gift, (n: number) => string> = {
   forge: n => tr('Gear upgrades cost {p} less gold', p(n)), coffers: n => tr('+{p} gold in chests', p(n)), tools: n => tr('Better tools cost {p} less', p(n)), interest: n => tr('+{p} gold for each point of Rested', p(n)), jack: n => tr('Waves drop {p} more gold', p(n)),
   thrift: n => tr('Gear upgrades take {p} less ore', p(n)), cook: n => tr('Dishes give {p} more', p(n)), finds: n => tr('Keepsakes count for {p} more', p(n)), carve: n => tr('Totems count for {p} more', p(n)), spells: n => tr('Spells count for {p} more', p(n))
 }
-export const says = (k: Gift, n: number) => SAYS[k](n)
+export const says = (k: Gift, n: number) => (SAYS as Partial<Record<Gift, (n: number) => string>>)[k]!(n)
 /** What stands on a node. */
-export const linesOf = (n: Node): string[] => (Object.entries(n.gives) as [Gift, number][]).map(([k, v]) => SAYS[k](v))
+export const linesOf = (n: Node): string[] => (Object.entries(n.gives) as [Gift, number][]).map(([k, v]) => (SAYS as Partial<Record<Gift, (n: number) => string>>)[k]!(v))
 /** The other systems a gift makes stronger, by the page they are on (FEATURES in ui/Features.tsx). Their pages show it under the sign of Ascension, and the node shows theirs. */
 export const TIES: Partial<Record<Gift, string>> = {
   weapon: 'gear', jewelry: 'gear', plate: 'gear', gear: 'gear', sets: 'gear', forge: 'gear', thrift: 'gear', points: 'talents', haggle: 'train', drill: 'train', work: 'trades', masters: 'trades', stones: 'trades', keep: 'trades', cook: 'trades', stew: 'trades', finds: 'trades', carve: 'trades', tools: 'trades',
@@ -59,9 +61,9 @@ export const TIES: Partial<Record<Gift, string>> = {
 }
 export const tiesOf = (n: Node): string[] => [...new Set((Object.keys(n.gives) as Gift[]).flatMap(k => TIES[k] ?? []))]
 /** What his nodes do for one page, as lines to read. */
-export const helpsWith = (g: Pick<Game, 'tree'>, page: string): string[] => (Object.keys(TIES) as Gift[]).filter(k => TIES[k] === page && grown(g, k)).map(k => SAYS[k](grown(g, k)))
+export const helpsWith = (g: Pick<Game, 'tree'>, page: string): string[] => (Object.keys(TIES) as Gift[]).filter(k => TIES[k] === page && grown(g, k)).map(k => (SAYS as Partial<Record<Gift, (n: number) => string>>)[k]!(grown(g, k)))
 /** The same for what supporters get (patron.ts). */
-export const thanksWith = (g: Pick<Game, 'ledger'>, page: string): string[] => (Object.keys(TIES) as Gift[]).filter(k => TIES[k] === page && perk(g, k)).map(k => SAYS[k](perk(g, k)))
+export const thanksWith = (g: Pick<Game, 'ledger'>, page: string): string[] => (Object.keys(TIES) as Gift[]).filter(k => TIES[k] === page && perk(g, k)).map(k => (SAYS as Partial<Record<Gift, (n: number) => string>>)[k]!(perk(g, k)))
 
 // ---- the web. Every branch has the same bones: a, then b and c, then a notable (n) and a skill (s), then d and e, then two more notables (m, t) and the keystone (x).
 // The outer half goes on from there: f and g, two notables (h, i) with j behind the keystone, k and l, two more notables (u, v), the greater skill (y) and the crown (z).
@@ -119,7 +121,7 @@ function grown(g: Pick<Game, 'tree'>, k: Gift): number {
   return s[k] ?? 0
 }
 /** What a rule asks for: his nodes, what the trainer taught him (drills.ts) and, for a supporter, the small thanks on top. */
-export const gift = (g: Pick<Game, 'tree'> & Partial<Pick<Game, 'ledger' | 'train' | 'vow'>>, k: Gift): number => grown(g, k) + drilled(g, k) + perk(g, k)
+export const gift = (g: Pick<Game, 'tree'> & Partial<Pick<Game, 'ledger' | 'train' | 'vow' | 'artifact'>>, k: Gift): number => grown(g, k) + drilled(g, k) + perk(g, k) + lent(g, k)
 export const hasNode = (g: Pick<Game, 'tree'>, id: string) => !!g.tree?.includes(id)
 /** The skills that show in the fight, one for each branch. Its greater one takes its place and is seen three times over. */
 export const skillsOf = (g: Pick<Game, 'tree'>) => BRANCHES.flatMap(({ id }) => { const big = hasNode(g, `${id}-y`); return big || hasNode(g, `${id}-s`) ? [{ id, name: NODE[`${id}-${big ? 'y' : 's'}`].name!, big }] : [] })

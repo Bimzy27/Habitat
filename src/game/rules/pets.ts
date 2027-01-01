@@ -58,11 +58,11 @@ export interface PetView { pet: Pet; found: boolean; fresh: boolean; beside: boo
 export interface Evolving { form: number; level: number; cost: (Cost & { has: number })[]; can: boolean }
 /** level: what his own level allows, see T.cap.pet. A pet that has to wait keeps what it learned meanwhile. */
 export function petOf(k: Grown, id: PetId): PetView {
-  const pet = PET[id], x = own(k.g, id), beside = !!x && palOf(k.g) === id; if (!x) return { pet, found: false, fresh: false, beside, level: 0, into: 0, need: P.next(1), full: false, wait: null, jewels: 0, counts: 0, form: 0, next: null }
+  const pet = PET[id], x = own(k.g, id), beside = !!x && palOf(k.g) === id, close = beside || !!x && secondOf(k.g) === id; if (!x) return { pet, found: false, fresh: false, beside, level: 0, into: 0, need: P.next(1), full: false, wait: null, jewels: 0, counts: 0, form: 0, next: null }
   const form = Math.min(FORMS, x.form ?? 0), jewels = jewelsOf(k.g, `pet-${id}`), grown = x.fed * P.treat + Math.floor(Math.max(0, done[pet.love](k) - x.n) * P.love[pet.love]), cap = Math.min(P.max, T.cap.pet(k.level)); let level = 1; while (level < cap && grown >= growthFor(level + 1)) level++
   const full = level >= P.max, need = full ? 1 : P.next(level), into = full ? 1 : Math.min(need, grown - growthFor(level)); let wait = null as number | null
   if (!full && into >= need) for (let l = k.level; l < 200; l++) if (T.cap.pet(l) > level) { wait = l; break }
-  return { pet, found: true, fresh: !x.met, beside, level, into, need, full, wait, jewels, form, next: evolving(k.g, id, level, form), counts: worthOf(level, beside, jewels, form) * (1 + gift(k.g, 'pals')) }
+  return { pet, found: true, fresh: !x.met, beside, level, into, need, full, wait, jewels, form, next: evolving(k.g, id, level, form), counts: worthOf(level, close, jewels, form) * (1 + gift(k.g, 'pals')) }
 }
 /** What a level counts for: twice beside him, more with each gem on its collar and more in a greater form. */
 export const worthOf = (level: number, beside: boolean, jewels: number, form = 0) => level * (beside ? P.beside : 1) * collarBy(jewels) * P.help[form]
@@ -72,6 +72,8 @@ export const lookOfPet = (id: PetId, form: number) => form ? `${id}${form + 1}` 
 export const petsOf = (k: Known & { level: number }) => PETS.map(p => petOf(k, p.id))
 /** Who walks beside him. The first one he found, until he picks another. */
 export const palOf = (g: Game): PetId | null => { const l = g.pets?.own ?? {}; return l[g.pets?.pal ?? ''] ? g.pets!.pal as PetId : (Object.keys(l).filter(id => id in PET) as PetId[]).sort((a, b) => l[a].at - l[b].at || a.localeCompare(b))[0] ?? null }
+/** With Pack Leader on the artifact bow another one counts as beside him: the one that got the most treats. */
+export const secondOf = (g: Game): PetId | null => { if (!gift(g, 'pack')) return null; const l = g.pets?.own ?? {}, pal = palOf(g); return (Object.keys(l).filter(id => id in PET && id !== pal) as PetId[]).sort((a, b) => l[b].fed - l[a].fed || l[a].at - l[b].at || a.localeCompare(b))[0] ?? null }
 export const goalOf = (k: Known, id: PetId, streaks: () => Streak[]): Goal => { const { n, of } = PET[id].way(k, streaks); return { n: Math.max(0, n), of } }
 
 // ---- finding them

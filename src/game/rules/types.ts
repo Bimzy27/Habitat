@@ -3,6 +3,7 @@ import type { Attr, Build, Sheet } from './stats'
 import type { StanceId } from './stances'
 import type { SpellView } from './spells'
 import type { TradeView } from './trades'
+import type { ArtView } from './artifact'
 import type { PetId, PetView } from './pets'
 
 /**
@@ -15,6 +16,7 @@ import type { PetId, PetView } from './pets'
  *   mine.ts, grove.ts, water.ts  effort -> stones, totems, records   what is played in each profession, and what only it can give
  *   dungeon.ts  streak + effort     ->  runs, goods   doors that ask for a streak, and what a run does to the boss both sides race for
  *   pets.ts     deeds + effort ->  pets, treats  each found by one deed, each pushing along something that is there already. Never Power
+ *   artifact.ts effort from the day he took it -> level, points  the last tier of weapon: lifts all three stances, and a tree of its own read through gift()
  *   spoils.ts   effort + the realm he is in -> spoils, ranks  what the enemies of a realm leave behind, and how much more each kind pays. Never Power
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
  *   weekly.ts   days + rewards     ->  sigils        a theme each week, won with habits, for the nameplate. Only for show
@@ -47,7 +49,7 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
 /** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in oath.ts). sigil: the one on his nameplate (weekly.ts), which only the leaderboard gets. Never saved with the outfit. */
-export type Look = Worn & { oath?: string; sigil?: string; plate?: string; frame?: string }
+export type Look = Worn & { oath?: string; artifact?: string; sigil?: string; plate?: string; frame?: string }
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 /** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */
@@ -76,6 +78,8 @@ export interface Delve { from: number; spent: number; runs: { at: number; door: 
 export interface March { from: number; spent: number; fort: number; way: number[]; siege: number; won?: number[] }
 /** The Oath Weapon. kind: the one he is forging, step: steps finished, from: the effort from which its days are counted, base and at: how often the deed had been done and what time it was when the step began, met: it has been done since. done: the finished ones with their names. hide: he shows his real weapons. */
 export interface Oath { kind: string; step: number; from: number; base: number; at: number; met?: 1; hide?: 1; done: Partial<Record<'blade' | 'bow' | 'staff', { name: number; at: number }>> }
+/** The artifact weapon. kind: axe, bow or staff, from: the effort from which its level is counted, tree: points by talent, swaps: how often it became another one, each time for a streak pause. */
+export interface Artifact { kind: string; from: number; at: number; tree: Record<string, number>; swaps?: number }
 /** Rivals. seen: the Monday of the last week whose duel was fought or that came before, beat: rivals beaten, wins: against the one he faces now, won: when each was beaten. */
 export interface Rivals { seen: DateKey; beat: number; wins: number; won?: number[] }
 /** The weekly challenge. from: the Monday of the first one, won: the Mondays of the weeks each sigil was won in, wear: the one on his nameplate, empty once it was taken off, seen: how many wins he has looked at, shut: the last week for dungeon runs in which there were no dungeons yet. */
@@ -85,7 +89,7 @@ export interface Pets { from: number; pal: string; own: Record<string, { at: num
 /** Spoils. e: the effort made in each realm, by its place in REALMS (spoils.ts). */
 export interface Hunt { e: number[] }
 /** part: 0 to 1 through this wave. At a boss it is what habits have wounded it by, which stays. f: seconds into the fight with the boss, or since it threw him back. down: it did, and he fights in the waves before it until he is strong enough. */
-export interface Run { wave: number; part: number; f?: number; down?: boolean }
+export interface Run { wave: number; part: number; f?: number; down?: boolean; /** the next boss falls in one blow (Final Word in artifact.ts) */ word?: boolean }
 export interface Lab { id: string; until: number }
 
 /** Saved and synced. */
@@ -126,6 +130,7 @@ export interface Game {
   delve: Delve | null // the dungeons
   march: March | null // the Long March
   oath: Oath | null // the Oath Weapon
+  artifact: Artifact | null // the artifact weapon, empty until he takes one (artifact.ts)
   rivals: Rivals | null // the champions of the other side
   weekly: Weekly | null // the weekly challenge and its sigils
   pets: Pets | null // empty until the first one is found
@@ -164,6 +169,7 @@ export interface View {
   keys: number // runs waiting in the dungeons
   steps: number // stops his army can march on
   pets: PetView[]; treats: number; pal: { id: PetId; level: number; form: number } | null // who walks beside him
+  artifact: ArtView | null // his artifact weapon and how far it has come
   trades: TradeView[]; crafts: Record<TradeId, number> // professions, and what waits to be done in each: strikes, trees and plots, bait
   feast: boolean // whether today's habits put the feast on the table
   ascend: number // feathers waiting if he sets out again now

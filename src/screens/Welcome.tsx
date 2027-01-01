@@ -26,7 +26,7 @@ import { warm } from '../game/ui/Nameplate'
  *  The hero comes before the habits, asked for by the owner: it makes people want to play, and habits take some thought. onHero: the way there, for who has none yet. */
 export function Welcome({ s, onHero }: { s: State; onHero?: () => void }) {
   const have = s.habits.filter(h => !h.archived), [step, setStep] = useState<'hello' | 'habits' | 'target'>(have.length || !onHero ? 'habits' : 'hello')
-  const finish = () => set(x => ({ ...x, onboarded: true })), to = (x: typeof step) => { setStep(x); scrollTo(0, 0) }, back = () => to(step === 'target' ? 'habits' : 'hello')
+  const finish = () => { set(x => ({ ...x, onboarded: true })); requestAnimationFrame(() => scrollTo(0, 0)) /* or Today begins further down, where the fight is out of sight */ }, to = (x: typeof step) => { setStep(x); scrollTo(0, 0) }, back = () => to(step === 'target' ? 'habits' : 'hello')
   useEffect(() => step === 'hello' ? undefined : onBack(back), [step])
   // While the first page is read, the pictures of the next one are fetched, or creating a hero would begin with an empty frame.
   useEffect(() => { if (!onHero) return; const t = setTimeout(() => warm().catch(() => {}), 600); return () => clearTimeout(t) }, [!onHero])

@@ -57,7 +57,7 @@ export interface Replay { seed: number; armies: [Seen[], Seen[]]; won: 0 | 1 }
 /** The numbers have to stay as they are, or the fight would go another way than on the server. Only names and people are checked here, and gear where it is drawn. */
 export function readReplay(x: unknown): Replay | null {
   const d = x as Raw | null; if (!d || d.fight !== FIGHT || !Array.isArray(d.armies) || d.armies.length !== 2) return null
-  const armies = d.armies.map((a, s) => list(a).filter(f => isWay(f.s) && num(f.m) > 0).map((f): Seen => ({ n: typeof f.n === 'string' && NAME.test(f.n) ? f.n : '', r: RACES.find(r => r.id === f.r && r.side === SIDE[s])?.id ?? RACES.find(r => r.side === SIDE[s])!.id, s: f.s as Way, m: num(f.m), w: (f.w && typeof f.w === 'object' ? f.w : {}) as Record<string, string>, ...(f.b === true && { b: true }), ...(f.me === true && { me: true }) }))) as [Seen[], Seen[]]
+  const armies = d.armies.map((a, s) => list(a).filter(f => isWay(f.s) && num(f.m) > 0).map((f): Seen => ({ n: typeof f.n === 'string' && NAME.test(f.n) ? f.n : '', r: RACES.find(r => r.id === f.r)?.id ?? RACES.find(r => r.side === SIDE[s])!.id, s: f.s as Way, m: num(f.m), w: (f.w && typeof f.w === 'object' ? f.w : {}) as Record<string, string>, ...(f.b === true && { b: true }), ...(f.me === true && { me: true }) }))) as [Seen[], Seen[]]
   return armies.every(a => a.length) && armies.every(a => a.length <= 60 + ROOM) ? { seed: num(d.seed), armies: armies satisfies Armies, won: d.won === 1 ? 1 : 0 } : null
 }
 export interface Ranked extends Card { id: string; place: number; wins: number; members: number; mine: boolean }

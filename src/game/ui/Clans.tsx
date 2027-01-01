@@ -17,7 +17,7 @@ import { ItemIcon, PixelButton } from './bits'
 import { NamePicker, Plates, Profile } from './Ranks'
 import { num, tr } from '../../lib/words'
 import { sfx } from '../../lib/sound'
-import { BannerMaker, Banderole, ClanRanks, RankPlate, Record, trimOf, WarPanel, Watch } from './War'
+import { BannerMaker, Banderole, ClanRanks, RankPlate, Record, Siding, trimOf, WarPanel, Watch } from './War'
 import { LabBattle } from './LabBattle'
 import type { Battle } from '../rules/war'
 import { saysFlag } from '../rules/banner'
@@ -89,13 +89,14 @@ function Sure({ title, says, yes, onYes, onClose }: { title: string; says: strin
 }
 /** What the leader decides, and the way out for everyone. */
 function Manage({ clan, onClose, onBanner }: { clan: Clan; onClose: () => void; onBanner: () => void }) {
-  const [ask, setAsk] = useState<'name' | 'link' | 'end' | 'leave' | null>(null), [told, setTold] = useState(false), alone = clan.members < 2
+  const [ask, setAsk] = useState<'name' | 'side' | 'link' | 'end' | 'leave' | null>(null), [told, setTold] = useState(false), alone = clan.members < 2
   if (ask === 'name') return <Naming clan={clan} onClose={onClose} />
+  if (ask === 'side') return <Siding clan={clan} onClose={onClose} />
   if (ask === 'link') return <Sure title={tr('Make a new link')} says={tr('The old link and code stop working. Everyone who is in the clan stays.')} yes={tr('Make a new link')} onYes={() => newLink(clan.id).then(() => toast(tr('The clan has a new link')))} onClose={onClose} />
   if (ask === 'end') return <Sure title={tr('End the clan')} says={tr('{name} is gone for good, for all its members. Heroes and habits stay as they are.', { name: clan.name })} yes={tr('End the clan')} onYes={() => endClan(clan.id)} onClose={onClose} />
   if (ask === 'leave') return <Sure title={tr('Leave the clan')} says={clan.leads ? tr('The clan passes to the member who has been there longest and leads no other. Without one it ends.') : tr('You can come back with an invitation.')} yes={tr('Leave the clan')} onYes={() => leaveClan(clan.id)} onClose={onClose} />
   return <Sheet title={clan.name} onClose={onClose}><div className="clan-acts">
-    {clan.leads && <><button className="btn full" onClick={onBanner}>{tr('Change the banner')}</button><button className="btn full" onClick={() => setAsk('name')}>{tr('Rename the clan')}</button><button className="btn full" onClick={() => setAsk('link')}>{tr('Make a new link')}</button></>}
+    {clan.leads && <><button className="btn full" onClick={onBanner}>{tr('Change the banner')}</button><button className="btn full" onClick={() => setAsk('side')}>{tr('Change the side')}</button><button className="btn full" onClick={() => setAsk('name')}>{tr('Rename the clan')}</button><button className="btn full" onClick={() => setAsk('link')}>{tr('Make a new link')}</button></>}
     {!(clan.leads && alone) && <button className="btn full" onClick={() => setAsk('leave')}>{tr('Leave the clan')}</button>}
     {clan.leads ? <button className="btn danger full" onClick={() => setAsk('end')}>{tr('End the clan')}</button> : <button className="link" disabled={told} onClick={() => reportClan(clan.id).then(() => setTold(true), why)}>{told ? tr('Reported. Thank you.') : tr('Report this name')}</button>}
     {clan.leads && !alone && <p className="note">{tr('Tap a member on the list to remove them or hand them the clan.')}</p>}

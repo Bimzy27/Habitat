@@ -10,6 +10,7 @@ import type { Facts } from './layers'
 import { vowsKept, VOWS } from './chapters'
 import { FORTRESSES } from './march'
 import { OATHS } from './oath'
+import { effortOf, levelIn } from './artifact'
 import { TROPHIES } from './rivals'
 import { formOf, hasSigil, THEMES } from './weekly'
 import { PETS } from './pets'
@@ -37,6 +38,7 @@ const found = (g: Game, v: Pick<View, 'owned' | 'relics' | 'best' | 'trades'>): 
   { id: 'weekly', name: tr('Sigils'), icon: 'sigil-wolf', title: tr('Sigilbearer@title'), pages: THEMES.map(x => ({ id: x.id, name: x.name, icon: `sigil-${formOf(g, x.id)}`, has: hasSigil(g, x.id) })) },
   { id: 'rivals', name: tr('Rivals'), icon: 'layer-rivals', title: tr('Rivalbane@title'), pages: TROPHIES.map((name, i) => ({ id: `rival-${i}`, name, icon: `rival-${i}`, has: (g.rivals?.beat ?? 0) > i })) },
   { id: 'oath', name: tr('Oath Weapons'), icon: 'oa-blade-3', title: tr('Keeper of the Oath@title'), pages: OATHS.map(x => ({ id: x.id, name: x.name, icon: `oa-${x.id}-3`, has: !!g.oath?.done[x.id] })) },
+  { id: 'artifact', name: tr('Artifact weapon'), icon: 'aw-axe-4', title: tr('The Final Word@title'), pages: T.artifact.forms.map((n, i) => ({ id: `form-${i + 1}`, name: tr('Level {n}', { n }), icon: `aw-${g.artifact?.kind ?? 'axe'}-${i + 1}`, has: !!g.artifact && (levelIn({ g, effort: effortOf(g) })?.level ?? 0) >= n })) },
   { id: 'march', name: tr('Fortresses'), icon: 'layer-march', title: tr('Breaker of Walls@title'), pages: FORTRESSES.map((x, i) => ({ id: x.id, name: x.trophy, icon: `trophy-${x.id}`, has: (g.march?.fort ?? 0) > i })) },
   { id: 'vows', name: tr('Vows'), icon: 'of-tome', title: tr('Kept Word@title'), pages: VOWS.map(x => ({ id: x.id, name: x.name, icon: x.icon, has: vowsKept(g).has(x.id) })) }
 ]

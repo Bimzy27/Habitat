@@ -6,6 +6,7 @@ import { type Crew, goods, store } from './trades'
 import { haulBy } from './pets'
 import { gift } from './tree'
 import { TUNING as T } from './tuning'
+import { keyOf } from '../../lib/dates'
 import { tr } from '../../lib/words'
 
 /**
@@ -65,10 +66,12 @@ export interface Haul { gold: number; mats?: Mats }
 export const haul = (f: Crew, rate: number, hours: number): Haul => ({ gold: Math.round(rate * hours), mats: goods(f, hours) })
 export const hoursOf = (r: { door: number; score: number }) => (DOORS.find(d => d.days === r.door)?.hours ?? 0) * part(r.score)
 export interface Hero { streak: number; power: number; rate: number }
+/** Whether the next run is the first of its day, which a talent of the artifact axe doubles. */
+export const paysDouble = (g: Game, now: number) => gift(g, 'share') > 0 && !g.delve?.runs.some(r => keyOf(new Date(r.at)) === keyOf(new Date(now)))
 /** One run, from the door to the boss. Null when he cannot go in. */
 export function enter(f: Crew, { streak, power, rate }: Hero, door: Door, picks: BoonId[], now: number): { g: Game; score: number; damage: number; blows: number[]; haul: Haul } | null {
   const { g } = f, rooms = roomsOf(g, door); if (!g.delve || streak < door.days || keysOf(f) < 1 || picks.length !== ROOMS || !picks.every((p, i) => rooms[i].includes(p))) return null
-  const n = blowsAt(door, power), score = scoreOf(rooms, n, picks), won = haul(f, rate, hoursOf({ door: door.days, score }) * (1 + gift(g, 'delve')) * haulBy(f)), at = Math.max(now, ...g.delve.runs.map(r => r.at + 1)), old = now - D.weeks * WEEK
+  const n = blowsAt(door, power), score = scoreOf(rooms, n, picks), won = haul(f, rate, hoursOf({ door: door.days, score }) * (1 + gift(g, 'delve')) * haulBy(f) * (paysDouble(g, now) ? 2 : 1)), at = Math.max(now, ...g.delve.runs.map(r => r.at + 1)), old = now - D.weeks * WEEK
   return { score, damage: damageOf(door, power, score), blows: blowsOf(n, picks), haul: won, g: { ...g, gold: g.gold + won.gold, trades: store(g, won.mats), delve: { ...g.delve, spent: g.delve.spent + 1, runs: [...g.delve.runs.filter(r => r.at > old), { at, door: door.days, score }] } } }
 }
 /** Takes a passage without much thought, for whoever would rather not choose. */

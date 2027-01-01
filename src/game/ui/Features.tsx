@@ -42,6 +42,7 @@ import { BagList, Fits, PaperDoll } from './Items'
 import { Dungeons } from './Dungeons'
 import { LongMarch } from './March'
 import { OathPage } from './Oath'
+import { ArtifactPage } from './Artifact'
 import { collected, lookOf } from '../rules/wardrobe'
 import { Wardrobe } from './Wardrobe'
 import { Rivals } from './Rivals'
@@ -75,7 +76,7 @@ function Might({ power, onSeen, children }: { power: number; onSeen: (seen: bool
 
 // ---- pictures that explain, see components/Hint.tsx
 
-export const ART: Record<string, string> = { gear: 'layer-gear', wardrobe: 'layer-wardrobe', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', mine: 'tool-mine', wood: 'tool-wood', fish: 'tool-fish', study: 'layer-study', spells: 'scroll', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
+export const ART: Record<string, string> = { gear: 'layer-gear', wardrobe: 'layer-wardrobe', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', artifact: 'aw-axe-4', mine: 'tool-mine', wood: 'tool-wood', fish: 'tool-fish', study: 'layer-study', spells: 'scroll', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
 /** What multiplies his power: teal is what habits built, gold what was bought or found. */
 export function PowerTip({ v }: { v: View }) {
   const mine = v.layers.filter(l => l.open && l.id !== 'level').sort((a, b) => +HABIT.includes(b.id) - +HABIT.includes(a.id)), top = Math.log(Math.max(2, ...mine.map(l => l.mult)))
@@ -117,13 +118,13 @@ function Gear({ s, g, v, go }: PageProps) {
     <div className={'plate ' + race.side}><Crest side={race.side} size={44} /><b><Seal at={g.deeds ?? 0} size={24} />{name ? `${name}, ` : ''}{race.name}<Rose n={g.climb} /><Torch g={g} />{bynameOf(g) && <small>{bynameOf(g)}</small>}</b><Ask say={tr('What decides how you fight')} title={tr('The enemy decides the weapon')} tip={<StanceTip now={v.stance} />} /></div>
     <section className="sheet-hero">
       <Stances v={v} at={at} onPick={setAt} />
-      <PaperDoll s={s} g={g} v={v} stance={at} cheer={cheer.current.n} {...(desk && { picked: pos, onPick: (k: Slot) => setPos(pos === k ? null : k) })} />
+      <PaperDoll s={s} g={g} v={v} onArtifact={() => go('artifact')} stance={at} cheer={cheer.current.n} {...(desk && { picked: pos, onPick: (k: Slot) => setPos(pos === k ? null : k) })} />
       <Might power={v.power} onSeen={setShown}><Ask say={tr('What makes your power')} title={tr('Where power comes from')} tip={<PowerTip v={v} />} /></Might>
       <Rank worn={g.worn} title={g.title} />
       {v.sets.map(x => <div className="setrow" key={x.name}><b>{tr('{name} set', { name: x.name })}</b><em>+{pct(x.bonus)}</em><Pips n={x.worn} of={10} label={tr('{n} of {max} worn', { n: x.worn, max: 10 })} /></div>)}
       <div className="prow two">{best !== g && <PixelButton main spark onClick={() => equip(x => wearBest(x, today()))}>{tr('Wear strongest')}{by > 0 ? ` +${by.toLocaleString(locale)}` : ''}</PixelButton>}{best === g && upgradeAll(g) !== g && <PixelButton main spark onClick={() => play(upgradeAll)}>{tr('Upgrade all')}</PixelButton>}{!desk && <PixelButton onClick={() => setBag(true)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton>}</div>
     </section>
-    {desk && <section className="panel satchel"><header><h3>{pos ? SLOTS[pos] : bagName(v)}</h3>{pos && <PixelButton onClick={() => setPos(null)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton>}</header>{pos ? <Fits key={pos} s={s} g={g} pos={pos} v={v} /> : <BagList s={s} g={g} v={v} />}</section>}
+    {desk && <section className="panel satchel"><header><h3>{pos ? SLOTS[pos] : bagName(v)}</h3>{pos && <PixelButton onClick={() => setPos(null)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton>}</header>{pos ? <Fits key={pos} s={s} g={g} pos={pos} v={v} onArtifact={() => go('artifact')} /> : <BagList s={s} g={g} v={v} />}</section>}
     <PowerPop power={v.power} hidden={shown} />
     {bag && <Bag s={s} g={g} v={v} now={0} go={go} onClose={() => setBag(false)} />}
   </>
@@ -186,6 +187,7 @@ export const FEATURES: Feature[] = [
   { id: 'feathers', name: tr('Ascension'), icon: 'ascension', group: 'upgrade', opens: 'feathers', brings: () => [{ art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Ascend'), small: tr('to earn feathers') }, { art: <ItemIcon id="skill-fury" size={46} />, big: tr('A skill tree'), small: tr('feathers buy new skills') }], badge: (g, v) => v.ascend && timeToGo(g, v.told) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'trades', name: tr('Professions'), icon: 'layer-trades', group: 'upgrade', opens: 'mine', brings: () => TRADES.map(t => ({ art: <ItemIcon id={`tool-${t.id}`} size={46} />, big: t.name, small: tr('Wave {n}', { n: t.opens }) })), badge: (_, v) => newFinds(v) ? tr('New@found') : '', Page: ({ s, g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} motion={s.settings.motion} /> },
   { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', brings: () => [...FLOORS[0].slice(0, 2), TOPIC.master].map(t => ({ art: <ItemIcon id={t.icon} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Workshop },
+  { id: 'artifact', name: tr('Artifact weapon'), icon: 'aw-axe-4', group: 'upgrade', opens: 'artifact', brings: () => [{ art: <ItemIcon id="aw-staff-4" size={46} />, big: tr('The last weapon you need'), small: tr('an axe, a bow or a staff') }, { art: <ItemIcon id="art-crown" size={46} />, big: tr('Its own tree'), small: tr('your habits raise its level') }], badge: (_, v) => v.artifact?.left ? num(v.artifact.left) : '', Page: ({ s, g, v }) => <ArtifactPage s={s} g={g} v={v} /> },
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g, v, go }) => <Daily s={s} g={g} v={v} go={go} /> },
   { id: 'weekly', name: tr('Weekly challenge'), icon: 'sigil', group: 'explore', opens: 'weekly', brings: () => [{ art: <HabitIcon name="tab-today" size={46} />, big: tr('A new challenge every Monday'), small: tr('it asks no more than you usually do') }, { art: <ItemIcon id="sigil-wolf" size={46} />, big: tr('A sigil for your nameplate'), small: tr('yours for good') }], badge: g => { const w = weeklyOf(g, today()); return `${w.n}/${w.need}` }, Page: ({ s, g, v, go }) => <Weekly s={s} g={g} v={v} go={go} /> },
   { id: 'dungeons', name: tr('Dungeons'), icon: 'layer-dungeons', group: 'explore', opens: 'dungeons', brings: () => [{ art: <HabitIcon name="tab-today" size={44} />, big: tr('A longer streak'), small: tr('opens harder doors that pay more') }, { art: <Chest grade="raid" size={48} />, big: tr('On Monday'), small: tr('a chest for everyone who fought') }], badge: (_, v) => v.keys ? num(v.keys) : '', Page: ({ s, v, go }) => <Dungeons s={s} v={v} go={go} /> },

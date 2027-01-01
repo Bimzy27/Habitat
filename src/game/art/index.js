@@ -12,13 +12,14 @@ import { FOE } from './figure.js'
 import { drop, paintScene, sight, TW } from './scenes.js'
 
 let shared = null
+const ARTS = import.meta.glob('../../assets/pieces/w-aw-*.webp', { eager: true, query: '?url', import: 'default' }) // the artifact weapons are shown with the painting he holds
 const ITEMS = import.meta.glob('../../assets/items/*.webp', { eager: true, query: '?url', import: 'default' })
 const WORN = import.meta.glob('../../assets/pieces/*-{vein,amber,wreck}.webp', { eager: true, query: '?url', import: 'default' }), MORE = import.meta.glob('../../assets/pieces/{w-bo,w-st,w-wd,of}-*.webp', { eager: true, query: '?url', import: 'default' })
 /** Newer items have no second picture of their own: what is worn or held is shown, so the download stays small. */
 const wornUrl = id => ['w-' + id, id].map(n => WORN[`../../assets/pieces/${n}.webp`] ?? MORE[`../../assets/pieces/${n}.webp`]).find(Boolean)
 /** One item on its own, centred. Items are paintings, everything else is drawn. Tells when it is there. */
 const drawItem = async (cv, id) => {
-  const own = ITEMS[`../../assets/items/${id}.webp`], url = own ?? wornUrl(id); if (url) { const c = await createImageBitmap(await (await fetch(new URL(url, import.meta.url))).blob()), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; const k = own ? 1 : .96 * Math.min(1, c.width / c.height), q = own ? 1 : .96 * Math.min(1, c.height / c.width); g.drawImage(c, cv.width * (1 - k) / 2, cv.height * (1 - q) / 2, cv.width * k, cv.height * q); c.close(); return }
+  const own = ITEMS[`../../assets/items/${id}.webp`], url = own ?? ARTS[`../../assets/pieces/w-${id}.webp`] ?? wornUrl(id); if (url) { const c = await createImageBitmap(await (await fetch(new URL(url, import.meta.url))).blob()), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; const k = own ? 1 : .96 * Math.min(1, c.width / c.height), q = own ? 1 : .96 * Math.min(1, c.height / c.width); g.drawImage(c, cv.width * (1 - k) / 2, cv.height * (1 - q) / 2, cv.width * k, cv.height * q); c.close(); return }
   shared ??= new Fight(document.createElement('canvas'), { fixed: 1, app: true }); shared.t = 1; shared.icon(cv, id)
 }
 /** An enemy of a realm on guard, in the light its rank in the bestiary gives it, as it stands in the fight. dark: only its shadow, for one that was never met. */

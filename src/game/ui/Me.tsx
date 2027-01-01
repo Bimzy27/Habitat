@@ -64,6 +64,7 @@ export function Progress({ s, g, v, go, tip }: Props & { tip: ReactNode }) {
     ...FROM.filter(([, to]) => isOpen(g, to)).flatMap(([id, to]) => { const x = book.sections.find(x => x.id === id); return x ? [{ id, art: item(x.icon), name: x.name, value: `${num(x.n)}/${num(x.pages.length)}`, to }] : [] }),
     ...v.trades.filter(t => t.open).map(t => ({ id: t.id, art: item(`tool-${t.id}`), name: TRADE[t.id].name, value: num(t.level), to: 'trades' as const })),
     ...(isOpen(g, 'feathers') ? [{ id: 'climb', art: item('ascension'), name: tr('Ascension'), value: num(g.climb), to: 'feathers' as const }] : []),
+    ...(v.artifact ? [{ id: 'artifact', art: item(`aw-${v.artifact.kind}-${v.artifact.form}`), name: tr('Artifact weapon'), value: tr('Level {n}', { n: v.artifact.level }), to: 'artifact' as const }] : []),
     { id: 'book', art: item('of-tome'), name: tr('Book of Deeds'), value: pct(Math.floor(book.n / book.of * 100) / 100), to: 'book' }
   ]
   return <section className="advance"><h2><HabitIcon name="star" size={28} />{tr('Your progress')}</h2>

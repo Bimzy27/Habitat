@@ -4,6 +4,7 @@ import { Painted, picture } from './painted.js'
 import { ART } from './gear.js'
 import { drawSkill } from './skills.js'
 import { drawProc } from './procs.js'
+import { auraKind, drawArtifact } from './artifact.js'
 import { tr } from '../../lib/words'
 /* Effects: everything that sparkles, bursts and flies. Glows and twinkles are small pictures made once per colour and stamped with added
    light, so hundreds of them cost very little. Fight extends this class. Nothing here changes how a fight goes. */
@@ -40,7 +41,7 @@ const halo = (kind, c) => SPRITES[kind + c] ||= (() => {
 class Fx extends Painted {
   /** What an outfit of epic and legendary pieces gives off, behind him. n: see gloryOf in gear.js. */
   glory(n, y = 0) {
-    if (!n || this.emit) return; const g = this.g, c = this.fx[2], x = this.hx + this.c.ox * .8, t = this.t, R = [0, 40, 50, 62][n], beat = 1 + Math.sin(t * 2.2) * .05
+    if (!n || this.emit || auraKind(this.gear)) return; const g = this.g, c = this.fx[2], x = this.hx + this.c.ox * .8, t = this.t, R = [0, 40, 50, 62][n], beat = 1 + Math.sin(t * 2.2) * .05
     if (n > 1) { g.save(); g.globalCompositeOperation = 'lighter'; const over = new Path2D(); over.rect(x - 200, GY - 300, 400, 302); g.clip(over); g.translate(x, GY - 52 + y); g.rotate(t * .22); g.globalAlpha = n > 2 ? .5 : .3; const r = (n > 2 ? 128 : 100) * beat; g.drawImage(halo('fan', c), -r, -r, r * 2, r * 2); g.restore() }
     g.save(); g.translate(x, GY + 1); g.scale(1, .27); g.rotate(t * .5); g.globalAlpha = n > 2 ? .95 : .7; g.drawImage(halo('ring', c), -R, -R, R * 2, R * 2); g.restore()
   }
@@ -98,10 +99,11 @@ class Fx extends Painted {
   /** One of the small solid things (UNIT), s its size. Squeezed to w of its width, turned by rot. */
   chip(kind, c, x, y, s, rot = 0, w = 1) { const g = this.g, d = 96 / UNIT[kind] * s; if (!rot && w === 1) return void g.drawImage(sprite(kind, c), x - d / 2, y - d / 2, d, d); g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(w, 1); g.drawImage(sprite(kind, c), -d / 2, -d / 2, d, d); g.restore() }
   spark(p) {
-    const g = this.g, u = p.t / p.life, f = 1 - u, a = g.globalAlpha; if (this.emit) return ['twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc', 'spoil'].includes(p.k)
+    const g = this.g, u = p.t / p.life, f = 1 - u, a = g.globalAlpha; if (this.emit) return ['twinkle', 'glow', 'rays', 'beam', 'circle', 'coin', 'shard', 'confetti', 'puff', 'streaky', 'skill', 'proc', 'spoil', 'aw'].includes(p.k)
     switch (p.k) {
       case 'skill': drawSkill(g, p); break
       case 'proc': drawProc(g, p); break
+      case 'aw': drawArtifact(g, p); break
       case 'twinkle': g.globalAlpha = clamp(f * 2); this.stamp('star', p.c, p.x, p.y, p.s * 2.3 * Math.sin(Math.PI * clamp(.18 + u * .82)) * (1 + .22 * Math.sin(p.t * 34 + p.s)), p.rot); break
       case 'glow': g.globalAlpha = f * f * .5; this.stamp('glow', p.c, p.x, p.y, p.s * (.6 + EASE.o(u) * .6)); break
       case 'streaky': g.globalAlpha = f; g.strokeStyle = p.c; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.s, p.y); g.stroke(); break

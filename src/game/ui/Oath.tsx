@@ -37,7 +37,7 @@ export function OathPage({ s, g, v, go }: { s: State; g: Game; v: View; go: (id:
   const done = OATHS.filter(k => o.done[k.id]), seen = done.length > 0 || !!now && formAt(o.step) > 0
   return <>
     {kind && <section className="craft smithy"><h2><ItemIcon id={art(kind, 3)} size={28} /><span>{now ? nameOf(kind) : tr('Choose your weapon')}</span><Ask say={tr('How an Oath Weapon is made')} title={tr('One weapon, forged by your habits')} tip={<Rules />} /></h2>
-      {now ? <Portrait className="big-hero" worn={lookOf({ ...g, looks: null, oath: { ...o, hide: undefined, done: {} } })} stance={stanceOf(kind)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} />
+      {now ? <Portrait className="big-hero" worn={lookOf({ ...g, looks: null, artifact: null, oath: { ...o, hide: undefined, done: {} } })} stance={stanceOf(kind)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} />
         : <div className="pick3" role="radiogroup" aria-label={tr('Choose your weapon')}>{left.map(k => <button key={k.id} role="radio" aria-checked={k.id === kind} onClick={() => setPick(k.id)}><ItemIcon id={art(k.id, 3)} size={96} /><b>{k.name}</b></button>)}</div>}
       <Shapes kind={kind} form={now ? formAt(o.step) : 0} /></section>}
     {kind && <section className="craft anvil">{now ? <>

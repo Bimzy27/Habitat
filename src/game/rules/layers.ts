@@ -13,6 +13,7 @@ import { dish, findsAt, levelOf, served } from './trades'
 import { stoneBoost } from './mine'
 import { totemBoost } from './grove'
 import { bookBoost } from './water'
+import { levelIn, lift } from './artifact'
 import { helping } from './pets'
 import { isOpen, sworn, told, vowsKept } from './chapters'
 import { marked } from './deeds'
@@ -83,6 +84,7 @@ export const LAYERS: Layer[] = [
   { id: 'study', name: tr('Workshop'), opens: T.opens.study, does: (t, f) => { t.mods.all *= 1 + made(f.g, 'attrs'); t.mods.off *= 1 + made(f.g, 'off'); t.mods.tough *= 1 + made(f.g, 'tough'); t.mods.boss *= 1 + made(f.g, 'boss') } },
   { id: 'wood', name: tr('Woodcutting'), opens: T.opens.wood, does: (t, f) => { t.mods.tough *= skill(f, 'wood') * totemBoost(f.g, 'bear'); t.mods.off *= totemBoost(f.g, 'wolf'); t.mods.surge *= totemBoost(f.g, 'raven'); t.mods.all *= keepsakes(f, 'wood') * (1 + keep(f, 'hall') * T.halls.all); t.mods.boss *= 1 + keep(f, 'war') * T.halls.boss; t.mods.gold *= 1 + keep(f, 'bank') * T.halls.gold } },
   { id: 'fish', name: tr('Fishing'), opens: T.opens.fish, does: (t, f) => { t.mods.rec *= skill(f, 'fish'); t.mods.all *= keepsakes(f, 'fish') * bookBoost(f.g); if (!f.feast) return; const on = (d: string) => served(f.g, d), n = (d: string) => f.g.dishes[d] ?? 0; if (on('stew')) t.mods.all *= 1 + dish('all', n('stew')) * (1 + gift(f.g, 'cook')); if (on('roast')) t.mods.boss *= 1 + dish('boss', n('roast')) * (1 + gift(f.g, 'cook')); if (on('plate')) t.mods.gold *= 1 + dish('gold', n('plate')) * (1 + gift(f.g, 'cook')) } },
+  { id: 'artifact', name: tr('Artifact weapon'), opens: T.opens.artifact }, // it lifts the finished stances, see sums
   { id: 'book', name: tr('Book of Deeds'), opens: 1, does: (t, f) => { t.mods.all *= 1 + marked(f.g, 'all'); t.mods.gold *= 1 + marked(f.g, 'gold') } }, // faster professions: workBy in chapters.ts
   { id: 'wardrobe', name: tr('Wardrobe'), opens: 1, does: (t, f) => { t.mods.all *= 1 + looked(f.g, 'all') } } // what is worn over the gear counts for nothing, only how much was found. Fuller chests and the push from habits: game.ts
 ]
@@ -106,17 +108,22 @@ export function totalOf(f: Facts, skip?: string): Record<StanceId, Total> {
 }
 const copy = (t: Total): Total => ({ ...t, mods: { ...t.mods, attr: { ...t.mods.attr } } })
 const sum = (f: Facts, t: Total, s: StanceId) => derive(t.stats, t.mods, f.level, { shield: t.shield, stance: STANCE[s], school: schoolAt(f.g) })
-const sums = (f: Facts, t: Record<StanceId, Total>) => each(s => sum(f, t[s.id], s.id)), meanPower = (d: ReturnType<typeof sums>) => Math.round(mean(each(s => d[s.id].power)))
+/** All three stances, with what the artifact weapon makes of them. skip: without that one. */
+const sums = (f: Facts, t: Record<StanceId, Total>, skip?: string) => raised(f, each(s => sum(f, t[s.id], s.id)), skip), meanPower = (d: ReturnType<typeof sums>) => Math.round(mean(each(s => d[s.id].power)))
+function raised<X extends { power: number; boss: number }>(f: Facts, d: Record<StanceId, X>, skip?: string): Record<StanceId, X> {
+  const at = skip === 'artifact' ? null : levelIn(f); if (!at) return d
+  const power = lift(f.g, at.level, each(s => d[s.id].power)), boss = lift(f.g, at.level, each(s => d[s.id].boss)); return each(s => ({ ...d[s.id], power: Math.round(power[s.id]), boss: boss[s.id] }))
+}
 /** power: the mean of the three stances, which is the one number shown. might and bosses: what he has in each, which is what the waves go by. */
 export interface Strength { power: number; might: Record<StanceId, number>; bosses: Record<StanceId, number>; surge: number; gold: number; stances: Record<StanceId, { power: number; boss: number; sheet: Sheet }>; sheet: Sheet }
 export function powerOf(f: Facts): Strength { const t = totalOf(f), d = sums(f, t), { surge, gold } = t.melee.mods; return { power: meanPower(d), might: each(s => d[s.id].power), bosses: each(s => d[s.id].boss), stances: d, sheet: d[weakAt(f.g.run.wave)].sheet, surge, gold } }
 /** Each system with how much stronger it makes him, for the board. */
-export const layersOf = (f: Facts, power: number): LayerView[] => LAYERS.map(l => ({ id: l.id, name: l.name, open: isOpen(f.g, l.id), opens: l.opens, mult: isOpen(f.g, l.id) && l.id !== 'level' ? power / Math.max(1, meanPower(sums(f, totalOf(f, l.id)))) : 1 }))
+export const layersOf = (f: Facts, power: number): LayerView[] => LAYERS.map(l => ({ id: l.id, name: l.name, open: isOpen(f.g, l.id), opens: l.opens, mult: isOpen(f.g, l.id) && l.id !== 'level' ? power / Math.max(1, meanPower(sums(f, totalOf(f, l.id), l.id))) : 1 }))
 
 /** Power in any outfit, quickly: everything but the gear is only worked out once. */
 export function fitting(f: Facts): (worn: Game['worn']) => number {
   const rest = totalOf(f, 'gear'), read = reader(f.g, f.owned, f.level, gearBoost(f))
-  return worn => Math.round(mean(each(({ id }) => { const t = copy(rest[id]); wearing(t, read(worn, id)); return sum(f, t, id).power })))
+  return worn => meanPower(raised(f, each(({ id }) => { const t = copy(rest[id]); wearing(t, read(worn, id)); return sum(f, t, id) })))
 }
 /** The strongest outfit from what he has found, over all three stances. Tries what he wears now, and each set he has begun, and improves it piece by piece. */
 export function strongest(f: Facts): Game['worn'] {

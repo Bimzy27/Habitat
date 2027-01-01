@@ -3,6 +3,7 @@ import { blankGame, reconcile, roll, view } from './game'
 import { gather, powerOf } from './layers'
 import { ITEMS, STARTER } from './items'
 import { chaseAll } from './chase'
+import { artEffort } from './artifact'
 import { firstOath } from './oath'
 import { held, poses } from './stances'
 import { readWorn } from './standing'
@@ -29,6 +30,12 @@ describe('the wardrobe', () => {
     const g = hero(all, { oath: sworn }), ids = (s: 'weapon' | 'ranged' | 'magic') => looksFor(g, new Set(all), s).filter(x => x.id.startsWith('oa-')).map(x => x.id); expect(ids('weapon')).toEqual(['oa-blade-3', 'oa-blade-2', 'oa-blade-1']); expect(ids('ranged')).toEqual(['oa-bow-1']); expect(ids('magic')).toEqual([])
     expect(lookOf(g).oath).toBe('blade-3-3 bow-1'); expect(lookOf(dress(g, 'weapon', 'oa-blade-1')).oath).toBe('blade-1 bow-1'); expect(dress(g, 'ranged', 'oa-bow-2')).toBe(g)
     const own = dress(g, 'weapon'); expect(own.looks!.on.weapon).toBe(REAL); expect(held(lookOf(own), 'melee').weapon).toBe('knight'); const back = dress(own, 'weapon', 'oa-blade-3'); expect(back.looks!.on).toEqual({}); expect(lookOf(back)).toEqual(lookOf(g)); expect(poses(lookOf(back))).toBe('melee'); expect(lookOf(plain(g))).toBe(g.worn)
+  })
+  it('counts an artifact weapon as what he wears, and keeps its aura under another look', () => {
+    const g = hero(all, { oath: sworn, artifact: { kind: 'axe', from: -artEffort(24), at: 1, tree: {} } }); expect(lookOf(g)).toMatchObject({ artifact: 'axe-3', oath: 'bow-1' }); expect(held(lookOf(g), 'melee').weapon).toBe('aw-axe-3'); expect(chosen(g, 'weapon')).toBeUndefined(); expect(looksFor(g, new Set(all), 'weapon').slice(0, 4).map(x => x.id)).toEqual(['aw-axe-3', 'aw-axe-2', 'aw-axe-1', 'oa-blade-3'])
+    const n = dress(g, 'weapon', 'dragon'), h = held(lookOf(n), 'melee'); expect(h).toMatchObject({ weapon: 'dragon', aura: 'aw-axe-3' }); expect(held(lookOf(n), 'ranged')).not.toHaveProperty('aura'); expect(power(n)).toBe(power(g)); expect(readWorn(lookOf(n))).toEqual(lookOf(n)); expect(held(lookOf(dress(g, 'weapon', 'oa-blade-2')), 'melee').weapon).toBe('oa-blade-2')
+    const young = dress(g, 'weapon', 'aw-axe-1'); expect(held(lookOf(young), 'melee').weapon).toBe('aw-axe-1'); expect(dress(g, 'weapon', 'aw-axe-4')).toBe(g); expect(dress(g, 'weapon', 'aw-bow-1')).toBe(g); expect(dress(n, 'weapon', 'aw-axe-3').looks!.on).toEqual({}); expect(dress(n, 'weapon').looks!.on).toEqual({})
+    const bare = plain(n); expect(held(lookOf(bare), 'melee').weapon).toBe('aw-axe-3'); expect(disguised(bare)).toBe(false); const kit = keep(young, 0), other = { ...kit, artifact: { ...kit.artifact!, kind: 'bow' } }; expect(held(lookOf(other), 'melee').weapon).toBe('oa-blade-3'); expect(held(lookOf(other), 'ranged').weapon).toBe('aw-bow-3')
   })
   it('keeps an Oath Weapon hidden that was hidden before there was a wardrobe', () => {
     const g = hero(all, { oath: { ...sworn, hide: 1 } }); expect(lookOf(g)).toBe(g.worn); const n = dress(g, 'head', 'crown'); expect(n.oath!.hide).toBeUndefined(); expect(lookOf(n)).toEqual({ ...g.worn, head: 'crown' }); expect(lookOf(dress(g, 'weapon', 'oa-blade-3')).oath).toBe('blade-3-3')

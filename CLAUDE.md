@@ -56,6 +56,7 @@ Run the smallest one that covers the change while working, and `npm run check` o
 | The weekly challenge (`rules/weekly.ts`, `ui/Weekly.tsx`) | `npm run smoke -- --walk weekly --narrow --big`, and `--wide`. Its sigils: `npm run art -- sigils` | `shots/weekly-*.png`, `art-sigils.png` |
 | The workshop (`rules/workshop.ts`, `ui/Workshop.tsx`) | `npm run smoke -- --walk workshop --narrow --big`, and `--wide` | `shots/workshop-*.png` |
 | The Oath Weapon (`rules/oath.ts`, `ui/Oath.tsx`) | `npm run smoke -- --walk oath --narrow --big`, and `--wide`. Its paintings in the hand: `npm run art -- oaths` | `shots/oath-*.png`, `art-oaths.png` |
+| Artifact weapons (`rules/artifact.ts`, `ui/Artifact.tsx`, `art/artifact.js`) | `npm run smoke -- --walk artifact --narrow --big`, and `--wide --access`. The shapes, auras and big moves: `npm run art -- artifacts`, in the hand: `held` | `shots/artifact-*.png`, `art-artifacts.png` |
 | The wardrobe (`rules/wardrobe.ts`, `ui/Wardrobe.tsx`) | `npm run smoke -- --walk wardrobe --narrow --big`, and `--wide` | `shots/wardrobe-*.png` |
 | Items that are chased (`rules/chase.ts`, `ui/Chase.tsx`) | `npm run smoke -- --walk chase --narrow --big`, and `--wide`. Each full set on all six peoples: `npm run art -- chased` | `shots/chase-*.png`, `art-chased.png` |
 | The store, shields and pauses | `npm run smoke -- --walk store` | `shots/store*.png` |
@@ -255,7 +256,7 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
     - A new node should do something no other does. Plain Power alone belongs on small ones and keystones only.
     - Only a full chapter leaves a chest (`chapterChests` in `game.ts`) and counts as told (`told`), so setting out over and over gains nothing.
     - A vow has a gain and a price, and none may be a must. None may touch chest odds, or lower what a habit is worth.
-    - What opens when: `TUNING.opens`, by the best wave and nothing else, never two at once. Never by full days of habits or days of play: the owner had that taken out, because having to keep a habit for so many days first is demotivating, and a wave is a game. Ask `isOpen(g, id)`, never compare the best wave: whoever opened something under earlier numbers, or by full days before rules 5, keeps it (`keptOf`, `keptByDays`). 1801 is kept free for the artifact weapons.
+    - What opens when: `TUNING.opens`, by the best wave and nothing else, never two at once. Never by full days of habits or days of play: the owner had that taken out, because having to keep a habit for so many days first is demotivating, and a wave is a game. Ask `isOpen(g, id)`, never compare the best wave: whoever opened something under earlier numbers, or by full days before rules 5, keeps it (`keptOf`, `keptByDays`).
   - `rules/pets.ts` (`ui/Pets.tsx`) pets, idea of the owner after Idle Obelisk Miner: six for now, each found by one deed and growing by one thing it loves. Three show their goal, two of those are habit streaks, and three are secret with only a riddle, so people try everything. Rules to keep:
     - A secret pet is never named or shown before it is found, not even as a shadow, in the book or in a badge.
     - Every pet that was found helps, the one beside him counts double (`beside`). None may raise an attribute or Power (tested): `helping()` in `layers.ts` stands beside the layers for that reason.
@@ -301,6 +302,13 @@ The app speaks English and 15 more (`LANGS` in `src/lib/words.ts`), all translat
     - Its name comes from `NAMES`, saved by its place there: only add to the end, and never let people type one, because others see it. The leaderboard gets it as `worn.oath`, and `readOath` cleans what comes back.
     - While the second step is open, the button that does all the woodcutting leaves ripe trees standing until one is ancient (`keepsTrees`).
     - The raw sheet and the script that cuts it, with the points where he grips them, are in the project's files, `oath-weapon/raw`.
+  - `rules/artifact.ts` (`ui/Artifact.tsx`, `art/artifact.js`) artifact weapons, asked for by the owner as the final tier of weapons: from wave 1801 one of three (an axe, a bow, a staff), with a level and a tree of its own. Rules to keep:
+    - One only. A streak pause swaps it (ledger line, like `become`) and keeps the level. Taking points back out of the tree is free.
+    - Its level comes from effort alone, counted from the day it was taken up (`from`), and is worked out. Saved are only the kind, `from`, when and the tree.
+    - None of the three may be the right one: they stay close to each other in Power (tested). It counts as what he wears, lies over the weapon of its stance and lends the other two some of its strength, so found weapons go on counting.
+    - It changes shape at the levels in `TUNING.artifact.forms`. Each talent id is saved, so never rename one. A great talent does something that can be seen, and the crown gives the big move a second part.
+    - It is shown as `worn.artifact`, cleaned by `readArtifact`, and the painting is `aw-<kind>-<1..4>`. Its aura and its effects are paintings (`aura-*`), fetched by `auraPieces`: no flat gradients behind him, the owner found them clunky. They go by `auraKind`: the weapon in the hand, or `gear.aura` when the wardrobe lays another look over it (`axe-3-x`).
+    - The raw sheets and the script that cuts them are in the project's files, `artifact-weapons/raw`.
   - `rules/wardrobe.ts` (`ui/Wardrobe.tsx`) the wardrobe, asked for by the owner: anything he ever found, and every shape of an Oath Weapon he forged, can be worn as a look over his gear. Rules to keep:
     - A look is free and never changes Power (tested). Only `lookOf` knows about it. What others get is an ordinary outfit, so older apps and the server need nothing new.
     - Without a choice he shows what he wears, and an Oath Weapon covers the weapon of its stance. There is one place to change what is seen: no switch on another page (`oath.hide` is left from before and still honoured).

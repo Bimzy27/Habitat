@@ -24,6 +24,7 @@ import { FORTRESSES, marchAll } from './march'
 import { effortFor, FOES, realmOf } from './spoils'
 import { duelAll, firstRivals, monday } from './rivals'
 import { firstWeekly, noteWeek, THEMES, themeOf } from './weekly'
+import { artEffort, type ArtKind, artLevel, artOf, imbueAll, take as takeArtifact } from './artifact'
 import { firstOath, forgeOath, noteDeed, OATHS, STEPS, swearTo, type OathKind } from './oath'
 import { canSet, nextGem, setGem, type Setting } from './jewels'
 import { discover, evolveAll, feedAll, growthFor, PETS } from './pets'
@@ -101,6 +102,10 @@ export function toCrafts(g: Game, today: DateKey, n: number): Game {
 export const toSteps = (g: Game, effort: number, n: number): March => { const m = g.march ?? { from: 0, spent: 0, fort: 0, way: [], siege: 0 }; return { ...m, from: effort - (m.spent + n) * T.fullDay } }
 /** A step of the Oath Weapon with everything it asks for. all: every weapon finished. */
 export const toOath = (g: Game, today: DateKey, step: number, now: number): Game => { const { effort } = gather(g, today), o = { ...g.oath ?? firstOath() }, kind = (o.kind || OATHS.find(k => !o.done[k.id])?.id || '') as OathKind | ''; return kind ? { ...g, gold: Math.max(g.gold, 1e9), oath: { ...o, kind, step: Math.min(STEPS.length - 1, step), from: effort - T.oath.days * T.fullDay, base: 0, at: now, met: 1 } } : g }
+/** An artifact weapon at this level, with every point it has in its tree if all is set. */
+export const toArtifact = (g: Game, today: DateKey, kind: ArtKind, level: number, now: number, all = false): Game => { const f = gather(g, today), n: Game = { ...takeArtifact({ ...f, g: { ...g, artifact: null } }, kind, now) }; n.artifact = { ...n.artifact!, from: f.effort - artEffort(level) }; return all ? imbueAll(n, level) : n }
+/** Its level as it is now, for the dial in the lab. */
+export const artifactLevel = (g: Game, today: DateKey) => g.artifact ? artLevel(gather(g, today).effort - g.artifact.from).level : 1
 /** Everything there is to find, in one pretended chest. */
 export const findAll = (g: Game, now: number): Game => ({ ...chaseAll(g, true), loot: { ...g.loot, 'lab-items': { items: ITEMS.map(i => i.id), gold: 0, at: now, v: 3 } } })
 export const allOaths = (g: Game, now: number): Game => ({ ...g, oath: { ...firstOath(), done: Object.fromEntries(OATHS.map((k, i) => [k.id, { name: i * 2, at: now }])) } })
@@ -133,7 +138,7 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   for (const t of TRADES) n = toStock(toTrade(n, t.id, 40), t.id, 1e6)
   const all = (l: { id: string }[], v: number) => Object.fromEntries(l.map(x => [x.id, v])); n = { ...n, tools: all(TRADES, 20), halls: all(HALLS, T.cap.hall(60)), dishes: all(DISHES, T.cap.hall(60)) }
   n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
-  n = toRanks(n, 5); n = toSigil(n, today, true); n = toRival(allOaths(toFort(n, today, FORTRESSES.length), now), today, 6)
+  n = toArtifact(n, today, 'axe', 40, now, true); n = toRanks(n, 5); n = toSigil(n, today, true); n = toRival(allOaths(toFort(n, today, FORTRESSES.length), now), today, 6)
   n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, topOf(t)])), spells: Object.fromEntries(SPELLS.map(s => [s.id, T.spells.max - 1])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
   return mark(gather(allPets(wearBest(learnAll(chaseAll(n, true), 60), today), today, now, 2), today))
 }
@@ -165,6 +170,7 @@ export function workOn(g: Game, now: number): Game {
 /** Spends like a sensible player: talents, the best outfit, a profession, then whatever upgrade is cheapest. */
 export function spend(g: Game, today: DateKey, now: number): Game {
   const level = gather(g, today).level; g = wearBest(learnAll(g, level), today)
+  { const f = gather(g, today), a = artOf(f); if (a?.left) g = imbueAll(g, a.level) }
   // The Oath Weapon comes before upgrades, or there would never be gold left for it.
   { const f = gather(g, today), kind = OATHS.find(k => g.oath && !g.oath.done[k.id]); g = f.g.oath?.kind ? forgeOath({ ...f, g }, view(g, [], today).rate, now) : kind ? swearTo({ ...f, g }, kind.id, now) : g }
   if (view(g, [], today).layers.find(l => l.id === 'study')?.open) g = workOn(g, now)

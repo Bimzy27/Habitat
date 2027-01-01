@@ -49,11 +49,11 @@ function Allegiance({ s, onClose }: { s: State; onClose: (changed: boolean) => v
 }
 
 /** What another people or side costs, and how far the longest streak is from bringing it. */
-function NextPause({ s }: { s: State }) {
+export function NextPause({ s, plain }: { s: State; plain?: boolean }) {
   const every = TUNING.pause.every, into = useMemo(() => lead(s, today()), []) % every
   return <div className="opens"><Gives list={[{ art: <ItemIcon id="pause" size={46} />, big: spell(every, 'day'), small: tr('in a row earn a pause') }]} />
     <div className="barnum"><Bar kind="wave" value={into} max={every} label={tr('{k} of {n} days to the next one', { k: into, n: every })} /><small>{tr('{k}/{n} days', { k: into, n: every })}</small></div>
-    <p className="tag"><ItemIcon id="pause" size={24} /><span>{tr('A streak pause also changes your people or side')}</span></p></div>
+    {!plain && <p className="tag"><ItemIcon id="pause" size={24} /><span>{tr('A streak pause also changes your people or side')}</span></p>}</div>
 }
 /** Changes the hero while there is a streak pause to pay for it. Otherwise a lock, which shows how to earn one. full: says what it changes, where nothing beside it does. */
 export function Reshape({ s, className, full, onDone }: { s: State; className: string; full?: boolean; onDone?: () => void }) {

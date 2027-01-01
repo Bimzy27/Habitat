@@ -1,6 +1,7 @@
 /* The page behind `npm run art`. Draws straight from the source, so a changed drawing can be seen without playing up to it. */
 import '@fontsource/lilita-one'
 import { Fight } from '/src/game/art/fight.js'
+import { auraPieces, speak } from '/src/game/art/artifact.js'
 import { FOE, LAIR, WEAK } from '/src/game/art/figure.js'
 import { Duel } from '/src/game/art/duel.js'
 import { champion } from '/src/game/art/champion.js'
@@ -47,7 +48,7 @@ async function grasp(id) {
   return reach(1) + reach(-1)
 }
 /** The Oath Weapons, which are a look and no items. */
-const OATHS = ['blade', 'bow', 'staff'].flatMap(k => [1, 2, 3].map(n => ({ id: `oa-${k}-${n}` })))
+const OATHS = ['blade', 'bow', 'staff'].flatMap(k => [1, 2, 3].map(n => ({ id: `oa-${k}-${n}` }))), ARTIFACTS = ['axe', 'bow', 'staff'].flatMap(k => [1, 2, 3, 4].map(n => ({ id: `aw-${k}-${n}` })))
 const SHOWS = {
   /** How big each weapon is beside its hero, large enough to compare outlines and handles: at rest and at the hit, on the smallest and on a human. */
   sizes: async () => { for (const { id } of [...ITEMS.filter(i => i.slot === 'weapon'), ...OATHS.filter(o => /blade/.test(o.id))]) for (const [r, j] of [['goblin', { pose: 'breath', u: .2 }], ['human', { pose: 'breath', u: .2 }]]) { const c = mk(250, 270), side = hero(r), gear = { ...STARTER, weapon: id }; await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[j.pose](j); const p = f.pose(); g.setTransform(1.4, 0, 0, 1.4, 80, 255); g.translate(-p.x, -262); f.man(p); g.setTransform(1, 0, 0, 1, 0, 0); g.fillText(id, 4, 12) } },
@@ -87,12 +88,24 @@ const SHOWS = {
   },
   /** Every weapon in the hand: at rest, wound up and at the hit, on the smallest and the biggest. Then every people in a whole outfit through a round of steps and some moves. Fails when a fist would close beside a handle, when a handle is too thick for the fist, when a staff is longer than its hero is tall, or when anything longer than a dagger is not held upright in front of him. */
   held: async () => {
-    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); if (job.pose !== 'move' && !LOW.has(gear.weapon) && !/^(oa-)?bo/.test(gear.weapon) && (p.dy > -.8 || p.dx < .1 || p.hand[0] < p.hd[0] || !p.guard)) throw Error(gear.weapon + ' is not held upright in front of him, clear of his face'); if (f.fore < 1) { const h = f.look(p), long = h.L * f.fore / (1 - grip(gear.weapon)); if (long > 115 || job.pose !== 'move' && h.hand[1] - p.dy * long * grip(gear.weapon) > 266) throw Error(gear.weapon + ' is longer than its hero is tall, or stands in the ground') } g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
-    const at = (n, t) => ({ pose: 'move', n, t }), rest = { pose: 'breath', u: .2 }, all = [...ITEMS.filter(ARM), ...OATHS]
+    const pose = async (race, gear, job, z = .8) => { const c = mk(160, 170), side = hero(race); await need(heroPieces(side, gear)); const f = new Poser(), g = f.g = c.getContext('2d'); Object.assign(f, { hero: side, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[job.pose](job); const p = f.pose(); if (job.pose !== 'move' && !LOW.has(gear.weapon) && !/^((oa|aw)-)?bo/.test(gear.weapon) && (p.dy > -.8 || p.dx < .1 || p.hand[0] < p.hd[0] || !p.guard)) throw Error(gear.weapon + ' is not held upright in front of him, clear of his face'); if (f.fore < 1) { const h = f.look(p), long = h.L * f.fore / (1 - grip(gear.weapon)); if (long > 115 || job.pose !== 'move' && h.hand[1] - p.dy * long * grip(gear.weapon) > 266) throw Error(gear.weapon + ' is longer than its hero is tall, or stands in the ground') } g.setTransform(z, 0, 0, z, 80, 160); g.translate(-p.x, -262); f.man(p) }
+    const at = (n, t) => ({ pose: 'move', n, t }), rest = { pose: 'breath', u: .2 }, all = [...ITEMS.filter(ARM), ...OATHS, ...ARTIFACTS]
     // Small icons blown up to a weapon have handles thicker than an arm and lines twice as heavy as the hero's.
     for (const { id } of all) { const wide = await grasp(id); if (!wide) continue; const f = new Poser(); await need(heroPieces(hero('human'), { weapon: id })); Object.assign(f, { hero: hero('human'), gear: { weapon: id }, buff: { swift: 0, fuel: 0 }, tier: 1 }); f.breath({ u: .2 }); const thick = wide * Math.abs(f.arms(f.pose()).sy); if (thick > 20) throw Error(`The handle of ${id} is ${thick.toFixed(1)} thick, more than a fist holds: paint it longer and slimmer`) }
-    for (const { id } of all) { const moves = /^(oa-)?bo/.test(id) ? [at('shot', .4), at('sky', .42)] : /^(oa-)?(st|wd)/.test(id) ? [at('cast', .42), at('cast', .56)] : [at('chop', .3), at('chop', .44)]; for (const r of ['goblin', 'orc']) for (const j of [rest, ...moves]) await pose(r, { weapon: id }, j) }
+    for (const { id } of all) { const moves = /^((oa|aw)-)?bo/.test(id) ? [at('shot', .4), at('sky', .42)] : /^((oa|aw)-)?(st|wd)/.test(id) ? [at('cast', .42), at('cast', .56)] : [at('chop', .3), at('chop', .44)]; for (const r of ['goblin', 'orc']) for (const j of [rest, ...moves]) await pose(r, { weapon: id }, j) }
     for (const [i, r] of RACES.entries()) for (const j of [rest, ...[0, .25, .5, .75].map(u => ({ pose: 'steps', u })), at('chop', .3), at('chop', .44), at('rise', .44), at('spin', .5), at('sweep', .3), at('thrust', .44), at('dash', .4)]) await pose(r, { ...SET(i), off: undefined }, j, 1.2)
+  },
+  /** The artifact weapons in the fight: each form standing, then the last one running and striking, and its big move in two moments. Fails when there is nothing around the last form. */
+  artifacts: async () => {
+    const race = { axe: 'orc', bow: 'elf', staff: 'goblin' }, W = 330, H = 360
+    // The last one of each kind is there twice, the second time with another look over it (rules/wardrobe.ts).
+    for (const [id, over] of ARTIFACTS.flatMap(({ id }) => [[id], ...(id.endsWith('4') ? [[id, { axe: 'dragon', bow: 'bo-star', staff: 'st-tree' }[id.split('-')[1]]]] : [])])) {
+      const k = id.split('-')[1], realm = { axe: 4, bow: 5, staff: 0 }[k], gear = { ...SET({ axe: 5, bow: 4, staff: 1 }[k]), weapon: over ?? id, ...(over && { aura: id }), off: undefined }, side = hero(race[k]); await sight(realm); await need([...heroPieces(side, gear), ...auraPieces(gear), ...lairPieces(sideOf(side), realm, true)])
+      const c = document.createElement('canvas'); c.width = 1100; c.height = 860; const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm, gear, race: race[k], might: 900 }), go = secs => { for (let i = 0; i < secs * 60; i++) { f.word = null; f.step(1 / 60) } }, spawn = f.spawn
+      const shoot = () => { f.draw(); const o = mk(W, H); o.getContext('2d').drawImage(c, 0, 100, 696, 760, 0, 0, W, H); return o }
+      f.E = []; f.spawn = () => {}; go(1.2); f.pace = 0; go(.4); shoot(); if (!id.endsWith('4')) continue
+      const ring = f.P.length; if (!ring) throw Error(id + ' has nothing around it' + (over ? ' under another look' : '')); f.pace = 1; f.spawn = spawn; f.E = []; f.spawn(f.hx + 420); go(.5); shoot(); f.E = []; f.spawn(f.hx + 110); go(.8); shoot(); speak(f); go(.55); shoot(); go(.4); shoot()
+    }
   },
   /** The Oath Weapons in the hand of every people, resting and striking. */
   oaths: async () => {

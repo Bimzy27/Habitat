@@ -58,7 +58,7 @@ export function HabitRow({ s, h: habit, d, plain, gives, first, go }: { s: State
       ) : h.source.kind === 'app' && isAndroid && !done && d === today() ? <button className="btn small" onClick={() => openApp(h)}>{tr('Open {app}', { app: h.source.appName })}<ExternalLink size={14} /></button>
         : go && (h.source.kind === 'food' || h.source.kind === 'workout' && !done) ? <button className="btn small" aria-label={h.source.kind === 'food' ? tr('Log food') : tr('Log workout')} onClick={() => h.source.kind === 'food' ? go('food') : go('body', 'workout')}>{tr('Log')}</button> : null}
       {gives && <Hint className={'worth' + (done ? ' got' : '')} say={tr(done ? '{name}, gave {xp} XP' : '{name}, gives {xp} XP', { name: h.name, xp: gives.xp })} title={tr(done ? '{name} gave' : '{name} gives', { name: h.name })} tip={<Gives list={[
-        { art: <HabitIcon name="star" size={44} />, big: tr('+{n} XP', { n: gives.xp }), small: tr('levels') }, { art: <FastForward size={44} strokeWidth={0} fill="currentColor" />, big: tr('+{n} h', { n: gives.hours < 1 ? Math.round(gives.hours * 10) / 10 : Math.round(gives.hours) }), small: tr('of fighting') }, { art: <Chest grade="chest" size={48} />, big: `+${gives.chest}%`, small: tr('next chest') }]} />}>
+        { art: <HabitIcon name="star" size={44} />, big: tr('+{n} XP', { n: gives.xp }) }, { art: <FastForward size={44} strokeWidth={0} fill="currentColor" />, big: tr('+{n} h', { n: gives.hours < 1 ? Math.round(gives.hours * 10) / 10 : Math.round(gives.hours) }), small: tr('of fighting') }, { art: <Chest grade="chest" size={48} />, big: `+${gives.chest}%`, small: tr('next chest') }]} />}>
         {done ? <Check size={14} strokeWidth={4} /> : '+'}{tr('{n} XP', { n: gives.xp })}</Hint>}
     </li>
   )

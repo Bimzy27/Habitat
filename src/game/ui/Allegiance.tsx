@@ -35,7 +35,7 @@ export function CreateHero({ s }: { s: State }) {
     <div className="game go"><PixelButton main onClick={() => setSure(true)}>{tr('Create {hero}', { hero: one(r.name) })}</PixelButton></div>
     {sure && <Sheet title={tr('Locked once you begin')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race, Date.now())); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
       <p className={'game cry ' + r.side}>{SIDES[r.side].cry}</p>
-      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short, small: tr('your side') }, { art: <Face race={race} size={46} />, big: r.name, small: tr('your people') }, { art: <ItemIcon id="pause" size={46} />, big: spell(TUNING.pause.every, 'day'), small: tr('in a row let you change') }]} />
+      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short }, { art: <Face race={race} size={46} />, big: r.name }, { art: <ItemIcon id="pause" size={46} />, big: spell(TUNING.pause.every, 'day'), small: tr('in a row let you change') }]} />
     </Sheet>}
   </main>
 }

@@ -49,7 +49,7 @@ export function Hint({ say, title, className = '', first, children, tip }: { say
   return <><button ref={ref} className={'hint ' + className} aria-label={say} aria-haspopup="dialog" {...over.hover} onClick={e => { over.off(); setAt(e.currentTarget) }}>{children}</button>{over.at && !at && <Beside at={over.at}>{title && <h3>{title}</h3>}{tip}</Beside>}{at && <Pop at={at} label={title ?? say} onClose={() => setAt(null)}>{title && <h3>{title}</h3>}{tip}</Pop>}</>
 }
 export const Ask = ({ say, title, tip }: { say: string; title?: string; tip: ReactNode }) => <Hint say={say} title={title} className="ask" tip={tip}>?</Hint>
-/** What something brings, as a row of pictures with a number under each. */
-export const Gives = ({ list }: { list: { art: ReactNode; big: string; small: string }[] }) => <div className="gives">{list.map(x => <div key={x.small}>{x.art}<b>{x.big}</b><small>{x.small}</small></div>)}</div>
+/** What something brings, as a row of pictures with a number under each. small is for what the picture and the number do not say already: leave it out otherwise. */
+export const Gives = ({ list }: { list: { art: ReactNode; big: string; small?: string }[] }) => <div className="gives">{list.map((x, i) => <div key={i}>{x.art}<b>{x.big}</b>{x.small && <small>{x.small}</small>}</div>)}</div>
 /** How something goes, one step under the other: a picture, what to do and a few words on it. Three at most. */
 export const Steps = ({ list }: { list: { art: ReactNode; big: string; small: string }[] }) => <ol className="howto">{list.map(x => <li key={x.big}><span>{x.art}</span><div><b>{x.big}</b><small>{x.small}</small></div></li>)}</ol>

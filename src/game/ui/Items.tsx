@@ -7,7 +7,9 @@ import { today } from '../../lib/dates'
 import { Beside, useHover } from '../../components/Hint'
 import { Sheet } from '../../components/ui'
 import { forgeCost, forgeOf, levelFor, oreCost, takeOff, trying, upgrade, wear } from '../rules/game'
-import { itemLevel, bothBusy, itemStats, weaponLine } from '../rules/gear'
+import { itemLevel, bothBusy, itemStats, ripe, weaponLine } from '../rules/gear'
+import { type Kit, kitOf, kitsIn, ownGift } from '../rules/kits'
+import { gift, says } from '../rules/tree'
 import { DOLL, ITEM, ITEMS, itemSlot, NOUN, REALMS, slotsFor, STARTER, SLOTS, TYPE, RARITIES } from '../rules/items'
 import { isArm, STANCES, type StanceId } from '../rules/stances'
 import { SPELL, TEACHES } from '../rules/spells'
@@ -24,25 +26,33 @@ import { locale, num, pct, tr, tx } from '../../lib/words'
 const gain = (n: number, k: StatKey) => tr('+{n} {stat}', { n: num(n, n >= 10 ? 0 : 1), stat: STAT[k] }), WHITE: string[] = [...ATTRS, 'armor']
 const lines = (x: Stats) => (Object.entries(x) as [StatKey, number][]).filter(([k, v]) => k !== 'dps' && k !== 'armor' && v >= .05)
 
+/** What a set of chased items does at each step, as on a realm's set: green once enough of it is worn. */
+export function KitSteps({ g, kit }: { g: Game; kit: Kit }) {
+  const n = kitsIn(g.worn, gift(g, 'sets')).find(k => k.kit === kit)?.n ?? 0, steps = [...new Set([...kit.tiers.map(t => t.at), ...TUNING.kits.all.map(([at]) => at)])].filter(at => at <= kit.items.length).sort((a, b) => a - b), all = TUNING.kits.all
+  return <div className="set"><p>{kit.name} ({Math.min(n, kit.items.length)}/{kit.items.length})</p>{steps.map(at => { const k = all.findIndex(([x]) => x === at), more = k < 0 ? 0 : all[k][1] - (all[k - 1]?.[1] ?? 0), what = [...kit.tiers.filter(t => t.at === at).map(t => says(t.gift, t.n)), ...(more ? [tr('+{p} all attributes', { p: pct(more) })] : [])]
+    return <p key={at} className={n >= at ? 'green' : 'dim'}>{tr('({n}) Set: {what}', { n: at, what: what.join(', ') })}</p> })}</div>
+}
 /** Everything about one item, laid out the way players of the big games read it. */
-export function Tooltip({ item: i, g, level }: { item: Item; g: Game; level: number }) {
-  const n = forgeOf(g, i.id), st = itemStats(i, n, level), w = isArm(i.slot) || i.type === 'Dagger' ? weaponLine(i, n, level) : null, set = i.realm !== undefined ? ITEMS.filter(x => x.realm === i.realm) : [], on = set.filter(x => Object.values(g.worn).includes(x.id)).length, l = lines(st)
+export function Tooltip({ item, g, level }: { item: Item; g: Game; level: number }) {
+  const i = ripe(g, item), n = forgeOf(g, i.id), st = itemStats(i, n, level), w = isArm(i.slot) || i.type === 'Dagger' ? weaponLine(i, n, level) : null, kit = kitOf(i.id), own = ownGift(i.id), set = i.realm !== undefined ? ITEMS.filter(x => x.realm === i.realm) : [], on = set.filter(x => Object.values(g.worn).includes(x.id)).length, l = lines(st)
   return <div className="itip" style={{ ['--r' as string]: RARITY[i.rarity].color }}>
     <h3>{i.name}{n > 0 ? ` +${n}` : ''}</h3><p className="il"><SlotSign slot={i.slot} /><ItemLevel n={itemLevel(i, n, level)} />{tr('Item level {n}', { n: itemLevel(i, n, level) })}</p>
     <p className="pair"><span>{isArm(i.slot) ? i.two ? tr('Two-hand') : tr('One-hand') : NOUN[i.slot]}</span><span>{TYPE[i.type] === NOUN[i.slot] ? '' : TYPE[i.type]}</span></p>
     {w && <><p className="pair"><span>{tr('{low} to {high} damage', { low: w.low, high: w.high })}</span><span>{tr('Speed {n}', { n: num(w.speed, 2, 2) })}</span></p><p>{tr('({n} damage per second)', { n: num(w.dps, 1, 1) })}</p></>}
-    {isArm(i.slot) && <p className="fights"><ItemIcon id={`spell-${TEACHES[i.id]}`} size={30} />{tr('Teaches {spell}', { spell: SPELL[TEACHES[i.id]].name })}</p>}{i.slot === 'off' && <p className="dim">{tr('Counts beside a one-handed weapon')}</p>}
+    {isArm(i.slot) && TEACHES[i.id] && <p className="fights"><ItemIcon id={`spell-${TEACHES[i.id]}`} size={30} />{tr('Teaches {spell}', { spell: SPELL[TEACHES[i.id]].name })}</p>}{i.slot === 'off' && <p className="dim">{tr('Counts beside a one-handed weapon')}</p>}
     {st.armor ? <p>{tr('{n} armor', { n: st.armor })}</p> : null}
     {l.filter(([k]) => WHITE.includes(k)).map(([k, v]) => <p key={k}>{gain(v, k)}</p>)}{l.filter(([k]) => (SCHOOLS as string[]).includes(k)).map(([k, v]) => <p key={k}>{gain(v, k)}</p>)}
     {l.filter(([k]) => !WHITE.includes(k) && !(SCHOOLS as string[]).includes(k)).map(([k, v]) => <p key={k} className="green">{tr('Equip: {what}', { what: gain(v, k) })}</p>)}
     {i.proc && <p className="green">{i.proc[0]}</p>}
+    {own && <p className="green">{tr('Equip: {what}', { what: says(own.gift, own.n) })}</p>}
+    {kit && <KitSteps g={g} kit={kit} />}
     {set.length > 0 && <div className="set"><p>{REALMS[i.realm!].set} ({on}/{set.length})</p>{TUNING.sets.map(([k, v]) => <p key={k} className={on >= k ? 'green' : 'dim'}>{tr('({n}) Set: +{p} all attributes', { n: k, p: pct(v, 0) })}</p>)}</div>}
     <p className="qual">{RARITY[i.rarity].name}</p>{i.note && <p className="note2">“{i.note}”</p>}
   </div>
 }
 /** What changes if this goes on, against what is there now. */
-function Compare({ g, item, pos, level }: { g: Game; item: Item; pos: Slot; level: number }) {
-  const day = today(), score = trying(g, day), next = wear(g, item.id, pos), now = score(g.worn), then = score(next.worn), sum = (w: Game['worn']) => Object.values(w).reduce((a, id) => id && ITEM[id] ? add(a, itemStats(ITEM[id], forgeOf(g, id), level)) : a, {} as Stats), d = add(sum(next.worn), sum(g.worn), -1)
+export function Compare({ g, item, pos, level }: { g: Game; item: Item; pos: Slot; level: number }) {
+  const day = today(), score = trying(g, day), next = wear(g, item.id, pos), now = score(g.worn), then = score(next.worn), sum = (w: Game['worn']) => Object.values(w).reduce((a, id) => id && ITEM[id] ? add(a, itemStats(ripe(g, ITEM[id]), forgeOf(g, id), level)) : a, {} as Stats), d = add(sum(next.worn), sum(g.worn), -1)
   const l = (Object.entries(d) as [StatKey, number][]).filter(([k, v]) => k !== 'dps' && Math.abs(v) >= .1).sort((a, b) => b[1] - a[1])
   return <div className="compare"><p className={then >= now ? 'green' : 'red'}>{tx('{power} if you equip it', { power: <b key="p">{then >= now ? '+' : '−'}{tr('{n} Power', { n: Math.abs(then - now) })}</b> })}</p><p className="diff">{l.map(([k, v]) => <span key={k} className={v > 0 ? 'green' : 'red'}>{v > 0 ? gain(v, k) : gain(-v, k).replace('+', '−')}</span>)}</p></div>
 }
@@ -75,10 +85,10 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
 
 /** What fits one place on the sheet: the best first, then what is still out there. */
 export function Fits({ s, g, pos, v, onArtifact }: { s: State; g: Game; pos: Slot; v: View; onArtifact?: () => void }) {
-  const [item, setItem] = useState<Item | null>(null), kind = itemSlot(pos), score = trying(g, today()), now = v.power, all = ITEMS.filter(i => i.slot === kind), rows = all.filter(i => v.owned.has(i.id)).map(i => ({ i, on: g.worn[pos] === i.id, by: score(wear(g, i.id, pos).worn) - now })).sort((a, b) => +b.on - +a.on || b.by - a.by), lost = all.filter(i => !v.owned.has(i.id))
+  const [item, setItem] = useState<Item | null>(null), kind = itemSlot(pos), score = trying(g, today()), now = v.power, all = ITEMS.filter(i => i.slot === kind), rows = [...v.owned].map(id => ITEM[id]).filter(i => i?.slot === kind).map(i => ({ i, on: g.worn[pos] === i.id, by: score(wear(g, i.id, pos).worn) - now })).sort((a, b) => +b.on - +a.on || b.by - a.by), lost = all.filter(i => !v.owned.has(i.id))
   return <>
     {overlaid(v, pos) && <LiesOver v={v} onOpen={onArtifact} />}
-    {rows.length ? <ul className="fits">{rows.map(({ i, on, by }) => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} className={on ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={50} /><span><b>{i.name}{forgeOf(g, i.id) ? ` +${forgeOf(g, i.id)}` : ''}</b><small className="signs"><ItemLevel n={itemLevel(i, forgeOf(g, i.id), v.level)} />{TYPE[i.type]}</small></span><em className={on ? '' : by >= 0 ? 'green' : 'red'}>{on ? tr('Worn') : `${by >= 0 ? '+' : '−'}${Math.abs(by).toLocaleString(locale)}`}</em></ItemButton></li>)}</ul> : <p>{tr('Nothing for this slot yet. Chests fill empty slots first.')}</p>}
+    {rows.length ? <ul className="fits">{rows.map(({ i, on, by }) => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} className={on ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={50} /><span><b>{i.name}{forgeOf(g, i.id) ? ` +${forgeOf(g, i.id)}` : ''}</b><small className="signs"><ItemLevel n={itemLevel(ripe(g, i), forgeOf(g, i.id), v.level)} />{TYPE[i.type]}</small></span><em className={on ? '' : by >= 0 ? 'green' : 'red'}>{on ? tr('Worn') : `${by >= 0 ? '+' : '−'}${Math.abs(by).toLocaleString(locale)}`}</em></ItemButton></li>)}</ul> : <p>{tr('Nothing for this slot yet. Chests fill empty slots first.')}</p>}
     {lost.length > 0 && <><h3>{tr('{n} still to find', { n: lost.length })}</h3><ul className="lost-bag">{lost.map(i => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} onClick={() => setItem(i)} aria-label={tr('{what}, not found yet', { what: i.name })}><ItemIcon id={i.id} size={40} hidden /></ItemButton></li>)}</ul></>}
     {item && <ItemSheet s={s} g={g} item={item} pos={pos} v={v} onClose={() => setItem(null)} />}
   </>

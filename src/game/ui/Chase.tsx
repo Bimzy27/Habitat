@@ -21,9 +21,11 @@ import { TUNING } from '../rules/tuning'
 import { dress, lookOf, seenAt } from '../rules/wardrobe'
 import type { Game, Item, TradeId, View } from '../rules/types'
 import { Bar, ItemIcon, PixelButton, Portrait, RARITY, tint } from './bits'
-import { FOCUS, stanceFor } from './Items'
+import { Compare, FOCUS, KitSteps, stanceFor, Tooltip } from './Items'
 import { spot, toSet } from './spot'
-import { play, useArt } from './useGame'
+import { equip, play, useArt } from './useGame'
+import { takeOff, wear, wearSet } from '../rules/game'
+import { KITS } from '../rules/kits'
 import { sfx, soon } from '../../lib/sound'
 import { locale, pct, tr } from '../../lib/words'
 import './chase.css'
@@ -69,19 +71,20 @@ function Needs({ g, item }: { g: Game; item: Item }) {
 }
 /** One of them: the hero with it on, what is missing, and a way to show it or to carve it. Opened from the wardrobe (brief) it shows how it looks, and the book says how to get it. */
 export function ChaseSheet({ g, v, item, motion, fresh, brief, go, onClose }: { g: Game; v: View; item: Item; motion: boolean; fresh?: boolean; brief?: boolean; go?: Go; onClose: () => void }) {
-  const { set, n } = chaseOf(item.id)!, art = useArt(), slot = slotsFor(item)[0], has = chasedOf(g).has(item.id), shown = seenAt(g, slot) === item.id, look = { ...lookOf(g), [slot]: item.id }, ref = useRef<HTMLDivElement>(null)
+  const { set, n } = chaseOf(item.id)!, art = useArt(), slot = slotsFor(item)[0], has = chasedOf(g).has(item.id), shown = seenAt(g, slot) === item.id, on = slotsFor(item).find(p => g.worn[p] === item.id), look = { ...lookOf(g), [slot]: item.id }, ref = useRef<HTMLDivElement>(null)
   useEffect(() => { if (fresh) { sfx('found-3'); burst(ref.current, { n: 26, reach: 130, size: 20, ring: true }); party(ref.current) } }, [fresh])
   if (look.oath) { const mine = { weapon: 'blade', ranged: 'bow', magic: 'staff' }[slot as 'weapon']; if (mine) look.oath = look.oath.split(' ').filter(x => !x.startsWith(mine)).join(' ') || undefined }
   const book = brief && go && !has && <PixelButton main onClick={() => { toSet(set); go('book') }}>{tr('How to get it')}</PixelButton>
   if (veiled(g, item.id)) return <Sheet title={tr('Still a secret')} onClose={onClose} foot={<div className="game prow" style={tint(art, v.realm)}>{book || <PixelButton main onClick={onClose}>{tr('Close')}</PixelButton>}</div>}><div className="game itemview chased" style={tint(art, v.realm)}><b className="c-dark" aria-hidden>?</b>{!brief && <Needs g={g} item={item} />}</div></Sheet>
   const foot = <div className="game prow" style={tint(art, v.realm)}>
-    {has ? shown ? <PixelButton main onClick={onClose}>{tr('Close')}</PixelButton> : <PixelButton main onClick={() => { play(x => dress(x, slot, item.id)); sfx('equip'); onClose() }}>{tr('Wear this look')}</PixelButton>
+    {has ? <>{!brief && <PixelButton main onClick={() => { equip(x => on ? takeOff(x, on) : wear(x, item.id)); onClose() }}>{on ? tr('Take off') : tr('Equip')}</PixelButton>}{shown ? brief && <PixelButton main onClick={onClose}>{tr('Close')}</PixelButton> : !on && <PixelButton main={brief} onClick={() => { play(x => dress(x, slot, item.id)); sfx('equip'); onClose() }}>{tr('Only the look')}</PixelButton>}</>
       : book || (set === 'wood' && g.grove ? <><PixelButton main spark disabled={!canCut(g, item.id)} onClick={() => play(x => cut(x, item.id))}>{tr('Carve it')}</PixelButton>{!canCut(g, item.id) && <PixelButton onClick={() => play(x => aim(x, item.id))}>{g.grove.aim === item.id ? tr('Stop saving up') : tr('Save up for it')}</PixelButton>}</> : <PixelButton main onClick={onClose}>{tr('Close')}</PixelButton>)}</div>
   return <Sheet title={item.name} onClose={onClose} foot={foot}><div className="game itemview chased" ref={ref} style={{ ...tint(art, v.realm), ['--r' as string]: RARITY[item.rarity].color }}>
     <Portrait className="big-hero" worn={look} stance={stanceFor(item, look)} race={g.race} realm={v.realm} tier={v.tier} shot={FOCUS[item.slot]} motion={motion} label={tr('Your hero with {what}', { what: item.name })} cheer={+has} />
     <p className="whence">{set === 'streak' ? <HabitIcon name="tab-today" size={28} /> : <ItemIcon id={crafted(set) ? `tool-${set}` : PAGE[set][0]} size={30} />}{crafted(set) ? TRADE[set].name : PAGE[set][1]}<span>{n + 1}/{CHASED[set].length}</span></p>
     {!brief && <Needs g={g} item={item} />}
-    <p className="saying">{item.note ?? SETS[set].about}</p>
+    {!brief && <><Tooltip item={item} g={g} level={v.level} />{has && !on && <Compare g={g} item={item} pos={slot} level={v.level} />}</>}
+    {(brief || !item.note) && <p className="saying">{item.note ?? SETS[set].about}</p>}
     {!has && g.grove?.aim === item.id && <p className="dim">{tr('The trees it needs are left to grow ancient when you let the grove be tended for you.')}</p>}
   </div></Sheet>
 }
@@ -114,7 +117,8 @@ function OneSet({ g, set, go, show }: { g: Game; set: ChaseId; go: Go; show: (i:
   return <div className="chase" id={`set-${set}`}>
     <Gives list={HOW[set]()} />
     <div className="twelve">{list.map(i => { const got = has.has(i.id), q = questOf(k, i.id), part = q ? q.riddle ? 0 : q.goal.n / q.goal.of : nearTo(g, i.id), dark = veiled(g, i.id), ready = canCut(g, i.id); return <button key={i.id} className={got ? 'has' : ready ? 'ready' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color, ['--part' as string]: part }} aria-label={dark ? tr('Still a secret') : got ? i.name : ready ? `${i.name}, ${tr('Carve it')}` : tr('{what}, not found yet', { what: i.name })} onClick={() => show(i)}>{dark ? <b className="c-dark" aria-hidden>?</b> : <ItemIcon id={i.id} size={46} hidden={!got} />}{got && seenAt(g, slotsFor(i)[0]) === i.id && <Check size={16} strokeWidth={4} aria-hidden />}{!got && part > 0 && <i aria-hidden />}{g.grove?.aim === i.id && <em aria-hidden><ItemIcon id="heartwood" size={18} /></em>}</button> })}</div>
-    {gift && <p className={'c-whole' + (n === list.length ? ' on' : '')}>{n === list.length && <Check size={20} strokeWidth={4} aria-hidden />}{tr('All {n}: {what}', { n: list.length, what: gift })}</p>}
+    {KITS.filter(x => x.set === set).map(x => { const mine = x.items.filter(id => has.has(id)).length, next = mine >= x.tiers[0].at ? wearSet(g, x, today()) : g; return <div className="itip kitcard" key={x.id}><KitSteps g={g} kit={x} />{next !== g && <PixelButton onClick={() => equip(y => wearSet(y, x, today()))}>{tr('Wear the set')}</PixelButton>}</div> })}
+    {gift && <p className={'c-whole' + (n === list.length ? ' on' : '')}>{n === list.length && <Check size={20} strokeWidth={4} aria-hidden />}{tr('All {n} found: {what}', { n: list.length, what: gift })}</p>}
     {set !== 'secret' && <div className="prow"><GoThere g={g} set={set} go={go} /></div>}
   </div>
 }

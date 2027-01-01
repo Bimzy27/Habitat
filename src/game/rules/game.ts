@@ -5,7 +5,8 @@ import { addDays, keyOf, range } from '../../lib/dates'
 import type { As, Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
 import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, WEIGHT } from './items'
 import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
-import { allItems, bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf } from './gear'
+import { type Kit, kitsIn } from './kits'
+import { allItems, bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf, wear } from './gear'
 import { bornAs, type RaceId } from './races'
 import { ARMS, STANCE, by, type By, isArm, weakAt } from './stances'
 import { joinRunes } from './runes'
@@ -233,7 +234,7 @@ const sameOutfit = (a: Game['worn'], b: Game['worn']) => { const list = (w: Game
 const craftsOf = (f: Facts): Record<TradeId, number> => ({ mine: strikesOf(f), wood: waiting(f), fish: baitOf(f) })
 function readyOf(g: Game, f: Facts, ascend: number, rate: number): Record<string, boolean> {
   return {
-    gear: !sameOutfit(bestOutfit(f), g.worn) || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
+    gear: !kitsIn(g.worn).some(k => k.n >= 6) && !sameOutfit(bestOutfit(f), g.worn) /* a set worn for what it does is a choice, so nothing nags about it */ || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
     train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), dungeons: keysOf(f) > 0, march: canMarch(f), oath: !!g.oath && (oathOf(f, rate)?.can ?? Object.keys(g.oath.done).length < 3), artifact: isOpen(g, 'artifact') && (!g.artifact || (artOf(f)?.left ?? 0) > 0), rivals: !!duelOf(g, f.day)?.ready, weekly: freshSigil(g), pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), spells: isOpen(g, 'spells') && spellsOf(f).some(s => s.can || !s.rune && !!s.runes?.some(r => r.can)), feathers: timeToGo(g, (f.effort - g.from) / T.fullDay) && ascend > 0 || canGrow(g)
   }
 }
@@ -330,6 +331,14 @@ export function ascend(g: Game, today: DateKey, vows: string[] = []): Game {
 export const spellAll = (g: Game, today: DateKey): Game => isOpen(g, 'spells') ? studySpells(gather(g, today)) : g
 /** Puts on the strongest outfit he has. */
 export const wearBest = (g: Game, today: DateKey): Game => { const f = gather(g, today), worn = bestOutfit(f); return sameOutfit(worn, g.worn) ? g : { ...g, worn } }
+
+/** Puts on what he has of a set (kits.ts): all the armor, and a weapon, a necklace or something for the other hand only where that makes him stronger. */
+export function wearSet(g: Game, kit: Kit, today: DateKey): Game {
+  const f = gather(g, today), fit = fitting(f), mine = kit.items.filter(id => f.owned.has(id)), spare = (id: string) => ['weapon', 'ranged', 'magic', 'off', 'neck'].includes(ITEM[id].slot)
+  let n = mine.filter(id => !spare(id)).reduce(wear1, g); for (const id of mine.filter(spare)) { const x = wear1(n, id); if (fit(x.worn) > fit(n.worn)) n = x }
+  return sameOutfit(n.worn, g.worn) ? g : n
+}
+const wear1 = (g: Game, id: string) => Object.values(g.worn).includes(id) ? g : wear(g, id)
 
 // ---- two devices
 type Hero = Partial<Omit<Game, 'days' | 'loot' | 'forge' | 'ledger' | 'guards'>>

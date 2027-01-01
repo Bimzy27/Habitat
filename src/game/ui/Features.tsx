@@ -13,9 +13,11 @@ import { coins, inCoins, inPurse } from '../rules/coin'
 import { habitBoost } from '../rules/layers'
 import { bookOf, bynameOf } from '../rules/book'
 import { type Opens, sworn, timeToGo } from '../rules/chapters'
-import { BUILDS_UP, FROM, ITEM, ITEMS, KINDS, REALMS, RELICS, SLOTS } from '../rules/items'
+import { BUILDS_UP, FROM, HUNTED, ITEMS, KINDS, REALMS, RELICS, SLOTS } from '../rules/items'
 import { type Drill, learned, teaches, TRACKS } from '../rules/drills'
 import { says as gives } from '../rules/tree'
+import { evenAt } from '../rules/kits'
+import { toSet } from './spot'
 import { gemsOf } from '../rules/purse'
 import { raceOf } from '../rules/races'
 import { STAT } from '../rules/stats'
@@ -105,7 +107,7 @@ export function HowItWorks({ s, v, onClose }: { s: State; v: View; onClose: () =
 
 // ---- one page for each feature
 
-const bagName = (v: View) => tr('Bag, {n} of {max}', { n: [...v.owned].filter(id => ITEM[id]).length, max: ITEMS.length })
+const bagName = (v: View) => tr('Bag, {n} of {max}', { n: v.owned.size, max: ITEMS.length + HUNTED.length })
 function Bag({ s, g, v, onClose }: PageProps & { onClose: () => void }) {
   const art = useArt()
   return <Sheet title={bagName(v)} onClose={onClose}><div className="game itemview" style={tint(art, v.realm)}><BagList s={s} g={g} v={v} /></div></Sheet>
@@ -122,6 +124,7 @@ function Gear({ s, g, v, go }: PageProps) {
       <Might power={v.power} onSeen={setShown}><Ask say={tr('What makes your power')} title={tr('Where power comes from')} tip={<PowerTip v={v} />} /></Might>
       <Rank worn={g.worn} title={g.title} />
       {v.sets.map(x => <div className="setrow" key={x.name}><b>{tr('{name} set', { name: x.name })}</b><em>+{pct(x.bonus)}</em><Pips n={x.worn} of={10} label={tr('{n} of {max} worn', { n: x.worn, max: 10 })} /></div>)}
+      {v.kits.filter(k => k.n >= k.kit.tiers[0].at).map(({ kit, n }) => <button className="setrow kitrow" key={kit.id} onClick={() => { toSet(kit.set); go('book') }}><b>{tr('{name} set', { name: kit.name })}</b>{evenAt(n) > 0 && <em>+{pct(evenAt(n))}</em>}<small>{kit.tiers.filter(t => n >= t.at).map(t => gives(t.gift, t.n)).join(', ')}</small><Pips n={n} of={kit.tiers.at(-1)!.at} label={tr('{n} of {max} worn', { n, max: kit.tiers.at(-1)!.at })} /></button>)}
       <div className="prow two">{best !== g && <PixelButton main spark onClick={() => equip(x => wearBest(x, today()))}>{tr('Wear strongest')}{by > 0 ? ` +${by.toLocaleString(locale)}` : ''}</PixelButton>}{best === g && upgradeAll(g) !== g && <PixelButton main spark onClick={() => play(upgradeAll)}>{tr('Upgrade all')}</PixelButton>}{!desk && <PixelButton onClick={() => setBag(true)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton>}</div>
     </section>
     {desk && <section className="panel satchel"><header><h3>{pos ? SLOTS[pos] : bagName(v)}</h3>{pos && <PixelButton onClick={() => setPos(null)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton>}</header>{pos ? <Fits key={pos} s={s} g={g} pos={pos} v={v} onArtifact={() => go('artifact')} /> : <BagList s={s} g={g} v={v} />}</section>}

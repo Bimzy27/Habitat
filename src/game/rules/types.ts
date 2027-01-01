@@ -47,7 +47,7 @@ export interface Streak { id: string; name: string; best: number; unit: 'day' | 
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
 /** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in oath.ts). sigil: the one on his nameplate (weekly.ts), which only the leaderboard gets. Never saved with the outfit. */
-export type Look = Worn & { oath?: string; sigil?: string; plate?: string }
+export type Look = Worn & { oath?: string; sigil?: string; plate?: string; frame?: string }
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
 export type Rarity = 'poor' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
 /** two: needs both hands. proc: what it sometimes does, and how much damage that is worth. note: the line in quotes at the bottom. */
@@ -58,7 +58,7 @@ export type Mats = Partial<Record<TradeId, number>>
 /** v: which rules filled it. Chests from before there were this many slots are read as holding a little more. */
 export interface Loot { items: string[]; gold: number; at: number; relic?: string; mats?: Mats; gems?: number; v?: number }
 /** One line in the purse: gems, streak shields and streak pauses that came in (above 0) or were paid (below 0). pack: a supporter pack that was bought (patron.ts). */
-export interface Entry { g?: number; s?: number; p?: number; pack?: string; at: number; dug?: { floor: number; open: number } }
+export interface Entry { g?: number; s?: number; p?: number; pack?: string; /** a clan battle that was won (war.ts) */ w?: 1; at: number; dug?: { floor: number; open: number } }
 /** A day on which no streak breaks. A pause covers a few days and remembers the first, so that it counts as one. */
 export type Guard = { k: 'shield' } | { k: 'pause'; from: DateKey }
 /** The mine. from: the effort from which strikes are counted, spent: strikes used, open: blocks broken on this floor, one bit each, stones: found so far, by attribute. */

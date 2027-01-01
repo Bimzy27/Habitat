@@ -92,3 +92,4 @@
   .deskbar .line:not([aria-current]):hover, .deskbar .both .side:not([aria-current]):hover { background: rgb(5 6 14 / .34); color: #fff; } .sheet-in > header .icon-btn:hover { background: rgb(5 6 14 / .4); color: #fff; }
   .block:not(:disabled):hover { filter: brightness(1.35); } .link:hover { text-decoration-thickness: 2px; } .meal li button:hover strong { text-decoration: underline; }
 }
+@media (min-width: 1000px) { .app .p-clans .ranks:not(.profile, .form) { max-width: 1240px; } .p-clans .clan-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; } }

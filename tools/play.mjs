@@ -7,11 +7,12 @@ import { pathToFileURL } from 'node:url'
 
 const APP = 'com.bimzy27.streakbound', API = 'https://androidpublisher.googleapis.com'
 const codeOf = (version) => Number(version.split('.')[2])
-const newer = (a, b) => codeOf(a) > codeOf(b)
+// Part by part, because notes are often written before their build has a number: 1.50.0 comes after 1.49.480.
+const order = (a, b) => { const x = a.split('.'), y = b.split('.'), i = [0, 1, 2].find((i) => x[i] !== y[i]); return i === undefined ? 0 : x[i] - y[i] }, newer = (a, b) => order(a, b) > 0
 
 /** What is new, as Google wants it: from the newest file in store/notes that belongs to this update, or else the subjects of the changes, in English. */
 export function notes(files, read, version, from, subjects, languages) {
-  const file = files.map((f) => f.replace(/\.txt$/, '')).filter((v) => /^\d+\.\d+\.\d+$/.test(v) && !newer(v, version) && (!from || newer(v, from))).sort((a, b) => codeOf(b) - codeOf(a))[0]
+  const file = files.map((f) => f.replace(/\.txt$/, '')).filter((v) => /^\d+\.\d+\.\d+$/.test(v) && !newer(v, version) && (!from || newer(v, from))).sort((a, b) => order(b, a))[0]
   if (file) return [...read(file + '.txt').matchAll(/<([\w-]+)>\s*([\s\S]*?)\s*<\/\1>/g)].map(([, language, text]) => ({ language, text })).filter((n) => languages.includes(n.language))
   let text = ''
   for (const s of subjects.map((s) => '• ' + s.replace(/ \(#\d+\)$/, '').trim())) if (s.length > 2 && (text + '\n' + s).length <= 500) text += (text && '\n') + s

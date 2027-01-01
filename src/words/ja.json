@@ -2914,6 +2914,8 @@
  "Streakbound is not a medical device and does not diagnose, treat, cure or prevent any condition. Calories and targets are estimates. Ask a doctor or dietitian for medical advice.": "Streakboundは医療機器ではなく、病気の診断、治療、予防を行いません。カロリーと目標は推定です。医学的な助言は医師や栄養士に相談してください。",
  "Send error reports": "エラー報告を送る",
  "When something breaks, sends what went wrong, the version of the app and your phone model. Never your name, email, habits, food or weight.": "不具合が起きたとき、その内容とアプリのバージョン、スマホの機種を送ります。名前、メール、習慣、食事、体重は決して送りません。",
+ "Count me as a player": "プレイヤー数に含める",
+ "Once a day, adds one to how many people play and how many come back. Nothing about you is sent.": "1日1回、遊んでいる人数と戻ってきた人数に1を加えます。あなたに関する情報は送りません。",
  "Contact us": "お問い合わせ",
  "Player rules": "プレイヤーのルール",
  "All releases": "すべてのバージョン",

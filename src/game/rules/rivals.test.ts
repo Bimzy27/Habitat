@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from '../../lib/dates'
-import { duel, duelAll, duelOf, firstRivals, joinRivals, monday, needIn, rivalNow, rivalsOf, rivalsOpen, TROPHIES, weekSum } from './rivals'
+import { duel, duelAll, duelOf, firstRivals, joinRivals, monday, needIn, rivalNow, rivalsOf, TROPHIES, weekSum } from './rivals'
 import { blankGame } from './game'
 import { ITEM } from './items'
 import { TUNING as T } from './tuning'
@@ -12,7 +12,6 @@ const R = T.rivals, MON = '2027-01-04', SUN = '2027-01-10', NOW = Date.UTC(2027,
 const hero = (...weeks: number[]): Game => { const days: Game['days'] = {}; weeks.forEach((n, w) => { for (let i = 0; i < n; i++) days[addDays(MON, (w - weeks.length + 1) * 7 + i)] = { e: T.fullDay, p: 0 } as Game['days'][string] }); return { ...blankGame(), start: '2026-11-02', race: 'human', days, rivals: firstRivals(MON) } }
 const crew = (g: Game): Crew => ({ g, level: 30, effort: 0 } as unknown as Crew)
 describe('Rivals', () => {
-  it('open late, and for people with few planned days as well', () => { expect(rivalsOpen((R.opens - 1) * T.fullDay, 60)).toBe(false); expect(rivalsOpen(R.opens * T.fullDay, 60)).toBe(true); expect(rivalsOpen(R.weeks[1] * T.fullDay, R.weeks[0] * 7)).toBe(true); expect(rivalsOpen(2 * T.fullDay, 400)).toBe(false) })
   it('are six of the other side, dressed in things that exist', () => {
     for (const race of ['human', 'orc']) { const l = rivalsOf(race); expect(l).toHaveLength(TROPHIES.length); for (const r of l) for (const id of Object.values(r.worn)) expect(ITEM[id!], id).toBeTruthy() }
     expect(rivalsOf('human').every(r => ['orc', 'goblin', 'ogre'].includes(r.race))).toBe(true); expect(rivalsOf('goblin').every(r => ['human', 'dwarf', 'elf'].includes(r.race))).toBe(true)

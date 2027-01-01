@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armsOf, besiege, canMarch, costOf, exits, FORTRESSES, fortNow, joinMarch, joins, mapOf, marchAll, marchOpens, marchTo, pathOf, ROWS, siegeLeft, stepsOf, storm, strength, wallsOf, type Stop } from './march'
+import { armsOf, besiege, canMarch, costOf, exits, FORTRESSES, fortNow, joinMarch, joins, mapOf, marchAll, marchTo, pathOf, ROWS, siegeLeft, stepsOf, storm, strength, wallsOf, type Stop } from './march'
 import { BOONS } from './dungeon'
 import { blankGame, reconcile, settle, view } from './game'
 import { gather } from './layers'
@@ -16,10 +16,9 @@ const needs = (road: Stop[], fort: number) => { let n = 0; while (strength(armsO
 
 describe('the Long March', () => {
   it('moves on with full days of habits and never by waiting', () => { const g = hero(5); expect(stepsOf(crew(g))).toBe(5); expect(stepsOf(gather(g, '2027-01-01'))).toBe(5); expect(stepsOf(crew({ ...g, march: null }))).toBe(0); expect(stepsOf(gather({ ...g, days: { ...g.days, '2026-05-06': { e: 50, p: 1, b: 50 } } }, DAY))).toBe(5) })
-  it('opens after three weeks of full days, and for those with fewer planned days after some weeks of play', () => {
-    expect(marchOpens(2100, 21)).toBe(true); expect(marchOpens(2099, 30)).toBe(false); expect(marchOpens(700, 35)).toBe(true); expect(marchOpens(600, 90)).toBe(false)
+  it('opens with a wave, and begins with a step', () => {
     // An old hero is not handed weeks of steps at once.
-    const g = settle({ ...hero(40), march: null }, () => [{ id: 'a', name: 'A', kind: 'body', part: 1 } as never], '2026-06-12', Date.parse('2026-06-12T12:00:00Z')); expect(g.march?.fort).toBe(0); expect(stepsOf(gather(g, '2026-06-12'))).toBeLessThanOrEqual(M.start)
+    const g = settle({ ...hero(40), run: { wave: T.opens.march, part: 0 }, rules: 5, march: null }, () => [{ id: 'a', name: 'A', kind: 'body', part: 1 } as never], '2026-06-12', Date.parse('2026-06-12T12:00:00Z')); expect(g.march?.fort).toBe(0); expect(stepsOf(gather(g, '2026-06-12'))).toBeLessThanOrEqual(M.start)
   })
   it('has a map that is the same every time, where every stop can be reached and none is a dead end', () => {
     for (let k = 0; k < 60; k++) {

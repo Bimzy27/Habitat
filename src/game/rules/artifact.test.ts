@@ -47,5 +47,5 @@ describe('artifact weapons', () => {
     const items = KINDS.flatMap(k => [...TREE[k].map(t => t.icon), ...BRANCH_ICONS(k), `art-${k}-1`]), lost = [...items.filter(i => !existsSync(`src/assets/items/${i}.webp`)), ...KINDS.flatMap(k => A.forms.map((_, i) => `w-aw-${k}-${i + 1}`)).filter(i => !existsSync(`src/assets/pieces/${i}.webp`))]
     expect(lost).toEqual([])
   })
-  it('wait for the last wave that opens anything', () => { expect(see(toWave(hero(), T.opens.artifact - 1)).ready.artifact).toBe(false); expect(see(hero()).ready.artifact).toBe(true); expect(Math.max(...Object.values(T.opens))).toBe(T.opens.artifact) })
+  it('wait for the last wave that opens anything but a second vow', () => { expect(see(toWave(hero(), T.opens.artifact - 1)).ready.artifact).toBe(false); expect(see(hero()).ready.artifact).toBe(true); expect(Object.entries(T.opens).filter(([k, n]) => k !== 'twin' && n > T.opens.artifact)).toEqual([]) })
 })

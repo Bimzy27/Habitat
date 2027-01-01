@@ -59,8 +59,6 @@ export function siegeLeft(g: Game): number { const m = g.march; if (!m) return 0
 
 // ---- steps
 export const firstMarch = (effort: number): March => ({ from: effort - M.start * T.fullDay, spent: 0, fort: 0, way: [], siege: 0 })
-/** The march opens with enough full days of habits. Someone who only has a few planned days a week gets there after some weeks of play. */
-export const marchOpens = (effort: number, days: number) => { const full = effort / T.fullDay; return full >= M.opens || days >= M.weeks[0] * 7 && full >= M.weeks[1] }
 export const stepsOf = ({ g, effort }: Pick<Crew, 'g' | 'effort'>) => g.march ? Math.max(0, Math.floor((effort - g.march.from) / T.fullDay) - g.march.spent) : 0
 /** How far the next step has come, from 0 to 1. */
 export const towards = ({ g, effort }: Pick<Crew, 'g' | 'effort'>) => g.march ? Math.max(0, (effort - g.march.from) % T.fullDay) / T.fullDay : 0

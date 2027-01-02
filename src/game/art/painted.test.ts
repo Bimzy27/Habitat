@@ -96,3 +96,11 @@ it('has every chest, leg armor and pair of boots painted for everyone built thei
   expect(worn.filter(k => ART[k]?.slot === 'body').length).toBeGreaterThan(20)
   expect(fitted.filter(k => !T[k] || !existsSync(`src/assets/pieces/${k}.webp`))).toEqual([])
 })
+
+/** Everybody on the stage is one class on top of another. A new method with the name of an older one silently takes its place: `worn()` once did, and heroes with something in the other hand cheered without end. */
+it('no moment of the fight hides a method of the figure it is drawn with', async () => {
+  // @ts-expect-error plain JavaScript without types
+  const { Fight } = await import('./fight.js'), twice: string[] = [], mine = Object.getOwnPropertyNames(Fight.prototype)
+  for (let p = Object.getPrototypeOf(Fight.prototype); p && p !== Object.prototype; p = Object.getPrototypeOf(p)) for (const k of Object.getOwnPropertyNames(p)) if (k !== 'constructor' && k !== 'levelup' /* on purpose: the fight's is the larger one */ && mine.includes(k)) twice.push(k)
+  expect(twice).toEqual([])
+})

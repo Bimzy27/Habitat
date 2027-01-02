@@ -67,12 +67,15 @@ function Goods({ mats, size, i }: { mats: Mats; size: number; i: number }) {
 /** What a daily chest is full of. */
 const Gems = ({ n, size, i }: { n: number; size: number; i: number }) => <li style={place('#ffb3c6', i)}><Prize id="gem" size={size} color={RUBY} level={n >= TUNING.gems.big ? 3 : 1} /><strong>{tr('+{n} gem|+{n} gems', { n })}</strong></li>
 
-/** Opens chests one after another, over the whole screen. The first waits for a tap. What is inside is saved the moment the lock gives way, so closing early loses nothing.
+/** So many chests left are still opened one by one. A bigger pile opens at once after the first. */
+const SINGLY = 4
+/** Opens every chest of the list with one tap, one after another, over the whole screen, and shows at the end what was in all of them. The list may grow meanwhile. What is inside is saved the moment the lock gives way, so closing early loses nothing.
  *  wait: the chest stands there. charge: it strains and light gets out. out: each find on its own. done: everything together, and what to do with it. */
 export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: Reward[]; realm: number; onClose: () => void; picture?: string }) {
-  const [turn, setTurn] = useState({ i: 0, n: 1 }), [phase, setPhase] = useState<'wait' | 'charge' | 'out' | 'done'>('wait'), [at, setAt] = useState(0), art = useArt(), { v } = useToday(s), level = v.level, still = isStill()
+  const [turn, setTurn] = useState({ i: 0, n: 1, from: 0 }), [phase, setPhase] = useState<'wait' | 'charge' | 'out' | 'done'>('wait'), [at, setAt] = useState(0), art = useArt(), { v } = useToday(s), level = v.level, still = isStill()
   const box = useRef<HTMLDialogElement>(null), cv = useRef<HTMLCanvasElement>(null), nook = useRef<HTMLDivElement>(null), show = useRef<HTMLDivElement>(null), trove = useRef<Trove | null>(null), timer = useRef(0), landed = useRef(0), close = useRef(onClose), rush = useRef(() => {}), aim = useRef(() => {}), bag = useRef<string[]>([]), [rose, setRose] = useState({ i: -1, n: 0 }); close.current = onClose
-  const now = list.slice(turn.i, turn.i + turn.n), r = now[0], many = turn.n > 1, more = list.length - turn.i - turn.n, opened = phase !== 'wait', finds = opened ? findsIn(s, now) : [], items = finds.flatMap(f => 'item' in f ? f.item : [])
+  // from: where this run began. At its end everything since then is shown together.
+  const now = list.slice(phase === 'done' ? turn.from : turn.i, turn.i + turn.n), r = now[0], many = now.length > 1, more = list.length - turn.i - turn.n, opened = phase !== 'wait', finds = opened ? findsIn(s, now) : [], items = finds.flatMap(f => 'item' in f ? f.item : [])
   // From a whole pile only the best is worth a moment of its own.
   const stars = many ? finds.slice(-1).filter(f => rankOfFind(f) > 1) : finds, one = phase === 'out' ? stars[at] : undefined
   /** What is found goes on in whatever way makes him the strongest, never weaker, and it says by how much. */
@@ -91,7 +94,9 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
     soon('chest-drop', 'chest-shake', 'chest-burst', 'coin', 'gem', ...CHIME); const d = box.current!, el = nook.current!; if (!d.open) d.showModal(); const t = trove.current = new Trove(cv.current!, still), off = onBack(() => close.current())
     const fit = () => {
       // Only a list that is really too tall scrolls. Its own height counts, never the light: the rays of a legend turn far past it, and used to bring up a scroll bar with nothing below.
-      const ul = show.current!.firstElementChild as HTMLElement | null; d.classList.toggle('long', !!ul && d.classList.contains('at-done') && ul.offsetHeight > show.current!.clientHeight + 1)
+      const ul = show.current!.firstElementChild as HTMLElement | null; const tall = !!ul && d.classList.contains('at-done') && ul.offsetHeight > show.current!.clientHeight + 1
+      // Where only a slit would be left for the list (small phone, large letters, a long language), the whole page scrolls instead.
+      if (tall && show.current!.clientHeight < 240) d.classList.add('tight'); d.classList.toggle('long', tall && !d.classList.contains('tight'))
       const w = d.clientWidth, h = d.clientHeight, b = el.getBoundingClientRect(), o = d.getBoundingClientRect(), size = Math.min(b.width * .74, b.height / 1.04, 330)
       // It stands a little above the bottom where there is room to spare, so the way up to its find is short.
       t.place(w, h, b.left - o.left + b.width / 2, b.bottom - o.top - 8 - Math.max(0, b.height - 8 - size * BOX.floor / BOX.w) * .6, size); d.style.setProperty('--mouth', `${t.mouth().y - prizeAt().y}px`) }
@@ -102,14 +107,17 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   const unseal = (i = turn.i, n = turn.n) => {
     const set = list.slice(i, i + n); play(g => set.reduce((x, q) => open(x, q, Date.now()), g)); const top = findsIn(get(), set).slice(-1)[0], steps = climb(top), rank = rankOfFind(top)
     // The first finds go on by themselves, so a new hero is seen to change before anybody has learned what the button is for. Also when this closes early.
-    bag.current = dresses(get().game) ? set.flatMap(x => get().game.loot[x.id]?.items ?? []) : []
+    if (dresses(get().game)) bag.current.push(...set.flatMap(x => get().game.loot[x.id]?.items ?? []))
     const boom = () => { sfx('chest-burst'); touch('heavy'); sfx('coin', { wait: .25 }); trove.current?.burst(colorOfFind(top), rank); if (rank > 3) party(box.current); later(() => { setAt(0); setPhase(n > 1 && rank < 2 ? 'done' : 'out') }, 420) }
     if (still) { sfx('chest-burst'); touch('heavy'); sfx(CHIME[rank], { wait: .3 }); trove.current?.burst(colorOfFind(top), rank); setPhase('done'); return } setPhase('charge'); trove.current?.charge(steps); steps.forEach((_, i) => sfx('chest-shake', { wait: i * STEP / 1000, rate: 1 + i * .07, vol: .7 + i * .12 })); later(boom, steps.length * STEP + 60)
   }
-  const tap = () => { if (phase === 'wait') { const ms = landed.current - performance.now(); rush.current = () => {}; if (ms > 0 && !still) later(() => unseal(), ms); else unseal() } else if (phase !== 'done') { clearTimeout(timer.current); rush.current() } }
-  const next = (n = 1) => { const i = turn.i + turn.n; setTurn({ i, n }); setPhase('wait'); trove.current?.drop(list[i].grade); if (!still) sfx('chest-drop', { wait: DROP / 1000 }); landed.current = performance.now() + DROP; if (still) unseal(i, n); else later(() => unseal(i, n), DROP + 260) }
+  // With less motion nothing is played, so all of them are open at once.
+  const begin = () => { if (still && !turn.i && list.length > 1) { setTurn({ i: 0, n: list.length, from: 0 }); unseal(0, list.length) } else unseal() }
+  const tap = () => { if (phase === 'wait') { const ms = landed.current - performance.now(); rush.current = () => {}; if (ms > 0 && !still) later(() => begin(), ms); else begin() } else if (phase !== 'done') { clearTimeout(timer.current); rush.current() } }
+  /** Goes on to what is left. fresh: a run of its own, because the one before was shown already. */
+  const next = (fresh = false) => { const i = turn.i + turn.n, n = still || more > SINGLY ? more : 1; setTurn({ i, n, from: fresh ? i : turn.from }); setPhase('wait'); trove.current?.drop(list[i].grade); if (!still) sfx('chest-drop', { wait: DROP / 1000 }); landed.current = performance.now() + DROP; if (still) unseal(i, n); else later(() => unseal(i, n), DROP + 260) }
   // Each find has its moment, longer for the rare ones. A tap goes on to the next.
-  useEffect(() => { if (phase !== 'out') return; if (!one) { setPhase('done'); return } const k = rankOfFind(one), h = setTimeout(() => { sfx('gems' in one && k < 4 ? 'gem' : CHIME[k]); const q = prizeAt(); trove.current?.pop(q.x, q.y, colorOfFind(one), k) }, 230); later(() => setAt(at + 1), [1250, 1350, 1600, 2000, 2600][k]); return () => clearTimeout(h) }, [phase, at])
+  useEffect(() => { if (phase !== 'out') return; if (!one) { if (more > 0) next(); else setPhase('done'); return } const k = rankOfFind(one), h = setTimeout(() => { sfx('gems' in one && k < 4 ? 'gem' : CHIME[k]); const q = prizeAt(); trove.current?.pop(q.x, q.y, colorOfFind(one), k) }, 230); later(() => setAt(at + 1), [1250, 1350, 1600, 2000, 2600][k]); return () => clearTimeout(h) }, [phase, at])
 
   useLayoutEffect(() => { if (phase === 'out' || phase === 'done') aim.current() }, [phase, at, turn.i])
   useEffect(() => { if (phase !== 'done') return; if (bag.current.length) { dress(bag.current); bag.current = [] } toHeading(box.current) }, [phase, turn.i]) // with less motion the next chest is open at once, and phase never changes
@@ -119,10 +127,10 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   const { score, power, better, count, wait, set } = useMemo(() => {
     const day = today(), score = trying(s.game, day), power = opened ? score(s.game.worn) : 0, next = items.length ? don(s.game, items, day) : s.game, left = items.filter(id => !Object.values(s.game.worn).includes(id)), better = next === s.game ? 0 : score(next.worn) - power
     const hopes = better || !left.length ? [] : left.map(id => ({ id, set: hope(s.game, id, day) })), wait = hopes.find(x => x.set) ?? hopes[0]; return { score, power, better, count: left.every(id => Object.values(next.worn).includes(id)) ? left.length : 0, wait: wait?.id, set: wait?.set }
-  }, [s.game.worn, s.game.loot, turn.i, opened]), on = !better, wears = (id: string) => Object.values(s.game.worn).includes(id), rise = better || (rose.i === turn.i ? rose.n : 0)
+  }, [s.game.worn, s.game.loot, turn.i, phase]), on = !better, wears = (id: string) => Object.values(s.game.worn).includes(id), rise = better || (rose.i === turn.i ? rose.n : 0)
   const gain = (id: string) => many ? undefined : score(wear(s.game, id).worn) - power, gold = now.reduce((a, x) => a + (s.game.loot[x.id]?.gold ?? 0), 0), gems = now.reduce((a, x) => a + (s.game.loot[x.id]?.gems ?? 0), 0), goods = matsIn(now.flatMap(x => s.game.loot[x.id] ?? []))
   const card = (f: Find, size: number, i: number) => 'item' in f ? <Thing key={f.item + i} id={f.item} level={level} i={i} by={phase === 'out' && items.length === 1 ? better : items.length > 1 ? gain(f.item) : undefined} fresh={!!TEACHES[f.item] && !fresh.has(TEACHES[f.item])} on={!many && wears(f.item)} size={size} open={phase === 'done'} /> : 'relic' in f ? <Relic key={f.relic} s={s} id={f.relic} i={i} size={size} open={phase === 'done'} /> : 'gems' in f ? <Gems key="gems" n={f.gems} size={size} i={i} /> : <Goods key="gold" mats={f.mats} size={size} i={i} />
-  const title = many ? tr('{n} chest opened|{n} chests opened', { n: turn.n }) : r.grade === 'boss' ? tr('{foe} falls', { foe: r.title }) : r.title, size = finds.length > 4 ? 60 : finds.length > 1 ? 76 : 120
+  const title = many ? tr('{n} chest opened|{n} chests opened', { n: now.length }) : r.grade === 'boss' ? tr('{foe} falls', { foe: r.title }) : r.title, size = finds.length > 4 ? 60 : finds.length > 1 ? 76 : 120
   return <dialog ref={box} className={`game trove at-${phase}`} aria-label={title} style={tint(art, realm)} onCancel={e => { e.preventDefault(); onClose() }}>
     {picture && <img className="far" src={picture} alt="" />}
     <div className="in">
@@ -142,8 +150,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
         {!('gold' in finds[0]) && goods.length > 0 && <p className="haul">{goods.map(({ t, n }) => <span key={t.id}><ItemIcon id={t.icon} size={24} />+{short(n)} {t.stuff}</span>)}</p>}
         <div className="prow">
           {!on && <PixelButton main onClick={() => dress(items)}>{many || !count ? tr('Wear strongest') : count > 2 ? tr('Wear all') : count > 1 ? tr('Wear both') : tr('Wear it')}</PixelButton>}
-          {(more > 0 || on) && <PixelButton main={on} onClick={() => more ? next() : onClose()}>{more ? tr('Open next ({n})', { n: more }) : set ? tr('Keep for the set') : wait ? tr('Keep in bag') : tr('Done')}</PixelButton>}
-          {more > 1 && <PixelButton onClick={() => next(more)}>{tr('Open all')}</PixelButton>}
+          {(more > 0 || on) && <PixelButton main={on} onClick={() => more ? next(true) : onClose()}>{more ? tr('Open next ({n})', { n: more }) : set ? tr('Keep for the set') : wait ? tr('Keep in bag') : tr('Done')}</PixelButton>}
           {!more && !on && <PixelButton onClick={onClose}>{tr('Keep in bag')}</PixelButton>}
         </div>
       </footer>}

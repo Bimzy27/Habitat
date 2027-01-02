@@ -3,8 +3,8 @@ import type { DateKey } from '../../lib/types'
 import { hangs, learnt, made, topOf, TOPIC, TOPICS } from './workshop'
 import { addDays, keyOf, range } from '../../lib/dates'
 import type { As, Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
-import { ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, WEIGHT } from './items'
-import { type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
+import { CLOVER, ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, WEIGHT } from './items'
+import { charmed, type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
 import { type Kit, kitsIn } from './kits'
 import { allItems, bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf, wear } from './gear'
 import { bornAs, type RaceId } from './races'
@@ -208,13 +208,13 @@ export function roll(r: Reward, g: Game, now: number): Loot {
     return { items: piece ? [piece.id] : [], relic: RELICS[r.id === 'b0-1' ? 0 : Math.floor(rnd() * RELICS.length)].id, gold: Math.round(T.bossGold * T.bossGoldGrows ** n * rich), gems: T.gems.boss, at: now, v: 3 }
   }
   // A chapter's chest is a streak chest of the best kind, with a relic on top.
-  const told = r.id.startsWith('chapter-'), more = 1 + gift(g, 'trunk'), gold = rich * (told ? T.chapter.gold * more : r.grade === 'streak' ? T.streakGold : T.chestGold), luck = Object.values(g.loot).filter(l => l.relic === 'clover').length, know = { g, level: levelNow(g) }
+  const told = r.id.startsWith('chapter-'), more = 1 + gift(g, 'trunk'), gold = rich * (told ? T.chapter.gold * more : r.grade === 'streak' ? T.streakGold : T.chestGold), luck = Object.values(g.loot).filter(l => l.relic === 'clover').length * charmed(g), know = { g, level: levelNow(g) }
   if (!told && r.grade === 'streak' && n < T.streakFind) return { items: [], gold, mats: goods(know, T.chestHours.streak), at: now, v: 3 }
   const all = ITEMS.filter(i => i.realm === undefined && !owned.has(i.id)), full = bothBusy(g.worn), arm = stanceOf(g) && STANCE[stanceOf(g)!].arm, better = all.filter(i => i.slot !== arm && RARITIES.indexOf(i.rarity) > has(i.slot) && !(full && i.slot === 'off'))
   // The very first find is a plain weapon for any stance, and every third one is a weapon for a stance that still fights with what it had on the first day, or with something two qualities behind the best of the three. So nobody waits long for the three of them and their spells, and none falls far behind.
   const top = Math.max(...ARMS.map(a => has(a)))
   const arms = /^chest-/.test(r.id) && n % 3 === 0 ? better.filter(i => isArm(i.slot) && (!has(i.slot) || has(i.slot) <= top - 2) && (n > 0 || i.rarity === 'common')) : [], from = arms.length ? arms : better.length ? better : all
-  const chance = oddsFor(r, g), odds = RARITIES.map((k, i) => (chance[k] ?? 0) * (1 + luck * .08 * (i - 1))); let x = rnd() * odds.reduce((a, b) => a + b, 0), pick = odds.findIndex(o => o > 0 && (x -= o) < 0); if (pick < 0) pick = odds.length - 1
+  const chance = oddsFor(r, g), odds = RARITIES.map((k, i) => (chance[k] ?? 0) * (1 + luck * CLOVER * (i - 1))); let x = rnd() * odds.reduce((a, b) => a + b, 0), pick = odds.findIndex(o => o > 0 && (x -= o) < 0); if (pick < 0) pick = odds.length - 1
   // Nothing of that quality would help him: then it is the next one up that does, or the best of what is left.
   const q = RARITIES.map((_, i) => i).filter(i => from.some(y => y.rarity === RARITIES[i])), rarity = RARITIES[q.find(i => i >= pick) ?? q[q.length - 1]]
   const some = least(from.filter(i => i.rarity === rarity)), slot = one([...new Set(some.map(i => i.slot))])

@@ -129,7 +129,7 @@ function Bag({ s, g, v, onClose }: PageProps & { onClose: () => void }) {
   return <Sheet title={bagName(v)} onClose={onClose}><div className="game itemview" style={tint(art, v.realm)}><BagList s={s} g={g} v={v} /></div></Sheet>
 }
 function Gear({ s, g, v, go }: PageProps) {
-  const desk = useDesk(), [at, setAt] = useState<StanceId>(v.stance), [pos, setPos] = useState<Slot | null>(null), [shown, setShown] = useState(true), [bag, setBag] = useState(false), race = raceOf(g.race), name = useBoard().me?.name, best = wearBest(g, today()), by = best === g ? 0 : trying(g, today())(best.worn) - v.power
+  const desk = useDesk(), [at, setAt] = useState<StanceId>(v.stance), [pos, setPos] = useState<Slot | null>(null), [shown, setShown] = useState(true), [bag, setBag] = useState(false), race = raceOf(g.race), name = useBoard().me?.name ?? g.name, best = wearBest(g, today()), by = best === g ? 0 : trying(g, today())(best.worn) - v.power
   // He celebrates what the person chose, or a new level, not the small steps the fight makes by itself.
   const joy = `${g.acted}/${v.level}`, cheer = useRef({ joy, n: 0, power: v.power }); if (cheer.current.joy !== joy) cheer.current = { joy, power: v.power, n: cheer.current.n + (v.power > cheer.current.power ? 1 : 0) }; else cheer.current.power = v.power
   return <>

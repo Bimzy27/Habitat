@@ -40,6 +40,12 @@ export const gemsOfPacks = (l: Pack[]) => l.reduce((a, p) => a + p.gems, 0)
 /** Takes everything that is ready. */
 export const collectPacks = (g: Game, guests: Guest[], now: number): Game => { const l = packsFor(g, guests); return l.length ? { ...g, ledger: { ...g.ledger, ...Object.fromEntries(l.map(p => [line(p.id, p.mark), { g: p.gems, at: now } as Entry])) } } : g }
 
+/** Who was invited gets something too, once, for the first streak of their own. Whether it was reached is the server's word, like the marks of the others. */
+const GUEST = 'welcome-gift'
+export const hasGift = (g: Pick<Game, 'ledger'>) => !!g.ledger[GUEST]
+export const giftDue = (g: Pick<Game, 'ledger'>, reached: number) => reached >= T.invite.guest.mark && !hasGift(g)
+export const takeGift = (g: Game, now: number): Game => hasGift(g) ? g : { ...g, ledger: { ...g.ledger, [GUEST]: { g: T.invite.guest.gems, at: now } } }
+
 const WEEK = 7
 /** Friends who kept a week in a row, up to as many as the nameplate takes. */
 export const heralds = (g: Pick<Game, 'ledger'>) => Math.min(T.invite.plate, [...befriended(g).values()].filter(m => m >= WEEK).length)

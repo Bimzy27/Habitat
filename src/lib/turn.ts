@@ -2,12 +2,14 @@
  * Whatever speaks up by itself over the whole screen asks here for its turn, so there is never more than one of them and none lies over something that is open. Who stands further up
  * goes first, and only the first one waits for its moment. OFFERS want something from the player: one of them a visit is enough, and it keeps its distance from what came before it.
  */
-const ORDER = ['milestone', 'report', 'clan', 'unlock', 'swap', 'packs', 'secure', 'upgrade'] as const
+const ORDER = ['milestone', 'report', 'clan', 'unlock', 'cheer', 'oath', 'swap', 'packs', 'secure', 'upgrade'] as const
 export type Who = typeof ORDER[number]
 const OFFERS: Who[] = ['swap', 'packs', 'secure', 'upgrade'], FAR = 8000, LONG = 30 * 60_000
 interface Ask { go: () => void; /** How long nothing else may have been open. */ rest: () => number; /** What on the page has to be over first. */ after?: string }
 /** True while a big push is played on the stage (stops.ts). Only a milestone and the report go before it, and the push waits for them. */
 export const staging = { on: false }
+/** What the stage is playing right now: a link of the chain on its way to the hero, his blow, or the camera close to him. Everything that speaks up by itself lets it end first. The stage says so while it is there. */
+export const playing: { on: (() => boolean) | null } = { on: null }
 /** Somebody was just welcomed back after days away. Nothing new is told until they did a habit: one thing to start with is enough. */
 export const lull = { on: false }
 let offered = false
@@ -25,7 +27,7 @@ export function nextUp(list: ReadonlyMap<Who, Ask>, calm: number, now: { staging
   return calm >= Math.max(rest(), now.came && OFFERS.includes(who) ? FAR : 0) ? who : null
 }
 function look() {
-  if (document.hidden || covered()) { if (!document.hidden) came = true; clear = 0; return } clear ||= Date.now()
+  if (document.hidden || covered()) { if (!document.hidden) came = true; clear = 0; return } clear ||= Date.now(); if (playing.on?.()) return
   const who = nextUp(asking, Date.now() - clear, { staging: staging.on, came, offered, on: x => !!document.querySelector(x) }); if (!who) return
   const { go } = asking.get(who)!; asking.delete(who); came = true; clear = 0; if (OFFERS.includes(who)) offered = true; go(); rest()
 }

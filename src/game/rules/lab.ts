@@ -17,6 +17,7 @@ import { gather } from './layers'
 import type { RaceId } from './races'
 import { deedsOn, streaksOf } from './signals'
 import { learnAll } from './talents'
+import { signAll } from './signature'
 import { settleRaid, weekOf } from './dungeon'
 import { lead } from './purse'
 import { mark } from './book'
@@ -143,7 +144,7 @@ export function maxed(g: Game, today: DateKey, now: number): Game {
   n = bank({ ...n, at: Math.min(n.at, now - 1) }, now).game; n = toCrafts({ ...n, dig: n.dig && { ...n.dig, floor: 60, open: 0, stones: Object.fromEntries(STONES.map(s => [s.attr, stonesFor(8)])) }, grove: n.grove && { ...n.grove, heart: 200, totems: all(TOTEMS, 8), trees: (['oak', 'iron', 'birch', 'iron', 'oak'] as const).map(k => ({ k, at: 0 })) }, water: n.water && { ...n.water, log: Object.fromEntries(FISH.map(x => [x.id, { n: 9, best: .9 }])) } }, today, 20)
   n = toArtifact(n, today, 'axe', 40, now, true); n = toRanks(n, 5); n = toSigil(n, today, true); n = toRival(allOaths(toFort(n, today, FORTRESSES.length), now), today, 6)
   n = { ...toForge(n, ITEMS.map(i => i.id), T.cap.forge(60)), feathers: Math.max(n.feathers, 5000), tree: NODES.map(n => n.id), gold: 1e6, study: Object.fromEntries(TOPICS.map(t => [t.id, topOf(t)])), spells: Object.fromEntries(SPELLS.map(s => [s.id, T.spells.max - 1])), train: Object.fromEntries(TRACKS.map(t => [t.id, T.cap.train(60)])), lab: null }
-  return mark(gather(allPets(wearBest(learnAll(chaseAll(n, true), 60), today), today, now, 2), today))
+  return mark(gather(allPets(wearBest(learnAll(signAll(chaseAll(n, true), 60), 60), today), today, now, 2), today))
 }
 /** Every pet, at its best. */
 export function allPets(g: Game, today: DateKey, now: number, form = 0): Game {
@@ -172,7 +173,7 @@ export function workOn(g: Game, now: number): Game {
 }
 /** Spends like a sensible player: talents, the best outfit, a profession, then whatever upgrade is cheapest. */
 export function spend(g: Game, today: DateKey, now: number): Game {
-  const level = gather(g, today).level; g = wearBest(learnAll(g, level), today)
+  const level = gather(g, today).level; g = wearBest(learnAll(signAll(g, level), level), today)
   { const f = gather(g, today), a = artOf(f); if (a?.left) g = imbueAll(g, a.level) }
   // The Oath Weapon comes before upgrades, or there would never be gold left for it.
   { const f = gather(g, today), kind = OATHS.find(k => g.oath && !g.oath.done[k.id]); g = f.g.oath?.kind ? forgeOath({ ...f, g }, view(g, [], today).rate, now) : kind ? swearTo({ ...f, g }, kind.id, now) : g }

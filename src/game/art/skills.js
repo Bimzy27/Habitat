@@ -3,6 +3,8 @@ import { oval, poly } from './brush.js'
 import { castSpell, drawElement, drawSpell, SPELLS } from './spells.js'
 import { again } from './procs.js'
 import { drawSlain } from './slain.js'
+import { busy } from './moments.js'
+import { drawSign, signature, SIGNS } from './signature.js'
 /* The attacks a hero learns in the skill tree of Ascension (rules/tree.ts). They come on their own every few seconds, between his moves, and never ask for a new pose:
    everything here is light and shapes on top of the fight. Flat tones and hard edges, one colour each: [core, light, main, deep]. INK is the outline. */
 const INK = '#0d0716'
@@ -18,10 +20,11 @@ const EVERY = 7 // seconds between two of them, less when the spells of his weap
 /** Called with every step of the fight. f: the fight, see fight.js. */
 export function skilled(f, dt) {
   const now = f.dues ||= []; for (const d of now) if ((d.t -= dt) <= 0) d.go(); f.dues = now.filter(d => d.t > 0)
-  const own = (f.skills || []).filter(s => SKILLS[s.id]), taught = (f.spells || []).filter(s => SPELLS[s.id]); if (!own.length && !taught.length || !f.app || f.calm || f.lies) return
+  const own = (f.skills || []).filter(s => SKILLS[s.id]), taught = (f.spells || []).filter(s => SPELLS[s.id]), mine = !f.lens && !busy(f) && SIGNS[f.sign?.id] && f.sign /* never into a moment the camera came close for */; if (!own.length && !taught.length && !mine || !f.app || f.calm || f.lies) return
   f.rest = (f.rest ?? 2.5) - dt; if (f.rest > 0 || f.wipe || f.won > 0 || f.say || f.card > 0) return
   const foe = f.E.filter(e => e.hp > 0 && e.x < f.W - 12 && e.x - f.hx < 260).sort((a, b) => a.x - b.x)[0]; if (!foe) return
-  // Two spells, then an attack from the tree, each list in its own order.
+  // Two spells, then an attack from the tree, each list in its own order. His signature move comes every third time, and against a boss every second time if it is made for bosses.
+  if (mine && (!own.length && !taught.length || (f.turns = (f.turns ?? 0) + 1) % (foe.boss && /giant/.test(mine.id) ? 2 : 3) === 0)) { f.rest = 4.6; return signature(f, mine, foe) }
   const n = f.casts = (f.casts ?? -1) + 1, tree = own.length && (!taught.length || n % 3 === 2), list = tree ? own : taught, at = tree ? 'turn' : 'turn2'; f[at] = ((f[at] ?? -1) + 1) % list.length; const s = list[f[at]]; f.rest = taught.length ? 4.6 : EVERY; use(f, s, foe)
   if (!tree && again(f)) f.dues.push({ t: .55, go: () => use(f, { ...s, name: '' }, f.E.find(e => e.hp > 0) || foe) })
   // The greater one of the tree: two more strikes behind the first, each a step further on.
@@ -30,7 +33,7 @@ export function skilled(f, dt) {
 /** name: what is written over his head, already in the language of the player. */
 export function use(f, { id, name, stars, el, by = 0 }, foe) {
   if (SPELLS[id]) return castSpell(f, { id, name, stars, el }, foe)
-  const s = SKILLS[id], c = s.c; let x = id === 'ward' ? f.hx + 46 : id === 'road' ? f.hx + 20 : foe.x; x += by; f.ring(s.ring); if (name) f.say2(f.hx + 6, GY - 112, name, c[2])
+  const s = SKILLS[id], c = s.c; let x = id === 'ward' ? f.hx + 46 : id === 'road' ? f.hx + 20 : foe.x; x += by; f.ring(s.ring); if (name) f.named(name, c[2])
   f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 120, life: .4 }); f.p({ k: 'circle', own: 1, x: f.hx, y: GY + 2, c: c[2], s: 42, life: .8, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: id === 'ward' ? .95 : id === 'hoard' ? .8 : .7, s: 1, seed: $r(9) })
   f.dues.push({ t: s.at, go: () => land(f, id, x, c, s) })
 }
@@ -47,7 +50,7 @@ function land(f, id, x, c, s) {
 }
 /** Draws one of them, p.t seconds after it began. */
 export function drawSkill(g, p) {
-  if (p.id === 'slain') return drawSlain(g, p); if (p.id === 'element') return drawElement(g, p); if (SPELLS[p.id]) return drawSpell(g, p)
+  if (p.id === 'slain') return drawSlain(g, p); if (SIGNS[p.id]) return drawSign(g, p); if (p.id === 'element') return drawElement(g, p); if (SPELLS[p.id]) return drawSpell(g, p)
   const s = SKILLS[p.id], c = s.c, u = p.t / p.life, hit = clamp(p.t / s.at), out = clamp((1 - u) * 3.2), a = g.globalAlpha; g.save(); g.translate(p.x, p.y); g.globalAlpha = a * out; g.lineJoin = 'miter'
   const part = (col, pts, line = 0) => { const q = poly(pts); if (line) { g.strokeStyle = INK; g.lineWidth = line; g.stroke(q) } g.fillStyle = col; g.fill(q) }
   if (p.id === 'fury') { // a blade as tall as a house, point first
@@ -69,3 +72,5 @@ export function drawSkill(g, p) {
   }
   g.restore()
 }
+/** His signature move at once: when it is tried out on the page Talents, and the one for habits whenever a habit is done. */
+export function show(f, only) { if (only && (f.lens || busy(f))) return void f.dues.push({ t: .4, go: () => show(f, only) }); const s = f.sign, foe = f.E.filter(e => e.hp > 0 && e.x < f.W - 12).sort((a, b) => a.x - b.x)[0]; if (!SIGNS[s?.id] || only && !s.id.endsWith(only) || !foe || f.calm || f.lies) return; (f.dues ||= []); f.rest = Math.max(f.rest ?? 0, 2.5); signature(f, s, foe) }

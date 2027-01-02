@@ -16,9 +16,13 @@ const sight = i => {
   const id = REALMS[i].id, was = SEEN.get(id); if (was) { SEEN.delete(id); SEEN.set(id, was); return was.done }
   const o = {}; SEEN.set(id, o); o.done = Promise.all(['sky', 'bits', 0, 1, 2, 3].map(n => fetched(`${i}-${n}`))).then(async ([sky, bits, ...sheets]) => {
     // The far strips are a third empty sky. Cut off, they take less memory and less work in every picture.
-    const layers = await Promise.all(sheets.map(async c => { const [y, h] = filled(c), o = await createImageBitmap(c, 0, y, c.width, h), k = (HZ + 6) / c.height; o.y = y * k; o.h = h * k; c.close(); return o })); Object.assign(o, { sky, bits, layers }); for (const [k, v] of SEEN) { if (SEEN.size <= 2) break; if (!v.sky) continue; SEEN.delete(k); for (const c of [v.sky, v.bits, ...v.layers]) c.close(); for (const [n, S] of SCENES) if (S.id === k) { drop(S); SCENES.delete(n) } }
+    const layers = await Promise.all(sheets.map(async (c, n) => { const [y, h] = filled(c), m = misty(c, n, y, h, REALMS[i]), o = await createImageBitmap(m), k = (HZ + 6) / c.height; o.y = y * k; o.h = h * k; c.close(); m.width = m.height = 0; return o })); Object.assign(o, { sky, bits, layers }); for (const [k, v] of SEEN) { if (SEEN.size <= 2) break; if (!v.sky) continue; SEEN.delete(k); for (const c of [v.sky, v.bits, ...v.layers]) c.close(); for (const [n, S] of SCENES) if (S.id === k) { drop(S); SCENES.delete(n) } }
   }).catch(e => { SEEN.delete(id); throw e }); return o.done
 }
+/* Low over the ground hangs a pale mist, thickest in the middle distance: it takes the detail and the colour out of what stands right behind the fighters. Painted into the strips once, so it costs nothing later. MIST: how much of it lies over each strip, far to near, where it meets the ground. */
+const MIST = [.62, .66, .6, .34], LIGHT = [.46, .4] // and how much of it the two strips of ground behind him take on
+const misty = (c, i, y, h, R) => { const o = document.createElement('canvas'); o.width = c.width; o.height = h; const g = o.getContext('2d'), k = c.height / (HZ + 6), q = g.createLinearGradient(0, 70 * k - y, 0, (HZ - 4) * k - y); g.drawImage(c, 0, -y); q.addColorStop(0, R.mist + '00'); q.addColorStop(.62, R.mist + hexa(MIST[i] * .7)); q.addColorStop(1, R.mist + hexa(MIST[i])); g.globalCompositeOperation = 'source-atop'; g.fillStyle = q; g.fillRect(0, 0, o.width, h); return o }
+const hexa = a => Math.round(a * 255).toString(16).padStart(2, '0')
 const TW = 960, SCENES = new Map()
 /* How fast each part goes by, for every fighter unit he walks. Depth comes from the differences: far things barely move, the ground speeds up
    towards the viewer. The second strip of floor is the one he stands on, so it has to keep pace with him (ZOOM). */
@@ -55,7 +59,7 @@ const paintScene = (R, s, soft) => {
   // Something small standing at height y, k times its size.
   const place = (g, n, y0, y1, k0, k1, tall = 1) => { for (let i = 0; i < n; i++) { const y = rnd(y0, y1), k = rnd(k0, k1); round(g, (i + rnd()) * TW / n, g => { g.translate(0, y); g.scale(k, k); g.translate(0, -GY); bit(g, tall) }) } }
   const wave = (y, amp, a) => Array.from({ length: TW / 20 + 3 }, (_, i) => { const x = i * 20 - 20, u = x / TW * TAU; return [x, y + (Math.sin(u * 3 + a) + Math.sin(u * 7 + a * 2.3) * .5) * amp, 0] })
-  const near = '#000000', soil = [tint(tint(R.ground, R.turf, .85), R.sky[2], .16), tint(R.ground, R.turf, .5), tint(R.ground, near, .24)], few = id === 'wood' ? 2 : 1
+  const near = '#000000', soil = [tint(tint(tint(R.ground, R.turf, .85), R.sky[2], .16), R.mist, LIGHT[0]), tint(tint(R.ground, R.turf, .5), R.mist, LIGHT[1]), tint(R.ground, near, .1)], few = id === 'wood' ? 2 : 1
   const strip = (i, y, end, amp) => {
     const g = sheet(), top = wave(y, amp, i * 1.9), p = form([...top, [TW + 20, end, 1], [-20, end, 1]]), c = soil[i]; g.fillStyle = c; g.fill(p); g.save(); g.clip(p); const h = end - y
     for (let n = 0; n < 60; n++) { const v = rnd(); dry(g, rnd(TW), y + v * h, rnd(30, 90) * (1 + i * .5), (3 + v * 4) * (.6 + i * .5), 0, tint(c, rnd() < .5 ? R.turf : near, .4), .5) } g.restore()

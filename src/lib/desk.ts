@@ -11,7 +11,7 @@ export const useDesk = () => useSyncExternalStore(f => { wide?.addEventListener(
 export const freeKeys = (e: KeyboardEvent) => !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !document.querySelector('dialog[open]:not([popover])') && !(e.target as Element | null)?.closest?.('input, select, textarea, [contenteditable], .web')
 /** Finishes the habit in this place on Today. One that is counted goes up a step and stops when it is done. */
 export function tickNth(n: number) {
-  const row = document.querySelectorAll('.today-page .habits > .habit')[n]; if (!row) return
+  const row = document.querySelectorAll('.today-page .habits:not(.reached + .habits) > .habit')[n]; if (!row) return
   const count = row.querySelector<HTMLButtonElement>('.stepper button:last-child, .clock'); if (!count) return row.querySelector<HTMLButtonElement>('.tick')?.click()
   if (!row.classList.contains('done')) count.click()
 }

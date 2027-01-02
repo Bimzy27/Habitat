@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
 import { Ask, Gives, Hint } from '../../components/Hint'
-import { isStill, party, punch } from '../../components/juice'
+import { party, punch } from '../../components/juice'
 import { HabitIcon, Sheet, toast } from '../../components/ui'
 import { ARTIFACT, ARTIFACTS, type ArtKind, type ArtTalent, type ArtView, boonOf, BRANCH_ICONS, canImbue, imbue, imbueAll, opened, paintingOf, points, swap, take, TREE, unbind } from '../rules/artifact'
 import { gather } from '../rules/layers'
@@ -13,7 +13,8 @@ import { TUNING } from '../rules/tuning'
 import type { Game, View } from '../rules/types'
 import { NextPause } from './Allegiance'
 import { Bar, ItemIcon, PixelButton } from './bits'
-import { start, type Live, type Look, type Size } from './live'
+import type { Look } from './live'
+import { Tryout } from './Tryout'
 import { Level } from './Signs'
 import { play } from './useGame'
 import { num, tr } from '../../lib/words'
@@ -25,17 +26,10 @@ const A = TUNING.artifact, LAST = A.forms.length, art = (k: ArtKind, form: numbe
 const Rules = () => <Gives list={[{ art: <HabitIcon name="tab-today" size={46} />, big: tr('Do your habits'), small: tr('they raise its level') }, { art: <ItemIcon id="art-crown" size={46} />, big: tr('Every level'), small: tr('gives a point for its talents') }, { art: <ItemIcon id="aw-axe-4" size={46} />, big: tr('Only one'), small: tr('switching to another costs a streak pause') }]} />
 
 /** A fight of its own, in which he carries this weapon in this form. Every few seconds he makes its big move. */
-function Tryout({ s, g, v, kind, form }: { s: State; g: Game; v: View; kind: ArtKind; form: number }) {
-  const box = useRef<HTMLDivElement>(null), live = useRef<Live | null>(null), still = !s.settings.motion || isStill(), a = ARTIFACT[kind], worn = { ...lookOf(g), artifact: `${kind}-${form}` }
-  const look: Look = { realm: v.realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(worn, a.stance), sheet: v.stances[x.id].sheet, spells: [] })), race: g.race, boon: boonOf(g) }, name = useRef(a.moveName); name.current = a.moveName
-  useEffect(() => {
-    const el = box.current; if (!el) return; const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: devicePixelRatio || 1 }), f = live.current = start(el, { look, size: size(), wave: [1, 0, false, false, a.stance], still }, () => {})
-    let seen = true; const see = () => f.see(seen && !document.hidden), fit = new ResizeObserver(() => f.resize(size())), eye = new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; see() }); fit.observe(el); eye.observe(el); document.addEventListener('visibilitychange', see)
-    const move = still ? 0 : setInterval(() => { if (seen && !document.hidden) f.moment('cast', 'focus', name.current) }, 7000)
-    return () => { clearInterval(move); fit.disconnect(); eye.disconnect(); document.removeEventListener('visibilitychange', see); live.current = null; f.stop() }
-  }, [still])
-  useEffect(() => { live.current?.look(look) }, [kind, form, g.artifact, g.worn])
-  return <div className="tryout" role="img" aria-label={tr('Your hero with {what}', { what: a.name })} ref={box} data-form={`${kind}-${form}`} />
+function Trying({ s, g, v, kind, form }: { s: State; g: Game; v: View; kind: ArtKind; form: number }) {
+  const a = ARTIFACT[kind], worn = { ...lookOf(g), artifact: `${kind}-${form}` }
+  const look: Look = { realm: v.realm, tier: v.tier, might: v.power, moves: v.combos, kits: each(x => ({ gear: held(worn, a.stance), sheet: v.stances[x.id].sheet, spells: [] })), race: g.race, boon: boonOf(g) }
+  return <Tryout s={s} look={look} stance={a.stance} id={`${kind}-${form}`} deps={[g.artifact, g.worn]} label={tr('Your hero with {what}', { what: a.name })} show={f => f.moment('cast', 'focus', a.moveName)} />
 }
 /** The four shapes it takes. A tap shows him with one of them, also with those still to come. */
 const Forms = ({ kind, has, at, onPick }: { kind: ArtKind; has: number; at: number; onPick: (n: number) => void }) => <div className="forms" role="radiogroup" aria-label={tr('Its four shapes')}>{A.forms.map((level, i) => <button key={level} role="radio" aria-checked={at === i + 1} className={i < has ? 'on' : ''} onClick={() => onPick(i + 1)}><ItemIcon id={art(kind, i + 1)} size={60} /><Level n={level} size={30} /></button>)}</div>
@@ -50,7 +44,7 @@ export function ArtifactPage({ s, g, v }: { s: State; g: Game; v: View }) {
   const yours = () => { play(y => take(gather(y, today()), pick, Date.now())); setSheet(null); setSeen(null); party(); sfx('legend') }
   return <>
     <section className="craft relicarm"><h2><ItemIcon id={`stance-${w.stance}`} size={28} /><span>{w.name}</span><Ask say={tr('How an artifact weapon grows')} title={tr('How an artifact weapon grows')} tip={<Rules />} /></h2>
-      <Tryout s={s} g={g} v={v} kind={kind} form={form} />
+      <Trying s={s} g={g} v={v} kind={kind} form={form} />
       <Forms kind={kind} has={a?.form ?? 0} at={form} onPick={setSeen} />
       {a && <div className="xp"><Level n={a.level} size={54} /><div><Bar kind="wave" value={a.into} max={a.need} label={tr('Level progress')} /><small>{num(a.into)}/{num(a.need)} {tr('XP')}</small></div></div>}
       {!a && <p className="quote">{w.line}</p>}</section>

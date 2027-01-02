@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import type { Habit, State } from '../lib/types'
-import { addDays, today } from '../lib/dates'
+import { addDays, friendly, today } from '../lib/dates'
 import { labelled } from '../lib/lab'
 import { set } from '../lib/store'
 import { isDone } from '../lib/streaks'
 import { ease, easier, toEase } from '../lib/easier'
+import { often } from '../lib/rhythm'
 import { ItemIcon } from '../game/ui/bits'
 import { dayName, habitFacts, until } from '../game/ui/Store'
+import { strike } from '../game/ui/link'
 import { play } from '../game/ui/useGame'
 import { deedsOn } from '../game/rules/signals'
 import { endRest, mend, outOfReach, rescue, restingTo, toldGift, tokensOf, useMend } from '../game/rules/purse'
@@ -30,7 +32,7 @@ function useMissed(s: State) {
   const { open, r, m, far } = useMemo(() => {
     const ids = new Map(s.habits.map(h => [h.id, h])), night = hour < NIGHT && !s.habits.some(h => !h.archived && isDone(s, h, t)), r = rescue(s, t)
     // A weekly goal that can still be reached is not missing. Only at night, when somebody is about to tick it, it is there as well.
-    const open = deedsOn(s, y).filter(d => d.part < 1 && !d.skip && (night || !d.free || d.id === r?.id && r.days.includes(y))).map(d => ids.get(d.id)!)
+    const open = deedsOn(s, y).filter(d => d.part < 1 && !d.skip && !d.slip && (night || !d.free || d.id === r?.id && r.days.includes(y))).map(d => ids.get(d.id)!)
     // After some days without anything nobody is asked about yesterday: the welcome has just said that one habit is enough.
     const idle = !r && s.habits.some(h => h.created < addDays(t, -3)) && ![1, 2, 3].some(n => s.habits.some(h => isDone(s, h, addDays(t, -n))))
     return { open: idle ? [] : open, r, m: r && mend(s, r, t), far: r ? null : outOfReach(s, t) }
@@ -44,10 +46,12 @@ function useMissed(s: State) {
   const title = broke && m ? part ? week ? tr('Keep {n} week of your streak|Keep {n} weeks of your streak', { n: m.streak }) : tr('Keep {n} day of your streak|Keep {n} days of your streak', { n: m.streak }) : week ? tr('Save your {n} week streak', { n: m.streak }) : tr('Save your {n} day streak', { n: m.streak }) : days.length ? tr('Yesterday') : tr('Your streak starts again')
   const drop = () => { const l = [...let0, y, ...(broke ? [`${broke.id}/${broke.days[0]}`] : []), ...(past ? [`${past.id}/${past.end}`] : [])].slice(-12); try { localStorage.setItem(LET, JSON.stringify(l)) } catch { /* asks again */ } setLet(l) }
   const says = [when, shield, past ? tr('{habit} was missed for longer than the {n} days a shield can reach back. Your best stays.', { habit: past.name, n: T.backfillDays }) : ''].filter(Boolean).join(' '), no = <button className="btn" onClick={drop}>{tr('Let it go')}</button>
+  // The link of the chain sets off from what was tapped, before the card is gone.
+  const did = (h: Habit, el: Element) => { const d = deedsOn(s, y).find(d => d.id === h.id); if (d) strike({ el, kind: d.kind, label: tr('{day}: {what}', { day: friendly(y), what: h.name }), key: `${y}/${h.id}` }); toggle(s, h, y) }
   return <div className="care missed" role="status">{one ? <HabitIcon name={one.icon} size={48} /> : broke ? <ItemIcon id="shield" size={52} /> : <HabitIcon name="tab-today" size={48} />}
-    <div><h2>{title}</h2>{days.length ? <p>{one ? tr('{habit}: done, but not ticked? It still counts.', { habit: one.name }) : tr('Tap what you did. It still counts.')}</p> : <p>{says}</p>}</div>
-    {one ? <div className="row"><button className="btn solid" onClick={() => toggle(s, one, y)}><Check size={18} aria-hidden />{tr('I did it')}</button>{!says && no}</div>
-      : days.length > 1 && <div className="row did" role="group" aria-label={tr('Yesterday')}>{days.map(h => <button key={h.id} className="btn" onClick={() => toggle(s, h, y)}><HabitIcon name={h.icon} size={26} />{h.name}<Check size={17} aria-hidden /></button>)}</div>}
+    <div><h2>{title}</h2>{days.length ? <p>{one?.avoid ? tr('{habit}: did you hold out? It still counts.', { habit: one.name }) : one ? tr('{habit}: done, but not ticked? It still counts.', { habit: one.name }) : tr('Tap what you did. It still counts.')}</p> : <p>{says}</p>}</div>
+    {one ? <div className="row"><button className="btn solid" onClick={e => did(one, e.currentTarget)}><Check size={18} aria-hidden />{one.avoid ? tr('I held out') : tr('I did it')}</button>{!says && no}</div>
+      : days.length > 1 && <div className="row did" role="group" aria-label={tr('Yesterday')}>{days.map(h => <button key={h.id} className="btn" onClick={e => did(h, e.currentTarget)}><HabitIcon name={h.icon} size={26} />{h.name}<Check size={17} aria-hidden /></button>)}</div>}
     {days.length > 0 && says && <p className="or">{says}</p>}
     {!(one && !says) && <div className="row">{broke && m && <button className={'btn' + (days.length ? '' : ' solid')} onClick={() => { play(g => toldGift(useMend(g, m), Date.now())); toast(week ? tr('Your {n} week streak goes on', { n: m.streak }) : tr('Your {n} day streak goes on', { n: m.streak })) }}>{tr('Use a shield|Use {n} shields', { n: m.shields.length })}</button>}{no}</div>}
   </div>
@@ -58,7 +62,7 @@ export const Gift = ({ s }: { s: State }) => { const n = tokensOf(s.game, 'shiel
 function Smaller({ h }: { h: Habit }) {
   const list = easier(h), answer = (to: Parameters<typeof ease>[2], says?: string) => { set(x => ease(x, h, to)); if (says) toast(says, () => set(x => ({ ...x, habits: x.habits.map(y => y.id === h.id ? { ...h, eased: y.eased } : y) }))) }
   return <div className="care" role="status"><HabitIcon name={h.icon} size={48} /><div><h2>{tr('Make it smaller?')}</h2><p>{tr('{habit} is hard to fit in right now. A smaller one is easier to keep.', { habit: h.name })}</p></div>
-    <div className="row">{list.map(({ how, habit }) => { const says = how === 'fewer' ? tr('{n} time a week|{n} times a week', { n: habit.schedule.type === 'weekly' ? habit.schedule.times : 1 }) : habit.source.kind === 'app' ? tr('{n} min', { n: habit.source.minMinutes }) : `${num(habit.target)} ${habit.unit ?? ''}`.trimEnd(); return <button key={how} className="btn solid" onClick={() => answer(habit, `${h.name}: ${says}`)}>{says}</button> })}
+    <div className="row">{list.map(({ how, habit }) => { const says = how === 'fewer' ? often(habit.schedule) : habit.source.kind === 'app' ? tr('{n} min', { n: habit.source.minMinutes }) : `${num(habit.target)} ${habit.unit ?? ''}`.trimEnd(); return <button key={how} className="btn solid" onClick={() => answer(habit, `${h.name}: ${says}`)}>{says}</button> })}
       <button className="btn" onClick={() => answer('rest', tr('{habit} rests. You find it under Your habits.', { habit: h.name }))}>{tr('Let it rest')}</button><button className="btn" onClick={() => answer(null)}>{tr('Keep it as it is')}</button></div></div>
 }
 /** The pause or the rest that is running or planned. */

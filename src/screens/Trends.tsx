@@ -15,6 +15,7 @@ import { Bars, Line, type Point } from '../components/Charts'
 import { Back, HabitIcon, Pick, Sheet } from '../components/ui'
 import { Safe } from '../game/ui/bits'
 import { LateGain } from '../game/ui/Late'
+import { Holds, Kept, Weekdays, Weeks } from './Going'
 import type { Go } from '../App'
 import { locale, num, tr, spell } from '../lib/words'
 
@@ -55,9 +56,9 @@ const Gym = ({ s, go }: { s: State; go: Go }) => {
 const LinkedApps = ({ s, go }: { s: State; go: Go }) => {
   const linked = s.habits.flatMap(h => !h.archived && h.source.kind === 'app' ? [{ h, id: h.source.packageName, name: h.source.appName }] : []).filter((x, i, all) => all.findIndex(y => y.id === x.id) === i), [pick, setPick] = useState('')
   const now = linked.find(x => x.id === pick) ?? linked[0]
-  if (!now) return <Card art="star" title={tr('Linked apps')}><div className="empty"><p>{tr('Link an app to a habit and the minutes you spend in it show here.')}</p><button className="btn small" onClick={() => go('habits')}>{tr('Your habits')}</button></div></Card>
+  if (!now) return null
   const { h, id, name } = now, k = streak(s, h)
-  return <Card art={h.icon} title={name} action={isAndroid && <button className="btn small" onClick={() => openApp(h)}>{tr('Open {app}', { app: name })}</button>} big={<>{k.current}<span> {k.unit === 'week' ? tr('week in a row, best {best}|weeks in a row, best {best}', { n: k.current, best: k.best }) : tr('day in a row, best {best}|days in a row, best {best}', { n: k.current, best: k.best })}</span></>}>
+  return <Card art={h.icon} title={name} action={isAndroid && <button className="btn small" onClick={() => openApp(h)}>{tr('Open {app}', { app: name })}</button>} big={<>{k.current}<span> {k.unit === 'month' ? tr('month in a row, best {best}|months in a row, best {best}', { n: k.current, best: k.best }) : k.unit === 'week' ? tr('week in a row, best {best}|weeks in a row, best {best}', { n: k.current, best: k.best }) : tr('day in a row, best {best}|days in a row, best {best}', { n: k.current, best: k.best })}</span></>}>
     {linked.length > 1 && <Pick label={tr('App')} value={id} options={linked.map(x => ({ v: x.id, label: x.name }))} onChange={setPick} />}
     <Bars title={tr('Minutes in {app}, last 14 days', { app: name })} points={pts(14, d => s.appUsage[id]?.[d] ?? null)} unit={tr('min')} color={`var(--s-${h.color})`} height={130}
       empty={isAndroid ? <><p>{tr('Let Streakbound see how long {app} is open to fill this chart.', { app: name })}</p><button className="btn small" onClick={() => go('settings')}>{tr('Set up')}</button></> : tr('Your phone counts the minutes. Sign in with the same account there and here to see them.')} />
@@ -81,10 +82,13 @@ const Steps = ({ s, go }: { s: State; go: Go }) => {
   </Card>
 }
 
-const CHARTS: Record<string, (p: { s: State; go: Go }) => ReactNode> = { eaten: Eaten, burned: Burned, gym: Gym, bend: LinkedApps, weight: WeightCard, steps: Steps }
+// Habits first: what somebody opens this page for.
+const CHARTS: Record<string, (p: { s: State; go: Go }) => ReactNode> = { kept: Kept, weeks: Weeks, holds: Holds, weekdays: Weekdays, eaten: Eaten, burned: Burned, gym: Gym, bend: LinkedApps, weight: WeightCard, steps: Steps }
 /** Charts of what not everybody keeps track of: one of these is enough. */
 const ABOUT: Record<string, Extra[]> = { eaten: ['food'], burned: ['food', 'workouts'], gym: ['workouts'], weight: ['weight'] }
-const fits = (s: State, id: string) => id in CHARTS && (!ABOUT[id] || ABOUT[id].some(x => tracks(s, x)))
+/** A chart that could only ever be empty is left out: no app is linked, or nothing counts the steps. */
+const has = (s: State, id: string) => id === 'bend' ? s.habits.some(h => !h.archived && h.source.kind === 'app') : id !== 'steps' || s.habits.some(h => !h.archived && h.source.kind === 'steps') || Object.values(s.daily).some(d => d.steps)
+const fits = (s: State, id: string) => id in CHARTS && has(s, id) && (!ABOUT[id] || ABOUT[id].some(x => tracks(s, x)))
 /** The charts, in the person's own order. The list also holds parts of older versions, which stay where they are. */
 function Arrange({ s, onClose }: { s: State; onClose: () => void }) {
   const list = s.widgets.filter(w => fits(s, w.id))
@@ -108,7 +112,7 @@ export function Trends({ s, go }: { s: State; go: Go }) {
 }
 
 const Streaks = ({ s }: { s: State }) => {
-  const rows = s.habits.filter(h => !h.archived).map(h => ({ h, k: streak(s, h) })).sort((a, b) => b.k.current * (b.k.unit === 'week' ? 7 : 1) - a.k.current * (a.k.unit === 'week' ? 7 : 1))
+  const rows = s.habits.filter(h => !h.archived).map(h => ({ h, k: streak(s, h) })).sort((a, b) => b.k.current * b.k.per - a.k.current * a.k.per)
   if (!rows.length) return null
   return <Card art="star" title={tr('Streaks')}>
     <ul className="streaks">{rows.map(({ h, k }) => (

@@ -15,6 +15,7 @@ import { Coin, Count, Gem, ItemIcon, PixelButton, Portrait, Rank, RARITY, tint }
 import { Pips } from './Features'
 import { ItemSigns, RelicSigns } from './Signs'
 import { BOX } from './chest'
+import { Donning, dons } from './Donning'
 import { DROP, STEP, Trove } from './trove'
 import { TRADES } from '../rules/trades'
 import { TUNING } from '../rules/tuning'
@@ -42,7 +43,7 @@ function Relic({ s, id, size, i = 0, open }: { s: State; id: string; size: numbe
   const n = relicLevel(s, id); return <li style={place('#7ff0c8', i)}><Prize id={`relic-${id}`} size={size} color={TEAL} level={2} /><strong>{r.name}</strong><RelicSigns r={r} n={n} open={open} kind /></li>
 }
 /** fresh: nothing before it taught that spell, so the spell comes first and the numbers after it. */
-const Thing = ({ id, size, level, i = 0, by, on, open, fresh }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean; open?: boolean; fresh?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong>{fresh && <em className="teaches fresh"><ItemIcon id={`spell-${TEACHES[id]}`} size={open ? 46 : 60} /><span><small>{tr('New spell')}</small>{SPELL[TEACHES[id]].name}</span></em>}<ItemSigns item={ITEM[id]} n={itemLevel(ITEM[id], 0, level)} open={open} />{TEACHES[id] && !fresh && <em className="teaches"><ItemIcon id={`spell-${TEACHES[id]}`} size={30} />{SPELL[TEACHES[id]].name}</em>}{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
+const Thing = ({ id, size, level, i = 0, by, on, open, fresh }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean; open?: boolean; fresh?: boolean }) => <li data-item={id} style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong>{fresh && <em className="teaches fresh"><ItemIcon id={`spell-${TEACHES[id]}`} size={open ? 46 : 60} /><span><small>{tr('New spell')}</small>{SPELL[TEACHES[id]].name}</span></em>}<ItemSigns item={ITEM[id]} n={itemLevel(ITEM[id], 0, level)} open={open} />{TEACHES[id] && !fresh && <em className="teaches"><ItemIcon id={`spell-${TEACHES[id]}`} size={30} />{SPELL[TEACHES[id]].name}</em>}{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
 
 /** What stands in the way of a find. */
 const worn = (s: State, id: string) => slotsFor(ITEM[id]).flatMap(p => s.game.worn[p] ?? [])[0] ?? id, SET = TUNING.sets.at(-1)![0]
@@ -75,7 +76,13 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   // From a whole pile only the best is worth a moment of its own.
   const stars = many ? finds.slice(-1).filter(f => rankOfFind(f) > 1) : finds, one = phase === 'out' ? stars[at] : undefined
   /** What is found goes on in whatever way makes him the strongest, never weaker, and it says by how much. */
-  const dress = (ids: string[], show = true) => { const day = today(), g = get().game, score = trying(g, day), n = score(don(g, ids, day).worn) - score(g.worn); if (n <= 0) return; equip(g => don(g, ids, day)); if (show) setRose({ i: turn.i, n }) }
+  const dress = (ids: string[], seen = true) => {
+    const day = today(), { game: g } = get(), score = trying(g, day), next = don(g, ids, day), n = score(next.worn) - score(g.worn); if (n <= 0) return; if (seen) setRose({ i: turn.i, n })
+    const on = [...new Set(ids)].filter(id => Object.values(next.worn).includes(id) && !Object.values(g.worn).includes(id)).slice(0, 4); if (!seen || !dons() || !on.length) return equip(g => don(g, ids, day))
+    setFly({ ids: on, was: g.worn, from: on.map(id => show.current?.querySelector(`[data-item="${id}"] .prize`)?.getBoundingClientRect()) }); play(g => don(g, ids, day))
+  }
+  // What is put on here flies onto the hero, large. It is saved first, so leaving early loses nothing.
+  const [fly, setFly] = useState<{ ids: string[]; from: (DOMRect | undefined)[]; was: State['game']['worn'] } | null>(null), arm = STANCES.find(x => items.some(i => ITEM[i].slot === x.arm))?.id
   const later = (f: () => void, ms: number) => { clearTimeout(timer.current); rush.current = f; timer.current = window.setTimeout(f, ms) }
 
   /** The middle of the find on show, in pixels of the screen: it leaps there from the mouth of the chest, and its burst opens round it. */
@@ -128,7 +135,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
       </div>
       <div className="nook" ref={nook}>{phase === 'wait' && turn.i === 0 && <b>{hasMouse() ? tr('Click to open') : tr('Tap to open')}</b>}{one && stars.length > 1 && <span className="togo" aria-hidden>{stars.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</span>}</div>
       {phase === 'done' && <footer>
-        {items.length > 0 && <div className="wearer"><Portrait worn={{ ...s.game.worn, as: s.game.as }} stance={STANCES.find(x => items.some(i => ITEM[i].slot === x.arm))?.id} race={s.game.race} realm={realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={on && !wait ? turn.i + 1 : 0} /><div><p>{tx('Power {n}', { n: <Count key="n" to={power} bump /> })}{rise > 0 && <em className="by" key={on ? 'on' : 'off'}>+{tr('{n} Power', { n: rise })}</em>}</p><Rank worn={s.game.worn} title={s.game.title} /></div></div>}
+        {items.length > 0 && <div className="wearer"><Portrait worn={{ ...s.game.worn, as: s.game.as }} stance={arm} race={s.game.race} realm={realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={on && !wait ? turn.i + 1 : 0} /><div><p>{tx('Power {n}', { n: <Count key="n" to={power} bump /> })}{rise > 0 && <em className="by" key={on ? 'on' : 'off'}>+{tr('{n} Power', { n: rise })}</em>}</p><Rank worn={s.game.worn} title={s.game.title} /></div></div>}
         {wait && <div className="setrow later">{set ? <><b>{tr('{name} set', { name: set.name })}</b><em>{set.have} / {SET}</em><Pips n={set.have} of={SET} label={tr('{n} of {max} found', { n: set.have, max: SET })} /><small>{tr('Stronger once you have more of this set')}</small></> : <><ItemIcon id={worn(s, wait)} size={34} /><small>{tr('What you wear now is stronger')}</small></>}</div>}
         {gold > 0 && <p className="gold"><Coin size={20} /><span>{tx('+{n} gold', { n: <Count key={turn.i} from={0} to={coins(gold)} show={inPurse} /> })}</span></p>}
         {!('gems' in finds[0]) && gems > 0 && <p className="gold ruby"><Gem size={20} /><span>{tr('+{n} gem|+{n} gems', { n: gems })}</span></p>}
@@ -140,6 +147,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
           {!more && !on && <PixelButton onClick={onClose}>{tr('Keep in bag')}</PixelButton>}
         </div>
       </footer>}
+      {fly && <Donning s={s} items={fly.ids} from={fly.from} was={{ ...fly.was, as: s.game.as }} now={{ ...s.game.worn, as: s.game.as }} stance={arm} realm={realm} tier={v.tier} onEnd={() => setFly(null)} />}
     </div>
   </dialog>
 }

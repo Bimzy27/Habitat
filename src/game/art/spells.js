@@ -27,7 +27,7 @@ const colours = (id, el) => ELEMENTS[el] || SPELLS[id].c
 const size = stars => 1 + stars * .11
 /** Begins one. name: already in the language of the player, stars: how far it has come. */
 export function castSpell(f, { id, name, stars = 0, el }, foe) {
-  const s = SPELLS[id], c = colours(id, el), x = s.on === 'foe' ? foe.x : s.on === 'front' ? f.hx + 54 : f.hx + 10; f.ring(s.ring); if (name) f.say2(f.hx + 6, GY - 112, name, c[2])
+  const s = SPELLS[id], c = colours(id, el), x = s.on === 'foe' ? foe.x : s.on === 'front' ? f.hx + 54 : f.hx + 10; f.ring(s.ring); if (name) f.named(name, c[2])
   f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 100 + stars * 14, life: .4 }); f.p({ k: 'circle', own: 1, x: f.hx, y: GY + 2, c: c[2], s: 38 + stars * 3, life: .7, vr: 1.8 }); f.p({ k: 'skill', id, x, y: GY, life: s.life, s: size(stars), stars, el, seed: $r(9) })
   f.dues.push({ t: s.at, go() {
     f.ring(SOUNDS[el] ?? s.land); const [a, b, d, o] = s.hit, z = size(stars), at = s.on === 'foe' ? x : Math.min(foe.x, x + 130); for (const e of f.E) if (e.hp > 0 && e.x > x + a * z && e.x < x + b * z) f.hurt(e, d * (1 + stars * .1), o)

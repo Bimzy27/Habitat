@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react'
 import type { Habit, State } from '../lib/types'
 import { lastDays } from '../lib/dates'
-import { isDone, isDue, streak } from '../lib/streaks'
+import { isDone, streak } from '../lib/streaks'
+import { lately } from '../lib/history'
 import { set } from '../lib/store'
 import { isCalm } from '../lib/extras'
 import type { Go } from '../App'
@@ -19,12 +20,12 @@ export function Habits({ s, go, start }: { s: State; go: Go; start?: string }) {
   return <>
     <header className="top"><Back onClick={way.back} /><div><h1>{tr('Your habits')}</h1><p>{live.length ? tr('{n} on the go', { n: live.length }) : tr('Pick one to begin')}</p></div><button className="btn solid" onClick={() => setEdit(blankHabit(s))}><Plus size={18} />{tr('New')}</button></header>
     <div className="list">{live.map((h, i) => {
-      const k = streak(s, h), days = lastDays(28).filter(d => d >= h.created || isDone(s, h, d)), due = days.filter(d => isDue(h, d)), hit = due.filter(d => isDone(s, h, d)).length
+      const k = streak(s, h), r = lately(s, h)
       return <article key={h.id} className="hcard" style={{ ['--c' as string]: `var(--s-${h.color})` }}>
         <span className="blob"><HabitIcon name={h.icon} size={42} /></span>
-        <div className="hinfo"><h2>{h.name}</h2><p>{describe(h)}{linkOf(h) && <><br />{linkOf(h)}</>}</p>
-          <div className="strip" role="img" aria-label={tr('Done on {k} of the last {n} planned days', { k: hit, n: due.length })}>{lastDays(28).map(d => <i key={d} className={isDone(s, h, d) ? 'on' : ''} />)}</div></div>
-        <div className="runs"><dl><div><dt>{tr('Now')}</dt><dd>{k.current}</dd></div><div><dt>{tr('Best')}</dt><dd>{k.best}</dd></div></dl><small>{k.unit === 'week' ? tr('weeks') : tr('days')}</small></div>
+        <div className="hinfo"><h2><button onClick={() => go('habit', h.id)}>{h.name}</button></h2><p>{describe(h)}{linkOf(h) && <><br />{linkOf(h)}</>}</p>
+          <div className="strip" role="img" aria-label={tr('Done on {k} of the last {n} planned days', { k: r.k, n: r.n })}>{lastDays(28).map(d => <i key={d} className={isDone(s, h, d) ? 'on' : ''} />)}</div></div>
+        <div className="runs"><dl><div><dt>{tr('Now')}</dt><dd>{k.current}</dd></div><div><dt>{tr('Best')}</dt><dd>{k.best}</dd></div></dl><small>{k.unit === 'month' ? tr('months') : k.unit === 'week' ? tr('weeks') : tr('days')}</small></div>
         <div className="hacts">
           <button className="icon-btn" aria-label={tr('Move {what} up', { what: h.name })} disabled={!i} onClick={() => move(i, -1)}><ArrowUp size={17} /></button>
           <button className="icon-btn" aria-label={tr('Move {what} down', { what: h.name })} disabled={i === live.length - 1} onClick={() => move(i, 1)}><ArrowDown size={17} /></button>

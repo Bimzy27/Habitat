@@ -16,3 +16,14 @@ html[data-big] :is(.palrow, .pals li > button:not(.btn), .shown li) { flex-wrap:
 
 /* One's own code, to read out to a friend. */
 .owncode { margin: 0; text-align: center; color: var(--ink-2); } .owncode b { margin-left: 6px; font: 700 1.25rem/1.2 var(--head); letter-spacing: .06em; color: var(--ink); user-select: all; }
+
+/* Cheers and shared oaths (screens/Bonds.tsx). */
+.joined { display: inline-block; flex: none; vertical-align: middle; }
+.palacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 12px 10px 14px; } .palacts .btn { margin-left: auto; } .oathchip, .cheered { display: inline-flex; align-items: center; gap: 7px; font: 600 .9375rem/1.2 var(--head); } .cheered { margin-left: auto; color: var(--ink-2); min-height: 44px; } .oathchip.cool { color: var(--ink-2); }
+.cheers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .cheers button { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 12px 6px 10px; border-radius: 16px; background: var(--sunk); border: 2px solid var(--rim); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; } .cheers button:active { transform: scale(.96); }
+.palstoday { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 10px; } .palstoday > small { color: var(--ink-2); } .palstoday ul { display: flex; flex-wrap: wrap; gap: 4px; } .palstoday button { position: relative; min-width: 48px; height: 48px; display: grid; place-items: center; } .palstoday .palring { display: grid; place-items: center; width: 42px; height: 42px; overflow: hidden; border-radius: 50%; background: var(--sunk); border: 3px solid var(--s-3); } .palstoday .item { position: absolute; right: -1px; bottom: -1px; } .palstoday .more { font: 600 .9375rem/1 var(--head); color: var(--ink-2); }
+.cheercard .with { display: flex; align-items: center; justify-content: center; gap: 8px; } .alsocheer { display: grid; } .alsocheer li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 52px; border-bottom: 1px solid var(--line); } .alsocheer b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.oathpart { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: var(--sunk); } .oathpart h3 { display: flex; align-items: center; gap: 8px; margin: 0; } .oathpart h3 > span { flex: 1; min-width: 0; } .oathpart .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.oathchain { display: grid; gap: 6px; } .oathchain .parts { display: flex; } .oathchain .cool .on { filter: saturate(.25) brightness(.8); } .oathchain p b { font: 700 1.25rem/1.1 var(--head); } .oathchain small { color: var(--ink-2); }
+.oathoffer { display: grid; justify-items: center; gap: 12px; text-align: center; }
+html[data-big] .cheers { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[data-big] .palacts :is(.btn, .cheered) { margin-left: 0; }

@@ -12,6 +12,7 @@ import { allowReminders } from '../lib/reminders'
 import { sawWidget } from '../lib/steps'
 import { ahead, firstDayFrom, firstTime, nextAt, planned, TIMES } from '../lib/when'
 import { HabitIcon, Sheet, toast } from '../components/ui'
+import { asksNow } from '../components/Avoid'
 import { calm } from '../game/ui/news'
 import { play } from '../game/ui/useGame'
 import { canSmall, doSmall, SMALL } from '../game/rules/small'
@@ -26,7 +27,7 @@ const note = (key: string) => { const k = labelled(`streakbound-${key}`); return
 const SMALLS = note('small'), PIN = note('pin')
 
 /** Whether the question when to do it makes sense: for the first habit ever, due today and ticked by hand, without a time yet. */
-export const asksWhen = (h: Habit | undefined): h is Habit => !!h && !calm() && !firstTime.read() && !h.reminder && h.source.kind === 'manual' && isDue(h, today())
+export const asksWhen = (h: Habit | undefined): h is Habit => !!h && !calm() && !firstTime.read() && !h.reminder && !h.avoid && h.source.kind === 'manual' && isDue(h, today())
 /** When somebody means to do their first habit. On a phone the time becomes its reminder, on the web it stands on the row. */
 export function When({ h, onClose }: { h: Habit; onClose: () => void }) {
   const end = (at?: string) => { firstTime.write(at); onClose() }
@@ -43,7 +44,7 @@ const Card = ({ art, title, children, foot }: { art: ReactNode; title: string; c
 /** One small thing to do right away, for whoever chose a later time, or whose habit has not begun. Offered, never added to the habits. */
 export function SmallThing({ s, due }: { s: State; due: Habit[] }) {
   const [gone, setGone] = useState(SMALLS.read), [pick, setPick] = useState(''), t = today(), x = SMALL.find(y => y.id === pick)
-  if (gone || calm() || !canSmall(s.game) || due.length > 0 && !(due.some(h => h.reminder && planned(h, ahead())) && !due.some(h => isDone(s, h, t)))) return null
+  if (gone || calm() || !canSmall(s.game) || due.length > 0 && !(due.some(h => h.avoid ? !asksNow(h, t) : h.reminder && planned(h, ahead())) && !due.some(h => isDone(s, h, t)))) return null
   const leave = () => { SMALLS.write('1'); setGone('1') }
   if (x) return <Card art={<HabitIcon name={x.icon} size={60} />} title={x.name} foot={<><button className="btn solid" onClick={() => play(g => doSmall(g, x.id, t, Date.now()))}>{tr('Done')}</button><button className="btn" onClick={() => setPick('')}><ChevronLeft size={18} aria-hidden />{tr('Back')}</button></>} />
   return <section className="small-thing"><h2>{tr('Something small right now?')}</h2><p>{tr('It gives your hero a first push.')}</p>

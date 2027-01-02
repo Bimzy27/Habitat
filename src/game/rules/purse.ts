@@ -1,6 +1,7 @@
 import type { DateKey, Habit, State } from '../../lib/types'
-import { addDays, range, today as now, weekStart } from '../../lib/dates'
-import { firstDay, type Hold, holds, isDone, isDue, streakOf } from '../../lib/streaks'
+import { addDays, range, today as now } from '../../lib/dates'
+import { firstDay, type Hold, holds, isDone, isDue, streakOf, type Unit } from '../../lib/streaks'
+import { isGoal, spanOf } from '../../lib/rhythm'
 import type { Deed, Entry, Game, Guard, Reward } from './types'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
@@ -38,10 +39,10 @@ export const buy = (g: Game, t: Token, id: string, now: number): Game => canBuy(
 // ---- earning tokens
 interface Line { h: Habit; first: DateKey; done: (d: DateKey) => boolean }
 const linesOf = (s: State): Line[] => s.habits.filter(h => !h.archived).map(h => { const m = new Map<DateKey, boolean>(); return { h, first: firstDay(s, h), done: d => { let x = m.get(d); if (x === undefined) m.set(d, x = isDone(s, h, d)); return x } } })
-const run = (l: Line, day: DateKey, kept: (d: DateKey) => Hold) => { const k = streakOf(l.h, l.done, l.first, day, kept); return k.current * (k.unit === 'week' ? 7 : 1) }
+const run = (l: Line, day: DateKey, kept: (d: DateKey) => Hold) => { const k = streakOf(l.h, l.done, l.first, day, kept); return k.current * k.per }
 /** What was paid for with a token. Rest and skipped days are free, so they hold only the number a person sees: they open no door and earn no token. */
 const paid = (s: State, d: DateKey): Hold => { const k = s.game.guards[d]?.k; return k === 'half' ? k : k === 'shield' || k === 'pause' }
-/** The longest running streak, in days. A week that was kept counts as seven. Only the longest earns tokens, so more habits never mean more of them. */
+/** The longest running streak, in days. A week that was kept counts as seven, a month as StreakInfo says. Only the longest earns tokens, so more habits never mean more of them. */
 const leadOf = (lines: Line[], s: State, day: DateKey) => Math.max(0, ...lines.map(l => run(l, day, d => paid(s, d))))
 export const lead = (s: State, day: DateKey) => leadOf(linesOf(s), s, day)
 /** The same as the person sees it, with rest and skipped days. */
@@ -69,17 +70,17 @@ export function credit(s: State, today: DateKey, now: number): Game {
 
 // ---- spending tokens
 /** id: the habit. */
-export interface Rescue { id: string; days: DateKey[]; name: string; streak: number; unit: 'day' | 'week' }
+export interface Rescue { id: string; days: DateKey[]; name: string; streak: number; unit: Unit; per: number }
 /** A streak that broke in the last few days, and the days that need a shield to bring it back. The longest one, when there are several: a shield covers every habit of its day. */
 export function rescue(s: State, today: DateKey): Rescue | null {
   let best: Rescue | null = null, most = 0
   for (const l of linesOf(s)) {
-    const week = l.h.schedule.type === 'weekly', days: DateKey[] = [], now = run(l, today, d => holds(s, l.h, d))
+    const goal = l.h.schedule, days: DateKey[] = [], now = run(l, today, d => holds(s, l.h, d))
     for (let d = addDays(today, -1); d >= addDays(today, -T.backfillDays) && d >= l.first; d = addDays(d, -1)) {
-      if (l.done(d) || holds(s, l.h, d) || (week ? weekStart(d) === weekStart(today) : !isDue(l.h, d))) continue
-      days.push(d); const k = streakOf(l.h, l.done, l.first, today, x => holds(s, l.h, x) || days.includes(x)), gain = k.current * (week ? 7 : 1) - now
+      if (l.done(d) || holds(s, l.h, d) || (isGoal(goal) ? spanOf(goal, d)[0] === spanOf(goal, today)[0] : !isDue(l.h, d))) continue
+      days.push(d); const k = streakOf(l.h, l.done, l.first, today, x => holds(s, l.h, x) || days.includes(x)), gain = k.current * k.per - now
       if (gain < T.rescue) continue
-      if (gain > most) { most = gain; best = { id: l.h.id, days: [...days].reverse(), name: l.h.name, streak: k.current, unit: k.unit } }
+      if (gain > most) { most = gain; best = { id: l.h.id, days: [...days].reverse(), name: l.h.name, streak: k.current, unit: k.unit, per: k.per } }
       break
     }
   }
@@ -93,7 +94,7 @@ export interface Mend { shields: DateKey[]; halves: DateKey[]; streak: number }
 export function mend(s: State, r: Rescue, today: DateKey): Mend | null {
   const l = linesOf(s).find(l => l.h.id === r.id), n = Math.min(r.days.length, tokensOf(s.game, 'shield')); if (!l || !n) return null
   const shields = r.days.slice(-n), halves = r.days.slice(0, -n), k = streakOf(l.h, l.done, l.first, today, x => shields.includes(x) || (halves.includes(x) ? 'half' : holds(s, l.h, x)))
-  return halves.length && k.current * (r.unit === 'week' ? 7 : 1) - run(l, today, d => holds(s, l.h, d)) < T.rescue ? null : { shields, halves, streak: k.current }
+  return halves.length && k.current * r.per - run(l, today, d => holds(s, l.h, d)) < T.rescue ? null : { shields, halves, streak: k.current }
 }
 export const useMend = (g: Game, m: Mend): Game => { const n = useShields(g, m.shields); return n === g ? g : guard(n, m.halves.filter(d => !n.guards[d]), { k: 'half' }) }
 /** A streak that broke too long ago for a shield, in the last month: its habit and how long it was. */

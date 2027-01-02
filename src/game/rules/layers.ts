@@ -9,6 +9,7 @@ import { raceOf } from './races'
 import { ARMS, each, mean, STANCE, type StanceId, weakAt } from './stances'
 import { cast } from './spells'
 import { applyTalents, inPath, PATHS, talent } from './talents'
+import { signed, signOf, signWorth } from './signature'
 import { TUNING as T } from './tuning'
 import { dish, findsAt, levelOf, served } from './trades'
 import { stoneBoost } from './mine'
@@ -69,7 +70,7 @@ const every = (n: number): Stats => Object.fromEntries(ATTRS.map(a => [a, n]))
 export const LAYERS: Layer[] = [
   { id: 'level', name: tr('Level'), opens: 1, does: (t, f) => { const l = f.level - 1; t.stats = add(t.stats, every(T.power.attribute + T.power.perLevel * l + T.power.levelGrows * Math.max(0, l - T.power.growsFrom) ** 2)) } },
   { id: 'gear', name: tr('Gear'), opens: 1, stance: (t, f, s) => wearing(t, gearFor(f)[s]) },
-  { id: 'talents', name: tr('Talents'), opens: 1, does: (t, f) => { t.mods.surge *= 1 + talent(f.g, 'surge'); t.mods.gold *= 1 + talent(f.g, 'gold') }, stance: (t, f, s) => applyTalents(f.g, s, t.mods) },
+  { id: 'talents', name: tr('Talents'), opens: 1, does: (t, f) => { t.mods.surge *= (1 + talent(f.g, 'surge')) * (1 + signed(f.g, 'trail')); t.mods.gold *= (1 + talent(f.g, 'gold')) * (1 + signed(f.g, 'hoard')) }, stance: (t, f, s) => { applyTalents(f.g, s, t.mods); if (signOf(f.g, s)?.goal === 'giant') t.mods.boss *= 1 + signWorth(f.g, s, 'giant') } },
   { id: 'mastery', name: tr('Habits'), opens: 1, does: (t, f) => { for (const a of ATTRS) t.mods.attr[a] *= 1 + (habitBoost(f, a) - 1) * (1 + gift(f.g, 'habit')) } },
   { id: 'spirit', name: tr('Momentum'), opens: 1, does: (t, f) => { t.mods.all *= 1 + ((T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame) * (1 + gift(f.g, 'rested')) } },
   { id: 'train', name: tr('Trainer'), opens: 1, does: (t, f) => { for (const x of TRACKS) {

@@ -21,7 +21,8 @@ import { petOf, PETS } from '../game/rules/pets'
 import { FORMS } from '../game/rules/evolve'
 import { RUNES } from '../game/rules/runes'
 import { SPELLS } from '../game/rules/spells'
-import { ARMS } from '../game/rules/stances'
+import { ARMS, STANCES } from '../game/rules/stances'
+import { signOf } from '../game/rules/signature'
 import { teaches, TRACKS } from '../game/rules/drills'
 import { ITEM } from '../game/rules/items'
 import { TUNING as T } from '../game/rules/tuning'
@@ -111,6 +112,8 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   // The bestiary: a rank every day or two at first, the top of it only after a long time, and spoils from more than one realm.
   if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, r = Object.values(g.runes ?? {}).reduce((a, x) => a + x.all.length, 0), most = SPELLS.length * RUNES.length; add('Spells take on elements', n < 45 ? null : r >= 1 && r < most * .8, `${s.bot.name} has learned ${r} of ${most} elements in ${n} days. Wanted: the first within 45 days, and most of them still ahead: a bot gives each spell one, a person may collect them.`) }
   if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, r = g.hunt ? ranksOf(g) : 0, seen = FOES.filter((_, i) => foundIn(g, i) > 0).length; add('The bestiary fills up slowly', n < 14 ? null : r >= Math.min(12, n / 5) && (n > 150 || r < RANKS * .8) && (n < 45 || seen >= 3), `${s.bot.name} has ${r} of ${RANKS} ranks after ${n} days, with spoils from ${seen} realms. Wanted: one every five days at least up to 12, spoils from three realms after 45 days, and not nearly all of them before five months.`) }
+
+  if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, mine = STANCES.map(x => signOf(g, x.id)), v = view(g, [], today); add('Every stance has a signature move', n < 21 ? null : mine.every(Boolean), `${s.bot.name}, level ${v.level}, has ${mine.filter(Boolean).length} of 3 after ${n} days: ${mine.map(m => m?.name ?? 'none').join(', ')}. Wanted: all three within three weeks, and none of them gives Power.`) }
 
   // Three stances and their spells: a found weapon in each within two weeks, stars after a few weeks, and never everything at once.
   if (s) { const n = s.lines.at(-1)?.n ?? 0, v = view(s.s.game, [], today), arms = ARMS.filter(a => ITEM[s.s.game.worn[a] ?? '']?.rarity !== 'poor').length, known = v.spells.filter(x => x.known), stars = known.reduce((a, x) => a + x.stars, 0), p = Object.values(v.stances).map(x => x.power), most = 2.5 * (1 + T.artifact.own * Math.min(1, (v.artifact?.level ?? 0) / T.artifact.tree)) * (1 + lent(s.s.game, 'own')) /* an artifact weapon is meant to lift its own stance by that much */; add('Every stance grows', n < 14 ? null : arms === 3 && known.length >= 5 && (n < 30 || stars >= known.length) && (n > 120 || stars < 90) && Math.max(...p) / Math.min(...p) < most, `${s.bot.name} has ${arms} real weapons, ${known.length} of ${v.spells.length} spells with ${stars} stars and ${v.scrolls} scrolls left after ${n} days. The strongest stance has ${times(Math.max(...p) / Math.min(...p))} the power of the weakest. Wanted: three weapons and five spells in two weeks, a star for each in a month, all within ${times(most)}: a better weapon arrives in one stance before the others, and an artifact weapon makes its own stance stronger.`) }

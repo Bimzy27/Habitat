@@ -78,10 +78,12 @@ export const pointsLeft = (g: Game, level: number) => Math.max(0, level - 1 + gi
 export const reached = (g: Has, id: string) => { const t = TALENT[id]; return !!t && inPath(g, t.path) >= t.tier * ROW && (!t.after || rank(g, t.after) > 0) }
 export const canLearn = (g: Game, id: string, level: number) => reached(g, id) && rank(g, id) < TALENT[id].max && pointsLeft(g, level) > 0
 export const learn = (g: Game, id: string, level: number): Game => canLearn(g, id, level) ? { ...g, talents: { ...g.talents, [id]: rank(g, id) + 1 } } : g
+/** What fits his signature move less: whoever goes for bosses leaves what is best against many for last, and the other way round. */
+const against = (g: Pick<Game, 'sign'>, p: Path, t: Talent) => { const goal = g.sign?.[p.id]?.id.split('-')[1]; return !!goal && bestFor(t) === (goal === 'giant' ? 'crowd' : 'long') }
 /** For anyone who would rather not choose: fills the trees in turn, so no stance is left behind. An artifact weapon helps the other two along, so then its own tree comes first (tested). */
 export function learnAll(g: Game, level: number, most = 999): Game {
   const own = stanceOf(g), left = (p: Path) => p.id === own ? -1 : inPath(g, p)
-  for (let i = 0; i < most; i++) { const p = [...PATHS].sort((a, b) => left(a) - left(b)).find(p => p.talents.some(t => canLearn(g, t.id, level))); if (!p) break; const t = p.talents.filter(t => canLearn(g, t.id, level)).sort((a, b) => b.tier - a.tier || rank(g, a.id) - rank(g, b.id))[0]; g = learn(g, t.id, level) }
+  for (let i = 0; i < most; i++) { const p = [...PATHS].sort((a, b) => left(a) - left(b)).find(p => p.talents.some(t => canLearn(g, t.id, level))); if (!p) break; const t = p.talents.filter(t => canLearn(g, t.id, level)).sort((a, b) => b.tier - a.tier || +against(g, p, a) - +against(g, p, b) || rank(g, a.id) - rank(g, b.id))[0]; g = learn(g, t.id, level) }
   return g
 }
 export const forget = (g: Game): Game => spent(g) ? { ...g, talents: {} } : g

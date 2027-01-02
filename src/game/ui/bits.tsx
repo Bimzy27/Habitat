@@ -30,8 +30,9 @@ export function ItemIcon({ id, size = 64, hidden }: { id: string; size?: number;
   }, [id, size, art])
   return <canvas ref={ref} className={'item' + (hidden ? ' shade' : '')} style={{ width: size, height: size }} aria-hidden />
 }
-/** The hero standing, breathing, cape moving. stance: which of his weapons he holds, or else the finest. */
-export function Portrait({ worn: all, stance, race, realm, tier, shot, motion, label, className, cheer = 0 }: { worn: Look; stance?: StanceId; race?: string; realm: number; tier: number; shot?: [number, number, number]; motion: boolean; label: string; className?: string; cheer?: number }) {
+/** The hero standing, breathing, cape moving. He fills the picture whatever his size: only in the fight somebody small is small.
+    stance: which of his weapons he holds, or else the finest. part: a part of him from close by, see stand() in art/index.js. floor: how far down he stands. */
+export function Portrait({ worn: all, stance, race, realm, tier, part, floor, motion, label, className, cheer = 0 }: { worn: Look; stance?: StanceId; race?: string; realm: number; tier: number; part?: [number, number, number]; floor?: number; motion: boolean; label: string; className?: string; cheer?: number }) {
   const worn = held(all, stance ?? poses(all)), ref = useRef<HTMLCanvasElement>(null), art = useArt(), joy = useRef(false), had = useRef(cheer)
   // A change of cheer is a reason to celebrate. The figure may be rebuilt by the same change, so the wish waits for it.
   if (had.current !== cheer) { had.current = cheer; joy.current = true }
@@ -39,12 +40,12 @@ export function Portrait({ worn: all, stance, race, realm, tier, shot, motion, l
     const c = ref.current; if (!c || !art) return
     let over = false; const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches; let f: ReturnType<Art['stand']> | null = null, id = 0, last = 0, busy = 0, seen = true
     // A sheet has no size until it has opened, so wait for one.
-    const size = new ResizeObserver(() => { if (over) return; const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f?.dispose(); f = art.stand(c, { worn, race, realm, tier, shot }) }); art.dress(race, worn).then(() => { if (!over) size.observe(c) }, e => console.warn(e))
+    const size = new ResizeObserver(() => { if (over) return; const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f?.dispose(); f = art.stand(c, { worn, race, realm, tier, part, floor }) }); art.dress(race, worn).then(() => { if (!over) size.observe(c) }, e => console.warn(e))
     if (still) return () => { over = true; size.disconnect(); f?.dispose() }
     const sight = new IntersectionObserver(l => { seen = l[l.length - 1].isIntersecting }); sight.observe(c)
     const tick = (t: number) => { id = requestAnimationFrame(tick); if (!f || t - last < (busy > 0 ? 16 : 45) || document.hidden || !seen) return; if (joy.current) { joy.current = false; f.cheer(); busy = 1.6 } busy -= (t - last) / 1000; f.idle(Math.min(.08, (t - last) / 1000)); last = t; f.draw() }
     id = requestAnimationFrame(tick); return () => { over = true; cancelAnimationFrame(id); size.disconnect(); sight.disconnect(); f?.dispose() }
-  }, [art, JSON.stringify(worn), race, realm, tier, motion, shot?.join()])
+  }, [art, JSON.stringify(worn), race, realm, tier, motion, part?.join(), floor])
   return <canvas ref={ref} className={className} role="img" aria-label={label} />
 }
 const STILLS = import.meta.glob<string>('../../assets/realms/*.webp', { eager: true, import: 'default', query: '?url' })

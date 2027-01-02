@@ -24,6 +24,7 @@ import { Trove } from '/src/game/ui/trove.ts'
 import { layers } from '/src/game/ui/chest.ts'
 import * as ART from '/src/game/art/index.js'
 import { FOCUS } from '/src/game/ui/Items.tsx'
+import { faceOf } from '/src/game/ui/Nameplate.tsx'
 import { heroCard } from '/src/game/ui/herocard.tsx'
 import { HUNTED, ITEMS as CHESTS, STARTER } from '/src/game/rules/items.ts'
 
@@ -62,6 +63,16 @@ const SHOWS = {
     document.head.append(Object.assign(document.createElement('base'), { href: '/' })) // the logo lies beside the app's own page
     await document.fonts.load("20px 'Lilita One'"); const p = { level: 1, power: 104, wave: 3, streak: 0, best: 0, renown: 100, place: null, joined: '', me: true, book: 0 }, set = n => { const { weapon, ...w } = SET(n); return w }
     for (const [race, side, realm, o] of [['human', 'dawn', 0, { name: 'Hero', worn: STARTER }], ['orc', 'maw', 5, { name: 'Bimzy', level: 48, power: 1284000, streak: 128, book: 50, worn: { ...set(5), weapon: 'runeblade', sigil: 'wolf-2', plate: 'herald' } }], ['elf', 'dawn', 4, { name: 'WWWWWWWWWWWWWWWW', level: 60, power: 98765432, streak: 1000, book: 100, worn: { ...set(4), ranged: 'bo-long', sigil: 'comet', plate: 'herald' } }], ['ogre', 'maw', 6, { name: 'Morwen_x', level: 31, power: 45210, streak: 7, book: 10, worn: { ...set(6), magic: 'st-moon' } }], ['dwarf', 'dawn', 1, { name: 'Dunna', level: 22, power: 9120, streak: 21, worn: { ...set(1), weapon: 'knight', off: 'of-kite' } }], ['goblin', 'maw', 3, { name: '', level: 9, power: 910, streak: 2, worn: { ...set(3) } }]]) { const c = await heroCard(ART, { ...p, race, side, ...o }, { named: !!o.name && o.name !== 'Hero', realm }); c.style.width = '640px'; document.body.append(c) }
+  },
+  /** The face on a nameplate, large and as small as it is there: every people bare, in rags and in each realm's set, then every helmet. Fails when something worn cannot be seen. */
+  faces: async () => {
+    const all = ['human', 'dwarf', 'elf', 'orc', 'goblin', 'ogre', 'stoneborn', 'whisker', 'thornwood', 'minotaur', 'troll', 'hollow'], read = c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+    const show = async (race, worn, show = true) => { const p = await faceOf(ART, race, undefined, worn); if (show) { const c = mk(132, 132), g = c.getContext('2d'); g.fillStyle = '#4d80d8'; g.beginPath(); g.arc(66, 66, 66, 0, 7); g.fill(); g.clip(); g.drawImage(p, 0, 0) } return read(p) }
+    for (const as of ['m', 'f']) for (const r of all) for (const w of [{}, STARTER, ...[0, 1, 2, 3, 4, 5, 6].map(SET)]) await show(r, { ...w, as })
+    // How much of the round frame a piece changes, in percent.
+    const gone = [], differs = (a, b) => { let n = 0, of = 0; for (let y = 0; y < 132; y++) for (let x = 0; x < 132; x++) if (Math.hypot(x - 66, y - 66) < 66) { const i = (y * 132 + x) * 4; of++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) + Math.abs(a[i + 3] - b[i + 3]) > 40) n++ } return n / of * 100 }
+    for (const r of PAIR) { const bare = await show(r, {}, false); for (const [slot, least] of [['head', 6], ['body', 4], ['shoulder', 2]]) for (const h of ITEMS.filter(i => i.slot === slot)) { const much = differs(bare, await show(r, { [slot]: h.id }, slot === 'head')); if (much < least) gone.push(`${h.id} on ${r} (${much.toFixed(1)}%)`) } }
+    if (gone.length) throw Error('Hardly to be seen on the nameplate: ' + gone.join(', '))
   },
   /** Every race, bare and in a full set. */
   heroes: async () => { for (const r of RACES) await stand(r, {}); for (const [i, r] of RACES.entries()) await stand(r, SET(i)) },

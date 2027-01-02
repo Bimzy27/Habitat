@@ -47,7 +47,7 @@ const fade = (g: Pen, c: string[], x0: number, y0: number, x1: number, y1: numbe
  */
 export async function heroCard(art: Art, p: Player, { named, realm }: { named: boolean; realm: number }): Promise<HTMLCanvasElement> {
   const cv = document.createElement('canvas'), { w: W, h: H } = CARD, side = SIDES[p.side], m = METAL[p.side], worn = held(p.worn, poses(p.worn)); cv.width = W; cv.height = H; const g = cv.getContext('2d')!
-  const [flag, crest, logo, face, flame, bolt, seal] = await Promise.all([picture(file(`banner-${p.side}`)), picture(file(`crest-${p.side}`)), picture('./logo.png'), faceOf(art, p.race, p.worn.as), sign(<Flame />, 200), sign(<Bolt />, 96), p.book ? picture(sealOf(p.book)) : null, art.dress(p.race, worn), document.fonts.load(`40px ${TITLE}`), document.fonts.load(`700 40px ${TEXT}`)])
+  const [flag, crest, logo, face, flame, bolt, seal] = await Promise.all([picture(file(`banner-${p.side}`)), picture(file(`crest-${p.side}`)), picture('./logo.png'), faceOf(art, p.race, undefined, p.worn), sign(<Flame />, 200), sign(<Bolt />, 96), p.book ? picture(sealOf(p.book)) : null, art.dress(p.race, worn), document.fonts.load(`40px ${TITLE}`), document.fonts.load(`700 40px ${TEXT}`)])
   g.imageSmoothingQuality = 'high'; await art.backdrop(cv, realm, { s: 3.6, feet: FEET })
   // The scenery steps back a little, so the hero is the brightest thing in it.
   g.fillStyle = 'rgb(8 12 32 / .22)'; g.fillRect(0, 0, W, H)

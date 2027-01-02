@@ -25,7 +25,7 @@ export function framesOf(stops: Stop[], from: number): Frame[] {
   for (const [n, s] of stops.entries()) {
     const ms = (slow: number, fast: number) => n ? fast : slow // the first one takes its time
     for (let i = 1; i <= 3; i++) { const wave = Math.round(at + (s.wave - at) * i / 3); if (!isBoss(wave) && wave > at) out.push({ wave, part: .5, ms: ms(190, 110) }) }
-    for (let i = 0; i <= 7; i++) out.push({ wave: s.wave, part: 0, foe: 1 - i / 8, ms: ms(280, 130) })
+    for (let i = 0; i <= 7; i++) out.push({ wave: s.wave, part: 0, foe: 1 - i / 8, ms: n === star ? 280 : ms(280, 130) }) // whoever is seen from close by has to have come all the way
     out.push({ wave: s.wave + 1, part: 0, ...(n === star && { near: true }), says: { what: s.fell ? 'fell' : 'retreats', name: bossAt(Math.ceil(s.wave / T.wave.perFall)) }, ms: ms(1250, 950) })
     for (const id of s.opens) out.push({ wave: s.wave + 1, part: .3, says: { what: 'opens', id }, ms: ms(1150, 850) })
     at = s.wave + 1

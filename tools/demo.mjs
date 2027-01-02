@@ -46,7 +46,7 @@ const tab = (name, then = 900) => tap(page.locator('nav').getByRole('button', { 
 /** A guide that opens by itself on the first visit. */
 const guide = async (ms = 1500) => { const g = page.locator('.pop'); await g.waitFor({ timeout: 1500 }).then(async () => { await wait(ms); await page.keyboard.press('Escape'); await g.waitFor({ state: 'detached' }); await wait(300) }, () => {}) }
 /** Waits until a chest has shown everything that was in it. */
-const unseal = async () => { await tap('Open the chest', 0); await page.locator('.trove.at-done').waitFor({ timeout: 25000 }); await wait(1500) }
+const unseal = async () => { await tap('Open the chest', 0); await page.locator('.trove.at-done').waitFor({ timeout: 25000 }); await wait(300); await page.locator('.donning').waitFor({ state: 'detached', timeout: 6000 }); await wait(1200) }
 
 // ---- the test lab, always off camera
 const lab = page.getByRole('dialog', { name: 'Test lab' }), tools = async (t, f) => { await page.locator('.lab-dock').dispatchEvent('click'); await lab.getByRole('radio', { name: t }).click(); await wait(200); await f(n => lab.getByRole('button', { name: n }).first().click()); await wait(200); await page.keyboard.press('Escape'); await lab.waitFor({ state: 'detached' }); await wait(300) }
@@ -70,7 +70,7 @@ const ACTS = [
     }],
     ['Calorie target', async () => { await top(); await type(page.locator('.welcome input').first(), '80'); await roam(260, 700); await tap(page.getByRole('button', { name: /^(Use this target|Skip for now)$/ }).last(), 300) }],
     ['Today, with the fight', async () => { await page.locator('.app').waitFor(); await wait(2200) }],
-    ['The hero’s chest', async () => { if (await button('Open chest').count()) { await tap('Open chest', 500); await unseal(); await tap('Wear it', 1200); await tap('Done', 900) } }],
+    ['The hero’s chest', async () => { if (await button('Open chest').count()) { await tap('Open chest', 500); await unseal(); if (await button('Wear it').count()) await tap('Wear it', 2200); await tap('Done', 900) } }],
     ['Finish the first habit', async () => { await tap(page.getByRole('checkbox', { name: 'Stretch' }), 500); await top(); await page.locator('.hurry').waitFor({ state: 'detached', timeout: 30000 }); await wait(700); await calm(true) }],
     ['Time a habit', async () => { await tap('Start the timer, Read', 1800); await tap('Pause the timer, Read', 700) }],
     ['Open the first chests', async () => { await tap(/Open \d+ chests?/, 500); await unseal(); if (await button('Open the next').count()) { await tap('Open the next', 300); await page.locator('.trove.at-done').waitFor({ timeout: 25000 }); await wait(1000) } await page.keyboard.press('Escape'); await wait(500) }],

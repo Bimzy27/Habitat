@@ -105,4 +105,4 @@ export function drawBar(f, g, T, poly) {
   const from = Math.ceil(b.left / part); for (let i = 0; i < n; i++) cell(i, 0, 0, 0, i < from); const f0 = b.off; if (f0) { const t = f0.t; for (let i = from; i < Math.ceil(f0.to / part); i++) { g.globalAlpha = a * clamp(1.9 - t * 1.6); cell(i, (i % 2 ? 26 : 44) * t, -60 * t + 210 * t * t, (i % 2 ? 1 : -1) * 1.9 * t, true); if (t < .12) { g.fillStyle = '#ffffff'; g.globalAlpha = a; const q = x + i * (each + gap); g.fillRect(q - 2, y - 3, each + 4, 22) } } } g.restore()
 }
 /** Words for a boss as it steps in. */
-export const title = (f, e) => f.stage?.name || tr(REALMS[e.realm ?? f.realm].boss)
+export const title = (f, e) => e.name || f.stage?.name || tr(REALMS[e.realm ?? f.realm].boss)

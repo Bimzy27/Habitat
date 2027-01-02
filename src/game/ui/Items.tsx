@@ -63,7 +63,9 @@ export function ItemButton({ g, item, pos, v, ...rest }: { g: Game; item?: Item;
 }
 /** The stance that shows an item: its own for a weapon, one with a free hand for a shield. */
 export const stanceFor = (i: Item, worn: Game['worn']) => STANCES.find(x => x.arm === i.slot)?.id ?? (i.slot === 'off' ? STANCES.find(x => !ITEM[worn[x.arm] ?? '']?.two)?.id : undefined)
-export const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { weapon: [1.75, -24, -46], ranged: [1.6, 0, -46], magic: [1.6, 0, -50], head: [3, -4, -62], body: [3, -2, -38], back: [2.2, -14, -44], shoulder: [3, -2, -44], legs: [3.2, 0, -20], feet: [3.4, 0, -14], waist: [3.4, 0, -30], hands: [3, 0, -32], wrist: [3, 0, -36], off: [2.4, 8, -40] }
+/** What shows on him, and which part of him to go close to. A weapon, a shield and a cape are as big as he is, so he is shown whole. */
+const SHOWN = (i: Item) => !['neck', 'ring', 'trinket'].includes(i.slot)
+export const FOCUS: Partial<Record<ItemSlot, [number, number, number]>> = { head: [3, -4, -62], body: [3, -2, -38], shoulder: [3, -2, -44], legs: [3.2, 0, -20], feet: [3.4, 0, -14], waist: [3.4, 0, -30], hands: [3, 0, -32], wrist: [3, 0, -36] }
 
 export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; item: Item; pos: Slot; v: View; onClose: () => void }) {
   const has = v.owned.has(item.id), at = slotsFor(item).find(k => g.worn[k] === item.id), n = forgeOf(g, item.id), cost = forgeCost(item, n, g), ore = oreCost(item, n, g), dug = stock(g, 'mine'), art = useArt(), need = levelFor('forge', n), wait = need !== null && v.level < need, show = wear(g, item.id, pos)
@@ -73,7 +75,7 @@ export function ItemSheet({ s, g, item, pos, v, onClose }: { s: State; g: Game; 
   </div>
   return <Sheet title={item.name} onClose={onClose} foot={foot}>
     <div className="game itemview" style={{ ...tint(art, v.realm), ['--r' as string]: RARITY[item.rarity].color }}>
-      {FOCUS[item.slot] ? <Portrait className="big-hero" worn={{ ...show.worn, as: g.as }} stance={stanceFor(item, show.worn)} race={g.race} realm={v.realm} tier={v.tier} shot={FOCUS[item.slot]} motion={s.settings.motion} label={tr('Your hero with {what}', { what: item.name })} cheer={n} /> : <div className="lone"><ItemIcon id={item.id} size={132} /></div>}
+      {SHOWN(item) ? <Portrait className="big-hero" worn={{ ...show.worn, as: g.as }} stance={stanceFor(item, show.worn)} race={g.race} realm={v.realm} tier={v.tier} part={FOCUS[item.slot]} motion={s.settings.motion} label={tr('Your hero with {what}', { what: item.name })} cheer={n} /> : <div className="lone"><ItemIcon id={item.id} size={132} /></div>}
       <PowerPop power={v.power} inside /><Tooltip item={item} g={g} level={v.level} />
       {has ? <>
         {!at && <Compare g={g} item={item} pos={pos} level={v.level} />}
@@ -110,6 +112,6 @@ export function BagList({ s, g, v }: { s: State; g: Game; v: View }) {
 export function PaperDoll({ s, g, v, stance, cheer, picked, onPick, onArtifact }: { s: State; g: Game; v: View; stance: StanceId; cheer: number; picked?: Slot | null; onPick?: (k: Slot) => void; onArtifact?: () => void }) {
   const [pos, setPos] = useState<Slot | null>(null)
   const cell = (k: Slot) => { const over = overlaid(v, k), i = ITEM[g.worn[k] ?? ''], busy = k === 'off' && bothBusy(g.worn), st = STANCES.find(x => x.arm === k); return <ItemButton g={g} item={over ? undefined : i} pos={k} v={v} key={k} aria-pressed={onPick && picked === k} className={i ? 'has' : ''} style={{ ['--r' as string]: over ? GLEAM : i ? RARITY[i.rarity].color : undefined }} onClick={() => (onPick ?? setPos)(k)} aria-label={`${SLOTS[k]}: ${over ? `${over.weapon.name}, ${tr('Artifact weapon')}` : i ? `${i.name}, ${RARITY[i.rarity].name}` : tr('empty')}${busy ? `, ${tr('both hands are on the weapon')}` : ''}`}><ItemIcon id={over ? `aw-${over.kind}-${over.form}` : i?.id ?? GHOST[itemSlot(k)]} size={40} hidden={!over && (!i || busy)} />{st && <span className="badge"><ItemIcon id={`stance-${st.id}`} size={20} /></span>}</ItemButton> }
-  return <><div className="doll"><div className="col">{DOLL.left.map(cell)}</div><Portrait className="big-hero" worn={lookOf(g)} stance={stance} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={cheer} shot={[1.4, -12, -58]} /><div className="col">{DOLL.right.map(cell)}</div><div className="low">{DOLL.low.map(cell)}</div></div>
+  return <><div className="doll"><div className="col">{DOLL.left.map(cell)}</div><Portrait className="big-hero" worn={lookOf(g)} stance={stance} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={cheer} /><div className="col">{DOLL.right.map(cell)}</div><div className="low">{DOLL.low.map(cell)}</div></div>
     {pos && <SlotSheet s={s} g={g} pos={pos} v={v} onClose={() => setPos(null)} onArtifact={onArtifact} />}</>
 }

@@ -24,8 +24,6 @@ import { pct, tr } from '../../lib/words'
 import './wardrobe.css'
 
 const OATH = '#ffd45c', colour = (id?: string) => id?.startsWith('aw-') ? GLEAM : id?.startsWith('oa-') ? OATH : id && ITEM[id] ? RARITY[ITEM[id].rarity].color : undefined
-/** Far enough away that a whole greatsword fits between the places. */
-const WHOLE: [number, number, number] = [1.42, 10, -66]
 /** The stance that shows a place: its own for a weapon, one that leaves the other hand free for a shield. */
 const stanceAt = (pos: Slot, g: Game): StanceId => { const look = lookOf(g); return STANCES.find(x => x.arm === pos)?.id ?? (pos === 'off' ? STANCES.find(x => !ITEM[look[x.arm] ?? '']?.two)?.id : undefined) ?? poses(look) }
 
@@ -39,7 +37,7 @@ export function Wardrobe({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }
   const { n, of } = collected(g, v.owned), mark = g.looks?.mark ?? 0
   return <>
     <section className="sheet-hero fitting">
-      <div className="doll" role="radiogroup" aria-label={tr('Wardrobe')}><div className="col">{SEEN.left.map(cell)}</div><Portrait className="big-hero" worn={lookOf(g)} stance={stanceAt(pos, g)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} cheer={cheer} shot={WHOLE} /><div className="col">{SEEN.right.map(cell)}</div><div className="low">{SEEN.low.map(cell)}</div></div>
+      <div className="doll" role="radiogroup" aria-label={tr('Wardrobe')}><div className="col">{SEEN.left.map(cell)}</div><Portrait className="big-hero" worn={lookOf(g)} stance={stanceAt(pos, g)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} cheer={cheer} /><div className="col">{SEEN.right.map(cell)}</div><div className="low">{SEEN.low.map(cell)}</div></div>
       {disguised(g) && <div className="prow"><PixelButton onClick={() => put(plain)}>{tr('Show what you wear')}</PixelButton></div>}
     </section>
     <section className="panel looks"><header><h2>{SLOTS[pos]}</h2><Ask say={tr('What a look does')} title={tr('Only how you look')} tip={<Gives list={[{ art: <ItemIcon id="layer-wardrobe" size={46} />, big: tr('Anything you found'), small: tr('can be shown over your gear') }, { art: <ItemIcon id="layer-gear" size={46} />, big: tr('Same Power'), small: tr('looks never change how strong you are') }]} />} /><small>{have.length}/{all.length}</small></header>
@@ -59,6 +57,6 @@ export function Wardrobe({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }
     {kit !== null && <Sheet title={tr('Outfit {n}', { n: kit + 1 })} onClose={() => setKit(null)} foot={<div className="game prow" style={tint(art, v.realm)}>
       {!inKit(g, kit) && <><PixelButton main onClick={() => { put(x => wearKit(x, kit)); setKit(null) }}>{tr('Wear it')}</PixelButton><PixelButton onClick={() => { play(x => keep(x, kit)); sfx('equip'); setKit(null); toast(tr('Outfit {n} kept', { n: kit + 1 })) }}>{tr('Replace with this look')}</PixelButton></>}
       {inKit(g, kit) && <PixelButton main onClick={() => setKit(null)}>{tr('Close')}</PixelButton>}</div>}>
-      <div className="game itemview" style={tint(art, v.realm)}><Portrait className="big-hero" worn={lookOf(wearKit(g, kit))} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Outfit {n}', { n: kit + 1 })} shot={WHOLE} /></div></Sheet>}
+      <div className="game itemview" style={tint(art, v.realm)}><Portrait className="big-hero" worn={lookOf(wearKit(g, kit))} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Outfit {n}', { n: kit + 1 })} /></div></Sheet>}
   </>
 }

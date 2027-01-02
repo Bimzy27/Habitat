@@ -34,7 +34,7 @@ const calm = on => page.evaluate(on => on ? localStorage.setItem('streakbound-ca
 await page.addInitScript(() => { if (/debug/.test(location.search)) localStorage.setItem('streakbound-calm', '1') })
 await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '.lab-dock { opacity: 0 !important; pointer-events: none !important }' }))))
 /** How long the film rests on what it shows: less when it runs over 3 minutes. */
-const PACE = .7
+const PACE = .42
 const reel = await film(page, `${CACHE}/reel`), wait = ms => page.waitForTimeout(ms > 350 ? ms * PACE : ms), button = (name, o) => page.getByRole('button', { name, ...o }).first(), dialog = () => page.getByRole('dialog').last()
 /** Goes to something as a person would: scroll there, look, tap. */
 const show = async (what, block = 'center') => { await what.waitFor(); if (await what.evaluate((e, block) => { const r = e.getBoundingClientRect(); if (block === 'center' && r.top > 60 && r.bottom < innerHeight - 90) return false; e.scrollIntoView({ block, behavior: 'smooth' }); return true }, block)) await wait(650) }

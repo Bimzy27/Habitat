@@ -113,7 +113,7 @@ class Fight extends Fx {
   }
   wound(w) { return this.calm ? 0 : wound(this, w) }
   /** He has something new on. */
-  worn() { close(this, 'hero', 1.5); this.halt = 1.3; this.atk = null; this.queue = []; this.c = stand(this); this.since = 9; this.ring('equip'); this.cheer(); return 1.6 }
+  newGear() { close(this, 'hero', 1.5); this.halt = 1.3; this.atk = null; this.queue = []; this.c = stand(this); this.since = 9; this.ring('equip'); this.cheer(); return 1.6 }
   levelup(text, sub) { super.levelup(text, sub); close(this, 'hero', 1.45); if (this.lens) { this.atk = null; this.queue = []; this.c = stand(this); this.since = 9; this.halt = 1.1 } return 1.7 }
   calmly() { calm(this) }
   get acting() { return busy(this) }

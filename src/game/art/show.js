@@ -44,7 +44,7 @@ export class Show {
     let deaf = 0; if (typeof window === 'undefined') this.guard = setInterval(() => { deaf = this.seen ? deaf + 1 : 0; if (deaf >= 8) { deaf = 0; this.told?.('stuck') } }, 100)
     const tick = t => {
       this.id = requestAnimationFrame(tick); deaf = 0; if (!this.seen) { last = t; return }
-      if (wait <= 0 && this.queue.length && !f.wipe && !f.acting && !f.lies && !(this.fit && this.queue[0][0] === 'worn')) { const [name, a] = this.queue.shift(); wait = f[name](...a) || 1.25; busy = Math.max(3, wait + .5) } if (f.lens) busy = Math.max(busy, .3)
+      if (wait <= 0 && this.queue.length && !f.wipe && !f.acting && !f.lies && !(this.fit && this.queue[0][0] === 'newGear')) { const [name, a] = this.queue.shift(); wait = f[name](...a) || 1.25; busy = Math.max(3, wait + .5) } if (f.lens) busy = Math.max(busy, .3)
       // The page waits with whatever it wants to say until the blow and the camera are done. A banner may go on behind it.
       const acts = !!(this.striking || f.lens?.said); if (acts !== !!this.acts) { this.acts = acts; this.told?.('acting', acts ? '1' : '') }
       // Other gear is put on once he can run in it, or he would stand frozen until the first pictures of it are there.

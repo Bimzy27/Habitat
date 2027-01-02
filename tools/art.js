@@ -98,6 +98,17 @@ const SHOWS = {
       const body = part('body'), head = part('head'); let y = 0, on = []; while (y < 399 && !on.length) { y++; on = [...Array(400).keys()].filter(x => body(x, y)) } on = [...Array(400).keys()].filter(x => body(x, y + 3)); const under = on.filter(x => head(x, y + 3)).length / on.length; if (!on.length || under < .6) wrong.push(`${who} (${pose} ${Object.values(job)[0]}): only ${Math.round(under * 100)}% of the neck is under the head`) }
     Rig.prototype.wear = all; if (wrong.length) throw Error(wrong.join('\n'))
   },
+  /** How well each head is joined to its body: every moment of running and of every move, bare. Lists how many units of air are between head and body, or how narrow the place is where they touch. */
+  necks: async () => {
+    const all = Rig.prototype.wear, out = []; let only = null; Rig.prototype.wear = function (l, n) { all.call(this, l, !only || only.some(o => l.startsWith(o)) ? n : '') }
+    const jobs = [...[0, .25, .5, .75].map(u => ['breath', { u }]), ...[0, .15, .3, .45, .6, .8].map(u => ['steps', { u }]), ...['chop', 'rise', 'sweep', 'back', 'spin', 'thrust', 'slam', 'launch', 'flip', 'dash', 'drag', 'toss', 'bash', 'wave'].flatMap(n => [.15, .3, .45, .6, .8].map(t => ['move', { n, t }]))], GEARS = [{}, STARTER, SET(0), SET(3), SET(5)]
+    for (const who of Object.keys(HEROES).filter(h => h !== 'guard')) for (const [gi, set] of GEARS.entries()) { const gear = { ...set, head: undefined, back: undefined, shoulder: undefined, neck: undefined }; await need(heroPieces(who, gear)); let gap = 0, thin = 0, worst = ['', 99], list = []
+      for (const [pose, job] of jobs) { const f = new Poser(); Object.assign(f, { hero: who, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); const shot = o => { only = o; const c = new OffscreenCanvas(360, 360), g = f.g = c.getContext('2d', { willReadFrequently: true }); f[pose](job); const p = f.pose(); g.setTransform(2, 0, 0, 2, 180 - p.hd[0] * 2, 180 - p.hd[1] * 2); f.man(p); return g.getImageData(0, 0, 360, 360).data }
+        const h = shot(['head']), b = shot(['body', 'chest']); let wide = 0, air = 99; for (let x = 0; x < 360; x++) { let lo = -1; for (let y = 359; y >= 0; y--) if (h[(y * 360 + x) * 4 + 3] > 128) { lo = y; break } if (lo < 0) continue; let hi = -1; for (let y = 0; y < 360; y++) if (b[(y * 360 + x) * 4 + 3] > 128) { hi = y; break } if (hi < 0) continue; const d = (hi - lo) / 2; air = Math.min(air, d); if (d <= -1) wide += .5 }
+        if (air > 0) gap++; else if (wide < 9) thin++; const score = air > 0 ? -air : wide; if (score < worst[1]) worst = [`${job.n ?? pose} ${job.t ?? job.u}`, score]; list.push(wide) }
+      list.sort((a, b) => a - b); out.push(`${who.padEnd(10)} gear ${gi}: apart ${gap}, hanging by a corner ${thin} of ${jobs.length}; usual width ${list[list.length >> 1]}, worst ${worst[1].toFixed(1)} in ${worst[0]}`) }
+    Rig.prototype.wear = all; console.log(out.join('\n'))
+  },
   /** Everybody as the page Gear shows him, then the parts an item is shown on. Fails when somebody small looks small there, or a weapon is cut off. */
   fills: async () => {
     const wrong = [], far = new Set(), body = ({ weapon, off, ...w }) => w, KITS = { rags: STARTER, sword: SET(5), bow: { ...body(SET(1)), weapon: 'bo-long' }, staff: { ...body(SET(3)), weapon: 'aw-staff-4' }, axe: { ...body(SET(2)), weapon: 'aw-axe-4' } }

@@ -67,13 +67,13 @@ const image = n => {
 const LINE = '#0b0810'
 /* The peoples. n: the name of their pieces. hat: how the plain head that helmets are painted on is moved and stretched to become this one's skull.
    w: how much wider gear is on them. wrist: where the hand ends. Everyone is bare but for plain underwear: only gear adds clothes. */
-const HUMAN = { n: 'human', hat: [0, 0, 1, 1], w: 1, wrist: 8.5 }
+const HUMAN = { n: 'human', hat: [0, 0, 1, 1], w: 1, wrist: 8.5, hx: 1, hy: 2.5 }
 export const WHO = {
-  wanderer: HUMAN, guard: HUMAN, dwarf: { n: 'dwarf', hat: [.05, 0, 1.03, 1], w: 1.12, wrist: 9.6, hx: -.7, hy: -1, skull: .95 }, elf: { n: 'elf', hat: [-.2, 0, .98, 1], w: .97, wrist: 8.2, hx: -.2, hy: -.6, skull: .96 },
-  orc: { n: 'orc', hat: [7, -3, 1.36, 1.2], w: 1.1, wrist: 9.3, up: 6, hx: -1.9, hy: 1.4, skull: .87 }, goblin: { n: 'goblin', hat: [-.4, -.3, .95, 1.02], w: .9, wrist: 7.5, up: -5.5, hx: -.1, hy: .2, skull: .98 }, darkelf: { n: 'darkelf', hat: [-.4, .2, .95, .99], w: .93, wrist: 7.8, hips: .74, hx: -.6, hy: 2.2, skull: .95 }
+  wanderer: HUMAN, guard: HUMAN, dwarf: { n: 'dwarf', hat: [.05, 0, 1.03, 1], w: 1.12, wrist: 9.6, hx: -.7, hy: -1, skull: .95 }, elf: { n: 'elf', hat: [-.2, 0, .98, 1], w: .97, wrist: 8.2, hx: .8, hy: 2.4, skull: .96 },
+  orc: { n: 'orc', hat: [7, -3, 1.36, 1.2], w: 1.1, wrist: 9.3, up: 6, hx: -2.4, hy: 2.2, skull: .87 }, goblin: { n: 'goblin', hat: [-.4, -.3, .95, 1.02], w: .9, wrist: 7.5, up: -5.5, hx: 1.4, hy: 2.2, skull: .98 }, darkelf: { n: 'darkelf', hat: [-.4, .2, .95, .99], w: .93, wrist: 7.8, hips: .74, hx: .9, hy: 5.7, skull: .95 }
 }
 /* The other one of each people: a head and a chest of their own, and the arms, legs, hands and ears (of) of the first. */
-const OTHER = { wanderer: { w: .95, hips: .8, hx: -1.3, hy: -2.7, skull: .93 }, dwarf: { w: 1.08, hips: 1, hx: -.4, hy: -.4, skull: .93 }, elf: { w: .93, hips: .75, hx: -.9, hy: -1.3, skull: .9 }, orc: { w: 1.05, hips: .78, hx: -2.7, hy: -.7, skull: .84 }, goblin: { w: .87, hips: .71, hx: -1.2, hy: -2.6, skull: .9 }, darkelf: { w: .98, hips: .68, hx: -1.3, hy: -4.3, skull: .85 } }
+const OTHER = { wanderer: { w: .95, hips: .8, hx: .7, hy: .8, skull: .93 }, dwarf: { w: 1.08, hips: 1, hx: -.4, hy: -.4, skull: .93 }, elf: { w: .93, hips: .75, hx: .6, hy: 2.2, skull: .9 }, orc: { w: 1.05, hips: .78, hx: -3.7, hy: 1.3, skull: .84 }, goblin: { w: .87, hips: .71, hx: .3, hy: .4, skull: .9 }, darkelf: { w: .98, hips: .68, hx: -.3, hy: -.8, skull: .85 } }
 for (const k in OTHER) WHO[k + '2'] = { ...WHO[k], ...OTHER[k], n: WHO[k].n + '2', of: WHO[k].n }
 /** Whose arms, legs, hands and ears he has. */
 const limbs = me => me.of || me.n
@@ -83,11 +83,11 @@ const limbs = me => me.of || me.n
    -ear is what lies over a helmet all the same: a muzzle, a beak, a beard. They have one way to close a hand round a handle. */
 const own = (n, w, o) => { WHO[n] = { ...HUMAN, over: true, n, w, ...o } }
 own('mino', 1.35, { hips: .86, cw: 1.55, ch: 1.2, arm: 14, leg: 11.8, wrist: 9.6, hx: 2.1, hy: -2.9, skull: .93 }); own('mino2', 1.12, { hips: .79, cw: 1.18, ch: 1.06, arm: 12.8, leg: 12, wrist: 8.8, hx: 1.8, hy: -2.3, skull: .92 })
-own('stone', 1.42, { hips: .75, cw: 1.66, ch: 1.16, arm: 14.5, leg: 8.3, wrist: 10, hx: .9, hy: -1.4, skull: .96 }); own('stone2', 1.15, { hips: .7, cw: 1.28, ch: 1.08, arm: 13, leg: 9.2, wrist: 9, hx: -.5, hy: -2.5, skull: .92 })
-own('thorn', .9, { hips: .7, cw: .94, ch: 1.08, arm: 15.5, leg: 16.2, hx: -.6, hy: -4.9, skull: .9 }); own('thorn2', .88, { hips: .8, cw: .92, ch: 1.06, arm: 15, leg: 16, wrist: 8, hx: -.6, hy: -3.8, skull: .9 })
-own('mouse', .88, { hips: .85, cw: .9, ch: .94, arm: 11, leg: 10.8, hx: -.8, hy: -2.5, skull: .96 }); own('mouse2', .84, { hips: .72, cw: .84, ch: .92, arm: 11, leg: 10.8, wrist: 8, hx: -.7, hy: -.3, skull: .94 })
-own('troll', 1.05, { hips: .85, cw: 1.12, ch: 1.1, arm: 18, leg: 15.8, wrist: 9, pad: 7, hx: -.6, hy: -9.1, skull: .98 }); own('troll2', .98, { hips: .82, cw: 1.02, ch: 1.06, arm: 17, leg: 15.8, hx: -.7, hy: -6, skull: .95 })
-own('hollow', .9, { cw: .98, ch: 1.08, arm: 12.4, leg: 12.4, hx: .2, hy: -.6, skull: .95 }); own('hollow2', .84, { hips: .6, cw: .88, ch: 1.04, arm: 12.2, leg: 12.4, wrist: 8, hx: -.4, hy: -2.5, skull: .94 })
+own('stone', 1.42, { hips: .75, cw: 1.66, ch: 1.16, arm: 14.5, leg: 8.3, wrist: 10, hx: .9, hy: -1.4, skull: .96 }); own('stone2', 1.15, { hips: .7, cw: 1.28, ch: 1.08, arm: 13, leg: 9.2, wrist: 9, hx: .5, hy: .5, skull: .92 })
+own('thorn', .9, { hips: .7, cw: .94, ch: 1.08, arm: 15.5, leg: 16.2, hx: -.6, hy: -4.9, skull: .9 }); own('thorn2', .88, { hips: .8, cw: .92, ch: 1.06, arm: 15, leg: 16, wrist: 8, hx: .9, hy: -.8, skull: .9 })
+own('mouse', .88, { hips: .85, cw: .9, ch: .94, arm: 11, leg: 10.8, hx: 1.2, hy: .5, skull: .96 }); own('mouse2', .84, { hips: .72, cw: .84, ch: .92, arm: 11, leg: 10.8, wrist: 8, hx: 1.3, hy: 2.2, skull: .94 })
+own('troll', 1.05, { hips: .85, cw: 1.12, ch: 1.1, arm: 18, leg: 15.8, wrist: 9, pad: 7, hx: -1.4, hy: -12.6, skull: .92 }); own('troll2', .98, { hips: .82, cw: 1.02, ch: 1.06, arm: 17, leg: 15.8, hx: -2.7, hy: -6.3, skull: .94 })
+own('hollow', .9, { cw: .98, ch: 1.08, arm: 12.4, leg: 12.4, hx: .2, hy: -.6, skull: .95 }); own('hollow2', .84, { hips: .6, cw: .88, ch: 1.04, arm: 12.2, leg: 12.4, wrist: 8, hx: -1.3, hy: -1.5, skull: .94 })
 /** The head that goes under this helmet, or under none. */
 const headOf = (me, hat) => { const flat = me.n + '-flat'; return me.n + (!hat ? '-head' : OPEN.has(hat) && T[flat] ? '-flat' : '-bald') }
 const names = (test, cut = 0) => Object.keys(T).filter(k => test.test(k)).map(k => k.slice(cut)), slot = s => Object.keys(ART).filter(k => ART[k].slot === s && T[k])

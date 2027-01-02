@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit } from './types'
-import { ribbon, streakOf } from './streaks'
+import { ribbon, streakOf, wanted } from './streaks'
 import { addDays, range, weekStart } from './dates'
 import { plan } from './nutrition'
 import { parseFood } from './parseFood'
 import { newer } from './update'
 import { isOurs } from './before'
-import { exportJson } from './store'
+import { blank, exportJson } from './store'
 import { WEB_APP } from './cloudConfig'
 
 const H = (schedule: Habit['schedule']): Habit => ({ id: 'h', name: 'H', icon: 'x', color: 1, schedule, target: 1, source: { kind: 'manual' }, created: '2026-01-01' })
@@ -92,4 +92,12 @@ describe('the name of the app', () => {
     expect([JSON.parse(exportJson()).app, 'habitat', 'other', undefined].map(isOurs)).toEqual([true, true, false, false])
   })
   it('knows the website', () => { expect(WEB_APP).toBe('https://streakbound.com/') })
+})
+
+describe('a weekly goal', () => {
+  it('is no longer asked for once it is reached, and comes back on Monday', () => {
+    const mon = weekStart('2027-01-06'), gym = { id: 'g', name: 'Gym', icon: 'gym', color: 1, schedule: { type: 'weekly', times: 2 }, target: 1, source: { kind: 'manual' }, created: addDays(mon, -30) } as Habit, s = (...days: number[]) => ({ ...blank(), habits: [gym], logs: Object.fromEntries(days.map(i => [addDays(mon, i), { g: 1 }])) })
+    expect(wanted(s(0), gym, addDays(mon, 1))).toBe(true); expect(wanted(s(0, 1), gym, addDays(mon, 1))).toBe(true); expect(wanted(s(0, 1), gym, addDays(mon, 2))).toBe(false); expect(wanted(s(0, 1), gym, addDays(mon, 7))).toBe(true)
+    expect(wanted({ ...s(0, 1), habits: [] }, { ...gym, schedule: { type: 'daily' } }, addDays(mon, 2))).toBe(true)
+  })
 })

@@ -10,7 +10,7 @@ import { openAll, spend } from '../game/rules/lab'
 import { mark } from '../game/rules/book'
 import { seek } from '../game/rules/quests'
 import { discover } from '../game/rules/pets'
-import { buy, credit, dailyChests, lead, rescue, tokensOf, useShields } from '../game/rules/purse'
+import { buy, credit, dailyChests, lead, mend, rescue, tokensOf, useMend } from '../game/rules/purse'
 import { TUNING } from '../game/rules/tuning'
 import { ARTIFACTS, take } from '../game/rules/artifact'
 import { noteDeed } from '../game/rules/oath'
@@ -97,7 +97,7 @@ function visit(b: Bot, s: State, now: number): State {
   g = credit({ ...s, game: g }, day, now); g = noteDeed(mark(gather(seek(gather(discover(gather(g, day), () => streaksOf(s, day), now), day), () => streaksOf(s, day), now), day)))
   if (b.opens !== 'never') { g = openAll(g, streaksOf(s, day), day, now); for (const r of dailyChests(g, d => deedsOn(s, d), day)) g = open(g, r, now) }
   // The store: a streak that broke is saved while there are shields for it, and gems buy the next one.
-  const lost = rescue({ ...s, game: g }, day); if (lost) g = useShields(g, lost.days); if (TUNING.shop && b.spends !== 'never' && !tokensOf(g, 'shield')) g = buy(g, 'shield', `${b.id}-${now}`, now)
+  const lost = rescue({ ...s, game: g }, day); if (lost) { const m = mend({ ...s, game: g }, lost, day); if (m) g = useMend(g, m) } if (TUNING.shop && b.spends !== 'never' && !tokensOf(g, 'shield')) g = buy(g, 'shield', `${b.id}-${now}`, now)
   if (b.spends !== 'never') g = delve(g, lead({ ...s, game: g }, day), day, now)
   if (isOpen(g, 'artifact') && !g.artifact && b.spends !== 'never') g = take(gather(g, day), b.artifact ?? ARTIFACTS[Math.floor(luck(b.id, 'artifact') * 3)].id, now)
   if (b.spends === 'gear') g = wearBest(g, day); else if (b.spends !== 'never') g = spend(g, day, now)

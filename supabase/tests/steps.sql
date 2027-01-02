@@ -1,0 +1,9 @@
+-- How far new players come: sums of known words, and nobody reads them through the app.
+set request.uid = ''; set role anon; select t.fails('select * from private.steps', 'permission denied'), t.fails('select * from private.funnel', 'permission denied'), t.fails('select public.count_steps(''toaster'', (now() at time zone ''utc'')::date, array[''open''])', 'steps_platform_check'), t.fails('select public.count_steps(''web'', (now() at time zone ''utc'')::date, array[''weight''])', 'steps_step_check');
+select public.count_steps('web', current_date - 9, array['open']), public.count_steps('web', (now() at time zone 'utc')::date, array[]::text[]), public.count_steps('web', (now() at time zone 'utc')::date, null), public.count_steps('web', (now() at time zone 'utc')::date, array_fill('open'::text, array[14])); reset role;
+select t.is('an old day, nothing and too much are left out', count(*), 0::bigint) from private.steps;
+set role anon; select public.count_steps('web', (now() at time zone 'utc')::date, array['open', 'hero', 'hero']), public.count_steps('web', (now() at time zone 'utc')::date, array['open']), public.count_steps('ios', (now() at time zone 'utc')::date, array['open', 'tick7']); reset role;
+set role grafana_reader; select t.is('one line for each platform', (select string_agg(platform || ' ' || opened || heroes || ticked || ticked_week_2, ', ' order by platform) from private.funnel), 'ios 1001, web 2100'); reset role;
+delete from private.steps; insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000c9') on conflict do nothing; insert into private.private_players (user_id) values ('00000000-0000-0000-0000-0000000000c9'); set role authenticated; set request.uid = '00000000-0000-0000-0000-0000000000c9';
+select public.count_steps('web', (now() at time zone 'utc')::date, array['open']); reset role; select t.is('whoever said no is not counted', count(*), 0::bigint) from private.steps;
+\echo All good (steps)

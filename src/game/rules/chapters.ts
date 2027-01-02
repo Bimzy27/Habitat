@@ -54,8 +54,9 @@ export const OTHERS: { id: Opens; name: string }[] = [{ id: 'hunt', name: tr('Be
 export const vowsAtOnce = (g: Game) => isOpen(g, 'twin') ? 2 : 1
 /** What a vow turns has to be open, or it is all price or all gain. */
 const NEEDS: Record<string, Opens> = { giants: 'relics', craft: 'mine', table: 'fish' }
-/** Up to three vows to choose from for a chapter. The same on every device, however often it is looked at. */
+/** Up to three vows to choose from for a chapter. The same on every device, however often it is looked at. None for the first one: starting over is enough to take in then. */
 export function offers(g: Game, climb: number): Vow[] {
+  if (climb < 2) return []
   const open = VOWS.filter(v => isOpen(g, v.id) && (!NEEDS[v.id] || isOpen(g, NEEDS[v.id]))), rnd = seed(`vow/${g.start}/${climb}`), order = new Map(open.map(v => [v.id, rnd()])), three = [...open].sort((a, b) => order.get(a.id)! - order.get(b.id)!).slice(0, 3)
   return open.length > 1 ? open.filter(v => three.includes(v)) : [] // one alone is no choice
 }

@@ -12,3 +12,5 @@ export const needs = (s: State, x: Extra) => x === 'weight' ? undefined : live(s
 export const offered = (s: State, x: Extra) => x !== 'workouts' || live(s).some(isWorkout) || s.workouts.length > 0
 /** Whether to show it. Until somebody has chosen, what was used before stays, so nobody loses sight of anything. */
 export const tracks = (s: State, x: Extra): boolean => !!needs(s, x) || offered(s, x) && (s.profile.tracks?.[x] ?? (x === 'food' ? s.foods.length > 0 : x === 'weight' ? s.weights.length > 0 : true))
+/** The calm view: Today is a plain list of habits. The game goes on without it and stays behind its own tab. */
+export const isCalm = (s: State) => !!s.profile.calm

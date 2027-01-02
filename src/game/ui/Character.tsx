@@ -5,9 +5,9 @@ import { STANCE, type StanceId } from '../rules/stances'
 import { Stances } from './Stances'
 import { BUILDS_UP, FROM, REALMS } from '../rules/items'
 import type { Kind, View } from '../rules/types'
-import { low, num, pct, tr } from '../../lib/words'
+import { low, num, pct, short, tr } from '../../lib/words'
 
-const n0 = (n: number) => num(n, n >= 100 ? 0 : 1), a = (n: number) => num(n)
+const n0 = (n: number) => n >= 1e5 ? short(n) : num(n, n >= 100 ? 0 : 1), a = (n: number) => short(n)
 type Row = [name: string, value: string, says: string]
 const KIDS = (k: Attr) => (Object.keys(BUILDS_UP) as Kind[]).filter(x => BUILDS_UP[x] === k).map(x => low(FROM[x])).join(', ')
 

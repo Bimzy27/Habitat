@@ -38,7 +38,7 @@ const SCREENS = {
 async function open(people, profile, wave, view, flags = 'none') {
   const c = await b.newContext({ ...view, serviceWorkers: 'block', locale: 'en-US' }), p = await c.newPage(); p.setDefaultTimeout(25000)
   p.on('pageerror', e => { bad++; console.log('error on the page:', e.message) }); await p.route(/api\.github\.com|supabase\.co|grafana\.net/, r => r.abort())
-  await p.addInitScript(f => localStorage.setItem('streakbound-flags', f), flags)
+  await p.addInitScript(f => { localStorage.setItem('streakbound-flags', f); localStorage.setItem('streakbound-calm', '1') }, flags)
   await p.goto(url + '?debug'); await p.getByRole('combobox', { name: 'People' }).selectOption(people); await Promise.all([p.waitForEvent('load'), p.getByRole('button', { name: 'Load ' + profile, exact: true }).click()]); await wait(3000)
   // No other app's name in a picture, and a boss to fight where one is asked for.
   if (profile !== 'First start') { await p.evaluate(wave => new Promise(done => { const o = indexedDB.open('streakbound-lab'); o.onsuccess = () => { const t = o.result.transaction('kv', 'readwrite'), k = t.objectStore('kv'), q = k.get('state'); q.onsuccess = () => { const s = q.result; for (const h of s.habits) if (/Bend/.test(h.name)) h.name = 'Stretch'; if (wave) s.game.run = { wave, part: 0 }; k.put(s, 'state') }; t.oncomplete = done } }), wave); await p.reload(); await p.locator('nav').first().waitFor(); await wait(4000) }

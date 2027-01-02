@@ -14,7 +14,7 @@ const crew = (g: Game) => gather(g, DAY), look = (g: Game, s = none) => discover
 describe('finding pets', () => {
   it('starts with none, and changes nothing until a deed is done', () => { const g = hero(); expect(look(g)).toBe(g); expect(view(g, [], DAY).pal).toBeNull(); expect(treatsOf(crew(g))).toBe(0) })
   it('finds one for a streak of days or weeks', () => {
-    expect(has(look(hero(), run(6)))).toEqual([]); expect(has(look(hero(), run(7)))).toEqual(['boar']); expect(has(look(hero(), run(2, 'week')))).toEqual(['boar'])
+    expect(has(look(hero(), run(2)))).toEqual([]); expect(has(look(hero(), run(3)))).toEqual(['boar']); expect(has(look(hero(), run(1, 'week')))).toEqual(['boar'])
     expect(has(look(hero(), run(4, 'week')))).toEqual(['boar']); expect(has(look(hero(), run(5, 'week')))).toEqual(['boar', 'tortoise']); expect(has(look(hero(), run(30)))).toEqual(['boar', 'tortoise'])
   })
   it('finds the raven when the boss has fallen, not on reaching it', () => { const at = P.ravenFalls * T.wave.perFall; expect(has(look(hero({ run: { wave: at, part: .9 } })))).toEqual([]); expect(has(look(hero({ run: { wave: at + 1, part: 0 } })))).toEqual(['raven']) })

@@ -16,6 +16,7 @@ import type { Game } from '../rules/types'
 import { Bar, ItemIcon, PixelButton } from './bits'
 import { play } from './useGame'
 import { num, tr } from '../../lib/words'
+import { askTurn } from '../../lib/turn'
 
 /** Whether packs can be bought here at all. Until the store is open and payments work, nothing about them is said anywhere. */
 const OPEN = !!till && shown('store')
@@ -36,7 +37,7 @@ export function PackNews({ s, go }: { s: State; go: Go }) {
   // What was paid for on another phone, or before starting over, is brought back.
   useEffect(() => { if (OPEN) till!.owned().then(l => { const n = deliver(get().game, l, Date.now()); if (n !== get().game) play(g => deliver(g, l, Date.now())) }, e => fault('packs', e)) }, [])
   // It waits its turn: never on top of a chest, a report or anything else that is open.
-  useEffect(() => { if (!due || open) return; const h = setInterval(() => { if (document.hidden || document.querySelector('dialog[open], .trove')) return; setOpen(true); set(x => ({ ...x, game: tell(x.game, Date.now()) })) }, 1200); return () => clearInterval(h) }, [due, open])
+  useEffect(() => { if (!due || open) return; return askTurn('packs', () => { setOpen(true); set(x => ({ ...x, game: tell(x.game, Date.now()) })) }) }, [due, open])
   if (!open) return null
   const n = tierOf(s.game), close = () => setOpen(false)
   return <Sheet title={tr('Supporter packs')} onClose={close} foot={<div className="game prow"><PixelButton onClick={() => { close(); go('store') }}>{tr('Have a look')}</PixelButton><PixelButton main onClick={close}>{tr('Carry on')}</PixelButton></div>}>

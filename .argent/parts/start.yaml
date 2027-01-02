@@ -9,7 +9,7 @@ steps:
       - tap: { text: { equals: Create your hero } }
       - await: { visible: { text: { equals: Create a human } }, timeout: 45000 }
       - tap: { text: { equals: Create a human } }
-      - await: { visible: { text: Locked once you begin }, timeout: 45000 }
+      - await: { visible: { text: { matches: 'Locked once you begin|Ready to fight' } }, timeout: 45000 }
       - tap: { text: { equals: Fight as a human } }
       - await: { visible: { text: What do you want to keep up }, timeout: 45000 }
   # Since 1.35 nothing is ticked ahead: each habit is picked and added. Older versions, which an update starts from, begin with three.
@@ -24,6 +24,12 @@ steps:
       - await: { visible: { text: { equals: Add habit } }, timeout: 45000 }
       - tap: { text: { equals: Add habit } }
       - await: { hidden: { text: { equals: Add habit } }, timeout: 45000 }
+      # Since January 2027 the first habit asks when it will be done.
+      - wait: 2000
+      - when: { visible: { text: When will you do it? } }
+        steps:
+          - tap: { text: { equals: Right now } }
+          - await: { hidden: { text: When will you do it? }, timeout: 45000 }
       - scroll-to: { target: { text: { equals: Walk } } }
       - tap: { text: { equals: Walk } }
       - await: { visible: { text: { equals: Add habit } }, timeout: 45000 }
@@ -45,6 +51,6 @@ steps:
   - when: { visible: { text: Create your hero } }
     steps:
       - tap: { text: { equals: Create a human } }
-      - await: { visible: { text: Locked once you begin }, timeout: 45000 }
+      - await: { visible: { text: { matches: 'Locked once you begin|Ready to fight' } }, timeout: 45000 }
       - tap: { text: { equals: Fight as a human } }
   - await: { visible: { text: 0 of 3 habits done }, timeout: 60000 }

@@ -1,8 +1,8 @@
 Short description:
-Gerçek alışkanlıklar edin. Her biri kahramanını güçlendirir. Idle fantastik RPG.
+Alışkanlıkların kahramanının gücü. Alışkanlık takibi ve idle RPG bir arada.
 
 Full description:
-Gücün kaynağı alışkanlıkların.
+Alışkanlıkların kahramanının gücüdür.
 
 Streakbound, gerçek hayatla çalışan fantastik bir idle RPG. Kahramanın dalga dalga düşmanla kendi başına savaşır. Tamamladığın her alışkanlık bir büyü başlatır, sandıkları doldurur ve kahramanını ileri taşır.
 
@@ -12,16 +12,22 @@ Paçavralar içinde, tahta bir sopayla başlarsın. Dolu günler daha iyi sandı
 TARAFINI SEÇ
 Cüceden minotora on iki halktan biriyle Yılmayanlar'a ya da Amansızlar'a katıl. Yakın dövüş, menzilli ve büyü silahını yanında taşı; kahramanın her düşmanın zayıf olduğu silahı eline alır.
 
+YOLDAŞLAR VE ZİNDANLAR
+Serini sürdür, vahşi yoldaşlar sana katılsın; her biri kendi yoluyla yardım eder. Bazıları sen bulana kadar sır olarak kalır. Seriler zindanları da açar: üç oda, ardından haftanın boss'u. Onu bütün tarafınla birlikte yıpratırsın.
+
+KLANLAR VE ARKADAŞLAR
+Bir klan kur. Klanın her hafta başka bir klanla savaşır ve sonucu üyelerin alışkanlıkları belirler. Arkadaş ekle, haftalarının nasıl geçtiğini gör ve yalnızca seçtiğin alışkanlıkları paylaş.
+
 HAYATINA UYAN ALIŞKANLIKLAR
 İstediğin alışkanlığı oluştur: günlük veya haftalık hedefler, seriler, hatırlatıcılar ve sana bir şey kaybettirmeyen dinlenme günleri. Elle işaretle ya da seçtiğin uygulamada geçen süreyi telefonun saysın.
 
 İSTERSEN YEMEK VE VÜCUT
-Öğünlerini yazarak, konuşarak veya fotoğraf çekerek kaydet. Fotoğraf tahminleri kendi Claude veya Gemini anahtarını kullanır. Oyun az yemeyi veya aşırı antrenmanı asla ödüllendirmez.
+Öğünlerini yazarak veya konuşarak kaydet. Oyun az yemeyi veya aşırı antrenmanı asla ödüllendirmez.
 
 HEP YANINDA
 Ana ekran widget'ı savaşını ve alışkanlıklarını gösterir. Sen yokken maden kaz, odun kes, balık tut. Seçtiğin adla sıralamada yüksel ya da hiç katılma.
 
 VERİLERİN SENİN
-Reklam yok. Hesapsız çalışır. Aynı kahramanı her cihazda görmek için giriş yap, istediğin zaman her şeyi sil.
+Reklam yok. Parayla kazanmak yok. Hesapsız çalışır. Aynı kahramanı her cihazda görmek için giriş yap, istediğin zaman her şeyi sil.
 
 Streakbound tıbbi bir cihaz değildir; hiçbir durumu teşhis etmez, tedavi etmez veya önlemez. Kaloriler ve hedefler tahminidir. Tıbbi tavsiye için doktora veya diyetisyene danış.

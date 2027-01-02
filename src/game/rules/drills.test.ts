@@ -33,7 +33,7 @@ describe('the trainer', () => {
   it('listens to the vows', () => { for (const id of ['spells', 'might']) { const n = (vow: string[]) => learned({ train: { [id]: 10 }, vow }, TRACK[id]); expect(n(['hand'])).toBe(0); expect(n(['table'])).toBeCloseTo(n([]) / 2) } expect(train(hero(999, { vow: ['hand'] }), 'spells').train).toEqual({}) })
   it('loads a hero from before', () => { const g = fillGame({ start: D, train: { might: 4 } }); expect(g.train).toEqual({ might: 4 }); expect(learned(g, TRACK.master)).toBe(0) })
   it('is told on coming back, but not all of it to whoever just got the new version', () => {
-    const one = (at: number, open: string[]) => ({ at, start: D, climb: 0, wave: 50, gold: 0, level: 1, power: 1, trades: {}, stock: {}, study: {}, open, day: D, done: [] }) as Glimpse, now = one(9e6, ['gear', 'drill-might', 'drill-edge'])
-    expect(since(one(0, ['gear', 'drill-might']), now)?.opened).toEqual(['drill-edge']); expect(since(one(0, ['gear']), now)).toBeNull()
+    const one = (at: number, open: string[]) => ({ at, start: D, climb: 0, wave: 50, gold: 0, level: 1, power: 1, trades: {}, stock: {}, study: {}, open, v: 2, day: D, done: [] }) as Glimpse, now = one(9e6, ['gear', 'drill-might', 'drill-edge'])
+    expect(since(one(0, ['gear', 'drill-might']), now)?.opened).toEqual(['drill-edge']); expect(since({ ...one(0, ['gear']), v: undefined }, now)).toBeNull()
   })
 })

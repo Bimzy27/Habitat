@@ -1,8 +1,8 @@
 Short description:
-Buduj prawdziwe nawyki. Każdy wzmacnia twojego bohatera w idle RPG fantasy.
+Twoje nawyki to siła bohatera. Dziennik nawyków i idle RPG w jednym.
 
 Full description:
-Twoje nawyki są źródłem mocy.
+Twoje nawyki to siła twojego bohatera.
 
 Streakbound to idle RPG fantasy napędzane prawdziwym życiem. Twój bohater sam walczy fala po fali. Każdy ukończony nawyk wyzwala zaklęcie, napełnia skrzynie i prowadzi bohatera dalej.
 
@@ -12,16 +12,22 @@ Zaczynasz w łachmanach, z drewnianą pałką. Pełne dni przynoszą lepsze skrz
 WYBIERZ STRONĘ
 Dołącz do Niezłomnych lub Nieustępliwych jako jeden z dwunastu ludów, od krasnoluda po minotaura. Noś broń do walki wręcz, dystansową i magiczną, a twój bohater sięgnie po tę, na którą dany wróg jest słaby.
 
+ZWIERZAKI I LOCHY
+Utrzymuj serię, a dołączą do ciebie groźne zwierzaki. Każdy pomaga na swój sposób, a niektóre są tajemnicą, dopóki ich nie znajdziesz. Serie otwierają też lochy: trzy komnaty, a potem boss tygodnia, którego cała twoja strona osłabia wspólnie.
+
+KLANY I ZNAJOMI
+Załóż klan. Co tydzień staje on do bitwy z innym, a decydują nawyki członków. Dodawaj znajomych, patrz, jak mija im tydzień, i udostępniaj tylko te nawyki, które wybierzesz.
+
 NAWYKI NA TWOJĄ MIARĘ
 Stwórz dowolny nawyk z celem dziennym lub tygodniowym, seriami, przypomnieniami i dniami odpoczynku, które nic nie kosztują. Odhaczaj ręcznie albo pozwól telefonowi liczyć czas w wybranej aplikacji.
 
 JEDZENIE I CIAŁO, JEŚLI CHCESZ
-Zapisuj posiłki tekstem, głosem lub zdjęciem. Szacunki ze zdjęć używają twojego własnego klucza do Claude lub Gemini. Gra nigdy nie nagradza jedzenia zbyt mało ani trenowania zbyt dużo.
+Zapisuj posiłki tekstem lub głosem. Gra nigdy nie nagradza jedzenia zbyt mało ani trenowania zbyt dużo.
 
 ZAWSZE Z TOBĄ
 Widżet na ekranie głównym pokazuje walkę i nawyki. Kop, rąb i łów, gdy cię nie ma. Wspinaj się w rankingu pod wybraną nazwą albo trzymaj się od niego z daleka.
 
 TWOJE DANE SĄ TWOJE
-Bez reklam. Działa bez konta. Zaloguj się, by mieć tego samego bohatera na każdym urządzeniu, i usuń wszystko, kiedy chcesz.
+Bez reklam. Bez płacenia za wygraną. Działa bez konta. Zaloguj się, by mieć tego samego bohatera na każdym urządzeniu, i usuń wszystko, kiedy chcesz.
 
 Streakbound nie jest wyrobem medycznym i nie diagnozuje, nie leczy ani nie zapobiega żadnej chorobie. Kalorie i cele to szacunki. O poradę medyczną zapytaj lekarza lub dietetyka.

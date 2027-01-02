@@ -12,7 +12,7 @@ import { useArt } from './useGame'
 
 const FILE = 'streakbound-hero.jpg'
 /** The picture first, so nobody posts something they have not seen. Then the phone's own list of apps. */
-function Shown({ p, named, realm, onClose }: { p: Player; named: boolean; realm: number; onClose: () => void }) {
+export function Shown({ p, named, realm, onClose }: { p: Player; named: boolean; realm: number; onClose: () => void }) {
   // Taken once: the page behind it works everything out again each second, and the picture should not change while somebody looks at it.
   const art = useArt(), [who] = useState({ p, named, realm }), [pic, setPic] = useState<{ blob: Blob; url: string } | null>(null), [bad, setBad] = useState(false), [busy, setBusy] = useState(false)
   useEffect(() => {

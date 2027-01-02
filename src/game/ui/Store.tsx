@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { State } from '../../lib/types'
 import { addDays, fmt, today } from '../../lib/dates'
-import { labelled } from '../../lib/lab'
 import { uid } from '../../lib/store'
 import { Ask, Gives } from '../../components/Hint'
 import { Pick, Sheet, toast } from '../../components/ui'
-import { buy, canBuy, lead, pause, pauseDays, pausedTo, rescue, toBig, tokensOf, type Token, useShields } from '../rules/purse'
+import { askedOf, buy, canBuy, lead, pause, pauseDays, pausedTo, restingTo, toBig, tokensOf, type Token } from '../rules/purse'
 import { deedsOn } from '../rules/signals'
 import { TUNING as T } from '../rules/tuning'
 import type { Game, Reward, View } from '../rules/types'
@@ -17,15 +16,16 @@ import { play, useToday } from './useGame'
 import './store.css'
 import { spell, tr } from '../../lib/words'
 
-const name = (d: string) => d === today() ? tr('today') : d === addDays(today(), 1) ? tr('tomorrow') : d === addDays(today(), -1) ? tr('yesterday') : fmt(d, { weekday: 'long' })
-const until = (s: State) => { const p = pausedTo(s.game, today()); return p && (p.from > today() ? tr('Paused from {from} to {to}', { from: name(p.from), to: name(p.to) }) : tr('Paused until the end of {day}', { day: name(p.to) })) }
+export const dayName = (d: string) => d === today() ? tr('today') : d === addDays(today(), 1) ? tr('tomorrow') : d === addDays(today(), -1) ? tr('yesterday') : d > addDays(today(), 6) ? fmt(d, { day: 'numeric', month: 'long' }) : fmt(d, { weekday: 'long' })
+/** The pause or the planned rest that is running or comes next, in words. */
+export const until = (s: State) => { const p = pausedTo(s.game, today()), r = restingTo(s.game, today()); if (r && (!p || r.from < p.from)) return r.from > today() ? tr('Rest from {from} to {to}', { from: dayName(r.from), to: dayName(r.to) }) : tr('Resting until the end of {day}', { day: dayName(r.to) }); return p && (p.from > today() ? tr('Paused from {from} to {to}', { from: dayName(p.from), to: dayName(p.to) }) : tr('Paused until the end of {day}', { day: dayName(p.to) })) }
 /** What a habit's facts are made of. The fight moves every second and has no say in a streak. */
-const facts = (s: State) => [s.habits, s.logs, s.workouts, s.foods, s.daily, s.appUsage, s.game.guards, s.game.start, today()]
+export const habitFacts = (s: State) => [s.habits, s.logs, s.workouts, s.foods, s.daily, s.appUsage, s.game.guards, s.game.start, today()] as const
 
 /** Choosing when a pause starts, and what it does. The one place that spends one. */
 function PauseSheet({ s, onClose }: { s: State; onClose: () => void }) {
   const [from, setFrom] = useState<'0' | '1'>('0'), start = addDays(today(), +from), days = pauseDays(start)
-  return <Sheet title={tr('Pause your streaks')} onClose={onClose} foot={<div className="game"><PixelButton main onClick={() => { play(g => pause(g, start)); toast(tr('Your streaks are safe until the end of {day}', { day: name(days[days.length - 1]) })); onClose() }}><ItemIcon id="pause" size={30} />{tr('Use 1 pause')}</PixelButton></div>}>
+  return <Sheet title={tr('Pause your streaks')} onClose={onClose} foot={<div className="game"><PixelButton main onClick={() => { play(g => pause(g, start)); toast(tr('Your streaks are safe until the end of {day}', { day: dayName(days[days.length - 1]) })); onClose() }}><ItemIcon id="pause" size={30} />{tr('Use 1 pause')}</PixelButton></div>}>
     <Pick label={tr('Starts')} value={from} options={[{ v: '0', label: tr('From today') }, { v: '1', label: tr('From tomorrow') }]} onChange={setFrom} />
     <Gives list={days.map(d => ({ art: <ItemIcon id="pause" size={46} />, big: fmt(d, { weekday: 'short' }), small: fmt(d, { day: 'numeric', month: 'short' }) }))} />
     <p className="note">{tr('Nothing you miss on these days breaks a streak, and reminders stay quiet. Habits you do still count.')}</p>
@@ -38,8 +38,8 @@ export const Store = ({ g }: { g: Game }) => packsHere(g) ? <Packs g={g} /> : <d
 
 /** The daily chest, and what a streak earns to protect itself. What is on this page gives no Power, and a chest is never for sale. */
 export function Daily({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) {
-  const { daily } = useToday(s), [list, setList] = useState<Reward[] | null>(null), [ask, setAsk] = useState(false), long = useMemo(() => lead(s, today()), facts(s)), paused = until(s)
-  const asked = deedsOn(s, today()).filter(d => d.part >= 1 || !d.free), did = asked.filter(d => d.part >= 1).length, step = T.gems.every - toBig(g), got = !!g.loot[`daily-${today()}`]
+  const { daily } = useToday(s), [list, setList] = useState<Reward[] | null>(null), [ask, setAsk] = useState(false), long = useMemo(() => lead(s, today()), habitFacts(s)), paused = until(s)
+  const asked = askedOf(deedsOn(s, today())), did = asked.filter(d => d.part >= 1).length, step = T.gems.every - toBig(g), got = !!g.loot[`daily-${today()}`]
   return <>
     <div className="panel daily">
       <Chest grade="daily" size={118} />
@@ -60,23 +60,9 @@ export function Daily({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) {
   </>
 }
 
-const LET = labelled('streakbound-let-go')
-const letGo = (): string => { try { return localStorage.getItem(LET) ?? '' } catch { return '' } }
 /** Under the habits of today: a daily chest to open. It comes up as a habit is ticked, so it must not push the list away from under a finger. */
 export function DailyReady({ s }: { s: State }) {
   const { daily, v } = useToday(s), [list, setList] = useState<Reward[] | null>(null)
   if (list) return <div className="game"><Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} /></div>
-  return daily.length > 0 ? <div className="care" role="status"><Chest grade="daily" size={64} /><div><h2>{daily.length > 1 ? tr('{n} daily chest|{n} daily chests', { n: daily.length }) : tr('Daily chest')}</h2></div><div className="row"><button className="btn solid" onClick={() => setList(daily)}>{tr('Open the daily chest')}</button></div></div> : null
-}
-/** Over the habits of today: a streak that can still be saved, or the pause that is running. Shows nothing on any other day. */
-export function StreakCare({ s }: { s: State }) {
-  const [gone, setGone] = useState(letGo), r = useMemo(() => rescue(s, today()), facts(s)), n = tokensOf(s.game, 'shield'), key = r?.days.join() ?? '', paused = until(s)
-  if (r && key !== gone && n >= r.days.length) {
-    const need = r.days.length, when = need === 1 ? name(r.days[0]) : ''
-    return <div className="care" role="status"><ItemIcon id="shield" size={52} />
-      <div><h2>{r.unit === 'week' ? tr('Save your {n} week streak', { n: r.streak }) : tr('Save your {n} day streak', { n: r.streak })}</h2><p>{need > 1 ? tr('{habit} was missed on {n} days.', { habit: r.name, n: need }) : r.days[0] < addDays(today(), -1) ? tr('{habit} was missed on {day}.', { habit: r.name, day: when }) : tr('{habit} was missed yesterday.', { habit: r.name })} {tr('This uses {k} of your {n} shield.|This uses {k} of your {n} shields.', { k: need, n })}</p></div>
-      <div className="row"><button className="btn solid" onClick={() => { play(g => useShields(g, r.days)); toast(r.unit === 'week' ? tr('Your {n} week streak goes on', { n: r.streak }) : tr('Your {n} day streak goes on', { n: r.streak })) }}>{tr('Use a shield|Use {n} shields', { n: need })}</button>
-        <button className="btn" onClick={() => { try { localStorage.setItem(LET, key) } catch { /* asks again */ } setGone(key) }}>{tr('Let it go')}</button></div></div>
-  }
-  return paused ? <p className="care calm"><ItemIcon id="pause" size={34} /><b>{paused}</b></p> : null
+  return daily.length > 0 ? <div className="care dailychest" role="status"><Chest grade="daily" size={64} /><div><h2>{daily.length > 1 ? tr('{n} daily chest|{n} daily chests', { n: daily.length }) : tr('Daily chest')}</h2></div><div className="row"><button className="btn solid" onClick={() => setList(daily)}>{tr('Open the daily chest')}</button></div></div> : null
 }

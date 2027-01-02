@@ -16,6 +16,7 @@ import type { Side } from '../rules/races'
 import { ItemIcon, PixelButton } from './bits'
 import { NamePicker, Plates, Profile } from './Ranks'
 import { num, tr } from '../../lib/words'
+import { askTurn } from '../../lib/turn'
 import { sfx } from '../../lib/sound'
 import { BannerMaker, Banderole, ClanRanks, RankPlate, Record, Siding, trimOf, WarPanel, Watch } from './War'
 import { LabBattle } from './LabBattle'
@@ -157,7 +158,7 @@ export function ClanCall({ s, go }: { s: State; go: Go }) {
   useEffect(() => { if (user && named) loadClans(user); else clearClans() }, [user, named])
   const inOne = useClans().mine.length > 0; useEffect(() => needWeek('clan', inOne), [inOne])
   // Not on top of something else that has just opened.
-  useEffect(() => { if (!code || later === link || up) return; const h = setInterval(() => { if (!document.querySelector('dialog[open]')) setUp(true) }, 900); return () => clearInterval(h) }, [code, link, up])
+  useEffect(() => { if (!code || later === link || up) return; return askTurn('clan', () => setUp(true), 900) }, [code, link, up])
   if (!code || !up) return null
   const close = () => { later = link; setUp(false) }, no = () => { letGo('clan'); close() }
   if (user && named) return <Joining code={code} onClose={dead => dead ? no() : close()} onNo={no} onIn={() => { letGo('clan'); close(); go('clans') }} />

@@ -14,6 +14,7 @@ import { Bar, ItemIcon, PixelButton, Portrait } from './bits'
 import { Banner, Crest, Face } from './Nameplate'
 import { play } from './useGame'
 import { a, low, spell, tr } from '../../lib/words'
+import { askTurn } from '../../lib/turn'
 
 const one = (name: string) => a(low(name))
 
@@ -40,9 +41,10 @@ export function CreateHero({ s, onBack }: { s: State; onBack?: () => void }) {
     <header>{onBack && <Back onClick={onBack} />}<h1>{tr('Create your hero')}</h1></header>
     <Maker s={s} race={race} as={as} onRace={setRace} onAs={setAs} />
     <div className="game go"><PixelButton main onClick={() => setSure(true)}>{tr('Create {hero}', { hero: one(r.name) })}</PixelButton></div>
-    {sure && <Sheet title={tr('Locked once you begin')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race, Date.now(), as)); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
+    {sure && <Sheet title={tr('Ready to fight?')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race, Date.now(), as)); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
       <p className={'game cry ' + r.side}>{SIDES[r.side].cry}</p>
-      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short }, { art: <Face race={race} as={as} size={46} />, big: r.name }, { art: <ItemIcon id="pause" size={46} />, big: spell(TUNING.pause.every, 'day'), small: tr('in a row earn a pause, and a pause lets you change') }]} />
+      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short }, { art: <Face race={race} as={as} size={46} />, big: r.name }]} />
+      <p className="tag keep"><ItemIcon id="pause" size={24} /><span>{tr('You can change this later, once you have kept a habit for {n} days', { n: TUNING.pause.every })}</span></p>
     </Sheet>}
   </main>
 }
@@ -74,7 +76,7 @@ export function Reshape({ s, className, full, onDone }: { s: State; className: s
 export function SwapNews({ s }: { s: State }) {
   const [at, setAt] = useState<'' | 'news' | 'pick'>(''), due = freeSwap(s.game) && !s.game.ledger['swap-told'], side = raceOf(s.game.race).side
   // It waits its turn: never on top of a chest, a report or anything else that is open.
-  useEffect(() => { if (!due || at) return; const h = setInterval(() => { if (document.hidden || document.querySelector('dialog[open], .trove')) return; setAt('news'); set(x => ({ ...x, game: toldSwap(x.game, Date.now()) })) }, 1200); return () => clearInterval(h) }, [due, at])
+  useEffect(() => { if (!due || at) return; return askTurn('swap', () => { setAt('news'); set(x => ({ ...x, game: toldSwap(x.game, Date.now()) })) }) }, [due, at])
   if (at === 'pick') return <Allegiance s={s} onClose={() => setAt('')} />
   return at && <Sheet title={tr('Six new peoples')} onClose={() => setAt('')} foot={<div className="game prow"><PixelButton onClick={() => setAt('')}>{tr('Later')}</PixelButton><PixelButton main onClick={() => setAt('pick')}>{tr('Have a look')}</PixelButton></div>}>
     <div className="game newfolk">{[side, side === 'dawn' ? 'maw' as const : 'dawn' as const].flatMap(k => RACES.filter(r => r.side === k).slice(3)).map((r, i) => <div key={r.id}><Face race={r.id} as={i % 2 ? 'f' : 'm'} size={84} /><b>{r.name}</b></div>)}</div>

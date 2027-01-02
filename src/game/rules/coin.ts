@@ -1,4 +1,4 @@
-import { locale } from '../../lib/words'
+import { num, short } from '../../lib/words'
 
 /**
  * Gold as a person reads it. The rules and the save count in purses of 500, because that is how every price and every bot was tuned, and a kill is worth
@@ -6,16 +6,10 @@ import { locale } from '../../lib/words'
  */
 export const COINS = 500
 export const coins = (gold: number) => Math.floor(gold * COINS + 1e-6)
-const small = new Map<string, Intl.NumberFormat>()
-/** A number of coins, short from `from` on: the purse shows more of it than a price, because it has to be seen moving. */
-export function say(n: number, from = 1e5): string {
-  if (n < from) return n.toLocaleString(locale)
-  const k = String(locale); let f = small.get(k); if (!f) small.set(k, f = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }))
-  return f.format(n)
-}
 /** Gold from the rules, written as coins. */
-export const inCoins = (gold: number) => say(coins(gold))
-export const inPurse = (n: number) => say(n, 1e7)
+export const inCoins = (gold: number) => short(coins(gold))
+/** The purse shows more of it than a price does, because it has to be seen moving. */
+export const inPurse = (n: number) => n < 1e6 ? num(n) : short(n, 4)
 
 /**
  * What the fight still has to hand out (art/fight.js). The rules pay by the second, and each foe that falls carries off a part of what has come in since the

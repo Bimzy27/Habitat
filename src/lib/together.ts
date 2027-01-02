@@ -2,6 +2,7 @@ import type { DateKey, Habit, Schedule, State } from './types'
 import { addDays, lastDays, range, toDate } from './dates'
 import { change, isDone, streakOf, firstDay } from './streaks'
 import { nextColor, uid } from './store'
+import { askedOf } from '../game/rules/purse'
 import { deedsOn } from '../game/rules/signals'
 
 /** What friends see of each other's days, and taking over their habits. No server in here: friends.ts sends and fetches it. */
@@ -11,7 +12,7 @@ export interface Week { day: DateKey; days: [number, number][] }
 /** A habit somebody shows their friends. days: the seven days up to `day`, 1 for kept. Without days it only says what the habit is. */
 export interface FriendHabit { name: string; icon: string; color: number; schedule: Schedule; target: number; unit?: string; timer?: boolean; day?: DateKey; days?: string; run?: number; weeks?: boolean; ends?: DateKey }
 
-export const weekOf = (s: State, today: DateKey): Week => ({ day: today, days: lastDays(7, today).map(d => { const all = deedsOn(s, d); return [all.filter(x => x.part >= 1).length, all.filter(x => x.part >= 1 || !x.free).length] }) })
+export const weekOf = (s: State, today: DateKey): Week => ({ day: today, days: lastDays(7, today).map(d => { const all = askedOf(deedsOn(s, d)); return [all.filter(x => x.part >= 1).length, all.length] }) })
 /** Whether a habit is only ever ticked by hand. What the phone or a log ticked comes from health data, app use or food, and the privacy policy promises that nobody else learns of that. */
 export const byHand = (h: Habit) => h.source.kind === 'manual' && !h.past?.some(p => p.source.kind !== 'manual')
 export function showHabit(s: State, h: Habit, today: DateKey): FriendHabit {

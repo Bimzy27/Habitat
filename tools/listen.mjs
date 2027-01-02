@@ -24,7 +24,7 @@ const wav = (f, rate, pcm) => { const h = Buffer.alloc(44); h.write('RIFF', 0); 
 
 const url = await serve('preview'), b = await browser(), wrong = []
 async function hear(place, music) {
-  const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), page = await c.newPage(); page.setDefaultTimeout(40000); await page.route(/api\.github\.com|supabase\.co/, r => r.abort()); await page.addInitScript(inPage)
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }), page = await c.newPage(); page.setDefaultTimeout(40000); await page.route(/api\.github\.com|supabase\.co/, r => r.abort()); await page.addInitScript(inPage); await page.addInitScript(() => localStorage.setItem('streakbound-calm', '1'))
   await page.goto(url + '?debug'); const lab = page.getByRole('dialog', { name: 'Test lab' }); await lab.waitFor(); await Promise.all([page.waitForEvent('load'), lab.getByRole('button', { name: 'Load ' + place }).click()]); await page.locator('nav').waitFor(); await page.waitForTimeout(1500)
   const clear = async () => { for (let i = 0; i < 6 && await page.locator('dialog[open]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(350) } }; await clear()
   if (!music) { await page.getByRole('button', { name: 'Settings' }).first().click(); await page.getByLabel('Music in the game').fill('0'); await page.getByRole('button', { name: 'Back' }).first().click() }

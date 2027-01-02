@@ -16,9 +16,8 @@ import { today } from '../../lib/dates'
 import { HabitIcon, Sheet } from '../../components/ui'
 import { Bar, ItemIcon, PixelButton } from './bits'
 import { Level } from './Signs'
-import { short } from './Nameplate'
 import { play } from './useGame'
-import { num, tr } from '../../lib/words'
+import { num, short, tr } from '../../lib/words'
 import './stances.css'
 
 /** The three stances side by side, each with what he is worth in it. A tap looks at one: which one he fights in follows from the enemy. */

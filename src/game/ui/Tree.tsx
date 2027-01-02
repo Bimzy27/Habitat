@@ -9,7 +9,7 @@ import { BRANCHES, canGrow, canUproot, grow, growAll, hasNode, linesOf, LINKS, l
 import { Sheet } from '../../components/ui'
 import { burst, isStill, punch } from '../../components/juice'
 import { sfx } from '../../lib/sound'
-import { locale, spell, tr } from '../../lib/words'
+import { short, spell, tr } from '../../lib/words'
 import { Count, ItemIcon, PixelButton, PowerPop } from './bits'
 import { play } from './useGame'
 import { FEATURES } from './Features'
@@ -70,9 +70,9 @@ export function Tree({ g, v }: { g: Game; v: View }) {
       <div className="head"><ItemIcon id={node.icon} size={52} /><span><small>{KIND[node.kind].name} · {BRANCHES[node.branch].name}</small><b>{nameOf(node)}</b></span></div>
       {node.name && <span className="says">{linesOf(node).map(l => <small key={l} className="up">{l}</small>)}</span>}
       {tiesOf(node).length > 0 && <p className="ties"><span>{tr('Strengthens')}</span>{tiesOf(node).map(t => { const f = FEATURES.find(x => x.id === t)!; return <b key={t}><ItemIcon id={f.icon === 'realm' ? 'way' : f.icon} size={24} />{f.name}</b> })}</p>}
-      <div className="prow">{own ? <span className="learned">{tr('Learned')}</span> : <PixelButton main spark disabled={cost > left} label={`${tr('Learn')}, ${tr('{n} feather|{n} feathers', { n: cost })}`} onClick={learn}>{tr('Learn')} <ItemIcon id="layer-feathers" size={20} />{cost.toLocaleString(locale)}</PixelButton>}{way.length > 1 && <small className="onway">{tr('with {n} more node on the way|with {n} more nodes on the way', { n: way.length - 1 })}</small>}</div>
+      <div className="prow">{own ? <span className="learned">{tr('Learned')}</span> : <PixelButton main spark disabled={cost > left} label={`${tr('Learn')}, ${tr('{n} feather|{n} feathers', { n: cost })}`} onClick={learn}>{tr('Learn')} <ItemIcon id="layer-feathers" size={20} />{short(cost)}</PixelButton>}{way.length > 1 && <small className="onway">{tr('with {n} more node on the way|with {n} more nodes on the way', { n: way.length - 1 })}</small>}</div>
     </div>
     {(canGrow(g) || !!g.tree?.length) && <div className="prow">{canGrow(g) && <PixelButton spark onClick={() => play(growAll)}>{tr('Spend all for me')}</PixelButton>}{!!g.tree?.length && <PixelButton onClick={() => setSure(true)}>{tr('Start the tree over')}<ItemIcon id="shield" size={24} />1</PixelButton>}</div>}
-    {sure && <Sheet title={tr('Start the tree over')} onClose={() => setSure(false)} foot={<div className="game prow"><PixelButton main disabled={!canUproot(g)} onClick={() => { play(x => uproot(x, Date.now())); setSure(false) }}>{tr('Take them back')}<ItemIcon id="shield" size={24} />1</PixelButton><PixelButton onClick={() => setSure(false)}>{tr('Not yet')}</PixelButton></div>}><div className="game itemview"><div className="gives"><div><ItemIcon id="layer-feathers" size={52} /><b>+{paid(g.tree).toLocaleString(locale)}</b><small>{tr('feathers to spend again')}</small></div><div><ItemIcon id="shield" size={52} />{shields ? <><b>{tr('Streak shield')}</b><small>{tr('This uses {k} of your {n} shield.|This uses {k} of your {n} shields.', { k: 1, n: shields })}</small></> : <><b>{spell(T.shield.every, 'day')}</b><small>{tr('in a row earn a shield')}</small></>}</div></div></div></Sheet>}
+    {sure && <Sheet title={tr('Start the tree over')} onClose={() => setSure(false)} foot={<div className="game prow"><PixelButton main disabled={!canUproot(g)} onClick={() => { play(x => uproot(x, Date.now())); setSure(false) }}>{tr('Take them back')}<ItemIcon id="shield" size={24} />1</PixelButton><PixelButton onClick={() => setSure(false)}>{tr('Not yet')}</PixelButton></div>}><div className="game itemview"><div className="gives"><div><ItemIcon id="layer-feathers" size={52} /><b>+{short(paid(g.tree))}</b><small>{tr('feathers to spend again')}</small></div><div><ItemIcon id="shield" size={52} />{shields ? <><b>{tr('Streak shield')}</b><small>{tr('This uses {k} of your {n} shield.|This uses {k} of your {n} shields.', { k: 1, n: shields })}</small></> : <><b>{spell(T.shield.every, 'day')}</b><small>{tr('in a row earn a shield')}</small></>}</div></div></div></Sheet>}
   </>
 }

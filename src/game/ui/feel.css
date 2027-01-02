@@ -5,7 +5,7 @@
 .toast .newfind button { margin: 0; text-decoration: none; } .toast .newfind .wearit { flex: none; min-height: 44px; padding: 6px 14px; font: 400 1.0625rem/1.05 var(--pix); color: #2a1a05; background: #ffd45c; border-radius: 9px; corner-shape: bevel; } .toast .newfind .icon-btn { flex: none; width: 44px; height: 44px; color: #d5d8ec; }
 
 /* ---- whole numbers behind the short ones */
-.hint.whole { min-height: 44px; padding: 0 4px; font: inherit; color: inherit; background: none; border: 0; } .digits { margin: 0; font: 600 1.25rem/1.2 var(--head); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .mult > .digits { grid-column: 1 / -1; }
+.hint.whole { min-height: 44px; min-width: max-content; padding: .15em 2px; margin: -.15em 0; font: inherit; color: inherit; background: none; border: 0; } .digits { margin: 0; font: 600 1.25rem/1.2 var(--head); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .mult > .digits { grid-column: 1 / -1; }
 
 /* ---- cards that explain are as dark as the rest of the game */
 :is(.game, [data-side='game']) .pop { background: #141d42; color: #f2f5ff; --surface: #141d42; --ink: #f2f5ff; --ink-2: #b6c0e4; }
@@ -30,3 +30,4 @@
 
 html[data-still] :is(.forged i, .milestone h2 b), html[data-still] .ascent .far { animation: none; transition: none; } @media (prefers-reduced-motion: reduce) { .forged i, .milestone h2 b, .ascent .far { animation: none !important; transition: none; } }
 .plainer { text-align: center; } @media (min-width: 1000px) { .app .today-page.calm > .tiles { grid-row: 1; } .app .today-page.calm > section { grid-row: 1; } }
+:is(.game, [data-side='game']) .pop .oath strong { color: #a9c0ff; } :is(.game, [data-side='game']) .pop .oath.maw strong { color: #ffab9e; } :is(.game, [data-side='game']) .pop .flow > svg.teal { color: #4fe0cc; }

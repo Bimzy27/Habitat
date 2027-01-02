@@ -28,3 +28,7 @@ it('a sheet closed by its button leaves nothing behind', () => {
   const { h } = browser(), t = make(true); t.go('gear'); open = 1; t.opened(); open = 0; h.back(); expect(seen.pop()).toBe('<home@0')
   t.go('gear'); open = 1; t.opened(); open = 0; t.go('book'); t.back('home'); expect(seen.pop()).toBe('<gear@0')
 })
+it('a link that starts the app may ask for its page before the way begins', () => {
+  const { h } = browser(), t = new Trail({ open: () => open, close: () => { open-- } }, true, () => y); open = 1; t.opened(); t.go('friends'); t.begin({ tab: 'home', y: 0 }, to => { seen.push(to.tab) })
+  expect(seen).toEqual(['friends']); h.back(); expect(open).toBe(0); expect(seen).toEqual(['friends']); h.back(); expect(seen.pop()).toBe('home')
+})

@@ -12,18 +12,20 @@ export type Show = (to: Place, back: boolean) => void
  *   and never leaves the site by surprise. Each entry carries `i`, its place in the list, and `sheet` when it only stands for something that lies over the page.
  */
 export class Trail {
-  private list: Place[] = []; private i = 0; private show: Show = () => {}; private jumps = false
+  private list: Place[] = []; private i = 0; private show?: Show; private early?: [string, string?]; private jumps = false
   /** Opens what lies over the page: how many, and how the one on top is closed. */
   constructor(private over: { open: () => number; close: () => void }, private web = !isPhone, private y = () => scrollY) {}
   private get state(): { tab?: string; start?: string; i?: number; y?: number; sheet?: boolean } { return history.state ?? {} }
   begin(at: Place, show: Show) {
-    this.show = show; if (!this.web) { this.list = [at]; return () => {} }
+    this.show = show; const early = this.early; this.early = undefined
+    if (!this.web) { this.list = [at]; if (early) this.go(...early); return () => {} }
     this.i = this.state.i ?? 0; this.list[this.i] = at; history.scrollRestoration = 'manual'; history.replaceState({ tab: at.tab, start: at.start, i: this.i }, '')
-    const step = () => this.step(), leave = () => history.replaceState({ ...this.state, y: this.y() }, ''); addEventListener('popstate', step); addEventListener('pagehide', leave)
+    const step = () => this.step(), leave = () => history.replaceState({ ...this.state, y: this.y() }, ''); addEventListener('popstate', step); addEventListener('pagehide', leave); if (early) this.go(...early); if (this.over.open()) this.opened()
     return () => { removeEventListener('popstate', step); removeEventListener('pagehide', leave) }
   }
   /** Goes on to a page. The one that is open already is not kept twice. */
   go(tab: string, start?: string) {
+    if (!this.show) { this.early = [tab, start]; return } // a link that started the app can ask for its page before the way begins
     const here = this.list[this.i]; if (here) here.y = this.y(); const to: Place = { tab, start, y: 0 }
     if (!this.web) { if (tab === 'home') this.list = [to]; else if (tab === 'hero') this.list = [{ tab: 'home', y: 0 }, to]; else if (here?.tab === tab) this.list[this.i] = to; else this.list = [...this.list.slice(0, this.i + 1), to]; this.i = this.list.length - 1 }
     else if (here?.tab === tab) { this.list[this.i] = to; history.replaceState({ ...this.state, start }, '') }
@@ -38,16 +40,16 @@ export class Trail {
   back(home: string) {
     if (this.web) { if (this.i > 0) { this.jumps = true; history.go(this.state.sheet ? -2 : -1) } else this.go(home); return true }
     if (this.i < 1) { if (this.list[this.i]?.tab === home) return false; this.go(home); return true }
-    this.list.length = this.i--; this.show(this.list[this.i], true); return true
+    this.list.length = this.i--; this.show?.(this.list[this.i], true); return true
   }
   /** Something opened over the page. */
-  opened() { if (this.web && !this.state.sheet) history.pushState({ ...this.state, sheet: true }, '') }
+  opened() { if (this.show && this.web && !this.state.sheet) history.pushState({ ...this.state, sheet: true }, '') }
   private step() {
     const x = this.state, i = x.i ?? 0, same = i === this.i, jumps = this.jumps; this.jumps = false
     if (this.over.open() && !jumps) { this.over.close(); setTimeout(() => { if (this.over.open()) this.opened() }, 60); if (same) return }
     else if (same) { if (!x.sheet) { this.jumps = jumps; history.back() } return } // what had stood over the page is gone already, so this step would do nothing
     const here = this.list[this.i], back = i < this.i; if (here) here.y = this.y(); this.i = i
-    const to = this.list[i] ?? { tab: x.tab ?? 'home', start: undefined, y: x.y ?? 0 }; this.list[i] = to; this.show(to, back || to.y > 0)
+    const to = this.list[i] ?? { tab: x.tab ?? 'home', start: undefined, y: x.y ?? 0 }; this.list[i] = to; this.show?.(to, back || to.y > 0)
   }
 }
 

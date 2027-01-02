@@ -18,7 +18,7 @@ export function kindOf(h: Habit): Kind {
 export function deedsOn(s: State, d: DateKey): Deed[] {
   const deeds = s.habits.filter(h => !h.archived && (h.created <= d || s.logs[d]?.[h.id] !== undefined)).flatMap(now => {
     const h = on(now, d)
-    const deed = (part: number, extra: boolean): Deed => ({ id: h.id, name: h.name, kind: kindOf(h), part, extra })
+    const deed = (part: number, extra: boolean): Deed => ({ id: h.id, name: h.name, kind: kindOf(h), part, extra, ...(h.schedule.type === 'weekly' && { times: h.schedule.times }) })
     if (h.schedule.type === 'weekly') {
       const times = h.schedule.times, did = isDone(s, h, d), before = range(weekStart(d), d).filter(x => isDone(s, now, x)).length
       return did ? before <= times ? [deed(1, true)] : [] : before < times ? [{ ...deed(0, true), ...(times - before <= 6 - weekday(d) ? { free: true } : {}) }] : []
@@ -26,7 +26,7 @@ export function deedsOn(s: State, d: DateKey): Deed[] {
     if (!isDue(h, d)) return []
     return [deed(Math.min(1, Math.max(0, valueOn(s, h, d) / (h.target || 1))), false)]
   })
-  if (!deeds.length || deeds.some(x => !x.extra)) return deeds
+  if (!deeds.some(x => x.extra)) return deeds
   const week = asked(s, d); return deeds.map(x => ({ ...x, week }))
 }
 /** How much the week of this day asks for: the days with something planned, and each session of the weekly goals. */

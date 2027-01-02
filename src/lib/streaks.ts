@@ -30,6 +30,9 @@ export const stepOf = (h: Habit) => h.target >= 1000 ? 500 : h.target >= 100 ? 1
 
 export const isDue = (habit: Habit, d: DateKey) => { const { schedule: x } = on(habit, d); return x.type !== 'days' || x.days.includes(weekday(d)) }
 
+/** Whether a day still asks for a habit: it is planned, and if it is so many times a week, this week's goal is not reached yet or this day is part of it. Everything that counts the habits of a day or calls for one goes by this. */
+export const wanted = (s: State, habit: Habit, d: DateKey) => { const { schedule: x } = on(habit, d); return isDue(habit, d) && (x.type !== 'weekly' || isDone(s, habit, d) || weekCount(s, habit, weekStart(d)) < x.times) }
+
 export function firstDay(s: State, h: Habit): DateKey {
   let first = h.created
   const see = (d: DateKey) => { if (d < first) first = d }

@@ -43,7 +43,8 @@ export interface Deed {
   kind: Kind
   part: number // 0 to 1, never more. Going past the goal earns nothing extra.
   extra: boolean // done on a day it was not asked for, such as one of three gym days a week
-  week?: number // on a day with nothing else planned: how much the whole week asks for, in sessions and planned days
+  times?: number // how many such days a week its goal has
+  week?: number // on a day with a session: how much the whole week asks for, in sessions and planned days
 }
 export interface Streak { id: string; name: string; best: number; unit: 'day' | 'week' }
 
@@ -105,8 +106,8 @@ export interface Game {
   at: number // the moment the fight has been worked out up to
   acted: number // when the person last chose something, such as an outfit. Settles which device wins.
   worn: Worn
-  // e: effort that day, p: average power it was done with, b: effort already turned into a surge, k: effort by kind of habit, r: 1 for a day of rest, when nothing was due
-  days: Record<DateKey, { e: number; p: number; b?: number; k?: Partial<Record<Kind, number>>; r?: number }>
+  // e: effort that day, p: average power it was done with, b: effort already turned into a surge, k: effort by kind of habit, r: 1 for a day of rest, when nothing was due, x: the weekly goals whose session was paid that day
+  days: Record<DateKey, { e: number; p: number; b?: number; k?: Partial<Record<Kind, number>>; r?: number; x?: string[] }>
   loot: Record<string, Loot> // rewards already opened, by reward id
   ledger: Record<string, Entry> // the purse, line by line. Only added up when read (purse.ts), so two devices can never lose each other's
   guards: Record<DateKey, Guard> // days a shield or a pause was spent on

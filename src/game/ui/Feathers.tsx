@@ -23,7 +23,7 @@ const Says = ({ v }: { v: Vow }) => <span className="says"><b>{v.name}</b><small
 /** The vows to choose from. Nothing is sworn by itself: a chapter can go without one. */
 function Oaths({ list, many, on, set }: { list: Vow[]; many: number; on: string[]; set: (ids: string[]) => void }) {
   const tap = (id: string) => set(on.includes(id) ? on.filter(x => x !== id) : [...on, id].slice(-many))
-  return <><h3>{many > 1 ? tr('Choose up to {n} vows', { n: many }) : tr('Choose a vow')}</h3><ul className="oaths">{list.map(v => <li key={v.id}><button aria-pressed={on.includes(v.id)} onClick={() => tap(v.id)}><ItemIcon id={v.icon} size={46} /><Says v={v} /></button></li>)}</ul></>
+  return <><h3>{many > 1 ? tr('Choose up to {n} vows', { n: many }) : tr('Choose a vow')}</h3><ul className="oaths">{list.map(v => <li key={v.id}><button aria-pressed={on.includes(v.id)} onClick={() => tap(v.id)}><ItemIcon id={v.icon} size={46} /><Says v={v} /></button></li>)}</ul><p className="dim">{tr('Under a vow your progress comes in jumps: fast on some days, slow on others')}</p></>
 }
 export function Feathers({ s, g, v }: { s: State; g: Game; v: View }) {
   const [ask, setAsk] = useState<'go' | 'vow' | null>(null), [on, setOn] = useState<string[]>([]), [won, setWon] = useState<Reward[] | null>(null), art = useArt(), full = isFull({ d: v.told }), [tab, setTab] = useState<'tree' | 'chapter'>(() => !spot.ascend && (g.tree?.length || canGrow(g)) ? 'tree' : 'chapter')
@@ -42,7 +42,7 @@ export function Feathers({ s, g, v }: { s: State; g: Game; v: View }) {
     </>}
     {ask && <Sheet title={chapterName(g.climb + (ask === 'go' ? 1 : 0))} onClose={() => setAsk(null)} foot={<div className="game prow">{ask === 'go' ? <PixelButton main onClick={go}>{tr('Ascend')}</PixelButton> : <PixelButton main disabled={!on.length} onClick={() => { sfx('forge'); play(x => swear(x, on)); setAsk(null); setOn([]) }}>{tr('Swear it')}</PixelButton>}<PixelButton onClick={() => setAsk(null)}>{tr('Not yet')}</PixelButton></div>}>
       <div className="game itemview" style={tint(art, v.realm)}>
-        {ask === 'go' && <><div className="gives"><div><Feather size={52} /><b>+{num(v.ascend)}</b><small>{tr('Feathers')}</small></div><div className={full ? '' : 'dimmed'}><Chest grade="streak" size={56} /><b>{full ? tr('Chest@reward') : tr('No chest')}</b><small>{full ? tr('gear and a relic') : tr('needs {n} full days', { n: TUNING.feathers.full })}</small></div></div></>}
+        {ask === 'go' && <><div className="gives"><div><Feather size={52} /><b>+{num(v.ascend)}</b><small>{tr('Feathers')}</small></div>{(full || g.climb > 0) && <div className={full ? '' : 'dimmed'}><Chest grade="streak" size={56} /><b>{full ? tr('Chest@reward') : tr('No chest')}</b><small>{full ? tr('gear and a relic') : tr('needs {n} full days', { n: TUNING.feathers.full })}</small></div>}</div></>}
         {list.length > 0 && <Oaths list={list} many={vowsAtOnce(g)} on={on} set={setOn} />}
         {ask === 'go' && <dl className="trade"><div><dt>{tr('Starts over')}</dt><dd>{tr('Back to wave {n}', { n: startWave(g) })}</dd><dd>{tr('Training')}</dd></div><div className="keep"><dt>{tr('Stays')}</dt><dd>{tr('Level, talents, skill tree')}</dd><dd>{tr('Gear, gold, relics')}</dd><dd>{tr('Professions, workshop')}</dd></div></dl>}
       </div></Sheet>}

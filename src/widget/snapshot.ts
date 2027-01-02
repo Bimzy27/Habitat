@@ -1,6 +1,6 @@
 import type { DateKey, Habit, State } from '../lib/types'
-import { addDays, keyOf, weekStart } from '../lib/dates'
-import { isDone, isDue, on, stepOf, streak, valueOn, weekCount } from '../lib/streaks'
+import { addDays, keyOf } from '../lib/dates'
+import { isDone, on, stepOf, streak, valueOn, wanted } from '../lib/streaks'
 import { bank, seen, view } from '../game/rules/game'
 import { streaksOf } from '../game/rules/signals'
 import { tracks } from '../lib/extras'
@@ -43,7 +43,7 @@ export function snapshot(s: State, now: number, o: { ai: boolean; dark: number; 
   const days = Array.from({ length: DAYS }, (_, i) => {
     const d = addDays(today, i)
     // A weekly habit that has reached its goal can rest, and one that is not due does not need a button.
-    const due = all.filter(h => isDue(h, d) && !(h.schedule.type === 'weekly' && !isDone(s, h, d) && weekCount(s, h, weekStart(d)) >= h.schedule.times))
+    const due = all.filter(h => wanted(s, h, d))
     // Always in the person's own order. A button that moves after a tap gets the next tap wrong.
     const habits = due.map((h): WidgetHabit => { const [act, to] = actOf(h, o.seen); return { id: h.id, name: h.name, icon: h.icon, color: COLORS[(h.color - 1) % 8], v: h.timer ? Math.floor(valueOn(s, h, d)) : valueOn(s, h, d), goal: h.target, step: stepOf(h), act, to } })
     return { d, streak: Math.max(0, ...all.map(h => streak(s, h, d)).filter(k => k.unit === 'day').map(k => k.current)), habits }

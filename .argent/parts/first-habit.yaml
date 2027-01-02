@@ -8,8 +8,11 @@ steps:
       - tap: { text: { equals: Open chest } }
       - await: { visible: { text: { equals: Open the chest } }, timeout: 60000 }
       - tap: { text: { equals: Open the chest } }
-      - await: { visible: { text: { equals: Wear it } }, timeout: 120000 }
-      - tap: { text: { equals: Wear it } }
+      # Since 1.54 what is in this chest goes on by itself.
+      - await: { visible: { text: { matches: '^(Wear it|Done)$' } }, timeout: 120000 }
+      - when: { visible: { text: { equals: Wear it } } }
+        steps:
+          - tap: { text: { equals: Wear it } }
       - await: { visible: { text: { equals: Done } }, timeout: 45000 }
       - tap: { text: { equals: Done } }
       - await: { hidden: { text: { equals: Done } }, timeout: 45000 }

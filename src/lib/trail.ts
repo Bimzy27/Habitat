@@ -45,6 +45,8 @@ export class Trail {
   /** Something opened over the page. */
   opened() { if (this.show && this.web && !this.state.sheet) history.pushState({ ...this.state, sheet: true }, '') }
   private step() {
+    // Somebody else changed the address: signing in empties what stands behind its #. That is no step of ours, and going back from it would lead out to Google again.
+    if (!history.state) { const at = this.list[this.i]; history.replaceState({ tab: at?.tab, start: at?.start, i: this.i }, ''); return }
     const x = this.state, i = x.i ?? 0, same = i === this.i, jumps = this.jumps; this.jumps = false
     if (this.over.open() && !jumps) { this.over.close(); setTimeout(() => { if (this.over.open()) this.opened() }, 60); if (same) return }
     else if (same) { if (!x.sheet) { this.jumps = jumps; history.back() } return } // what had stood over the page is gone already, so this step would do nothing

@@ -102,6 +102,8 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   }, [still, s.game.race])
   // Chests open over the whole screen, so the fight behind them can rest.
   useEffect(() => { covered.current = !!list; peek.current() }, [list])
+  // What is earned while chests are being opened joins them, or the button would be back right after.
+  useEffect(() => { setList(l => { const more = l && v.rewards.filter(r => !l.some(x => x.id === r.id)); return more?.length ? [...l!, ...more] : l }) }, [v.rewards.map(r => r.id).join()])
   // A chest that waits to be opened is fetched ahead, or it would fall in unseen.
   const waiting = [...new Set(v.rewards.map(r => r.grade))].join(); useEffect(() => { if (!waiting) return; soon('chest-drop', 'chest-shake', 'chest-burst'); for (const g of waiting.split(',')) layers(g as Reward['grade']).catch(() => {}) }, [waiting])
   // The scenery waits while rewards are open, so the change is seen.

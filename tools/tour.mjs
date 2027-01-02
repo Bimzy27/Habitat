@@ -34,8 +34,9 @@ async function look(w, h, key) {
 async function chests(w, h) {
   const page = await open(w, h, 'Nothing opened yet'), pause = ms => page.waitForTimeout(ms), shot = n => page.screenshot({ path: `${dir}/${w}-chest-${n}.png` }), at = x => page.locator('.trove.at-' + x).waitFor({ timeout: 25000 })
   await page.keyboard.press('g'); await pause(1200); await page.getByRole('button', { name: /^Open \d+ chest|^Open chest/ }).first().click(); await pause(1400); await shot('1-wait')
-  await page.keyboard.press('Enter'); await pause(700); await shot('2-charge'); await at('out'); await pause(900); await shot('3-find'); await at('done'); await pause(350); await shot('4-worn'); await page.locator('.donning').waitFor({ state: 'detached' }); await pause(900); await shot('5-done')
-  const all = page.getByRole('button', { name: 'Open all' }); if (await all.count()) { await all.click(); await at('out'); await pause(1000); await shot('6-best'); await at('done'); await pause(300); await page.locator('.donning').waitFor({ state: 'detached' }); await pause(1200); await shot('7-all') } await page.context().close()
+  await page.keyboard.press('Enter'); await pause(700); await shot('2-charge'); await at('out'); await pause(900); await shot('3-find')
+  // The others open by themselves after the first, and at the end everything lies there together.
+  await pause(2600); await shot('4-next'); await at('done'); await pause(350); await shot('5-worn'); await page.locator('.donning').waitFor({ state: 'detached' }); await pause(1200); await shot('6-all'); await page.context().close()
 }
 const jobs = sizes.flatMap(([w, h]) => [[w, h, 'h'], [w, h, 'g'], ...(!only || only.includes('chest') ? [[w, h, 'c']] : [])]).filter(j => !only || j[2] === 'c' || only.some(x => x !== 'chest')), next = async () => { for (let j; (j = jobs.shift());) await (j[2] === 'c' ? chests : look)(...j).catch(e => bad.push(`${j.join(' ')}: ${e.message.split('\n')[0]}`)) }
 await Promise.all([next(), next(), next(), next()])

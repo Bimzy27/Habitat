@@ -34,7 +34,7 @@ const calm = on => page.evaluate(on => on ? localStorage.setItem('streakbound-ca
 await page.addInitScript(() => { if (/debug/.test(location.search)) localStorage.setItem('streakbound-calm', '1') })
 await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '.lab-dock { opacity: 0 !important; pointer-events: none !important }' }))))
 /** How long the film rests on what it shows: less when it runs over 3 minutes. */
-const PACE = .7
+const PACE = .42
 const reel = await film(page, `${CACHE}/reel`), wait = ms => page.waitForTimeout(ms > 350 ? ms * PACE : ms), button = (name, o) => page.getByRole('button', { name, ...o }).first(), dialog = () => page.getByRole('dialog').last()
 /** Goes to something as a person would: scroll there, look, tap. */
 const show = async (what, block = 'center') => { await what.waitFor(); if (await what.evaluate((e, block) => { const r = e.getBoundingClientRect(); if (block === 'center' && r.top > 60 && r.bottom < innerHeight - 90) return false; e.scrollIntoView({ block, behavior: 'smooth' }); return true }, block)) await wait(650) }
@@ -47,6 +47,9 @@ const tab = (name, then = 900) => tap(page.locator('nav').getByRole('button', { 
 const guide = async (ms = 1500) => { const g = page.locator('.pop'); await g.waitFor({ timeout: 1500 }).then(async () => { await wait(ms); await page.keyboard.press('Escape'); await g.waitFor({ state: 'detached' }); await wait(300) }, () => {}) }
 /** Waits until a chest has shown everything that was in it. */
 const unseal = async () => { await tap('Open the chest', 0); await page.locator('.trove.at-done').waitFor({ timeout: 25000 }); await wait(300); await page.locator('.donning').waitFor({ state: 'detached', timeout: 6000 }); await wait(1200) }
+
+// A streak that reached a mark takes the whole screen whenever it likes: look at it, then go on.
+const mark = page.locator('dialog.milestone[open]'); await page.addLocatorHandler(mark, async () => { await wait(1600); await mark.getByRole('button', { name: 'Carry on' }).click(); await wait(300) })
 
 // ---- the test lab, always off camera
 const lab = page.getByRole('dialog', { name: 'Test lab' }), tools = async (t, f) => { await page.locator('.lab-dock').dispatchEvent('click'); await lab.getByRole('radio', { name: t }).click(); await wait(200); await f(n => lab.getByRole('button', { name: n }).first().click()); await wait(200); await page.keyboard.press('Escape'); await lab.waitFor({ state: 'detached' }); await wait(300) }
@@ -77,7 +80,7 @@ const ACTS = [
     ['Log a meal', async () => { await tap('Log food', 900); await tap('Type', 500); await type(dialog().locator('textarea'), 'Two eggs on toast'); await tap('Work out calories', 1000); await tap(/^Save .* kcal/, 1300) }],
     ['The game side', async () => { await tab('Game', 2200); await roam(420, 1000) }],
     ['The settings, from the game', async () => { await top(); await tap('Settings', 1100); await back(); await page.locator('.camp').waitFor() }],
-    ['Put on what was found', async () => { await tile('Gear'); await tap(/^Wear strongest/, 1300); await back() }]
+    ['Put on what was found', async () => { await tile('Gear', 1600); if (await button(/^Wear strongest/).count()) await tap(/^Wear strongest/, 1300); await back() }]
   ] },
   { id: 'chapter', name: 'The first evening', says: 'Bosses, and Ascension', ready: async () => { await load('Third boss', 'orc'); await tools('Hero', p => p('Next boss')); await tab('Game', 1500) }, steps: [
     ['A boss fight', async () => { await page.locator('.duel').waitFor(); await wait(2800) }],
@@ -103,7 +106,7 @@ const ACTS = [
     ['The whole skill tree', async () => { await tile('Ascension', 700); await tap(page.getByRole('tab', { name: 'Skill tree' }), 1000); await tap('Further away', 500); await tap('Further away', 1300); await back() }],
     ['The Book of Deeds', async () => { await tile('Book of Deeds', 1400); await roam(450, 900); await back() }],
     ['The journey', async () => { await tile('Journey', 1500); await back() }],
-    ['Back after eight hours away', async () => { await page.getByRole('dialog', { name: 'While you were away' }).waitFor(); await wait(2000); await tap('Carry on', 500) }, async () => { await page.locator('.lab-dock').dispatchEvent('click'); await lab.getByRole('radio', { name: 'Time' }).click(); await lab.getByRole('button', { name: '8 hours' }).click(); await page.getByRole('dialog', { name: 'While you were away' }).waitFor(); await page.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) if (d.querySelector('.lab-tools')) d.style.opacity = 0 }) }],
+    ['Back after eight hours away', async () => { await page.getByRole('dialog', { name: 'While you were away' }).waitFor(); await wait(2000); await tap('Carry on', 500) }, () => tools('Time', p => p('8 hours'))],
     ['The last boss', async () => { await top(); await page.locator('.duel').waitFor(); await wait(3500) }, async () => { if (await lab.count()) { await page.keyboard.press('Escape'); await wait(400) } await tools('Hero', p => p('Next boss')); }]
   ] }
 ]

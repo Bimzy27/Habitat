@@ -1,0 +1,9 @@
+# Since 1.56 the first visit to the page Game begins with one line of story, over the whole screen.
+version: 3
+executionPrerequisite: The page Game was just opened.
+steps:
+  - wait: 6000
+  - when: { visible: { text: { equals: Carry on } } }
+    steps:
+      - tap: { text: { equals: Carry on } }
+      - await: { hidden: { text: { equals: Carry on } }, timeout: 45000 }

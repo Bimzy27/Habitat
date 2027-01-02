@@ -29,7 +29,7 @@ export async function faint(page) {
     }
     return out
   })
-  await page.evaluate(id => document.head.append(Object.assign(document.createElement('style'), { id, textContent: '.lab-dock { display: none !important } *, *::before, *::after { color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; transition: none !important } svg text { fill: transparent !important; stroke: transparent !important }' })), HIDE)
+  await page.evaluate(id => document.head.append(Object.assign(document.createElement('style'), { id, textContent: '.lab-dock, .toasts { display: none !important } *, *::before, *::after { color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; transition: none !important } svg text { fill: transparent !important; stroke: transparent !important }' })), HIDE)
   const shot = (await page.screenshot({ scale: 'css' })).toString('base64'); await page.evaluate(id => document.getElementById(id).remove(), HIDE)
   return page.evaluate(async ([shot, texts]) => {
     const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + shot)).blob()), cv = new OffscreenCanvas(img.width, img.height), g = cv.getContext('2d', { willReadFrequently: true }), one = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0)

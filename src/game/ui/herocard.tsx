@@ -52,7 +52,7 @@ export async function heroCard(art: Art, p: Player, { named, realm }: { named: b
   // The scenery steps back a little, so the hero is the brightest thing in it.
   g.fillStyle = 'rgb(8 12 32 / .22)'; g.fillRect(0, 0, W, H)
   const fh = 500, fw = fh * flag.width / flag.height; g.drawImage(flag, 26, 0, fw, fh); g.drawImage(flag, W - 26 - fw, 0, fw, fh)
-  const own = document.createElement('canvas'); own.width = W; own.height = 1000; const f = art.stand(own, { worn, race: p.race, realm, tier: 1, shot: [HERO, 0, -78] }); g.drawImage(own, 0, FEET - 500 - 78 * 1000 * HERO / 320); f.dispose(); own.width = own.height = 0
+  const z = art.sizeOf(p.race, worn), own = document.createElement('canvas'); own.width = W; own.height = 1000; const f = art.stand(own, { worn, race: p.race, realm, tier: 1, shot: [HERO / z, 0, -78 * z] }); g.drawImage(own, 0, FEET - 500 - 78 * 1000 * HERO / 320); f.dispose(); own.width = own.height = 0
   g.drawImage(logo, (W - 520) / 2, 22, 520, 520 * logo.height / logo.width)
   // Below him everything stands on one dark plane with a hard, slanted edge.
   g.fillStyle = m.frame; g.beginPath(); g.moveTo(0, 962); g.lineTo(W, 930); g.lineTo(W, H); g.lineTo(0, H); g.fill(); g.fillStyle = '#0c1733'; g.beginPath(); g.moveTo(0, 970); g.lineTo(W, 938); g.lineTo(W, H); g.lineTo(0, H); g.fill()

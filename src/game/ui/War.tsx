@@ -2,12 +2,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { FastForward, Lock, Pause, Play, SkipForward, X } from 'lucide-react'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
-import { get, set } from '../../lib/store'
+import { get, patchSettings, set } from '../../lib/store'
 import { fault } from '../../lib/faults'
 import { toHeading } from '../../lib/access'
 import { useAccount } from '../../lib/cloud'
 import { reportClan, setBanner, setSide, useClans } from '../../lib/clans'
 import { useBoard } from '../../lib/ranks'
+import { noteBattle } from '../../lib/battlecall'
+import { isPhone } from '../../lib/native'
+import { allowReminders, scheduleReminders } from '../../lib/reminders'
 import { clearWar, loadClanRanks, loadReplay, loadWar, march, sawBattle, unseen, untold, useWar } from '../../lib/war'
 import { isStill, party } from '../../components/juice'
 import { Ask, Gives } from '../../components/Hint'
@@ -52,6 +55,10 @@ export function WarRunner({ s }: { s: State }) {
     const go = () => loadWar(user, weekFor(get().game, today())), h = setTimeout(go, 1500), look = () => { if (!document.hidden && Date.now() - at.current > 600_000) go() }; document.addEventListener('visibilitychange', look)
     return () => { clearTimeout(h); document.removeEventListener('visibilitychange', look) }
   }, [user, named, inOne, key, on, s.game.race])
+  useEffect(() => {
+    const f = w.front; if (!f || w.user !== user) return; const next = f.march && f.clans[f.march.clan]?.battles.some(b => b.won === null) ? f.at - f.skew : null
+    if (noteBattle(next)) scheduleReminders(get()).catch(() => {})
+  }, [w.front, user])
   useEffect(() => {
     const past = w.front?.past; if (w.user !== user || !past?.length || unseen()) return // what a battle brought would tell how it ended
     const got = settleWar(get().game, past, Date.now()); if (!got) return
@@ -115,6 +122,7 @@ export function WarPanel({ s, clan, onWatch }: { s: State; clan: Clan; onWatch: 
       : <p className="rest">{own.marching.length ? over ? tr('The next battle is drawn on Monday.') : tr('No clan to meet yet. The next one is drawn on Monday.') : tr('Nobody marches yet. The first one to step forward calls the clan to battle.')}</p>}
     {marches ? <div className="myweek"><div><b>{marches.now ? tr('You march with this clan') : tr('You march from Monday on')}</b><span className="pips" role="img" aria-label={tr('{done} of {all} full days', { done: num(mine.done), all: num(pips) })}>{Array.from({ length: pips }, (_, i) => <i key={i} className={mine.done / mine.usual * pips >= i + .999 ? 'on' : ''} />)}</span><small>{full >= 1 ? tr('You fight at full strength') : mine.done < 1 ? tr('One full day of habits and you are in') : tr('Each full day makes you stronger')}</small></div>
         <div className="slots ways" role="radiogroup" aria-label={tr('How you fight')}>{STANCES.map(x => <button key={x.id} role="radio" aria-checked={marches.way === x.id} disabled={busy} onClick={() => go(true, x.id)}><ItemIcon id={`stance-${x.id}`} size={30} />{x.name}</button>)}</div>
+        {isPhone && <label className="check"><input type="checkbox" checked={s.settings.battle} onChange={async e => { const on = e.target.checked; if (on && !(await allowReminders())) return toast(tr('Reminders need notification access. You can allow it in the settings of your phone.')); patchSettings({ battle: on }) }} />{tr('Remind me when the battle is fought')}</label>}
         <button className="link" disabled={busy} onClick={() => go(false, marches.way)}>{tr('Stay at home')}</button></div>
       : <div className="prow"><PixelButton main spark={!f.march} disabled={busy} onClick={() => setAsk(true)}>{tr('March with this clan')}</PixelButton></div>}
     {ask && <Sheet title={tr('March with {name}', { name: clan.name })} onClose={() => setAsk(false)} foot={<button className="btn solid full" disabled={busy} onClick={() => go(true, 'melee')}>{busy ? tr('One moment…') : tr('March with this clan')}</button>}>

@@ -186,8 +186,9 @@ export const TUNING = {
   patron: { days: 7, packs: { fire: 5, banner: 15, keep: 30 }, tiers: [[5, { gold: 0.1 }], [15, { haggle: 0.1, away: 4 }], [20, { work: 0.1, tools: 0.1 }], [30, { forge: 0.1, thrift: 0.1 }], [45, { scholar: 0.1, delve: 0.1 }], [50, { pals: 0.1, boots: 0.5 }]] as [number, Partial<Record<'gold' | 'haggle' | 'away' | 'work' | 'tools' | 'forge' | 'thrift' | 'scholar' | 'delve' | 'pals' | 'boots', number>>][] },
   gems: { daily: 10, big: 30, every: 7, boss: 5 },
   // Inviting friends (invite.ts). packs: gems for each mark a friend's streak passes, in days. friends: how many of them bring gems. plate: how many with a week in a row it takes for the Herald's nameplate.
+  // guest: what the one who was invited gets, once, for the first mark of their own.
   // Five friends who stay a month are worth about nine weeks of daily chests. The marks stand in the database too (private.mark_of).
-  invite: { packs: { 3: 20, 7: 40, 30: 100 } as Record<number, number>, friends: 10, plate: 5 },
+  invite: { packs: { 3: 20, 7: 40, 30: 100 } as Record<number, number>, friends: 10, plate: 5, guest: { mark: 3, gems: 20 } },
   shield: { every: 7, price: 100, hold: 3, start: 2 }, // start: a present for everybody, once. The rest is earned with each week of a streak. Saves one missed day, or starts the skill tree over
   pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak. Holds every streak for a few days, or changes people or side
   rest: 30, // days of planned rest in a calendar year. It is free: streaks wait, and nothing grows

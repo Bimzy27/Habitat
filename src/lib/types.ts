@@ -98,6 +98,7 @@ export interface Settings {
   call: string | null // the evening reminder for the whole day (call.ts): its time, empty for no, null until it was offered. Stays on this device
   motion: boolean // whether the hero moves
   sound: Sound
+  battle: boolean // whether the phone says when the clan's battle is fought (battlecall.ts). Stays on this device
   touch: boolean // whether the phone buzzes (lib/touch.ts)
   lastBackup: string | null
   lastSync: string | null

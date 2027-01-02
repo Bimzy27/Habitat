@@ -76,6 +76,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- A short buzz when a habit is done and at the few big moments (src/lib/touch.ts). It reads nothing. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Reads how long the apps someone linked to a habit were open. The person turns this on in Android settings. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 

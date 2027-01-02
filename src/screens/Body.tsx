@@ -1,3 +1,4 @@
+import { way } from '../lib/trail'
 import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import type { State, Workout } from '../lib/types'
@@ -52,7 +53,7 @@ export function Body({ s, go, start }: { s: State; go: Go; start?: string }) {
   const [sheet, setSheet] = useState<'weight' | 'workout' | null>(start === 'weight' || start === 'workout' ? start : null)
   const kg = latestWeight(s), p = plan(s.profile, kg), recent = [...s.workouts].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12), trains = tracks(s, 'workouts'), goals = !trains || tracks(s, 'weight') || tracks(s, 'food')
   return <>
-    <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Body')}</h1><p>{!goals ? tr('Workouts') : kg ? tr('{n} kg', { n: kg }) : tr('Weight and goals')}</p></div>{trains && <button className="btn solid" onClick={() => setSheet('workout')}><Plus size={18} />{tr('Workout')}</button>}</header>
+    <header className="top"><Back onClick={way.back} /><div><h1>{tr('Body')}</h1><p>{!goals ? tr('Workouts') : kg ? tr('{n} kg', { n: kg }) : tr('Weight and goals')}</p></div>{trains && <button className="btn solid" onClick={() => setSheet('workout')}><Plus size={18} />{tr('Workout')}</button>}</header>
     <div className="board plain">
       {goals && <><div className="w"><Card title={tr('Daily target')} big={p.target ? <>{p.target.toLocaleString(locale)}<span> {tr('kcal a day')}</span></> : undefined}>
         {p.target === null && !p.notes.length && <p className="note">{kg ? tr('Fill in the goal details and your target appears here.') : tr('Log your weight and fill in the goal details to get a target.')}</p>}

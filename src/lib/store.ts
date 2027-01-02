@@ -20,7 +20,7 @@ export const blank = (): State => ({
   profile: { sex: null, age: null, heightCm: null, activity: 1.375, goalKg: null, pace: 0.5, manualTarget: null },
   habits: [], logs: {}, timers: {}, foods: [], scans: [], weights: [], workouts: [], daily: {}, appUsage: {},
   widgets: Object.keys(WIDGETS).map(id => ({ id, on: true })), game: blankGame(),
-  settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', motion: true, sound: SOUND, lastBackup: null, lastSync: null }
+  settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', motion: true, sound: SOUND, touch: true, lastBackup: null, lastSync: null }
 })
 /** Everything gone, as on a new phone. Settings and keys stay. The moment is kept, so that no other device brings the old life back. */
 export const wipe = (s: State, at: number): State => ({ ...blank(), settings: s.settings, game: { ...blankGame(), reset: at } })
@@ -90,7 +90,7 @@ export const get = () => state
 export async function readReal(): Promise<State | null> {
   const d = await open('streakbound'), raw = await new Promise<Partial<State> | undefined>((ok, no) => { const r = d.transaction('kv').objectStore('kv').get('state'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) }); d.close()
   if (!raw?.onboarded) return null
-  const s = migrate(raw); return { ...s, settings: { ...blank().settings, theme: s.settings.theme, motion: s.settings.motion, sound: s.settings.sound } }
+  const s = migrate(raw); return { ...s, settings: { ...blank().settings, theme: s.settings.theme, motion: s.settings.motion, sound: s.settings.sound, touch: s.settings.touch } }
 }
 export const getMeta = () => meta
 /** Saves data and sync notes together. */

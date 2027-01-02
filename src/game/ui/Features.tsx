@@ -62,7 +62,7 @@ import { newFinds, Trades } from './Trades'
 import { Spells, Stances, StanceTip } from './Stances'
 import type { StanceId } from '../rules/stances'
 import { equip, play, useArt, useToday } from './useGame'
-import { list, locale, num, pct, tr } from '../../lib/words'
+import { inFull, list, num, pct, short, tr } from '../../lib/words'
 
 
 type PageProps = { s: State; g: Game; v: View; now: number; go: Go }
@@ -74,20 +74,20 @@ function Might({ power, onSeen, children }: { power: number; onSeen: (seen: bool
   const ref = useRef<HTMLElement>(null), was = useRef(power), [by, setBy] = useState<{ n: number; id: number } | null>(null)
   useEffect(() => { const n = power - was.current; was.current = power; if (n <= 0) return; setBy({ n, id: Date.now() }); punch(ref.current, 1.22, 560); burst(ref.current, { n: 16, reach: 80, ring: false, size: 17 }); const h = setTimeout(() => setBy(null), 1300); return () => clearTimeout(h) }, [power])
   useEffect(() => { const o = new IntersectionObserver(e => onSeen(e[e.length - 1].isIntersecting)); if (ref.current) o.observe(ref.current); return () => o.disconnect() }, [])
-  return <div className={'might' + (by ? ' up' : '')}><span>{tr('Power')}</span><strong ref={ref} style={{ '--n': num(power).length } as CSSProperties}><Count to={power} /></strong>{by && <b className="gain" key={by.id} aria-hidden>{tr('+{n} power', { n: by.n })}</b>}{children}</div>
+  return <div className={'might' + (by ? ' up' : '')}><span>{tr('Power')}</span><strong ref={ref} style={{ '--n': short(power, 4).length + (power < 1e5 ? 0 : 1) } as CSSProperties}>{power < 1e5 ? <Count to={power} /> : <Hint className="whole" say={tr('Power {n}', { n: inFull(power) })} title={tr('Power')} tip={<p className="digits">{inFull(power)}</p>}><Count to={power} /></Hint>}</strong>{by && <b className="gain" key={by.id} aria-hidden>{tr('+{n} power', { n: by.n })}</b>}{children}</div>
 }
 
 // ---- pictures that explain, see components/Hint.tsx
 
-export const ART: Record<string, string> = { gear: 'layer-gear', wardrobe: 'layer-wardrobe', talents: 'of-tome', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', artifact: 'aw-axe-4', mine: 'tool-mine', wood: 'tool-wood', fish: 'tool-fish', study: 'layer-study', spells: 'scroll', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
+export const ART: Record<string, string> = { gear: 'layer-gear', wardrobe: 'layer-wardrobe', talents: 'tal-star', mastery: 'layer-mastery', spirit: 'layer-spirit', train: 'layer-train', relics: 'relic-heart', artifact: 'aw-axe-4', mine: 'tool-mine', wood: 'tool-wood', fish: 'tool-fish', study: 'layer-study', spells: 'scroll', feathers: 'ascension', book: 'of-tome' }, HABIT = ['mastery', 'spirit']
 /** What multiplies his power: teal is what habits built, gold what was bought or found. */
 export function PowerTip({ v }: { v: View }) {
   const mine = v.layers.filter(l => l.open && l.id !== 'level').sort((a, b) => +HABIT.includes(b.id) - +HABIT.includes(a.id)), top = Math.log(Math.max(2, ...mine.map(l => l.mult)))
-  return <div className="mult">{mine.map(l => <p key={l.id}><ItemIcon id={ART[l.id]} size={26} /><span>{l.name}</span><i className={HABIT.includes(l.id) ? 'teal' : 'gold'}><i style={{ width: `${Math.max(3, Math.log(Math.max(1, l.mult)) / top * 100)}%` }} /></i><b>×{num(l.mult, l.mult < 10 ? 2 : 1, l.mult < 10 ? 2 : 1)}</b></p>)}
+  return <div className="mult">{v.power >= 1e5 && <p className="digits">{inFull(v.power)}</p>}{mine.map(l => <p key={l.id}><ItemIcon id={ART[l.id]} size={26} /><span>{l.name}</span><i className={HABIT.includes(l.id) ? 'teal' : 'gold'}><i style={{ width: `${Math.max(3, Math.log(Math.max(1, l.mult)) / top * 100)}%` }} /></i><b>×{num(l.mult, l.mult < 10 ? 2 : 1, l.mult < 10 ? 2 : 1)}</b></p>)}
     <p className="key"><em className="teal" />{tr('From habits')}<em className="gold" />{tr('From the game')}</p></div>
 }
 export const LevelTip = ({ v }: { v: View }) => <><Gives list={[
-  { art: <ItemIcon id="of-tome" size={44} />, big: '+1', small: tr('talent point') }, { art: <ItemIcon id="layer-train" size={44} />, big: num(TUNING.cap.train(v.level + 1)), small: tr('trainer limit') }, { art: <ItemIcon id="layer-gear" size={44} />, big: `+${TUNING.cap.forge(v.level + 1)}`, small: tr('gear upgrade limit') }]} />
+  { art: <ItemIcon id="tal-star" size={44} />, big: '+1', small: tr('talent point') }, { art: <ItemIcon id="layer-train" size={44} />, big: num(TUNING.cap.train(v.level + 1)), small: tr('trainer limit') }, { art: <ItemIcon id="layer-gear" size={44} />, big: `+${TUNING.cap.forge(v.level + 1)}`, small: tr('gear upgrade limit') }]} />
   <Tag art="tab-habits">{tr('{n} XP to go, from habits only', { n: v.need - v.into })}</Tag></>
 export const RestedTip = ({ v }: { v: View }) => <><p className="what">{tr('Fills up each day you do habits, and makes you stronger')}</p><Pips kind="teal" n={v.flame} of={TUNING.flame.max} label={tr('Rested, {n} of {max}', { n: v.flame, max: TUNING.flame.max })} />
   <div className="plusminus"><b className="up">{tr('Day with a habit +1')}</b><b className="down">{tr('Missed day −{n}', { n: TUNING.flame.lose })}</b></div><div className="plusminus"><b>{tr('+{p} XP', { p: pct(v.flame * TUNING.flame.perDay) })}</b><b>{tr('+{p} attributes', { p: pct(v.flame * TUNING.spirit.perFlame) })}</b></div></>
@@ -126,7 +126,7 @@ function Gear({ s, g, v, go }: PageProps) {
       <Rank worn={g.worn} title={g.title} />
       {v.sets.map(x => <div className="setrow" key={x.name}><b>{tr('{name} set', { name: x.name })}</b><em>+{pct(x.bonus)}</em><Pips n={x.worn} of={10} label={tr('{n} of {max} worn', { n: x.worn, max: 10 })} /></div>)}
       {v.kits.filter(k => k.n >= k.kit.tiers[0].at).map(({ kit, n }) => <button className="setrow kitrow" key={kit.id} onClick={() => { toSet(kit.set); go('book') }}><b>{tr('{name} set', { name: kit.name })}</b>{evenAt(n) > 0 && <em>+{pct(evenAt(n))}</em>}<small>{kit.tiers.filter(t => n >= t.at).map(t => gives(t.gift, t.n)).join(', ')}</small><Pips n={n} of={kit.tiers.at(-1)!.at} label={tr('{n} of {max} worn', { n, max: kit.tiers.at(-1)!.at })} /></button>)}
-      <div className="prow two">{best !== g && <PixelButton main spark onClick={() => equip(x => wearBest(x, today()))}>{tr('Wear strongest')}{by > 0 ? ` +${by.toLocaleString(locale)}` : ''}</PixelButton>}{best === g && upgradeAll(g) !== g && <PixelButton main spark onClick={() => play(upgradeAll)}>{tr('Upgrade all')}</PixelButton>}{!desk && <PixelButton onClick={() => setBag(true)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton>}</div>
+      <div className="prow two">{best !== g && <PixelButton main spark onClick={() => equip(x => wearBest(x, today()))}>{tr('Wear strongest')}{by > 0 ? ` +${short(by)}` : ''}</PixelButton>}{best === g && upgradeAll(g) !== g && <PixelButton main spark onClick={() => play(upgradeAll)}>{tr('Upgrade all')}</PixelButton>}{!desk && <PixelButton onClick={() => setBag(true)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton>}</div>
     </section>
     {desk && <section className="panel satchel"><header><h3>{pos ? SLOTS[pos] : bagName(v)}</h3>{pos && <PixelButton onClick={() => setPos(null)}>{tr('Bag {n}', { n: v.owned.size })}</PixelButton>}</header>{pos ? <Fits key={pos} s={s} g={g} pos={pos} v={v} onArtifact={() => go('artifact')} /> : <BagList s={s} g={g} v={v} />}</section>}
     <PowerPop power={v.power} hidden={shown} />
@@ -195,12 +195,12 @@ export interface Feature { id: string; name: string; icon: string; group?: 'upgr
 export const FEATURES: Feature[] = [
   { id: 'gear', name: tr('Gear'), icon: 'layer-gear', group: 'upgrade', Page: Gear },
   { id: 'wardrobe', name: tr('Wardrobe'), icon: 'layer-wardrobe', group: 'upgrade', badge: (g, v) => { const { n, of } = collected(g, v.owned); return pct(Math.floor(n / of * 100) / 100) }, Page: ({ s, g, v, go }) => <Wardrobe s={s} g={g} v={v} go={go} /> },
-  { id: 'talents', name: tr('Talents'), icon: 'of-tome', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
+  { id: 'talents', name: tr('Talents'), icon: 'tal-star', group: 'upgrade', badge: (_, v) => v.points ? String(v.points) : '', Page: Talents },
   { id: 'spells', name: tr('Spells'), icon: 'spell-star', group: 'upgrade', opens: 'spells', what: tr('Powerful attacks your hero uses in fights'), brings: () => [{ art: <ItemIcon id="spell-quake" size={46} />, big: tr('Find new weapons'), small: tr('they teach you spells') }, { art: <ItemIcon id="scroll" size={46} />, big: tr('Earn scrolls'), small: tr('habits bring them, and they level up spells') }], badge: (_, v) => v.scrolls ? num(v.scrolls) : '', Page: SpellPage },
   { id: 'train', name: tr('Trainer'), icon: 'layer-train', group: 'upgrade', badge: g => `${TRACKS.filter(t => teaches(g, t)).length}/${TRACKS.length}`, Page: Train },
   { id: 'feathers', name: tr('Ascension'), icon: 'ascension', group: 'upgrade', opens: 'feathers', what: tr('Start the waves over and come back stronger'), brings: () => [{ art: <ItemIcon id="layer-feathers" size={46} />, big: tr('Ascend'), small: tr('waves and training start over, and you get feathers') }, { art: <ItemIcon id="skill-fury" size={46} />, big: tr('Buy skills'), small: tr('feathers pay for skills that stay for good') }], badge: (g, v) => v.ascend && timeToGo(g, v.told) ? `+${num(v.ascend)}` : '', Page: Feathers },
   { id: 'trades', name: tr('Professions'), icon: 'layer-trades', group: 'upgrade', opens: 'mine', what: tr('Mine ore, cut wood and catch fish to make your hero stronger'), brings: () => TRADES.map(t => ({ art: <ItemIcon id={`tool-${t.id}`} size={46} />, big: t.name, small: tr('Wave {n}', { n: t.opens }) })), badge: (_, v) => newFinds(v) ? tr('New@found') : '', Page: ({ s, g, v, go }) => <Trades g={g} v={v} gear={() => go('gear')} motion={s.settings.motion} /> },
-  { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', what: tr('Spend gold and time on upgrades you keep for good'), brings: () => [...FLOORS[0].slice(0, 2), TOPIC.master].map(t => ({ art: <ItemIcon id={t.icon} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? short(g.lab.until - now) : '', Page: Workshop },
+  { id: 'study', name: tr('Workshop'), icon: 'layer-study', group: 'upgrade', opens: 'study', what: tr('Spend gold and time on upgrades you keep for good'), brings: () => [...FLOORS[0].slice(0, 2), TOPIC.master].map(t => ({ art: <ItemIcon id={t.icon} size={46} />, big: t.name, small: t.effect(1) })), badge: (g, _, now) => g.lab ? left(g.lab.until - now) : '', Page: Workshop },
   { id: 'artifact', name: tr('Artifact weapon'), icon: 'aw-axe-4', group: 'upgrade', opens: 'artifact', what: tr('One mighty weapon that grows with your habits'), brings: () => [{ art: <ItemIcon id="aw-staff-4" size={46} />, big: tr('Choose one'), small: tr('an axe, a bow or a staff') }, { art: <ItemIcon id="art-crown" size={46} />, big: tr('Level it up'), small: tr('with habits, and unlock its talents') }], badge: (_, v) => v.artifact?.left ? num(v.artifact.left) : '', Page: ({ s, g, v }) => <ArtifactPage s={s} g={g} v={v} /> },
   { id: 'daily', name: tr('Daily chest'), icon: 'daily', group: 'explore', Page: ({ s, g, v, go }) => <Daily s={s} g={g} v={v} go={go} /> },
   { id: 'weekly', name: tr('Weekly challenge'), icon: 'sigil', group: 'explore', opens: 'weekly', what: tr('A new goal every Monday'), brings: () => [{ art: <HabitIcon name="tab-today" size={46} />, big: tr('Reach the goal'), small: tr('it asks no more than you usually do') }, { art: <ItemIcon id="sigil-wolf" size={46} />, big: tr('Win a sigil'), small: tr('a badge others see next to your name') }], badge: g => { const w = weeklyOf(g, today()); return `${w.n}/${w.need}` }, Page: ({ s, g, v, go }) => <Weekly s={s} g={g} v={v} go={go} /> },
@@ -219,7 +219,7 @@ export const FEATURES: Feature[] = [
   { id: 'stats', name: tr('Character'), icon: 'layer-mastery', group: 'explore', Page: About },
   { id: 'store', name: tr('Store'), icon: 'gem', Page: ({ g }) => <Store g={g} /> }
 ]
-const short = (ms: number) => ms > 3600e3 ? tr('{n} h', { n: Math.round(ms / 3600e3) }) : tr('{n} m@minutes', { n: Math.max(1, Math.ceil(ms / 60e3)) })
+const left = (ms: number) => ms > 3600e3 ? tr('{n} h', { n: Math.round(ms / 3600e3) }) : tr('{n} m@minutes', { n: Math.max(1, Math.ceil(ms / 60e3)) })
 
 export function FeaturePage({ s, id, onBack, go }: { s: State; id: string; onBack: () => void; go: Go }) {
   const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!

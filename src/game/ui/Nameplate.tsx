@@ -9,7 +9,7 @@ import { frameName } from '../rules/war'
 import { ItemIcon } from './bits'
 import { Seal, sealSays } from './Seal'
 import { type Art, loadArt, useArt } from './useGame'
-import { locale, spell, tr } from '../../lib/words'
+import { num, short, spell, tr } from '../../lib/words'
 
 const FILES = import.meta.glob<string>('../../assets/factions/*.webp', { eager: true, import: 'default', query: '?url' })
 export const file = (name: string) => FILES[`../../assets/factions/${name}.webp`]
@@ -57,7 +57,6 @@ export function Face({ race, as, worn, size = 44 }: { race: RaceId; as?: As; wor
   }, [art, race, as, worn && JSON.stringify(bustOf(race, worn))])
   return <canvas ref={ref} className="face" style={{ width: size, height: size }} aria-hidden />
 }
-export const short = (n: number) => n < 100_000 ? n.toLocaleString(locale) : new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 export const days = (n: number) => spell(n, 'day')
 /** "Level 12 Orc". */
 export const calling = (p: Pick<Player, 'level' | 'race'>) => tr('Level {n} {people}', { n: p.level, people: raceOf(p.race).name })
@@ -65,7 +64,7 @@ const MEDAL = ['', 'first', 'second', 'third']
 
 /** One player, dressed in the colours of their side. */
 export function Nameplate({ p, sort = 'renown', onClick }: { p: Player; sort?: Sort; onClick?: () => void }) {
-  const value = sort === 'power' ? short(p.power) : sort === 'streak' ? p.streak.toLocaleString(locale) : p.renown.toLocaleString(locale), unit = sort === 'power' ? tr('power') : sort === 'streak' ? tr('in a row') : tr('renown')
+  const value = sort === 'power' ? short(p.power) : sort === 'streak' ? num(p.streak) : short(p.renown), unit = sort === 'power' ? tr('power') : sort === 'streak' ? tr('in a row') : tr('renown')
   return <button className={`np ${p.side}${p.worn.plate ? ' ' + p.worn.plate : ''}${p.worn.frame ? ` framed f${p.worn.frame}` : ''}${p.me ? ' me' : ''} ${MEDAL[p.place ?? 0] ?? ''}`} onClick={onClick} disabled={!onClick} aria-label={`${[p.place && tr('Place {n}', { n: p.place }), p.name, p.me ? tr('you') : p.bot && tr('a bot'), SIDES[p.side].name, calling(p), sealSays(p.book), p.worn.sigil && tr('Sigil: {name}', { name: sigilName(p.worn.sigil) }), p.worn.plate && tr('Herald@title'), p.worn.frame && tr('Clan battles: {rank}', { rank: frameName(p.worn.frame) })].filter(Boolean).join(', ')}. ${tr('Renown {n}, power {power}, streak {streak}', { n: p.renown, power: p.power, streak: days(p.streak) })}`}>
     <span className="in">
       <span className="stand"><b className="place">{p.place ?? '–'}</b>{p.worn.sigil && <ItemIcon id={`sigil-${p.worn.sigil}`} size={30} />}</span><span className="frame"><Face race={p.race} worn={p.worn} /></span>

@@ -16,7 +16,7 @@ import { frameOf, readFrame } from './war'
 import type { Look, Slot } from './types'
 
 /** What other players see of a hero. Game facts only: no habit names, no food, no weight. */
-export interface Standing { race: RaceId; level: number; power: number; wave: number; streak: number; best: number; ends: string; worn: Look; book: number } // book: the highest mark in the Book of Deeds, in percent
+export interface Standing { /** The day the hero or the first habit began. No streak can be longer, and the server holds it against its own clock. Nobody else gets to see it. */ since?: DateKey; race: RaceId; level: number; power: number; wave: number; streak: number; best: number; ends: string; worn: Look; book: number } // book: the highest mark in the Book of Deeds, in percent
 /** A player as the leaderboard shows them. */
 export interface Player extends Omit<Standing, 'ends'> { name: string; side: Side; renown: number; place: number | null; joined: string; me: boolean; listed?: boolean; bot?: boolean }
 
@@ -32,17 +32,19 @@ export function bestStreak(s: State, today: DateKey) {
   }
   return { days, best, ends }
 }
+/** The day this player's story began, by the hero or by the oldest thing ticked. */
+export const sinceOf = (s: State, today: DateKey): DateKey => [s.game.start ?? today, ...s.habits.map(h => firstDay(s, h))].reduce((a, b) => b < a ? b : a, today)
 /** Before there were stances the way of fighting stood beside the name. The server still asks for one and older apps still show it, so everyone sends this. */
 const STYLE = 'heavy'
 export function standing(s: State, today: DateKey, now: number): Standing & { style: string } {
   const g = bank(s.game, Math.max(now, s.game.at)).game, v = view(g, streaksOf(s), today), k = bestStreak(s, today), sigil = sigilOf(g), plate = plateOf(g), frame = frameOf(g)
   // A day of grace: a habit that ticks itself is only seen the next time the app opens.
-  return { race: raceOf(g.race).id, style: STYLE, level: v.level, power: Math.min(MOST, v.power), wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: { ...lookOf(g), ...(sigil && { sigil }), ...(plate && { plate }), ...(frame && { frame: String(frame) }) }, book: g.deeds ?? 0 }
+  return { race: raceOf(g.race).id, style: STYLE, level: v.level, power: Math.min(MOST, v.power), wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: { ...lookOf(g), ...(sigil && { sigil }), ...(plate && { plate }), ...(frame && { frame: String(frame) }) }, book: g.deeds ?? 0, since: sinceOf(s, today) }
 }
 
+/** The most Power the server takes (the check on `power`): a greater number would be refused, and with it everything else about him. */
+export const MOST = 1e36
 /** The same sum as private.renown in the database: evenly rising with real strength, plus 1% for each day of the streak, up to 100. */
-/** The most the server takes (the checks on `power` and `gold`): a greater number would be refused, and with it everything else about him. */
-export const MOST = 1e15
 export const renownOf = (power: number, streak: number) => Math.round(100 * Math.cbrt(Math.max(0, power) / 100) * (1 + Math.min(100, Math.max(0, streak)) / 100))
 
 const count = (x: unknown) => { const n = Math.floor(Number(x)); return Number.isFinite(n) && n > 0 ? n : 0 }

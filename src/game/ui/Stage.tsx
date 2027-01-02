@@ -4,7 +4,8 @@ import { lookOf } from '../rules/wardrobe'
 import { coins, COINS, inPurse } from '../rules/coin'
 import type { State } from '../../lib/types'
 import { today } from '../../lib/dates'
-import { toast } from '../../components/ui'
+import { push } from '../../lib/notes'
+import { touch } from '../../lib/touch'
 import { burst, punch } from '../../components/juice'
 import { bossAt, retry } from '../rules/game'
 import { REALMS } from '../rules/items'
@@ -29,6 +30,9 @@ import { labelled } from '../../lib/lab'
 import { sfx } from '../../lib/sound'
 import { tr } from '../../lib/words'
 
+// What the fight cannot say itself, because it stands still or nobody sees it. News of the game, so it lets a tap go first.
+const tell = (says: string) => push({ says, game: true })
+
 // Which of today's habits have already had their moment on stage. Kept per device, so a gym session that synced while the app was shut still plays.
 const SEEN = labelled('streakbound-cast')
 const readSeen = (): string[] => { try { const x = JSON.parse(localStorage.getItem(SEEN) ?? ''); return x.d === today() ? x.ids : [] } catch { return [] } }
@@ -41,13 +45,13 @@ const shownHunts = (): { of: string; n: number } | null => { try { return JSON.p
 const WAITS = 75_000 // a boss can stand for a minute, and then he pays for all of it
 /** His gold on the stage. It goes up when the coins of a fallen foe land in it, by what that foe dropped. Whatever comes from elsewhere (a chest, a habit, time away) or is spent shows at once, and so does everything when no fight is there to carry it. */
 function Purse({ has, rate, of, still, fight, landed }: { has: number; rate: number; of: object; still: boolean; fight: RefObject<Live | null>; landed: RefObject<(n: number) => void> }) {
-  const [shown, show] = useState(has), now = useRef(has), was = useRef({ of, at: 0, paid: 0 }); now.current = has
-  useEffect(() => { landed.current = n => { was.current.paid = Date.now(); show(x => Math.max(x, Math.min(n, now.current))) } }, [landed])
+  const [shown, show] = useState(has), now = useRef(has), hop = useRef<HTMLSpanElement>(null), hopped = useRef(0), was = useRef({ of, at: 0, paid: 0 }); now.current = has
+  useEffect(() => { landed.current = n => { const t = was.current.paid = Date.now(); if (now.current >= 1e6 && t - hopped.current > 1800) { hopped.current = t; punch(hop.current, 1.1, 260) } /* a large purse is written short, so the number alone would seem to stand still */ show(x => Math.max(x, Math.min(n, now.current))) } }, [landed])
   useEffect(() => {
     const w = was.current, t = Date.now(), fresh = still || w.of !== of || t - w.at > 5000 || t - w.paid > WAITS; w.of = of; w.at = t; if (fresh) w.paid = t
     show(x => fresh ? has : Math.min(x, has)); fight.current?.gold(has, rate, fresh)
   }, [has, rate, of, still, fight])
-  return <span className="purse"><Coin /><Count to={shown} show={inPurse} bump /></span>
+  return <span className="purse" ref={hop}><Coin /><Count to={shown} show={inPurse} bump /></span>
 }
 
 /** The hero, fighting on his own. Finished habits fire their power here. Tapping his level opens the page about him. camp: on the front page of the game, where a lost fight can be taken up again. */
@@ -55,7 +59,7 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Live | null>(null), seen = useRef(true), level = useRef(v.level)
   const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(0), covered = useRef(false), landed = useRef<(n: number) => void>(() => {}), peek = useRef(() => {}), shown = useRef(v.realm)
   const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
-  const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) { toast(text); if (m[0] === 'levelup') sfx('levelup'); else if (m[0] === 'fell') sfx('victory') } else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
+  const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) { tell(text); if (m[0] === 'levelup') sfx('levelup'); else if (m[0] === 'fell') sfx('victory') } else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
   // A boss shows the health it has left in this fight, everything else how far through the wave he is.
   const scene: Wave = [v.at.wave, v.duel ? 1 - v.duel.foe : v.at.part, v.boss, v.down, weakAt(v.at.wave)], was0 = useRef(v.down)
   const here = realmOf(v.at.wave), kinds = ranksIn(g, here), ranks = Object.fromEntries(FOES[here].map((f, i) => [f.id, kinds[i]]))
@@ -85,25 +89,25 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   // The fight on screen follows the waves. A jump is announced: by a habit, or by a boss that falls.
   useEffect(() => {
     const f = fight.current, was = last.current, jump = g.climb === was.climb ? v.wave - was.wave : 0, fell = jump > 0 && fallsBefore(v.wave) > fallsBefore(was.wave); last.current = { wave: v.wave, climb: g.climb }
-    f?.wave(...scene); if (!jump) { if (v.down && !was0.current && still) toast(tr('You have fallen')); was0.current = v.down; return } was0.current = v.down
+    f?.wave(...scene); if (!jump) { if (v.down && !was0.current && still) tell(tr('You have fallen')); was0.current = v.down; return } was0.current = v.down
     if (performance.now() < quiet.current) quiet.current = 0
-    else if (jump > 1 || surge.current) { surge.current = false; say(tr('+{n} wave|+{n} waves', { n: jump }), 'surge', jump) } else if (fell) { const name = bossAt(fallsBefore(v.wave)); say(tr('{foe} falls', { foe: name }), 'fell', name) } else if (jump > 0 && isBoss(v.wave - 1)) say(tr('{foe} retreats', { foe: v.foe }))
+    else if (jump > 1 || surge.current) { surge.current = false; say(tr('+{n} wave|+{n} waves', { n: jump }), 'surge', jump) } else if (fell) { const name = bossAt(fallsBefore(v.wave)); if (camp && seen.current) touch('heavy'); say(tr('{foe} falls', { foe: name }), 'fell', name) } else if (jump > 0 && isBoss(v.wave - 1)) say(tr('{foe} retreats', { foe: v.foe }))
   }, [v.wave, ...scene])
 
   // Habits finished since we last looked. A level gained by them is announced right after.
   const done = deeds.filter(d => d.done).map(d => d.id).join()
   useEffect(() => {
     const had = readSeen(), fresh = deeds.filter(d => d.done && !had.includes(d.id)); saveSeen(done ? done.split(',') : []); if (fresh.length) { surge.current = true; sfx('done') /* one soft sound, whatever the habit */ }
-    for (const d of fresh) { const label = tr('{what} +{n} XP', { what: d.name, n: d.xp }); if (still || !seen.current) { toast(label) } else fight.current?.moment('cast', d.kind, label) }
+    for (const d of fresh) { const label = tr('{what} +{n} XP', { what: d.name, n: d.xp }); if (still || !seen.current) tell(label) ; else fight.current?.moment('cast', d.kind, label) }
   }, [done])
   // What the habits brought from this realm falls from the next enemies that live here.
   const hunts = g.hunt?.e[here] ?? 0
   useEffect(() => {
     if (!g.hunt) return; const of = `${g.start}/${here}`, was = shownHunts(), from = was?.of === of ? was.n : Infinity, { n, news } = huntsIn(g, here, from); try { localStorage.setItem(HUNTS, JSON.stringify({ of, n })) } catch { /* only costs a repeat */ }
     if (!news.length) return; const list: { foe: number; n: number }[] = []; for (const [i, d] of news.entries()) { const o = i >= 6 && list.find(x => x.foe === d.foe); if (o) o.n += d.n; else list.push({ ...d }) }
-    const { id, name } = SPOILS[here]; if (still || !seen.current) toast(tr('+{n} {what}', { n: news.reduce((a, d) => a + d.n, 0), what: name })); else fight.current?.act('bring', list.map(d => ({ k: FOES[here][d.foe].id, id, n: d.n, name })))
+    const { id, name } = SPOILS[here]; if (still || !seen.current) tell(tr('+{n} {what}', { n: news.reduce((a, d) => a + d.n, 0), what: name })); else fight.current?.act('bring', list.map(d => ({ k: FOES[here][d.foe].id, id, n: d.n, name })))
   }, [hunts, here, g.start])
-  useEffect(() => { if (v.level > level.current) { const text = tr('Level {n}', { n: v.level }); say(text, 'levelup', text); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
+  useEffect(() => { if (v.level > level.current) { const text = tr('Level {n}', { n: v.level }), by = v.level - level.current, brings = tr('+{n} talent point|+{n} talent points', { n: by }); say(still && brings ? `${text} · ${brings}` : text, 'levelup', text, brings); touch('proud'); punch(lvl.current, 1.4, 620); burst(lvl.current, { ring: true, n: 16, reach: 70 }) } level.current = v.level }, [v.level])
 
   const badge = <><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>{tr('power')}</small></strong><Bar kind="xp" value={v.into} max={v.need} label={tr('Level progress')} /></span></>
   return <div className="game stage" ref={box} style={tint(art, v.realm)}>

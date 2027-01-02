@@ -18,7 +18,7 @@ import { Blade, Loot } from './Dungeons'
 import { Crest } from './Nameplate'
 import { foe } from './Road'
 import { play } from './useGame'
-import { num, tr } from '../../lib/words'
+import { num, short, tr } from '../../lib/words'
 import { borrow, sfx, soon } from '../../lib/sound'
 import './dungeons.css'
 import './march.css'
@@ -96,7 +96,7 @@ function Gates({ s, v, onClose }: { s: State; v: View; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null), pit = useRef<HTMLDivElement>(null), close = useRef(onClose), was = useRef(s.game).current, fort = fortNow(was.march!), side = raceOf(was.race).side, blows = useRef(armsOf(pathOf(was), was.march!.siege + extra(was)).blows).current, [end, setEnd] = useState<ReturnType<typeof storm>>(null), [at, setAt] = useState(0), [over, setOver] = useState(false), [top, setTop] = useState(0), done = !!end && over; close.current = onClose
   useLayoutEffect(() => { soon('swing', 'hit', 'thump', 'crit', 'parry', 'slam', 'land', 'bow', 'block', 'bolt', 'fell', 'victory', 'roar-' + fort.realm); const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current()) }, [])
   const go = () => { let out: ReturnType<typeof storm> = null; play(g => { out = storm(gather(g, today()), v.rate, Date.now()); return out?.g ?? g }); if (!out) return onClose(); setAt(isStill() ? blows.length : 0); setOver(isStill()); setEnd(out) }
-  const hit = (b: number) => Math.max(1, Math.round(v.power * b)), hits = useMemo<Hit[] | null>(() => end && blows.map(b => ({ text: num(hit(b)), top: b >= Math.max(...blows) * .99 })), [end]), max = blows.reduce((a, b) => a + hit(b), 0), left = done ? 0 : max - blows.slice(0, at).reduce((a, b) => a + hit(b), 0)
+  const hit = (b: number) => Math.max(1, Math.round(v.power * b)), hits = useMemo<Hit[] | null>(() => end && blows.map(b => ({ text: short(hit(b)), top: b >= Math.max(...blows) * .99 })), [end]), max = blows.reduce((a, b) => a + hit(b), 0), left = done ? 0 : max - blows.slice(0, at).reduce((a, b) => a + hit(b), 0)
   useEffect(() => { if (done) { toHeading(box.current); sfx('victory'); if (!isStill()) party(box.current) } }, [done])
   useLayoutEffect(() => { const p = pit.current, a = box.current?.querySelector<HTMLElement>('.bout'); if (!p || !a) return; const fit = () => setTop(p.offsetTop + p.offsetHeight - a.offsetHeight), eye = new ResizeObserver(fit); fit(); eye.observe(p); eye.observe(a); eye.observe(box.current!); return () => eye.disconnect() }, [end, done])
   const fighting = !!end && !done; useEffect(() => { if (fighting) return borrow('boss') }, [fighting])
@@ -108,7 +108,7 @@ function Gates({ s, v, onClose }: { s: State; v: View; onClose: () => void }) {
       {!end ? <><div className="before"><img src={keep(fort.id)} alt="" /></div>
         <div className="tally"><p>{tr('Your blows at the gates')}</p><Blade list={blows} max={Math.max(3, ...blows)} /></div>
         <footer><PixelButton main spark onClick={go}>{tr('Storm the gates')}</PixelButton></footer></>
-        : <><div className="bosslife"><Bar kind="boss" value={left} max={max} label={tr('Health of the boss')} /><p><b>{num(left)}</b></p></div>
+        : <><div className="bosslife"><Bar kind="boss" value={left} max={max} label={tr('Health of the boss')} /><p><b>{short(left)}</b></p></div>
           <div className="pit" ref={pit} />
           {!done ? <><div className="tally"><Blade list={blows} now={at} /></div><button className="tap" aria-label={tr('Skip the fight')} onClick={() => { setAt(blows.length); setOver(true) }} /></>
             : <div className="outcome" aria-live="polite"><div className="prize"><ItemIcon id={`trophy-${fort.id}`} size={92} /><span><b>{fort.trophy}</b><small><Crest side={side} size={24} />{tr('Your banner flies over the walls')}</small></span></div><Loot haul={end.haul} />

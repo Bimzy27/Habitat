@@ -20,15 +20,16 @@ import { GroveField } from './Grove'
 import { WaterSide } from './Water'
 import { Found as ItemFound } from './Chase'
 import { spot } from './spot'
+import { recall, remember } from '../../lib/trail'
 import { play } from './useGame'
 import './trades.css'
 import { sfx } from '../../lib/sound'
-import { locale, low, num, pct, tr } from '../../lib/words'
+import { low, num, pct, short, tr } from '../../lib/words'
 
-const big = (n: number) => n < 1e5 ? Math.floor(n).toLocaleString(locale) : new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+const big = (n: number) => short(Math.floor(n))
 /** A price in gold (as the rules count it), ore, timber or fish. */
 export const Price = ({ n, icon }: { n: number; icon?: string }) => <span className="price">{icon ? <ItemIcon id={icon} size={22} /> : <Coin />}{icon ? big(n) : inCoins(n)}</span>
-const Buy = ({ cost, have, icon, wait, label, onClick }: { cost: number; have: number; icon?: string; wait: string | null; label: string; onClick: () => void }) => wait ? <span className="wait">{wait}</span> : <PixelButton spark label={`${label}, ${icon ? cost.toLocaleString(locale) : inCoins(cost)}`} disabled={have < cost} onClick={onClick}><Price n={cost} icon={icon} /></PixelButton>
+const Buy = ({ cost, have, icon, wait, label, onClick }: { cost: number; have: number; icon?: string; wait: string | null; label: string; onClick: () => void }) => wait ? <span className="wait">{wait}</span> : <PixelButton spark label={`${label}, ${icon ? short(cost) : inCoins(cost)}`} disabled={have < cost} onClick={onClick}><Price n={cost} icon={icon} /></PixelButton>
 
 // ---- keepsakes this device has shown already, so that a new one gets its moment. Only costs the moment if it is lost.
 const KEY = labelled('streakbound-finds')
@@ -57,8 +58,8 @@ const HOW: Record<TradeId, { art: ReactNode; big: string; small: string }[]> = {
 }
 /** Mining, woodcutting and fishing: one tab each, with the place, what is played there (Mine, Grove, Water), what comes in and what it is for. */
 export function Trades({ g, v, gear, motion }: { g: Game; v: View; gear: () => void; motion: boolean }) {
-  const [id, setId] = useState<TradeId>(spot.trade ?? focusOf(g)), t = v.trades.find(x => x.id === id)!, d = TRADE[id], busy = focusOf(g) === id, tools = capOf(g, 'tool'), cap = capOf(g, 'hall'), know = { level: v.level, best: v.best }, next = TUNING.trades.spots[t.spot + 1], jewels = jewelsOf(g, id)
-  useEffect(() => { spot.trade = undefined }, [])
+  const [id, setId] = useState<TradeId>(recall('trades') ?? spot.trade ?? focusOf(g)), t = v.trades.find(x => x.id === id)!, d = TRADE[id], busy = focusOf(g) === id, tools = capOf(g, 'tool'), cap = capOf(g, 'hall'), know = { level: v.level, best: v.best }, next = TUNING.trades.spots[t.spot + 1], jewels = jewelsOf(g, id)
+  useEffect(() => { spot.trade = undefined }, []); useEffect(() => remember('trades', id), [id])
   const late = (what: 'tool' | 'hall', n: number, top: number) => n >= top ? tr('Lv {n}', { n: levelFor(what, n)! }) : null
   return <>
     <div className="slots trade-tabs" role="tablist" aria-label={tr('Professions')}>{TRADES.map(x => { const w = v.trades.find(y => y.id === x.id)!; return <button key={x.id} role="tab" aria-selected={id === x.id} disabled={!w.open} aria-label={w.open ? tr('{what}, level {n}', { what: x.name, n: w.level }) + (v.crafts[x.id] ? `, ${tr('{n} to do', { n: v.crafts[x.id] })}` : '') : tr('{what}, opens at wave {n}', { what: x.name, n: x.opens })} onClick={() => setId(x.id)}><ItemIcon id={w.open ? `tool-${x.id}` : 'lock'} size={34} /><span>{w.open ? x.name : tr('Wave {n}', { n: x.opens })}</span>{w.open && v.crafts[x.id] > 0 && <em aria-hidden>{Math.min(99, v.crafts[x.id])}</em>}</button> })}</div>

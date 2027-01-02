@@ -13,7 +13,7 @@ import { TRADE } from '../rules/trades'
 import { Chest, Coin, Count, ItemIcon, PixelButton, realmStill, span, tint } from './bits'
 import { ART } from './Features'
 import { useArt, useToday } from './useGame'
-import { locale, tr } from '../../lib/words'
+import { short, tr } from '../../lib/words'
 
 // The hero as this device last showed him. It never leaves the device.
 const SEEN = labelled('streakbound-last')
@@ -35,7 +35,7 @@ export function Return({ s, quiet }: { s: State; quiet: boolean }) {
   return was && !quiet ? <Report key={was.at} s={s} was={was} onClose={() => setWas(open = null)} /> : null
 }
 const Row = ({ art, name, children }: { art: ReactNode; name: string; children: ReactNode }) => <li><span className="art">{art}</span><b className="wide">{name}</b><em>{children}</em></li>
-const Step = ({ by: [a, b] }: { by: [number, number] }) => <><s>{a.toLocaleString(locale)}</s><Count from={a} to={b} /></>
+const Step = ({ by: [a, b] }: { by: [number, number] }) => <><s>{short(a)}</s><Count from={a} to={b} /></>
 function Report({ s, was, onClose }: { s: State; was: Glimpse; onClose: () => void }) {
   // It keeps up with what the phone hands in a moment later, such as steps.
   const { v } = useToday(s), art = useArt(), now = glimpse(s, Date.now()), news = now && since(was, now)
@@ -50,7 +50,7 @@ function Report({ s, was, onClose }: { s: State; was: Glimpse; onClose: () => vo
         {news.power && <Row art={<ItemIcon id="runeblade" size={34} />} name={tr('Power')}><Step by={news.power} /></Row>}
         {news.bosses > 0 && <Row art={<ItemIcon id="relic-tooth" size={34} />} name={tr('Bosses beaten')}>+{news.bosses}</Row>}
         {news.gold > 0 && <Row art={<Coin size={30} />} name={tr('Gold')}>+<Count from={0} to={coins(news.gold)} show={inPurse} /></Row>}
-        {news.trades.map(t => <Row key={t.id} art={<ItemIcon id={TRADE[t.id].icon} size={34} />} name={TRADE[t.id].name}>{t.level ? <Step by={t.level} /> : null}{t.stock > 0 && <small>+{t.stock.toLocaleString(locale)} {TRADE[t.id].stuff}</small>}</Row>)}
+        {news.trades.map(t => <Row key={t.id} art={<ItemIcon id={TRADE[t.id].icon} size={34} />} name={TRADE[t.id].name}>{t.level ? <Step by={t.level} /> : null}{t.stock > 0 && <small>+{short(t.stock)} {TRADE[t.id].stuff}</small>}</Row>)}
         {news.study.map(id => <Row key={id} art={<ItemIcon id={TOPIC[id].icon} size={34} />} name={TOPIC[id].name}><Step by={[was.study[id] ?? 0, s.game.study[id] ?? now!.study[id]]} /></Row>)}
         {news.pets.map(p => <Row key={p.id} art={<ItemIcon id={`pet-${p.id}`} size={34} />} name={PET[p.id as PetId].name}><Step by={p.level} /></Row>)}
         {v.rewards.length > 0 && <Row art={<Chest grade={v.rewards[0].grade} size={34} />} name={tr('Chests to open')}>{v.rewards.length}</Row>}

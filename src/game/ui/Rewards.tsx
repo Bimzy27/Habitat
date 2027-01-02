@@ -20,8 +20,9 @@ import { TRADES } from '../rules/trades'
 import { TUNING } from '../rules/tuning'
 import { equip, play, useArt, useToday } from './useGame'
 import './trades.css'
-import { locale, tr, tx } from '../../lib/words'
+import { short, tr, tx } from '../../lib/words'
 import { sfx, soon } from '../../lib/sound'
+import { touch } from '../../lib/touch'
 import { knows, SPELL, TEACHES } from '../rules/spells'
 import { STANCES } from '../rules/stances'
 import { hasMouse } from '../../lib/desk'
@@ -59,7 +60,7 @@ const findsIn = (s: State, list: Reward[]): Find[] => { const got = list.flatMap
 function Goods({ mats, size, i }: { mats: Mats; size: number; i: number }) {
   const [most, ...rest] = matsIn([{ items: [], gold: 0, at: 0, mats }]), color = '#ffd45c'
   return <li style={place(color, i)}>{most ? <Prize id={most.t.icon} size={size} color={color} level={1} /> : <span className="prize" style={{ width: size, height: size }}><Glory color={color} level={1} /><Coin size={size * .8} /></span>}
-    <strong>{most ? `+${most.n.toLocaleString(locale)} ${most.t.stuff}` : tr('A purse of gold')}</strong>{rest.length > 0 && <span>{rest.map(x => `+${x.n.toLocaleString(locale)} ${x.t.stuff}`).join(', ')}</span>}</li>
+    <strong>{most ? `+${short(most.n)} ${most.t.stuff}` : tr('A purse of gold')}</strong>{rest.length > 0 && <span>{rest.map(x => `+${short(x.n)} ${x.t.stuff}`).join(', ')}</span>}</li>
 }
 
 /** What a daily chest is full of. */
@@ -95,8 +96,8 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
     const set = list.slice(i, i + n); play(g => set.reduce((x, q) => open(x, q, Date.now()), g)); const top = findsIn(get(), set).slice(-1)[0], steps = climb(top), rank = rankOfFind(top)
     // The first finds go on by themselves, so a new hero is seen to change before anybody has learned what the button is for. Also when this closes early.
     bag.current = dresses(get().game) ? set.flatMap(x => get().game.loot[x.id]?.items ?? []) : []
-    const boom = () => { sfx('chest-burst'); sfx('coin', { wait: .25 }); trove.current?.burst(colorOfFind(top), rank); if (rank > 3) party(box.current); later(() => { setAt(0); setPhase(n > 1 && rank < 2 ? 'done' : 'out') }, 420) }
-    if (still) { sfx('chest-burst'); sfx(CHIME[rank], { wait: .3 }); trove.current?.burst(colorOfFind(top), rank); setPhase('done'); return } setPhase('charge'); trove.current?.charge(steps); steps.forEach((_, i) => sfx('chest-shake', { wait: i * STEP / 1000, rate: 1 + i * .07, vol: .7 + i * .12 })); later(boom, steps.length * STEP + 60)
+    const boom = () => { sfx('chest-burst'); touch('heavy'); sfx('coin', { wait: .25 }); trove.current?.burst(colorOfFind(top), rank); if (rank > 3) party(box.current); later(() => { setAt(0); setPhase(n > 1 && rank < 2 ? 'done' : 'out') }, 420) }
+    if (still) { sfx('chest-burst'); touch('heavy'); sfx(CHIME[rank], { wait: .3 }); trove.current?.burst(colorOfFind(top), rank); setPhase('done'); return } setPhase('charge'); trove.current?.charge(steps); steps.forEach((_, i) => sfx('chest-shake', { wait: i * STEP / 1000, rate: 1 + i * .07, vol: .7 + i * .12 })); later(boom, steps.length * STEP + 60)
   }
   const tap = () => { if (phase === 'wait') { const ms = landed.current - performance.now(); rush.current = () => {}; if (ms > 0 && !still) later(() => unseal(), ms); else unseal() } else if (phase !== 'done') { clearTimeout(timer.current); rush.current() } }
   const next = (n = 1) => { const i = turn.i + turn.n; setTurn({ i, n }); setPhase('wait'); trove.current?.drop(list[i].grade); if (!still) sfx('chest-drop', { wait: DROP / 1000 }); landed.current = performance.now() + DROP; if (still) unseal(i, n); else later(() => unseal(i, n), DROP + 260) }
@@ -131,7 +132,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
         {wait && <div className="setrow later">{set ? <><b>{tr('{name} set', { name: set.name })}</b><em>{set.have} / {SET}</em><Pips n={set.have} of={SET} label={tr('{n} of {max} found', { n: set.have, max: SET })} /><small>{tr('Stronger once you have more of this set')}</small></> : <><ItemIcon id={worn(s, wait)} size={34} /><small>{tr('What you wear now is stronger')}</small></>}</div>}
         {gold > 0 && <p className="gold"><Coin size={20} /><span>{tx('+{n} gold', { n: <Count key={turn.i} from={0} to={coins(gold)} show={inPurse} /> })}</span></p>}
         {!('gems' in finds[0]) && gems > 0 && <p className="gold ruby"><Gem size={20} /><span>{tr('+{n} gem|+{n} gems', { n: gems })}</span></p>}
-        {!('gold' in finds[0]) && goods.length > 0 && <p className="haul">{goods.map(({ t, n }) => <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString(locale)} {t.stuff}</span>)}</p>}
+        {!('gold' in finds[0]) && goods.length > 0 && <p className="haul">{goods.map(({ t, n }) => <span key={t.id}><ItemIcon id={t.icon} size={24} />+{short(n)} {t.stuff}</span>)}</p>}
         <div className="prow">
           {!on && <PixelButton main onClick={() => dress(items)}>{many || !count ? tr('Wear strongest') : count > 2 ? tr('Wear all') : count > 1 ? tr('Wear both') : tr('Wear it')}</PixelButton>}
           {(more > 0 || on) && <PixelButton main={on} onClick={() => more ? next() : onClose()}>{more ? tr('Open next ({n})', { n: more }) : set ? tr('Keep for the set') : wait ? tr('Keep in bag') : tr('Done')}</PixelButton>}

@@ -1,7 +1,7 @@
 import { TAU, GY, TOP, $r, clamp, mix, EASE } from './util.js'
 import { oval, poly } from './brush.js'
 import { FOE } from './figure.js'
-import { locale, tr } from '../../lib/words'
+import { short, tr } from '../../lib/words'
 /* What the talents set loose in the fight (rules/talents.ts, rules/procs.ts): overcrits, lightning, poison and the rest. f.procs holds the chances of the stance he is in, the same numbers the rules
    count with, and here they are rolled for real. Light and shapes on top of the fight, never a new pose. Flat tones and hard edges: [core, light, main, deep].
    What a talent does never sets off another talent, or one blow could go on for ever, and each kind takes a short rest so a crowd cannot bury the screen. */
@@ -80,7 +80,7 @@ export function ticking(f, dt) {
   for (const e of f.E) {
     if (e.ice > 0) e.ice -= dt; if (!e.ails) continue
     for (const k in e.ails) { const a = e.ails[k], c = AIL[k]; if ((a.t -= dt) > 0) continue; a.t = .4; if (--a.n < 0 || e.hp <= 0) { delete e.ails[k]; continue }
-      const x = e.x, y = mid(e), n = Math.max(1, Math.round(.3 * (f.sheet ? f.sheet.dps * 1.9 : f.might * .3) * $r(.85, 1.2))); f.say2(x + $r(-14, 14), y - 26, n.toLocaleString(locale), c[2]); show(f, k, x + $r(-10, 10), y + 8, .5, { of: e })
+      const x = e.x, y = mid(e), n = Math.max(1, Math.round(.3 * (f.sheet ? f.sheet.dps * 1.9 : f.might * .3) * $r(.85, 1.2))); f.say2(x + $r(-14, 14), y - 26, short(n), c[2]); show(f, k, x + $r(-10, 10), y + 8, .5, { of: e })
       if (!(e.boss && f.stage)) { e.hp -= .3; if (e.hp <= 0) f.kill(e, y, FOE[e.k]) } }
   }
 }

@@ -1,3 +1,4 @@
+import { way } from '../lib/trail'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Eye, Link2, Plus, X } from 'lucide-react'
 import type { Habit, State } from '../lib/types'
@@ -125,7 +126,7 @@ export function Friends({ s, go }: { s: State; go: Go }) {
   useEffect(() => { if (user && me) loadFriends(user) }, [user, me])
   const act = async (x: () => Promise<unknown>) => { setBusy(true); try { await x() } catch (e) { oops(e) } setBusy(false) }
   return <div className="friends">
-    <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Friends')}</h1><p>{f.friends.length ? tr('{n} friend|{n} friends', { n: f.friends.length }) : tr('Keep going together')}</p></div>{me && <button className="btn solid" onClick={() => setOpen('find')}><Plus size={18} />{tr('Add@friend')}</button>}</header>
+    <header className="top"><Back onClick={way.back} /><div><h1>{tr('Friends')}</h1><p>{f.friends.length ? tr('{n} friend|{n} friends', { n: f.friends.length }) : tr('Keep going together')}</p></div>{me && <button className="btn solid" onClick={() => setOpen('find')}><Plus size={18} />{tr('Add@friend')}</button>}</header>
     {LAB ? <p className="callout">{tr('Friends are off in the test lab, so nothing from here can reach other players.')}</p>
       : !user || (b.at && !me) ? <div className="empty art"><HabitIcon name="tab-friends" size={96} /><p>{from ? tr('{name} wants to be friends. You need an account and a player name.', { name: from }) : tr('See how your friends are doing, and copy habits from each other.')}</p>
         {user ? <button className="btn solid" onClick={() => setOpen('name')}>{tr('Choose your name')}</button> : <button className="btn solid" onClick={() => setEnter(true)}>{tr('Sign in or create account')}</button>}</div>

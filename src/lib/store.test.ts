@@ -16,6 +16,13 @@ describe('the page in the store', () => {
   })
 })
 
+/** The pictures in both stores: eight captions of two lines for each language, and nothing in the words that Google turns away or that only the finder of a secret pet may know. */
+describe('the pictures in the stores', () => {
+  const captions: Record<string, string[][]> = JSON.parse(readFileSync('store/captions.json', 'utf8'))
+  it('have a caption in every language', () => { expect(Object.keys(captions).sort()).toEqual(listings.map(f => f.slice(0, -4)).sort()); for (const [tag, c] of Object.entries(captions)) { expect(c.length, tag).toBe(8); for (const l of c) { expect(l.length, tag).toBe(2); for (const w of l) expect(w.length, w).toBeLessThanOrEqual(24) } } })
+  it('and the page beside them makes no claims and tells no secrets', () => { for (const f of listings) expect(readFileSync(`store/listing/${f}`, 'utf8') + JSON.stringify(captions[f.slice(0, -4)])).not.toMatch(/\bbest\b|number one|#1|top[- ]rated|mimic|phoenix|latch|undermaw|cinderwake|gemini|claude/i) })
+})
+
 /** What the App Store shows (store/apple). Apple refuses anything longer, and any word about another store. */
 const apple = readdirSync('store/apple/listing').filter(f => f.endsWith('.txt')), OURS: Record<string, string> = { 'zh-Hans': 'zh-CN', 'zh-Hant': 'zh-TW', 'pt-BR': 'pt-BR' }
 describe('the page in the App Store', () => {

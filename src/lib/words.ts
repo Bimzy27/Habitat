@@ -89,6 +89,18 @@ export function num(n: number, digits = 0, least = 0): string {
   if (!f) numbers.set(k, f = new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: least }))
   return f.format(n)
 }
+const STEPS = ['', 'K', 'M', 'B', 'T']
+/** What stands for each thousand: K, M, B and T, then aa, ab, ac and so on. Only letters, the same in every language, so a number never gets longer. */
+const step = (k: number) => STEPS[k] ?? String.fromCharCode(97 + Math.floor((k - 5) / 26), 97 + (k - 5) % 26)
+/** A number of the game, never longer than seven signs: whole up to five digits, then 123K, 1.23M, 1.23B, 1.23T, 1.23aa. Cut, never rounded up, so it does not promise more than is there.
+ *  sig: how many digits, 4 where two that are close have to be told apart or where it is watched growing. */
+export function short(n: number, sig = 3): string {
+  const a = Math.abs(n) * (1 + 1e-12); /* a hair more, or 1.23M comes out as 1.22M */ if (!(a >= 1e5) || !Number.isFinite(n)) return num(n)
+  const k = Math.floor(+a.toExponential().split('e')[1] / 3), m = a / 1000 ** k, d = Math.max(0, sig - (m >= 100 ? 3 : m >= 10 ? 2 : 1)), p = 10 ** d
+  return num(Math.sign(n) * Math.floor(m * p) / p, d, d) + step(k)
+}
+/** The same number with every digit, for a tap on a short one. */
+export const inFull = (n: number) => num(Math.floor(n))
 /** A share as a percentage: .025 is 2.5%. */
 export function pct(n: number, digits = 1): string {
   const k = `%${digits}`
@@ -113,7 +125,7 @@ function sentence(en: string, args?: Args): string {
   const s = plain.includes('|') ? plain.split('|')[EN.select(n) === 'one' ? 0 : 1] : plain
   return lang === PSEUDO ? stretch(s) : s
 }
-const say = (v: string | number) => typeof v === 'number' ? num(v, 2) : v
+const say = (v: string | number) => typeof v === 'number' ? Math.abs(v) >= 1e5 ? short(v) : num(v, 2) : v
 /** This text in the person's language. */
 export function tr(en: string, args?: Args): string {
   const s = sentence(en, args)
@@ -123,7 +135,7 @@ export function tr(en: string, args?: Args): string {
 export function tx(en: string, args: Record<string, ReactNode>): ReactNode[] {
   return sentence(en, args as Args).split(/(\{\w+\})/).map((p, i) => {
     const v = i % 2 ? args[p.slice(1, -1)] : p
-    return typeof v === 'number' ? num(v, 2) : v
+    return typeof v === 'number' ? say(v) : v
   })
 }
 /** A few things in a row: "a, b and c". */

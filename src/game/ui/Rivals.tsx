@@ -17,7 +17,7 @@ import { Arena, type Hit } from './Arena'
 import { Blade, Loot } from './Dungeons'
 import { Crest } from './Nameplate'
 import { play } from './useGame'
-import { num, tr } from '../../lib/words'
+import { short, tr } from '../../lib/words'
 import { borrow, sfx, soon } from '../../lib/sound'
 import './dungeons.css'
 import './march.css'
@@ -49,7 +49,7 @@ function Bout({ s, v, onClose }: { s: State; v: View; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null), pit = useRef<HTMLDivElement>(null), close = useRef(onClose), was = useRef(s.game).current, d = useRef(duelOf(was, today())).current!, r: Rival = d.rival, blows = useRef(d.ready ? weekDays(was, d.ready).filter(x => x > .05) : []).current, [end, setEnd] = useState<ReturnType<typeof duel>>(null), [at, setAt] = useState(0), [over, setOver] = useState(false), [top, setTop] = useState(0), done = !!end && over; close.current = onClose
   useLayoutEffect(() => { soon('swing', 'hit', 'thump', 'crit', 'parry', 'slam', 'land', 'bow', 'block', 'bolt', 'fell', 'equip', 'victory'); const x = box.current!; if (!x.open) x.showModal(); return onBack(() => close.current()) }, [])
   const go = () => { let out: ReturnType<typeof duel> = null; play(g => { out = duel(gather(g, today()), v.rate, today(), Date.now()); return out?.g ?? g }); if (!out) return onClose(); setAt(isStill() ? blows.length : 0); setOver(isStill()); setEnd(out) }
-  const hit = (b: number) => Math.max(1, Math.round(v.power * b)), hits = useMemo<Hit[] | null>(() => end && blows.map((b, i) => ({ text: num(hit(b)), top: i === blows.length - 1 })), [end]), max = blows.reduce((a, b) => a + hit(b), 0), left = done ? 0 : max - blows.slice(0, at).reduce((a, b) => a + hit(b), 0)
+  const hit = (b: number) => Math.max(1, Math.round(v.power * b)), hits = useMemo<Hit[] | null>(() => end && blows.map((b, i) => ({ text: short(hit(b)), top: i === blows.length - 1 })), [end]), max = blows.reduce((a, b) => a + hit(b), 0), left = done ? 0 : max - blows.slice(0, at).reduce((a, b) => a + hit(b), 0)
   useEffect(() => { if (done) { toHeading(box.current); sfx('victory'); if (!isStill()) party(box.current) } }, [done])
   useLayoutEffect(() => { const p = pit.current, a = box.current?.querySelector<HTMLElement>('.bout'); if (!p || !a) return; const fit = () => setTop(p.offsetTop + p.offsetHeight - a.offsetHeight), eye = new ResizeObserver(fit); fit(); eye.observe(p); eye.observe(a); eye.observe(box.current!); return () => eye.disconnect() }, [end, done])
   const fighting = !!end && !done; useEffect(() => { if (fighting) return borrow('boss') }, [fighting])
@@ -61,7 +61,7 @@ function Bout({ s, v, onClose }: { s: State; v: View; onClose: () => void }) {
       {!end ? <><div className="before"><Portrait className="other" worn={r.worn} race={r.race} realm={r.at} tier={1} motion={s.settings.motion} label={r.name} /></div>
         <div className="tally"><p>{tr('A blow for each day of your week')}</p><Blade list={blows} max={Math.max(1, ...blows)} /></div>
         <footer><PixelButton main spark onClick={go}>{tr('Fight the duel')}</PixelButton></footer></>
-        : <><div className="bosslife"><Bar kind="boss" value={left} max={max} label={r.name} /><p><b>{num(left)}</b></p></div>
+        : <><div className="bosslife"><Bar kind="boss" value={left} max={max} label={r.name} /><p><b>{short(left)}</b></p></div>
           <div className="pit" ref={pit} />
           {!done ? <><div className="tally"><Blade list={blows} now={at} max={1} /></div><button className="tap" aria-label={tr('Skip the fight')} onClick={() => { setAt(blows.length); setOver(true) }} /></>
             : <div className="outcome" aria-live="polite">{end.beaten ? <div className="prize"><ItemIcon id={r.id} size={92} /><span><b>{TROPHIES[end.trophy]}</b></span></div> : <Wins n={end.wins} />}<Loot haul={end.haul} />

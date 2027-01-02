@@ -1,3 +1,4 @@
+import { way } from '../lib/trail'
 import { useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, LayoutGrid } from 'lucide-react'
 import type { DateKey, State } from '../lib/types'
@@ -12,6 +13,8 @@ import { StreakCalendar } from '../components/StreakCalendar'
 import { HabitRow, openApp } from '../components/HabitRow'
 import { Bars, Line, type Point } from '../components/Charts'
 import { Back, HabitIcon, Pick, Sheet } from '../components/ui'
+import { Safe } from '../game/ui/bits'
+import { LateGain } from '../game/ui/Late'
 import type { Go } from '../App'
 import { locale, num, tr, spell } from '../lib/words'
 
@@ -98,7 +101,7 @@ function Arrange({ s, onClose }: { s: State; onClose: () => void }) {
 export function Trends({ s, go }: { s: State; go: Go }) {
   const [arrange, setArrange] = useState(false)
   return <>
-    <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Trends')}</h1></div><button className="icon-btn" aria-label={tr('Arrange charts')} onClick={() => setArrange(true)}><LayoutGrid size={21} /></button></header>
+    <header className="top"><Back onClick={way.back} /><div><h1>{tr('Trends')}</h1></div><button className="icon-btn" aria-label={tr('Arrange charts')} onClick={() => setArrange(true)}><LayoutGrid size={21} /></button></header>
     <div className="board">{s.widgets.filter(w => w.on && fits(s, w.id)).map(w => { const Chart = CHARTS[w.id]; return <div key={w.id} className="w"><Chart s={s} go={go} /></div> })}</div>
     {arrange && <Arrange s={s} onClose={() => setArrange(false)} />}
   </>
@@ -120,10 +123,11 @@ const Streaks = ({ s }: { s: State }) => {
 export function Calendar({ s, go }: { s: State; go: Go }) {
   const [day, setDay] = useState<DateKey | null>(null)
   return <>
-    <header className="top"><Back onClick={() => go('home')} /><div><h1>{tr('Calendar')}</h1></div></header>
+    <header className="top"><Back onClick={way.back} /><div><h1>{tr('Calendar')}</h1></div></header>
     <div className="board plain"><div className="w"><StreakCalendar s={s} onDay={setDay} /></div><div className="w"><Streaks s={s} /></div></div>
     {day && <Sheet title={friendly(day)} onClose={() => setDay(null)}>
       <ul className="habits">{s.habits.filter(h => !h.archived).map(h => <HabitRow key={h.id} s={s} h={h} d={day} plain />)}</ul>
+      {day < today() && <Safe quiet><LateGain s={s} /></Safe>}
       {!s.habits.length && <p className="note">{tr('Add a habit first, then you can fill in past days here.')}</p>}
       {tracks(s, 'food') && <p className="note">{tr('{n} kcal eaten, {k} burned moving', { n: eatenOn(s, day), k: activeOn(s, day) })}</p>}
     </Sheet>}

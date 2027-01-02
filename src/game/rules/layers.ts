@@ -8,13 +8,13 @@ import { add, ATTRS, derive, noMods, type Mods, type School, type Sheet, type St
 import { raceOf } from './races'
 import { ARMS, each, mean, STANCE, type StanceId, weakAt } from './stances'
 import { cast } from './spells'
-import { applyTalents, talent } from './talents'
+import { applyTalents, inPath, PATHS, talent } from './talents'
 import { TUNING as T } from './tuning'
 import { dish, findsAt, levelOf, served } from './trades'
 import { stoneBoost } from './mine'
 import { totemBoost } from './grove'
 import { bookBoost } from './water'
-import { levelIn, lift } from './artifact'
+import { levelIn, lift, stanceOf } from './artifact'
 import { helping } from './pets'
 import { isOpen, sworn, told, vowsKept } from './chapters'
 import { marked } from './deeds'
@@ -71,7 +71,7 @@ export const LAYERS: Layer[] = [
   { id: 'gear', name: tr('Gear'), opens: 1, stance: (t, f, s) => wearing(t, gearFor(f)[s]) },
   { id: 'talents', name: tr('Talents'), opens: 1, does: (t, f) => { t.mods.surge *= 1 + talent(f.g, 'surge'); t.mods.gold *= 1 + talent(f.g, 'gold') }, stance: (t, f, s) => applyTalents(f.g, s, t.mods) },
   { id: 'mastery', name: tr('Habits'), opens: 1, does: (t, f) => { for (const a of ATTRS) t.mods.attr[a] *= 1 + (habitBoost(f, a) - 1) * (1 + gift(f.g, 'habit')) } },
-  { id: 'spirit', name: tr('Rested'), opens: 1, does: (t, f) => { t.mods.all *= 1 + ((T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame) * (1 + gift(f.g, 'rested')) } },
+  { id: 'spirit', name: tr('Momentum'), opens: 1, does: (t, f) => { t.mods.all *= 1 + ((T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame) * (1 + gift(f.g, 'rested')) } },
   { id: 'train', name: tr('Trainer'), opens: 1, does: (t, f) => { for (const x of TRACKS) {
     const n = x.on === 'sheet' ? learned(f.g, x) : 0, k = x.gives as 'crit' | 'guard' | 'boss' | 'gold' | 'surge' | 'all'; if (!n) continue
     if (x.attrs) for (const a of x.attrs) t.mods.attr[a] *= 1 + n; else if (k === 'crit' || k === 'guard') t.mods[k] += n; else t.mods[k] *= 1 + n
@@ -118,7 +118,7 @@ const sum = (f: Facts, t: Total, s: StanceId) => derive(t.stats, t.mods, f.level
 const sums = (f: Facts, t: Record<StanceId, Total>, skip?: string) => raised(f, each(s => sum(f, t[s.id], s.id)), skip), meanPower = (d: ReturnType<typeof sums>) => Math.round(mean(each(s => d[s.id].power)))
 function raised<X extends { power: number; boss: number }>(f: Facts, d: Record<StanceId, X>, skip?: string): Record<StanceId, X> {
   const at = skip === 'artifact' ? null : levelIn(f); if (!at) return d
-  const power = lift(f.g, at.level, each(s => d[s.id].power)), boss = lift(f.g, at.level, each(s => d[s.id].boss)); return each(s => ({ ...d[s.id], power: Math.round(power[s.id]), boss: boss[s.id] }))
+  const known = inPath(f.g, PATHS.find(p => p.id === stanceOf(f.g))!), power = lift(f.g, at.level, each(s => d[s.id].power), known), boss = lift(f.g, at.level, each(s => d[s.id].boss), known); return each(s => ({ ...d[s.id], power: Math.round(power[s.id]), boss: boss[s.id] }))
 }
 /** power: the mean of the three stances, which is the one number shown. might and bosses: what he has in each, which is what the waves go by. */
 export interface Strength { power: number; might: Record<StanceId, number>; bosses: Record<StanceId, number>; surge: number; gold: number; stances: Record<StanceId, { power: number; boss: number; sheet: Sheet }>; sheet: Sheet }

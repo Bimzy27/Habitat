@@ -27,6 +27,7 @@ export interface Habit {
   created: DateKey
   archived?: boolean
   share?: boolean // friends may see it and take it over. Nobody else, and only when it was ticked for them (lib/together.ts)
+  eased?: DateKey // when it was asked whether this habit should be smaller. That is asked once (lib/easier.ts)
   past?: (Rules & { to: DateKey })[] // earlier rules, oldest first, each up to and including a day. Read through on() in streaks.ts
 }
 /** since: when it was started. held: paused after midnight, still for the day before. */
@@ -77,6 +78,8 @@ export interface Profile {
   manualTarget: number | null
   /** False: friends and clans do not see how many habits were kept this week. */
   showWeek?: boolean
+  /** True: Today is a plain list of habits, without the fight or anything else of the game. Read it through isCalm() in extras.ts */
+  calm?: boolean
   /** What the person chose to keep track of beside habits, or not to. Read it through tracks() in extras.ts */
   tracks?: Partial<Record<'food' | 'weight' | 'workouts', boolean>>
 }
@@ -92,8 +95,10 @@ export interface Settings {
   health: boolean
   /** 'auto' is what nobody has touched. It means dark, whatever the phone does. */
   theme: 'auto' | 'light' | 'dark'
+  call: string | null // the evening reminder for the whole day (call.ts): its time, empty for no, null until it was offered. Stays on this device
   motion: boolean // whether the hero moves
   sound: Sound
+  touch: boolean // whether the phone buzzes (lib/touch.ts)
   lastBackup: string | null
   lastSync: string | null
 }
@@ -104,6 +109,7 @@ export interface State {
   profile: Profile
   habits: Habit[]
   logs: Record<DateKey, Record<string, number>> // hand-entered values, which win over synced ones
+  skips: Record<DateKey, Record<string, 1>> // habits left out for a day on purpose. They hold a streak, and count for nothing else
   timers: Record<string, Timer> // running ones by habit. They stay on this device, only the minutes sync
   foods: FoodEntry[]
   scans: Scan[]

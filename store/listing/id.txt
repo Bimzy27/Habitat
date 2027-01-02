@@ -1,8 +1,8 @@
 Short description:
-Bangun kebiasaan nyata. Tiap kebiasaan memperkuat pahlawanmu di RPG idle.
+Kebiasaanmu adalah kekuatan pahlawanmu. Pelacak kebiasaan sekaligus RPG idle.
 
 Full description:
-Kebiasaanmu adalah sumber daya.
+Kebiasaanmu adalah kekuatan pahlawanmu.
 
 Streakbound adalah RPG idle fantasi yang digerakkan oleh kehidupan nyata. Pahlawanmu bertarung sendiri, gelombang demi gelombang. Setiap kebiasaan yang selesai melepaskan mantra, mengisi peti, dan membawa pahlawanmu lebih jauh.
 
@@ -12,16 +12,22 @@ Kamu mulai dengan pakaian compang-camping dan pentungan kayu. Hari penuh membawa
 PILIH PIHAKMU
 Bergabunglah dengan Kaum Tak Terpatahkan atau Kaum Tak Kenal Henti sebagai salah satu dari dua belas kaum, dari kurcaci sampai minotaur. Bawa senjata jarak dekat, jarak jauh, dan sihir, lalu pahlawanmu memakai yang menjadi kelemahan tiap musuh.
 
+PELIHARAAN DAN DUNGEON
+Jaga runtunanmu dan peliharaan ganas akan bergabung, masing-masing membantu dengan caranya sendiri. Beberapa tetap rahasia sampai kamu menemukannya. Runtunan juga membuka dungeon: tiga ruangan, lalu bos minggu ini yang dilemahkan bersama oleh seluruh pihakmu.
+
+KLAN DAN TEMAN
+Dirikan klan. Setiap minggu klanmu bertempur melawan klan lain, dan kebiasaan para anggotanya yang menentukan. Tambahkan teman, lihat bagaimana minggu mereka, dan bagikan hanya kebiasaan yang kamu pilih.
+
 KEBIASAAN YANG COCOK UNTUKMU
-Buat kebiasaan apa pun dengan target harian atau mingguan, rekor beruntun, pengingat, dan hari istirahat yang tidak merugikanmu. Centang sendiri, atau biarkan ponsel menghitung waktu di aplikasi pilihanmu.
+Buat kebiasaan apa pun dengan target harian atau mingguan, runtunan, pengingat, dan hari istirahat yang tidak merugikanmu. Centang sendiri, atau biarkan ponsel menghitung waktu di aplikasi pilihanmu.
 
 MAKANAN DAN TUBUH, JIKA MAU
-Catat makanan dengan mengetik, berbicara, atau memotret. Perkiraan dari foto memakai kunci Claude atau Gemini milikmu sendiri. Game ini tidak pernah memberi hadiah karena makan terlalu sedikit atau berlatih berlebihan.
+Catat makanan dengan mengetik atau berbicara. Game ini tidak pernah memberi hadiah karena makan terlalu sedikit atau berlatih berlebihan.
 
 SELALU BERSAMAMU
 Widget layar utama menampilkan pertarungan dan kebiasaanmu. Menambang, menebang, dan memancing saat kamu pergi. Naiki papan peringkat dengan nama pilihanmu, atau tidak ikut sama sekali.
 
 DATAMU MILIKMU
-Tanpa iklan. Bisa dipakai tanpa akun. Masuk untuk melihat pahlawan yang sama di setiap perangkat, dan hapus semuanya kapan pun kamu mau.
+Tanpa iklan. Tanpa bayar untuk menang. Bisa dipakai tanpa akun. Masuk untuk melihat pahlawan yang sama di setiap perangkat, dan hapus semuanya kapan pun kamu mau.
 
 Streakbound bukan alat medis dan tidak mendiagnosis, mengobati, menyembuhkan, atau mencegah penyakit apa pun. Kalori dan target adalah perkiraan. Tanyakan nasihat medis kepada dokter atau ahli gizi.

@@ -1,0 +1,12 @@
+/* The moment something opens (Unlock.tsx). The stage around it is the one of the pets (pets.css). */
+.unlock .perch { width: min(190px, 48vw, 30dvh); } .unlock .what { display: grid; place-items: center; transform: scale(.72); filter: brightness(.35) grayscale(.7); } .unlock.out .what { transform: none; filter: drop-shadow(0 6px 0 rgb(0 0 0 / .45)); transition: transform .42s cubic-bezier(.25, 1.5, .45, 1), filter .25s; }
+.unlock .what > * { width: 100% !important; height: 100% !important; object-fit: contain; } .unlock .what .token { max-width: 84%; }
+.lockhalf { display: grid; place-items: center; } .lockhalf .item { width: 88% !important; height: 88% !important; } .lockhalf.left { clip-path: polygon(0 0, 54% 0, 44% 34%, 58% 58%, 46% 100%, 0 100%); } .lockhalf.right { clip-path: polygon(54% 0, 100% 0, 100% 100%, 46% 100%, 58% 58%, 44% 34%); }
+.unlock:not(.out) .lockhalf { animation: rattle .19s .25s 5 both; } .unlock.out .lockhalf { transition: transform .8s cubic-bezier(.15, .75, .5, 1), opacity .5s .3s; opacity: 0; } .unlock.out .left { transform: translate(-74%, 46%) rotate(-58deg); } .unlock.out .right { transform: translate(78%, 38%) rotate(64deg); }
+@keyframes rattle { 25% { transform: translateX(-3%) rotate(-4deg); } 75% { transform: translateX(3%) rotate(4deg); } }
+.unlock .tell p { max-width: 22em; }
+/* On its tile until it was looked at: a strap across the corner. */
+.gtiles .fresh { position: absolute; z-index: 1; left: -2px; top: -6px; padding: 3px 9px 4px; background: #18bfae; color: #04211e; font: 400 .875rem/1 var(--pix); border-radius: 3px 8px; corner-shape: bevel; box-shadow: 0 0 0 2.5px var(--ink3); }
+
+@media (prefers-reduced-motion: reduce) { .unlock .lockhalf { display: none; } }
+.tag.keep { display: flex; align-items: center; gap: 10px; } .tag.keep .item { flex: none; }

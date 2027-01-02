@@ -1,5 +1,6 @@
 import type { Game, Streak } from './types'
-import { type ChaseId, CHASED, HUNTED, LEFT_BY, STARTER } from './items'
+import { ownedItems } from './gear'
+import { type ChaseId, CHASED, HUNTED, ITEM, LEFT_BY, STARTER } from './items'
 import { chasedOf, chaseOf, GIFTS, isTurn } from './chase'
 import { says } from './tree'
 import { told, vowsKept } from './chapters'
@@ -31,6 +32,8 @@ export interface Quest { says: string; way: (k: Seeker) => Goal; /** Only a ridd
 const upTo = (n: number, of: number): Goal => ({ n: Math.max(0, Math.min(n, of)), of }), yes = (b: boolean) => upTo(+b, 1), hint = (g: Game, k: string) => g.hints?.[k] ?? 0
 const KIN: PetId[] = ['raven', 'boar', 'tortoise', 'mimic', 'mole', 'phoenix'], NINE = ['head', 'shoulder', 'back', 'body', 'wrist', 'hands', 'waist', 'legs', 'feet'] as const, foes = FOES.flat()
 const petAt = ({ f }: Seeker, id: PetId) => petOf(f, id), ragged = (g: Game) => { const l = lookOf(g); return HIDES.every(h => !l[h]) && (['body', 'legs', 'feet'] as const).every(k => l[k] === STARTER[k]) }
+/** Something better for each place waits in the bag, so the rags are a choice and not all he has. */
+const dressed = (g: Game) => { const own = [...ownedItems(g)].map(id => ITEM[id]); return (['body', 'legs', 'feet'] as const).every(k => own.some(i => i?.slot === k && i.rarity !== 'poor')) }
 /** Full days of rest from doing nothing at all, right before today. */
 const silent = (g: Game, day: string) => { let n = 0; while (n < Q.silence && addDays(day, -n - 1) >= (g.start ?? '9') && !g.days[addDays(day, -n - 1)]?.e) n++; return n }
 
@@ -74,7 +77,7 @@ export const veiled = (g: Game, id: string) => { const q = ways[id]; return !!q 
 /** What the secrets remember: bosses beaten when the rags went on, how often this boss threw him back, the day of a catch at dawn and at dusk, and the weeks in which he fought a boss of the week. */
 function watch(g: Game, now: number): Game {
   const h: Record<string, number> = { ...g.hints }, { wave, down } = g.run, at = new Date(now), day = at.getFullYear() * 1e4 + (at.getMonth() + 1) * 100 + at.getDate()
-  if (!ragged(g)) delete h.rags; else { const n = bossesBefore(wave); if (h.rags === undefined || n < h.rags) h.rags = n }
+  if (!ragged(g) || !dressed(g)) delete h.rags; else { const n = bossesBefore(wave); if (h.rags === undefined || n < h.rags) h.rags = n }
   if (h.downAt && wave !== h.downAt && !(wave > h.downAt && h.downs >= Q.downs && !g.finds?.['of-dented'])) { delete h.downs; delete h.downAt; delete h.isDown }
   if (down && !h.isDown) { h.downs = (h.downAt === wave ? h.downs ?? 0 : 0) + 1; h.downAt = wave; h.isDown = 1 } else if (!down) delete h.isDown
   if (g.water) { if (h.pulls !== undefined && g.water.spent > h.pulls && isTurn(at.getHours())) h[at.getHours() < 12 ? 'dawn' : 'dusk'] = day; h.pulls = g.water.spent }

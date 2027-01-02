@@ -8,7 +8,7 @@ Promotional text:
 Hábitos reales, poder real. Completa uno y tu héroe lanza un hechizo, llena un cofre y sigue luchando.
 
 Description:
-Tus hábitos son la fuente de poder.
+Tus hábitos son el poder de tu héroe.
 
 Streakbound es un RPG idle de fantasía que funciona con la vida real. Tu héroe lucha solo, oleada tras oleada. Cada hábito que completas lanza un hechizo, llena cofres y lleva a tu héroe más lejos.
 
@@ -17,6 +17,12 @@ Comienzas en harapos y con un garrote de madera. Los días completos traen mejor
 
 ELIGE UN BANDO
 Únete a los Inquebrantables o a los Implacables con uno de doce pueblos, del enano al minotauro. Lleva un arma cuerpo a cuerpo, una a distancia y una mágica, y tu héroe empuña aquella contra la que cada enemigo es débil.
+
+MASCOTAS Y MAZMORRAS
+Mantén una racha y se te unirán mascotas feroces, cada una con su forma de ayudar. Algunas son secretas hasta que las encuentras. Las rachas también abren mazmorras: tres salas y luego el jefe de la semana, al que todo tu bando desgasta a la vez.
+
+CLANES Y AMIGOS
+Funda un clan. Cada semana se enfrenta a otro en batalla, y deciden los hábitos de sus miembros. Añade amigos, mira cómo va su semana y comparte solo los hábitos que elijas.
 
 HÁBITOS A TU MEDIDA
 Crea el hábito que quieras, con metas diarias o semanales, rachas, recordatorios y días de descanso que no te cuestan nada. Márcalos a mano, o inicia un temporizador y el hábito se completa solo.
@@ -28,6 +34,6 @@ SIEMPRE CONTIGO
 Pica, tala y pesca mientras no estás. Sube en el ranking con el nombre que elijas, o quédate fuera.
 
 TUS DATOS SON TUYOS
-Sin anuncios. Funciona sin cuenta. Inicia sesión para ver al mismo héroe en todos tus dispositivos y bórralo todo cuando quieras.
+Sin anuncios. Sin pagar para ganar. Funciona sin cuenta. Inicia sesión para ver al mismo héroe en todos tus dispositivos y bórralo todo cuando quieras.
 
 Streakbound no es un dispositivo médico y no diagnostica, trata, cura ni previene ninguna enfermedad. Las calorías y los objetivos son estimaciones. Consulta a un médico o dietista.

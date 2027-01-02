@@ -63,7 +63,7 @@ export function Progress({ s, g, v, go, tip }: Props & { tip: ReactNode }) {
     { id: 'wave', art: <span className="porthole"><RealmArt i={v.realm} /></span>, name: tr('Highest wave'), value: num(v.best), to: 'journey' },
     { id: 'full', art: token('tab-habits'), name: tr('Full days'), value: num(Math.floor(v.full)), to: 'calendar' },
     { id: 'streak', art: token('tab-today'), name: tr('Best streak'), value: days(p.best), to: 'calendar' },
-    { id: 'talents', art: item('of-tome'), name: tr('Talents'), value: num(spent(g)), to: 'talents' },
+    { id: 'talents', art: item('tal-star'), name: tr('Talents'), value: num(spent(g)), to: 'talents' },
     ...FROM.filter(([, to]) => isOpen(g, to)).flatMap(([id, to]) => { const x = book.sections.find(x => x.id === id); return x ? [{ id, art: item(x.icon), name: x.name, value: `${num(x.n)}/${num(x.pages.length)}`, to }] : [] }),
     ...v.trades.filter(t => t.open).map(t => ({ id: t.id, art: item(`tool-${t.id}`), name: TRADE[t.id].name, value: num(t.level), to: 'trades' as const })),
     ...(isOpen(g, 'feathers') ? [{ id: 'climb', art: item('ascension'), name: tr('Ascension'), value: num(g.climb), to: 'feathers' as const }] : []),

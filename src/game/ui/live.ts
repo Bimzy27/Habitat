@@ -14,7 +14,7 @@ export interface Arms { gear: Partial<Record<Slot, string>>; sheet: Sheet; spell
 export interface Look { realm: number; tier: number; might: number; moves: string[]; kits: Record<StanceId, Arms>; race?: string; skills?: { id: string; name: string }[]; /** How far the kinds that live here have come in the bestiary. */ ranks?: Record<string, number>; /** Great talents of the artifact weapon that show in the fight. */ boon?: string[]; pet?: { id: string; level: number } | null; /** In a duel: somebody like him in place of the boss. */ champ?: { race: string; gear: Partial<Record<Slot, string>> } }
 export interface Size { w: number; h: number; d: number }
 export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean, weak?: StanceId]
-export type Moment = ['cast', Kind, string] | ['shout', string] | ['levelup', string] | ['surge', number] | ['fell', string]
+export type Moment = ['cast', Kind, string] | ['shout', string] | ['levelup', text: string, brings?: string] | ['surge', number] | ['fell', string]
 /** begin: the damage of each blow, as it is shown, and whether it is the hardest. skip: straight to the end. bring: spoils that habits have earned, for the next ones to fall. */
 export type Act = ['begin', { text: string; top: boolean }[]] | ['skip'] | ['bring', { k: string; id: string; n: number; name: string }[]]
 export interface Opening { look: Look; size: Size; wave: Wave; still: boolean; /** The fight at the end of a dungeon (art/duel.js), which waits for act('begin'). */ duel?: boolean }

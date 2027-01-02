@@ -8,7 +8,9 @@ import { AppUsage, isAndroid, isIOS, isPhone } from '../lib/native'
 import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
 import { CONTACT, openUrl, PRIVACY, RULES } from '../lib/links'
 import { AI, checkForUpdate, HEALTH, PLAY, STORED, REPO, VERSION, type Update } from '../lib/update'
-import { tracks } from '../lib/extras'
+import { DEFAULT } from '../lib/call'
+import { allowReminders } from '../lib/reminders'
+import { isCalm, tracks } from '../lib/extras'
 import { today } from '../lib/dates'
 import { report } from '../lib/freezes'
 import { reporting, setReporting } from '../lib/faults'
@@ -25,6 +27,7 @@ import { WidgetCard } from '../widget/HomeWidget'
 import { LanguagePick } from '../components/Language'
 import { locale, num, tr } from '../lib/words'
 import { sfx } from '../lib/sound'
+import { BUZZES, setTouch, touch } from '../lib/touch'
 
 function Connections({ s }: { s: State }) {
   const access = useAppAccess(), [msg, setMsg] = useState(''), [ask, setAsk] = useState<'apps' | 'health' | null>(null), [busy, setBusy] = useState(false)
@@ -76,6 +79,13 @@ const Loud = ({ s, k, label, try: sample }: { s: State; k: 'music' | 'fx' | 'ui'
 const SoundCard = ({ s }: { s: State }) => <Card title={tr('Sound')}>
   <label className="check"><input type="checkbox" checked={s.settings.sound.on} onChange={e => patchSettings({ sound: { ...s.settings.sound, on: e.target.checked } })} />{tr('Play sound')}</label>
   <Loud s={s} k="music" label={tr('Music in the game')} /><Loud s={s} k="fx" label={tr('Fights and rewards')} try="hit" /><Loud s={s} k="ui" label={tr('Buttons and habits')} try="done" />
+  {BUZZES && <label className="check"><input type="checkbox" checked={s.settings.touch} onChange={e => { patchSettings({ touch: e.target.checked }); if (e.target.checked) { setTouch(true); touch('heavy') } }} />{tr('Vibrate')}</label>}
+</Card>
+
+/** The one reminder for the whole day (lib/call.ts). Each habit has one of its own in its editor. */
+const Evening = ({ s }: { s: State }) => <Card title={tr('Evening reminder')}>
+  <label className="check"><input type="checkbox" checked={!!s.settings.call} onChange={async e => { const on = e.target.checked; if (on && !(await allowReminders())) return toast(tr('Reminders need notification access. You can allow it in the settings of your phone.')); patchSettings({ call: on ? DEFAULT : '' }) }} />{tr('When something is still open')}</label>
+  {s.settings.call && <input type="time" aria-label={tr('Time of the reminder')} value={s.settings.call} onChange={e => patchSettings({ call: e.target.value || DEFAULT })} />}
 </Card>
 
 function Updates() {
@@ -131,6 +141,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
     <div className="board plain">
       {cloudReady && <div className="w"><AccountCard s={s} /></div>}
       <div className="w"><SoundCard s={s} /></div>
+      {isPhone && !LAB && <div className="w"><Evening s={s} /></div>}
       {LAB && <div className="w"><LabCard /></div>}
       {!LAB && !isIOS && <div className="w"><Connections s={s} /></div>}
       {isAndroid && !LAB && <div className="w"><Card title={tr('Home screen widget')}><WidgetCard /></Card></div>}
@@ -146,6 +157,8 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
       <div className="w"><Card title={tr('Appearance')}><Pick label={tr('Theme')} value={s.settings.theme === 'light' ? 'light' : 'dark'} options={[{ v: 'dark', label: tr('Dark') }, { v: 'light', label: tr('Light') }]} onChange={theme => patchSettings({ theme })} />
         <LanguagePick />
         <label className="check"><input type="checkbox" checked={s.settings.motion} onChange={e => patchSettings({ motion: e.target.checked })} />{tr('Animate the hero')}</label>
+        <label className="check"><input type="checkbox" checked={!isCalm(s)} onChange={e => set(x => ({ ...x, profile: { ...x.profile, calm: !e.target.checked } }))} />{tr('Show the fight on Today')}</label>
+        <p className="note">{tr('Without it, Today is a plain list of your habits. Your hero goes on fighting under Game.')}</p>
         <button className="link" onClick={() => set(x => ({ ...x, onboarded: false }))}>{tr('Run the setup again')}</button></Card></div>
       {!LAB && !STORED && <div className="w"><LabCard /></div>}
       <div className="w"><Updates /></div>

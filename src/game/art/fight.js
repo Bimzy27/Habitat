@@ -15,8 +15,7 @@ import { artifactBack, artifactFront, artifactHit, artifactMissile, artifactSky,
 import { edge, grade, haste, parried, struck, sure, ticking } from './procs.js'
 import { gather, gathered, Poser, settle, stand } from './poses.js'
 import { TIERS, FOE, LAIR, WEAK, RIVALS, REST, RUN, STANCE } from './figure.js'
-import { locale, tr } from '../../lib/words'
-import { say } from '../rules/coin'
+import { short, tr } from '../../lib/words'
 /* The live fight in the app: what happens, when, and with how much sparkle. */
 // How often a figure takes a new pose, a second. In between his picture moves along smoothly.
 const POSES = 24, STEPS = 10, BEAST_POSES = 16, ROUND = Math.round(1.848 * BEAST_POSES)
@@ -125,7 +124,7 @@ class Fight extends Fx {
   hurt(e, d, o = {}) {
     if (e.hp <= 0) return; if (this.sheet && !e.boss && Math.random() < this.sheet.miss) return this.ring('swing'), this.say2(e.x, GY - e.z - FOE[e.k].h * e.s * 1.8, tr('Miss@fight'), '#dfe6f5'); const f = FOE[e.k], y = GY - e.z - f.h * e.s, B = this.R.blade, fresh = e.hp >= e.max, own = this.procs && !o.proc, more = own ? edge(this, e) : 1; if (!(e.boss && this.stage)) e.hp -= d; e.hit = .13; e.sq = 1; if (!e.boss) { e.vx += (o.push ?? 95) * (FOE[e.k].hp > 4 ? .5 : 1); if (o.up) e.vz = Math.max(e.vz, o.up * (FOE[e.k].hp > 4 ? .4 : 1)) } else e.vx += 14
     this.hits++; this.hitT = 1.6; const n = Math.round(d * (this.sheet ? this.sheet.dps * 1.9 : this.app ? this.might * .3 : 31 * (1 + this.tier * 1.4)) * more * $r(.85, 1.2)), crit = !o.proc && d > 1.5 || own && sure(this) || Math.random() < (own && this.sheet ? Math.max(.16, (this.sheet.crit + this.sheet.spellCrit) / 2) : .16), up = crit && own ? grade(this) : +crit; this.ring(crit ? 'crit' : o.shot === 'arrow' ? 'arrow' : o.shot || this.way === 'staff' ? 'boom' : this.tier > 1 && Math.random() < .5 ? 'thump' : 'hit')
-    { const lane = this.F.filter(o => o.t < .12).length % 5; this.F.push({ x: e.x + $r(-1, 1) * f.r * e.s * .5, y: y - f.h * e.s * $r(.5, .8) - 10 - lane * 18, vx: $r(-14, 34), vy: crit ? -150 : -115, a: $r(-.14, .14), t: 0, n: (n * 2 ** up).toLocaleString(locale), crit, up, call: up > 2 ? tr('Mega Crit') : up > 1 ? tr('Overcrit') : '', tag: up > 1 || crit && d < 3 && !this.F.some(o => o.tag && o.t < .4) }) } if (crit) this.stop = Math.max(this.stop, .1); this.impact(e.x - 5, y, Math.min(46, f.r * e.s), crit); if (own) struck(this, e, { crit: up, fresh }); if (!o.proc) artifactHit(this, e, crit)
+    { const lane = this.F.filter(o => o.t < .12).length % 5; this.F.push({ x: e.x + $r(-1, 1) * f.r * e.s * .5, y: y - f.h * e.s * $r(.5, .8) - 10 - lane * 18, vx: $r(-14, 34), vy: crit ? -150 : -115, a: $r(-.14, .14), t: 0, n: short(n * 2 ** up), crit, up, call: up > 2 ? tr('Mega Crit') : up > 1 ? tr('Overcrit') : '', tag: up > 1 || crit && d < 3 && !this.F.some(o => o.tag && o.t < .4) }) } if (crit) this.stop = Math.max(this.stop, .1); this.impact(e.x - 5, y, Math.min(46, f.r * e.s), crit); if (own) struck(this, e, { crit: up, fresh }); if (!o.proc) artifactHit(this, e, crit)
     if (e.hp <= 0) this.kill(e, y, f)
   }
   /** A word from the fight: Dodge, Parry, Block, Miss, or what he took. */
@@ -135,13 +134,13 @@ class Fight extends Fx {
     const near = this.E.find(e => e.hp > 0 && !(e.ice > 0) && e.x - this.hx < (e.boss ? 200 : 88)); this.guard = (this.guard ?? 1.2) - dt; if (!near || this.guard > 0 || this.wipe || this.lies) return; this.guard = $r(1.3, 2.4)
     const s = this.sheet, r = Math.random(), x = this.hx - 6, y = GY - 104, B = this.fx; if (!s) return
     if (r < s.dodge) { this.say2(x, y, tr('Dodge@fight'), '#9ff0c8'); this.echo(); this.ring('swing'); parried(this, near, true) } else if (r < s.dodge + s.parry) { parried(this, near); this.say2(x, y, tr('Parry@fight'), '#ffe08a'); this.ring('parry'); this.many?.(6, () => ({ k: 'spark', x: x + 34, y: GY - 56, vx: $r(-60, 240), vy: $r(-240, 20), g: 520, s: $r(1, 2), life: $r(.2, .4) })) } else if (r < s.dodge + s.parry + s.block) { this.say2(x, y, tr('Block@fight'), '#a8ccff'); this.ring('block'); this.p({ k: 'ring', x: x + 26, y: GY - 48, s: 6, c: '#a8ccff', life: .25 }) }
-    else { const d = Math.max(1, Math.round(s.health * $r(.02, .05) * (1 - s.absorb))); this.say2(x, y, '-' + d.toLocaleString(locale), '#ff8f8f'); this.ring('hurt'); this.shake = Math.max(this.shake, 2) } void B
+    else { const d = Math.max(1, Math.round(s.health * $r(.02, .05) * (1 - s.absorb))); this.say2(x, y, '-' + short(d), '#ff8f8f'); this.ring('hurt'); this.shake = Math.max(this.shake, 2) } void B
   }
   kill(e, y, f) {
     this.ring(e.boss ? 'fell' : CRY[e.k] || 'die-ogre'); const R = f.r * e.s; this.dead.push({ e: { ...e, hit: 0 }, t: 0, a: e.boss ? $r(.2, .4) : $r(-.9, .5), x: e.x, z: e.z, life: e.boss ? 1.4 : .5, y }); for (let i = 0; i < (e.boss ? 60 : 15); i++) this.p({ k: 'ash', x: e.x + $r(-R, R) * .8, y: y + $r(-R, R) * .8, vx: $r(-30, 170), vy: $r(-190, 10), g: -20, s: $r(.08, .2) * R, vr: $r(-7, 7), life: $r(.5, 1.2) })
     const rank = this.rankOf(e); if (rank) { slain(this, e.x, y, R, rank); this.ring('slain-' + rank) } if (this.finds?.length && !e.boss) this.find(e, y)
     // In the app every kill pays, and says how much. A kind he knows well (rank) carries more of it. pot: what he has earned and no foe has carried yet. Nothing flies when there is nothing to fly (rules/coin.ts).
-    const pay = this.pot?.take(this.t, this.E.filter(o => o !== e && o.hp > 0).length, 1 + rank * .3); if (pay?.coins) this.F.push({ x: e.x, y: y - R * .2, vx: 0, vy: e.boss ? -150 : -120, a: 0, t: 0, slow: .6, big: rank, n: '+' + say(pay.coins), c: '#ffd45c' })
+    const pay = this.pot?.take(this.t, this.E.filter(o => o !== e && o.hp > 0).length, 1 + rank * .3); if (pay?.coins) this.F.push({ x: e.x, y: y - R * .2, vx: 0, vy: e.boss ? -150 : -120, a: 0, t: 0, slow: .6, big: rank, n: '+' + short(pay.coins), c: '#ffd45c' })
     this.burst(e.x, y, R, e.boss, pay, rank); if (e.boss) { this.slow = .9; this.shake = 16; this.flash = .32; this.zoom = 1.6; this.won = 1.9 }
   }
   /** A boss steps in. It is heard before it is seen (roar, in spawn): its breath comes across the picture, the ground trembles and the camera leans in. */

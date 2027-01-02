@@ -3,6 +3,8 @@ requires: { platform: android }
 steps:
   - script: { path: ../../scripts/network.mjs, env: { NETWORK: 'off' } }
   - launch: com.bimzy27.streakbound
+  - await: { visible: { text: { matches: '1 of 3 habits done|Show me' } }, timeout: 60000 }
+  - run: ../../parts/news.yaml
   - await: { visible: { text: 1 of 3 habits done }, timeout: 60000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { matches: '^Game' } }

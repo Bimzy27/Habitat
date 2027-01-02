@@ -49,7 +49,7 @@ const db = () => (dbp ??= open().catch(e => { dbp = null; throw e }))
 const held = <T,>(f: (d: IDBDatabase) => Promise<T>) => db().then(f).catch(() => { dbp?.then(d => d.close(), () => {}); dbp = null; return db().then(f) })
 const read = () => held(d => new Promise<{ s?: Partial<State>; m: Meta | null }>((ok, no) => { const t = d.transaction('kv'), o = t.objectStore('kv'), s = o.get('state'), m = o.get('meta'); t.oncomplete = () => ok({ s: s.result, m: m.result ?? null }); t.onerror = () => no(t.error); t.onabort = () => no(t.error) }))
 // Data and sync notes go in one transaction. If they ever disagreed, a sync could mistake missing data for a deletion.
-const write = (s: State, m: Meta | null) => held(d => new Promise<void>((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(s, 'state'); t.objectStore('kv').put(m, 'meta'); t.oncomplete = () => ok(); t.onerror = () => no(t.error); t.onabort = () => no(t.error) }))
+const write = (s: State, m: Meta | null) => held(d => new Promise<void>((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(s, 'state'); t.objectStore('kv').put(m, 'meta'); t.oncomplete = () => ok(); t.onerror = () => no(t.error); t.onabort = () => no(t.error); t.commit?.() /* or a page that goes away now takes it along */ }))
 
 let state = blank(), meta: Meta | null = null
 const subs = new Set<() => void>()
@@ -66,7 +66,7 @@ export async function flush() {
   try { await write(state, meta); chan?.postMessage(1); keepCopy() } catch (e) { dirty = true; onSaveError(e) }
 }
 /** The first change after a while is written at once, because a page that is closed right after a tick has no time left for it. Of many in a row only every so often one is. */
-const soon = () => { clearTimeout(timer); const ago = Date.now() - last; timer = setTimeout(flush, ago < 0 || ago > 200 ? 0 : 200) }
+const soon = () => { clearTimeout(timer); const ago = Date.now() - last; if (ago < 0 || ago > 200) queueMicrotask(flush); else timer = setTimeout(flush, 200) }
 /** The second copy (safe.ts), at most twice a minute, and at once when the app goes out of sight. */
 const EVERY = 30_000
 let copyTimer: ReturnType<typeof setTimeout> | undefined

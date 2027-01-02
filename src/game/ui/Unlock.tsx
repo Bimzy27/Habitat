@@ -26,10 +26,11 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 /** Tells of a system that has opened, in a moment of its own over the whole screen. Only on the two front pages, and never over anything else. */
 export function Unlock({ s, at, go }: { s: State; at: Tab; go: Go }) {
   const { g, v } = useToday(s, true), [now, setNow] = useState(''), [beat, setBeat] = useState(0), early = g.start === today(), { big, small } = untold(g), next = big[0] ?? '', free = !last || g.news?.[last] === 2, wants = !calm() && !((lull.on || early) && !g.days[today()]?.e) && (at === 'home' || at === 'hero') && (next && free || small.length > 0)
-  // A chest comes first, and so does a find that is being shown.
+  // A chest comes first, and so does a find that is being shown. On the first day it waits for as long as a chest does, later for a while.
   useEffect(() => {
     if (!wants || now) return
     if (early && small.length) return remember(x => announce(x, small))
+    if (early && v.rewards.length) return
     if (early && Date.now() < told + APART) { const h = setTimeout(() => setBeat(beat + 1), 2000); return () => clearTimeout(h) }
     return askTurn('unlock', () => {
       if (small.length) { const page = pageOf(small[0]), same = small.filter(id => pageOf(id) === page); remember(x => announce(x, same)); toast(tr('New in {page}: {what}', { page: FEATURES.find(f => f.id === page)!.name, what: same.map(id => newsOf(id, v).name).join(', ') })) }

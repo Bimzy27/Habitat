@@ -79,6 +79,7 @@ steps:
   - tap: { text: { equals: Back } }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   - tap: { text: { matches: '^Game' } }
+  - run: ../../parts/story.yaml
   - await: { visible: { text: Fed by your habits }, timeout: 60000 }
   - echo: Gear
   - tap: { text: { matches: '^Gear' } }

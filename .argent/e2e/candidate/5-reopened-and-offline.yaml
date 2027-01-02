@@ -8,6 +8,7 @@ steps:
   - await: { visible: { text: 1 of 3 habits done }, timeout: 60000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { matches: '^Game' } }
+  - run: ../../parts/story.yaml
   - await: { visible: { text: Fed by your habits }, timeout: 60000 }
 shutdown:
   - script: { path: ../../scripts/network.mjs, env: { NETWORK: 'on' } }

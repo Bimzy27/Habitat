@@ -61,7 +61,7 @@
   .app .camp .gtiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
   .app .p-gear { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } .p-gear > :is(.top, .plate) { grid-column: 1 / -1; }
-  .app .p-gear .sheet-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; align-content: start; } .p-gear .sheet-hero > * { grid-column: 1 / -1; } .p-gear .sheet-hero > .setrow { grid-column: auto; } .p-gear .sheet-hero > .setrow:nth-last-child(2):nth-child(odd of .setrow) { grid-column: 1 / -1; } .app .p-gear .doll { max-width: none; } .app .p-gear .doll .big-hero { height: clamp(230px, calc(100 * var(--vh)) - 620px, 420px); grid-row: auto; } .p-gear .doll .col { grid-auto-rows: 48px; }
+  .app .p-gear .sheet-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; align-content: start; } .p-gear .sheet-hero > * { grid-column: 1 / -1; } .p-gear .sheet-hero > .setrow { grid-column: auto; } .p-gear .sheet-hero > .setrow:nth-last-child(2):nth-child(odd of .setrow) { grid-column: 1 / -1; } .app .p-gear .doll { max-width: none; } .app .p-gear .doll .big-hero { height: clamp(316px, calc(100 * var(--vh)) - 560px, 460px); grid-row: auto; } .p-gear .doll .col { grid-auto-rows: 48px; }
   .satchel { align-content: start; height: 100%; } .satchel > header { min-height: 46px; display: flex; align-items: center; justify-content: space-between; } .app .satchel h3 { font-size: 1.375rem; } .satchel .bag { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); } .satchel .bag button { min-height: 116px; font-size: .8125rem; }
   .doll [aria-pressed='true'] { outline: 2.5px solid #ffd45c; outline-offset: 2px; }
 
@@ -106,7 +106,7 @@
   .delve .outcome { align-self: flex-end; width: 440px; margin: 0 0 auto; padding: 26px 24px; background: linear-gradient(rgb(12 13 24 / .86), rgb(12 13 24 / .86)), var(--g-panel, #1b2148); border-radius: var(--cut); corner-shape: bevel; box-shadow: var(--forged); } .delve.is-over .in > .pit { flex: 1 1 0; } .delve .in { padding-inline: max(32px, calc(50% - 460px)); } .delve header h2, .moment h2 { font-size: 2.25rem; } .delve header .icon-btn, .moment header .icon-btn { position: fixed; top: 22px; right: 26px; width: 48px; height: 48px; background: rgb(6 8 20 / .6); border-radius: var(--cut-s); corner-shape: bevel; }
   .moment .in { max-width: 760px; justify-content: center; } .moment header { position: absolute; z-index: 3; inset: calc(4 * var(--vh)) 0 auto; display: block; } .moment .stand { flex: none; padding: calc(8 * var(--vh)) 0 calc(9 * var(--vh)); } .moment .perch { width: min(calc(var(--size) * 1.4), calc(44 * var(--vh))); } .unlock .perch { width: min(260px, calc(32 * var(--vh))); } .moment p { font-size: 1.1875rem; } .moment .prow { padding-top: 24px; } .moment .pbtn { flex: 0 1 260px; }
   .offers { gap: 24px; align-content: center; } .story blockquote { font-size: 1.5rem; }
-  .lab-dock.lab-dock { right: auto; left: 128px; bottom: 11px; min-height: 32px; font-size: .875rem; }
+  .lab-dock.lab-dock { right: auto; left: 146px; bottom: 11px; min-height: 32px; font-size: .875rem; }
   .donning > canvas { width: min(90%, 1100px); height: min(92%, 880px); -webkit-mask: radial-gradient(closest-side, #000 84%, transparent); mask: radial-gradient(closest-side, #000 84%, transparent); }
 
   /* ---- what opens over a page is a window in its middle */

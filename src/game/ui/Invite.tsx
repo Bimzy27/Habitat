@@ -12,7 +12,7 @@ import { Ask, Steps } from '../../components/Hint'
 import { party } from '../../components/juice'
 import { Field, HabitIcon, toast } from '../../components/ui'
 import { SignIn } from '../../screens/Account'
-import { collectPacks, gemsOfPacks, type Guest, hasPackOf, heralds, MARKS, packsFor, plateOf, rowsOf } from '../rules/invite'
+import { collectPacks, gemsOfPacks, giftDue, type Guest, hasGift, hasPackOf, heralds, MARKS, packsFor, plateOf, rowsOf, takeGift } from '../rules/invite'
 import { bestStreak } from '../rules/standing'
 import { TUNING as T } from '../rules/tuning'
 import type { Game } from '../rules/types'
@@ -39,6 +39,9 @@ export function Envoy({ s }: { s: State }) {
     const go = () => takeInvite(code).then(name => { /* taking it lets go of the code, so this effect is over by now */ toast(name ? tr('{name} invited you', { name }) : tr('A friend invited you')); loadNews(user, streak) }, () => { /* an old account, or no connection: then it is tried again */ })
     go(); addEventListener('online', go); return () => removeEventListener('online', go)
   }, [user, code])
+  // The first streak of one's own pays too. Nothing to collect: nobody new would look for it here.
+  const by = useNews().by, due = !!by && giftDue(s.game, by.reached)
+  useEffect(() => { if (!due) return; play(g => takeGift(g, Date.now())); toast(tr('{d} days in a row: {n} gems for you, because a friend invited you', { d: T.invite.guest.mark, n: T.invite.guest.gems })); sfx('gem') }, [due])
   return null
 }
 /** On the front page of the game: an invite only counts with an account, and nobody would know that otherwise. */
@@ -52,7 +55,7 @@ export function Invited() {
   useEffect(() => { askStore() }, [])
   useEffect(() => { let over = false; if (code && cloudReady) inviterOf(code).then(x => { if (!over) setName(x) }); return () => { over = true } }, [code])
   if (!code || !cloudReady) return null
-  return <div className="invited"><b>{name ? tr('{name} invited you', { name }) : tr('A friend invited you')}</b><p className="note">{tr('They see when your streak reaches 3, 7 and 30 days, never your habits.')} <button className="link" onClick={() => letGo('invite')}>{tr('No, thanks')}</button></p></div>
+  return <div className="invited"><b>{name ? tr('{name} invited you', { name }) : tr('A friend invited you')}</b><p className="note">{tr('They see when your streak reaches 3, 7 and 30 days, never your habits.')} {tr('At {n} days in a row you both get gems.', { n: T.invite.guest.mark })} <button className="link" onClick={() => letGo('invite')}>{tr('No, thanks')}</button></p></div>
 }
 
 /** One friend and the three packs their streak brings. */
@@ -84,7 +87,7 @@ export function Invite({ s, g, go }: { s: State; g: Game; go: Go }) {
     <section className="craft guests"><h2><Gem size={26} /><span>{tr('Your friends')}</span><small>{guests.length}/{T.invite.friends}</small></h2>
       {packs.length > 0 && <div className="prow"><PixelButton main spark onClick={collect}>{tr('Collect {n}', { n: num(gemsOfPacks(packs)) })}<Gem size={20} /></PixelButton></div>}
       <ul className={guests.length ? '' : 'nobody'}>{(guests.length ? guests : [{ id: '', reached: 0, name: tr('Your first friend'), race: null }]).map(f => <Row key={f.id} g={g} f={f} />)}</ul></section>
-    {news.by && <p className="since">{news.by.name ? tr('{name} invited you', { name: news.by.name }) : tr('A friend invited you')}</p>}
+    {news.by && <p className="since">{news.by.name ? tr('{name} invited you', { name: news.by.name }) : tr('A friend invited you')}{!hasGift(g) && <> · {tr('At {n} days in a row you both get gems.', { n: T.invite.guest.mark })}</>}</p>}
     {user && news.open && <Code user={user} streak={streak} />}
     {user && named && <button className="link" onClick={() => go('friends')}>{tr('Add a friend')}</button>}
     {user && !named && <button className="link" onClick={() => go('ranks')}>{tr('Choose a name, so friends know who invites them')}</button>}

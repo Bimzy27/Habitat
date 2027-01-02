@@ -14,8 +14,11 @@ import { figure, HEROES } from '/src/game/art/heroes.js'
 import { ART as GEAR } from '/src/game/art/gear.js'
 import { drawItem } from '/src/game/art/index.js'
 import { moves, Pal } from '/src/game/art/pets.js'
+import { GY } from '/src/game/art/util.js'
 import { sight } from '/src/game/art/scenes.js'
+import { REALMS } from '/src/game/art/realms.js'
 import { SKILLS, use } from '/src/game/art/skills.js'
+import { SIGNATURES } from '/src/game/rules/signature.ts'
 import { parried } from '/src/game/art/procs.js'
 import { ELEMENTS, SPELLS } from '/src/game/art/spells.js'
 import { ICONS } from '/src/game/art/icons.js'
@@ -224,6 +227,8 @@ const SHOWS = {
   /** The attacks of the skill tree, each a few moments after it began. */
   skills: async () => { for (const [i, id] of Object.keys(SKILLS).entries()) for (const at of [6, 11, 18, 27]) { const race = RACES[i], side = sideOf(hero(race)), gear = SET(i), c = mk(490, 420); await sight(i); await need([...heroPieces(hero(race), gear), ...lairPieces(side, i, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: i, gear, race, might: 200, moves: ['Woodcutter'] }); f.stage = { wave: 1, part: .4, boss: i % 2 === 1 }; f.E = []; f.wave = i; f.spawn(f.hx + 150); for (let k = 0; k < 30; k++) f.step(1 / 60); f.word = null; f.card = 0; f.dues = []; use(f, { id, name: id }, f.E[0]); for (let k = 0; k < at; k++) f.step(1 / 60); f.draw() } },
   /** The spells that weapons teach, each a few moments after it began, without a star and with all five. Also spells-melee, spells-ranged and spells-magic. */
+  /** The nine signature moves, four moments of each, the ones for bosses against a boss. */
+  signatures: async () => { for (const [i, { id, name, stance, goal }] of SIGNATURES.entries()) for (const at of [8, 15, 24, 34]) { const race = RACES[i % 6], side = sideOf(hero(race)), gear = { ...SET(i % 6), weapon: ITEMS.find(x => x.slot === { melee: 'weapon', ranged: 'ranged', magic: 'magic' }[stance] && x.realm === i % 6)?.id ?? SET(i % 6).weapon }, c = mk(490, 420); await sight(i % 6); await need([...heroPieces(hero(race), gear), ...lairPieces(side, i % 6, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: i % 6, gear, race, might: 200, moves: ['Woodcutter'] }); f.stage = { wave: 1, part: .4, boss: goal === 'giant' }; f.E = []; f.wave = i % 6; f.spawn(f.hx + 130); for (let k = 0; k < 30; k++) f.step(1 / 60); f.word = null; f.card = 0; f.dues = []; f.sign = { id, name }; f.signed(); for (let k = 0; k < at; k++) f.step(1 / 60); f.draw() } },
   spells: async of => {
     const L = { melee: 'runeblade', ranged: 'bo-long', magic: 'st-moon' }
     for (const [i, id] of Object.keys(SPELLS).entries()) { const stance = Object.keys(L)[Math.floor(i / 6)]; if (of && of !== stance) continue; for (const [stars, at] of [[0, .12], [0, .3], [0, .5], [5, .3], [5, .55]]) { const r = i % 7, race = RACES[i % 6], gear = { ...SET(r), weapon: L[stance], off: undefined }, c = mk(360, 300); await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: r, gear, race, might: 200, moves: ['Woodcutter'] })
@@ -275,6 +280,31 @@ const SHOWS = {
     { const c = document.createElement('canvas'); c.width = 390; c.height = 330; const procs = { over: 1, quake: 1, bleed: 1, cleave: 1 }, n = { shake: 0, strong: 0, flash: 0, flashes: 0 }; let was = 0; for (const p of [null, procs]) { const f = new Fight(c, { app: true, tier: 1, realm: 0, gear: kit, race, might: 200, lite: false }); f.sheet = sheet; f.procs = p; f.on(1, .4, false); for (const k in n) n[k] = 0; for (let i = 0; i < 3600; i++) { f.step(1 / 60); n.shake += (f.shake > 1.5) / 36; n.strong += (f.shake > 5) / 36; n.flash += (f.flash > .05) / 36; if (f.flash > was + .03) n.flashes++; was = f.flash } console.log(`a minute ${p ? 'with' : 'without'} talents: ` + Object.entries(n).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')) } }
   },
   /** Every realm in the middle of a fight, then its boss. */
+  /** The stage as large as on a phone, then on a computer: a pack, a boss that bars the way and the one that falls for good, in every realm. Fails when a boss does not loom over the hero, hides him, or when it is too dark or too bright behind the fighters. */
+  stages: async () => {
+    const wrong = [], light = (g, x, y, w, h) => { const d = g.getImageData(x, y, w, h).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114; return n / d.length * 4 / 2.55 }, said = []
+    for (let r = 0; r < 7; r++) for (const [w, h, wave, race, top] of [[361, 281, 5, RACES[(r + 4) % 6], 98], [361, 281, 10, RACES[r % 6], 98], [361, 281, 50, RACES[(r + 3) % 6], 98], [700, 440, 50, RACES[(r + 1) % 6], 98]]) {
+      const c = mk(w * 1.5, h * 1.5), gear = r ? SET(r) : STARTER, side = sideOf(hero(race)), boss = wave % 10 === 0; await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(side, r, true)]); const f = new Fight(c, { app: true, tier: 1, realm: r, gear, race, might: 200, room: { w, h, d: 1.5, top } }); f.P = []; f.g = c.getContext('2d', { willReadFrequently: true })
+      if (wave === 5) { f.g.setTransform(f.u, 0, 0, f.u, 0, 0); f.scenery(); const y = Math.round(GY * f.u), n = light(f.g, 0, y - 62 * f.u, c.width, 78 * f.u); said.push(`${r}: ${n.toFixed(0)}`); if (n < 42 || n > 66) wrong.push(`It is ${n.toFixed(0)} light behind the fighters of realm ${r}, it should be about 50 to 60`) }
+      f.sheet = { miss: .05, dodge: .12, parry: .1, block: .15, health: 480, absorb: .2, dps: 34 }; f.on(wave, .4, boss, false); f.E = []; f.wave = r; f.spawn(f.hx + 190); for (let i = 0; i < 100; i++) f.step(1 / 60); f.atk = null; f.queue = []; f.c = { ...f.c, sw: f.holdAt, rot: 0, ox: 0, jy: 0 }; f.since = 9; f.card = 0; f.P = []; f.arcs = []; f.trail = []; f.E.forEach(e => { e.age = 1 }); f.draw()
+      if (boss) { const e = f.E[0], much = 96 * e.big / (f.shot0?.h ? 88 : 88), need0 = wave % 50 ? [1.7, 2.1] : [2.3, 2.8], from = e.x - 50 * e.big, to = e.x + 50 * e.big; if (much < need0[0] || much > need0[1]) wrong.push(`The boss of realm ${r} is ${much.toFixed(1)} times the hero`); if (from < f.hx + 8) wrong.push(`The boss of realm ${r} stands on the hero`); if (to > f.W) wrong.push(`The boss of realm ${r} is cut off`) }
+    } console.log('light behind the fighters, of 100: ' + said.join(', ')); if (wrong.length) throw Error(wrong.join('\n'))
+  },
+  /** The boss of each realm as a shadow, for one that is still to come (drawShadow). */
+  shadows: async () => { for (let r = 0; r < 7; r++) { const c = mk(240, 250); c.style.background = ['#123', '#1c2547'][r % 2]; await ART.drawShadow(c, r) } },
+  /** The moments in which the camera comes close (art/moments.js), each from its beginning to its end: a habit, the first one of the day, its blow on a boss that stands there, on one that steps in for it, the last piece, a boss that comes and the one that falls, something new to wear, a level, and a rush through waves. Fails when he does not get close, when the camera does not go back, or when somebody waits for ever. */
+  moments: async () => {
+    const wrong = [], A = [{ weapon: 'runeblade' }, { weapon: 'bo-long' }, { weapon: 'st-ember' }], w = 361, h = 281
+    const list = [['cast', 1, 3, ['gym', 'Gym +40 XP']], ['first', 5, 4, ['move', 'Run +40 XP', { first: true }]], ['blow', 10, 2, ['gym', 'Gym +40 XP', { wound: { of: 4, left: 2, text: '-25%', name: 'Bonepicker' } }]], ['guest', 14, 4, ['read', 'Read +30 XP', { first: true, wound: { of: 3, left: 2, text: '-33%', name: 'The Long Winter' } }]], ['last', 14, 0, ['gym', 'Gym +40 XP', { wound: { of: 5, left: 0, last: true, text: '-20%', name: 'Old Mossback' } }]], ['comes', 9, 1], ['falls', 50, 5], ['worn', 3, 6], ['level', 3, 2], ['surge', 3, 0]]
+    for (const [k, [name, wave, r, cast]] of list.entries()) {
+      const race = RACES[(k + 1) % 6], side = sideOf(hero(race)), gear = { ...SET(k % 7), ...A[k % 3], off: undefined }; await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(side, r, true)]); const run = document.createElement('canvas'); run.width = w * 1.5; run.height = h * 1.5
+      const f = new Fight(run, { app: true, tier: 1, realm: r, gear, race, might: 200, room: { w, h, d: 1.5, top: 98 } }); f.sheet = { miss: 0, dodge: .1, parry: .1, block: .1, health: 480, absorb: .2, dps: 34 }; f.begun = true; f.on(wave, .9, wave % 10 === 0, false, null, REALMS[r].boss); for (let i = 0; i < 90; i++) f.step(1 / 60); let near = 0, t = 0
+      if (cast) f.cast(...cast); else if (name === 'comes') f.on(10, 0, true, false, null, REALMS[r].boss); else if (name === 'falls') f.on(51, 0, false, false); else if (name === 'worn') f.worn(); else if (name === 'level') f.levelup('Level 9', '+1 talent point'); else f.surge(6)
+      for (const at of [.25, .6, .95, 1.25, 1.6, 2.1, 2.8]) { for (; t < at; t += 1 / 60) { f.step(1 / 60); if (f.lens) near = Math.max(near, 56 * (1 + (f.lens.Z - 1) * f.lens.p) / f.V) } f.draw(); const c = mk(w * .78, h * .78); c.getContext('2d').drawImage(run, 0, 0, c.width, c.height) }
+      for (; t < 7; t += 1 / 60) f.step(1 / 60); if (f.lens || f.bound || f.final || f.guest || f.halt > 0) wrong.push(`${name}: the camera or a blow never comes to its end`)
+      if (['first', 'worn', 'level'].includes(name) && Math.abs(near - .28) > .03) wrong.push(`${name}: he takes up ${(near * 100).toFixed(0)}% of the width, it should be 28%`); if (['cast', 'surge'].includes(name) && near) wrong.push(name + ': the camera comes close without a reason'); if (['blow', 'guest', 'last', 'comes', 'falls'].includes(name) && !near) wrong.push(name + ': the camera does not come close')
+    } if (wrong.length) throw Error(wrong.join('\n'))
+  },
   fights: async () => { for (let r = 0; r < 7; r++) { await battle(RACES[r % 6], { ...SET(r), ...arms[r % arms.length] }, r, false); await battle(RACES[(r + 3) % 6], arms[(r + 2) % arms.length], r, true) } }
 }
 await document.fonts.load('20px "Lilita One"')

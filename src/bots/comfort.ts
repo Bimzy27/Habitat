@@ -64,6 +64,7 @@ export const SYSTEMS: System[] = [
   { id: 'gear', name: 'Gear', layer: 'gear', unit: 'items found', opens: [1, SOON], at: s => ownedItems(s.game).size },
   { id: 'train', name: 'Trainer', layer: 'train', unit: 'drills open', opens: [1, SOON], at: s => TRACKS.filter(t => teaches(s.game, t)).length },
   { id: 'talents', name: 'Talents', layer: 'talents', unit: 'points spent', opens: [1, 5], at: (s, _, v) => sum(s.game.talents) + v.points ? sum(s.game.talents) : null },
+  { id: 'sign', name: 'Signature moves', unit: 'chosen', opens: [2, 14], at: s => s.game.sign ? Object.keys(s.game.sign).length : null },
   { id: 'spells', name: 'Spells', layer: 'spells', unit: 'known', opens: byWave(T.opens.spells), at: (s, _, v) => v.best >= T.opens.spells ? v.spells.filter(x => x.known).length : null },
   { id: 'feathers', name: 'Ascension', layer: 'feathers', unit: 'times ascended', opens: byWave(T.opens.feathers), at: (s, _, v) => v.best >= T.opens.feathers ? s.game.climb : null },
   { id: 'relics', name: 'Relics', layer: 'relics', unit: 'relics', opens: byWave(T.opens.relics), at: (_, __, v) => v.best >= T.opens.relics ? sum(v.relics) : null },

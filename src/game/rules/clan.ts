@@ -34,3 +34,8 @@ export function placed<P extends Player>(rows: P[], side: Side | null, sort: Sor
   const left = side ? rows.filter(p => p.side === side) : rows, same = (a: P, b: P) => a[sort] === b[sort] && a.renown === b.renown; let place = 0
   return side ? left.map((p, i) => { if (!i || !same(p, left[i - 1])) place = i + 1; return { ...p, place } }) : left
 }
+/** People who come from a list without an order, such as friends, ranked among each other the way the server does it. */
+export function rankAmong<P extends Player>(people: P[], sort: Sort): P[] {
+  const l = [...people].sort((a, b) => b[sort] - a[sort] || b.renown - a.renown); let place = 0
+  return l.map((p, i) => { if (!i || p[sort] !== l[i - 1][sort] || p.renown !== l[i - 1].renown) place = i + 1; return { ...p, place } })
+}

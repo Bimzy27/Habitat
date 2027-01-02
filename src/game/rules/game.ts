@@ -8,10 +8,11 @@ import { charmed, type Facts, fitting, gather, layersOf, powerOf, strongest } fr
 import { type Kit, kitsIn } from './kits'
 import { allItems, bothBusy, forgeOf, forges, gearOf, ownedItems, PIECES, rankOf, wear } from './gear'
 import { bornAs, type RaceId } from './races'
-import { ARMS, STANCE, by, type By, isArm, weakAt } from './stances'
+import { ARMS, STANCE, by, type By, each, isArm, weakAt } from './stances'
 import { joinRunes } from './runes'
 import { joinSpells, learnAll as studySpells, scrollsLeft, spellsOf } from './spells'
 import { canLearn, isOld, pointsLeft, renew, TALENT } from './talents'
+import { joinSign, unsigned } from './signature'
 import { DISHES, dishCost, goods, HALLS, hallCost, raise, season, sharpen, stock, store, toolCost, TRADES, tradeView, work } from './trades'
 import { TUNING as T } from './tuning'
 import { gemsIn, tokensOf } from './purse'
@@ -35,7 +36,8 @@ import { allowed, alone, feathersBy, isFull, isOpen, timeToGo, keptByDays, keptO
 import { canGrow, gift, joinTree } from './tree'
 import { strict, teaches, TRACK, TRACKS } from './drills'
 import { joinNews, knows } from './unlocks'
-import { tr } from '../../lib/words'
+import { monthEnd, monthStart } from '../../lib/rhythm'
+import { inARow, tr } from '../../lib/words'
 export { allItems, forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
 
 export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, ledger: {}, guards: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, dig: null, grove: null, water: null, delve: null, march: null, oath: null, artifact: null, looks: null, rivals: null, weekly: null, pets: null, hunt: null, focus: '', feast: '' })
@@ -93,11 +95,11 @@ function kindsOf(deeds: Deed[]) {
 export function settle(g: Game, deedsOn: (d: DateKey) => Deed[], today: DateKey, now: number): Game {
   if (!g.start) return g
   const from = addDays(today, -T.backfillDays), change: Game['days'] = {}
-  // A past day never falls, so a tick that is moved from day to day would pay on each of them: a weekly goal pays for as many days of its week as it has.
-  const paidIn = (id: string, d: DateKey) => { const w = weekStart(d); return range(w, addDays(w, 6)).filter(k => k !== d && (change[k] ?? g.days[k])?.x?.includes(id)).length }
+  // A past day never falls, so a tick that is moved from day to day would pay on each of them: a weekly goal pays for as many days of its week as it has, a monthly one for as many of its month.
+  const paidIn = ({ id, month }: Deed, d: DateKey) => { const w = weekStart(d); return (month ? range(monthStart(d), monthEnd(d)) : range(w, addDays(w, 6))).filter(k => k !== d && (change[k] ?? g.days[k])?.x?.includes(id)).length }
   let fresh = 0, crowned = 0
   for (const d of range(from > g.start ? from : g.start, today)) {
-    const old = g.days[d], deeds = deedsOn(d).filter(x => !(x.extra && x.part && x.times) || paidIn(x.id, d) < x.times), e = effortOf(deeds)
+    const old = g.days[d], deeds = deedsOn(d).filter(x => !(x.extra && x.part && x.times) || paidIn(x, d) < x.times), e = effortOf(deeds)
     if (d < today && !e && !old?.e && !old?.r && deeds.every(x => x.free)) { change[d] = old ? { ...old, r: 1 } : { e: 0, p: 0, b: 0, r: 1 }; continue }
     const news = !old ? e > 0 : d === today ? e !== old.e : e > old.e
     if (!news && (!old || old.k || !e)) continue
@@ -176,7 +178,7 @@ const effortChests: Source = f => f.effort <= 0 ? [] : Array.from({ length: 1 + 
 const heroChest: Source = f => f.g.news?.hero ? [{ id: HERO, grade: 'chest', title: tr('Hero’s chest'), why: tr('For creating your hero') }] : []
 /** Anyone can make as many habits as they like, or delete one and make it again, so each length of streak pays only so many times. */
 const streakChests: Source = (f, streaks) => {
-  const all = streaks.flatMap(s => (s.unit === 'day' ? T.streakDays : T.streakWeeks).filter(n => s.best >= n).map(n => ({ id: `streak-${s.id}-${n}`, grade: 'streak' as const, title: tr('Streak chest'), why: s.unit === 'week' ? tr('{habit}: {n} weeks in a row', { habit: s.name, n }) : tr('{habit}: {n} days in a row', { habit: s.name, n }) }))), had = Object.keys(f.g.loot).filter(id => id.startsWith('streak-')), left = new Map<string, number>()
+  const all = streaks.flatMap(s => (s.unit === 'day' ? T.streakDays : s.unit === 'week' ? T.streakWeeks : T.streakMonths).filter(n => s.best >= n).map(n => ({ id: `streak-${s.id}-${n}`, grade: 'streak' as const, title: tr('Streak chest'), why: inARow(s.name, n, s.unit) }))), had = Object.keys(f.g.loot).filter(id => id.startsWith('streak-')), left = new Map<string, number>()
   return all.filter(r => {
     if (f.g.loot[r.id]) return true
     const n = r.id.slice(r.id.lastIndexOf('-')), free = left.get(n) ?? T.streakMost - had.filter(id => id.endsWith(n)).length
@@ -259,8 +261,8 @@ const sameOutfit = (a: Game['worn'], b: Game['worn']) => { const list = (w: Game
 const craftsOf = (f: Facts): Record<TradeId, number> => ({ mine: strikesOf(f), wood: waiting(f), fish: baitOf(f) })
 function readyOf(g: Game, f: Facts, ascend: number, rate: number): Record<string, boolean> {
   return {
-    gear: !kitsIn(g.worn).some(k => k.n >= 6) && !sameOutfit(bestOutfit(f), g.worn) /* a set worn for what it does is a choice, so nothing nags about it */ || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
-    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), dungeons: keysOf(f) > 0, march: canMarch(f), oath: !!g.oath && (oathOf(f, rate)?.can ?? Object.keys(g.oath.done).length < 3), artifact: isOpen(g, 'artifact') && (!g.artifact || (artOf(f)?.left ?? 0) > 0), rivals: !!duelOf(g, f.day)?.ready, weekly: freshSigil(g), pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), spells: isOpen(g, 'spells') && spellsOf(f).some(s => s.can || !s.rune && !!s.runes?.some(r => r.can)), feathers: timeToGo(g, (f.effort - g.from) / T.fullDay) && ascend > 0 || canGrow(g)
+    gear: !kitsIn(g.worn).some(k => k.n >= 6) && !sameOutfit(bestOutfit(f), g.worn) /* a set worn for what it does is a choice, so nothing nags about it */ || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: unsigned(g, f.level).length > 0 || pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
+    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), dungeons: keysOf(f) > 0 || !!g.delve?.on, march: canMarch(f), oath: !!g.oath && (oathOf(f, rate)?.can ?? Object.keys(g.oath.done).length < 3), artifact: isOpen(g, 'artifact') && (!g.artifact || (artOf(f)?.left ?? 0) > 0), rivals: !!duelOf(g, f.day)?.ready, weekly: freshSigil(g), pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), spells: isOpen(g, 'spells') && spellsOf(f).some(s => s.can || !s.rune && !!s.runes?.some(r => r.can)), feathers: timeToGo(g, (f.effort - g.from) / T.fullDay) && ascend > 0 || canGrow(g)
   }
 }
 /** Where he stands with the next boss. What it takes is told in his everyday Power, so the two numbers can be held side by side: power against bosses makes the boss's smaller. */
@@ -335,7 +337,7 @@ export function carveAll(g: Game, cap: number): Game {
   return g
 }
 /** What he brings to a dungeon: his longest running streak (lead in purse.ts, so a day saved by a shield counts), his Power and his gold an hour. */
-export const fighter = (v: Pick<View, 'power' | 'rate'>, streak: number): Fighter => ({ streak, power: v.power, rate: v.rate })
+export const fighter = (v: Pick<View, 'power' | 'rate' | 'stances'>, streak: number): Fighter => ({ streak, power: v.power, rate: v.rate, might: each(s => v.stances[s.id].power) })
 /** Uses every key in a plain way. */
 export const delve = (g: Game, streak: number, today: DateKey, now: number): Game => delveAll(gather(g, today), fighter(view(g, [], today), streak), now)
 export { dishCost, hallCost, toolCost }
@@ -402,5 +404,5 @@ export function reconcile(mine: Game, remote: Hero): Hero {
   const { days: _d, loot: _l, forge: _f, ledger: _e, guards: _g, ...hero } = own
   // Who he is follows the device where a pause was spent, so a change is never undone and never paid twice.
   const spent = (x: Game) => x.race ? x.remade ?? 0 : -1, who = spent(other) > spent(own) ? other : own, kept = [...new Set([...keptOf(own), ...keptOf(other)])].sort()
-  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}), ...(who === other && who.race !== own.race && { as: who.as }) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...((own.quill || other.quill) && { quill: own.climb === other.climb ? Math.max(own.quill ?? 0, other.quill ?? 0) : far.quill ?? 0 }), ...((own.news || other.news) && { news: joinNews(own.news, other.news) }), ...joinTree(own, other, far.feathers), ...joinFinds(own, other), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.deeds || other.deeds) && { deeds: Math.max(own.deeds ?? 0, other.deeds ?? 0) }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, ...((own.spells || other.spells) && { spells: joinSpells(own.spells, other.spells) }), ...((own.runes || other.runes) && { runes: joinRunes(own.runes, other.runes) }), tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), march: joinMarch(own.march, other.march), oath: joinOath(own.oath, other.oath), artifact: joinArtifact(own.artifact, other.artifact), looks: joinLooks(own.looks, other.looks), rivals: joinRivals(own.rivals, other.rivals), weekly: joinWeekly(own.weekly, other.weekly), pets: joinPets(own.pets, other.pets), hunt: joinHunt(own.hunt, other.hunt), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
+  return { ...hero, ...(who.race ? { race: who.race, ...(who.remade ? { remade: who.remade } : {}), ...(who === other && who.race !== own.race && { as: who.as }) } : {}), ...((own.rules || other.rules) && { rules: Math.max(own.rules ?? 1, other.rules ?? 1) }), ...(kept.length && { kept }), ...(far.vow && { vow: far.vow }), ...(far.chapters && { chapters: far.chapters }), ...((own.quill || other.quill) && { quill: own.climb === other.climb ? Math.max(own.quill ?? 0, other.quill ?? 0) : far.quill ?? 0 }), ...((own.news || other.news) && { news: joinNews(own.news, other.news) }), ...joinTree(own, other, far.feathers), ...joinFinds(own, other), ...((own.byname ?? other.byname) !== undefined && { byname: own.byname ?? other.byname }), ...((own.deeds || other.deeds) && { deeds: Math.max(own.deeds ?? 0, other.deeds ?? 0) }), ...((own.title || other.title) && { title: Math.max(own.title ?? 0, other.title ?? 0) }), gold: own.acted === other.acted && own.start === other.start ? Math.max(own.gold, other.gold) : own.gold, run: far.run, climb: far.climb, tops: far.tops, from: far.from, feathers: far.feathers, train: own.climb === other.climb ? most(own.train, other.train) : far.train, study, ...((own.sign || other.sign) && { sign: joinSign(own.sign, other.sign) }), ...((own.spells || other.spells) && { spells: joinSpells(own.spells, other.spells) }), ...((own.runes || other.runes) && { runes: joinRunes(own.runes, other.runes) }), tools: most(own.tools, other.tools), halls: most(own.halls, other.halls), dishes: most(own.dishes, other.dishes), trades: joined(own, other), dig: joinDig(own.dig, other.dig), grove: joinGrove(own.grove, other.grove), water: joinWater(own.water, other.water), delve: joinDelve(own.delve, other.delve), march: joinMarch(own.march, other.march), oath: joinOath(own.oath, other.oath), artifact: joinArtifact(own.artifact, other.artifact), looks: joinLooks(own.looks, other.looks), rivals: joinRivals(own.rivals, other.rivals), weekly: joinWeekly(own.weekly, other.weekly), pets: joinPets(own.pets, other.pets), hunt: joinHunt(own.hunt, other.hunt), lab: own.lab && (study[own.lab.id] ?? 0) > (own.study[own.lab.id] ?? 0) ? null : own.lab }
 }

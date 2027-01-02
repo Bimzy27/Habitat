@@ -42,7 +42,7 @@ export function StreakCalendar({ s, onDay }: { s: State; onDay: (d: DateKey) => 
       <div className="cal-key" role="group" aria-label={tr('Show one habit')}>
         {rows.map(({ h, k }) => (
           <button key={h.id} aria-pressed={focus === h.id} onClick={() => setOnly(focus === h.id ? null : h.id)} style={{ ['--c' as string]: `var(--deep-${h.color})` }}>
-            <i /><HabitIcon name={h.icon} size={22} />{h.name}<b>{k.unit === 'week' ? tr('{n} wk', { n: k.current }) : num(k.current)}</b>
+            <i /><HabitIcon name={h.icon} size={22} />{h.name}<b>{k.unit === 'month' ? tr('{n} mo@months', { n: k.current }) : k.unit === 'week' ? tr('{n} wk', { n: k.current }) : num(k.current)}</b>
           </button>
         ))}
       </div>

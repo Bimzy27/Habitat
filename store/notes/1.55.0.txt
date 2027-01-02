@@ -1,0 +1,112 @@
+<en-US>
+• Every habit you finish flies into your hero's weapon as a link of a chain, and bosses now tower over you.
+• Each habit has a page of its own: calendar, notes and how well it holds.
+• New rhythms: every few days, or so many times a month. You can also track what you want to leave out.
+• Pick a signature move for each weapon. Dungeon rooms make you think.
+• Cheer for your friends and share an oath with one of them.
+</en-US>
+<de-DE>
+• Jede erledigte Gewohnheit fliegt als Kettenglied in die Waffe deines Helden, und Bosse überragen dich jetzt.
+• Jede Gewohnheit hat eine eigene Seite: Kalender, Notizen und wie gut sie hält.
+• Neue Rhythmen: alle paar Tage oder so oft im Monat. Auch was du weglassen willst, kannst du verfolgen.
+• Wähl für jede Waffe einen Spezialangriff. In Dungeons zählt, was du wählst.
+• Feuere deine Freunde an und teile mit ihnen einen Schwur.
+</de-DE>
+<es-ES>
+• Cada hábito cumplido vuela como un eslabón al arma de tu héroe, y los jefes ahora son gigantes.
+• Cada hábito tiene su propia página: calendario, notas y lo bien que se mantiene.
+• Nuevos ritmos: cada pocos días o tantas veces al mes. También puedes seguir lo que quieres dejar.
+• Elige un golpe maestro para cada arma. Las mazmorras te hacen pensar.
+• Anima a tus amigos y comparte un juramento.
+</es-ES>
+<fr-FR>
+• Chaque habitude accomplie file dans l’arme de ton héros comme un maillon de chaîne, et les boss sont désormais immenses.
+• Chaque habitude a sa page : calendrier, notes et régularité.
+• Nouveaux rythmes : tous les quelques jours ou tant de fois par mois. Tu peux aussi suivre ce que tu veux arrêter.
+• Choisis un coup signature pour chaque arme. Les donjons te font réfléchir.
+• Encourage tes amis et partage un serment.
+</fr-FR>
+<it-IT>
+• Ogni abitudine completata vola nell’arma del tuo eroe come un anello di catena, e ora i boss sono giganteschi.
+• Ogni abitudine ha la sua pagina: calendario, note e quanto è costante.
+• Nuovi ritmi: ogni tot giorni o tot volte al mese. Puoi seguire anche ciò che vuoi evitare.
+• Scegli una mossa speciale per ogni arma. I dungeon ti fanno ragionare.
+• Incita i tuoi amici e condividi un giuramento.
+</it-IT>
+<pt-BR>
+• Cada hábito cumprido voa como um elo de corrente para a arma do seu herói, e os chefes agora são gigantes.
+• Cada hábito tem sua própria página: calendário, notas e o quanto ele se mantém.
+• Novos ritmos: a cada poucos dias ou tantas vezes por mês. Dá para acompanhar também o que você quer evitar.
+• Escolha um golpe especial para cada arma. As masmorras fazem você pensar.
+• Torça pelos amigos e compartilhe um juramento.
+</pt-BR>
+<pl-PL>
+• Każdy wykonany nawyk wpada do broni bohatera jak ogniwo łańcucha, a bossowie są teraz ogromni.
+• Każdy nawyk ma własną stronę: kalendarz, notatki i to, jak dobrze się trzyma.
+• Nowe rytmy: co kilka dni albo kilka razy w miesiącu. Możesz też śledzić to, z czego rezygnujesz.
+• Wybierz popisowy cios dla każdej broni. W lochach trzeba pomyśleć.
+• Dopinguj znajomych i złóżcie wspólną przysięgę.
+</pl-PL>
+<ru-RU>
+• Каждая выполненная привычка влетает в оружие героя звеном цепи, а боссы теперь огромны.
+• У каждой привычки своя страница: календарь, заметки и то, как хорошо она держится.
+• Новые ритмы: раз в несколько дней или столько-то раз в месяц. Можно следить и за тем, от чего хочешь отказаться.
+• Выбери коронный удар для каждого оружия. В подземельях нужно думать.
+• Подбадривай друзей и дай с ними общую клятву.
+</ru-RU>
+<tr-TR>
+• Tamamladığın her alışkanlık bir zincir halkası olarak kahramanının silahına uçar, patronlar da artık devasa.
+• Her alışkanlığın kendi sayfası var: takvim, notlar ve ne kadar iyi sürdüğü.
+• Yeni ritimler: birkaç günde bir ya da ayda birkaç kez. Bırakmak istediklerini de takip edebilirsin.
+• Her silah için bir imza hamlesi seç. Zindanlar seni düşündürür.
+• Arkadaşlarını destekle ve ortak bir yemin et.
+</tr-TR>
+<id>
+• Tiap kebiasaan yang selesai melesat ke senjata pahlawanmu sebagai mata rantai, dan bos kini menjulang tinggi.
+• Tiap kebiasaan punya halaman sendiri: kalender, catatan, dan seberapa kuat bertahan.
+• Ritme baru: tiap beberapa hari atau sekian kali sebulan. Kamu juga bisa melacak hal yang ingin kamu hindari.
+• Pilih jurus andalan untuk tiap senjata. Dungeon mengajakmu berpikir.
+• Semangati temanmu dan ucapkan sumpah bersama.
+</id>
+<vi>
+• Mỗi thói quen hoàn thành bay vào vũ khí của anh hùng như một mắt xích, và trùm giờ cao sừng sững.
+• Mỗi thói quen có trang riêng: lịch, ghi chú và mức độ duy trì.
+• Nhịp mới: cách vài ngày một lần hoặc vài lần mỗi tháng. Bạn cũng có thể theo dõi điều muốn từ bỏ.
+• Chọn tuyệt chiêu cho từng vũ khí. Hầm ngục khiến bạn phải suy nghĩ.
+• Cổ vũ bạn bè và cùng lập lời thề chung.
+</vi>
+<hi-IN>
+• पूरी की गई हर आदत ज़ंजीर की कड़ी बनकर आपके नायक के हथियार में समा जाती है, और बॉस अब विशाल हैं।
+• हर आदत का अपना पेज है: कैलेंडर, नोट और वह कितनी टिकती है।
+• नई लय: हर कुछ दिन में या महीने में कुछ बार। जो छोड़ना चाहते हैं, उस पर भी नज़र रखें।
+• हर हथियार के लिए एक ख़ास वार चुनें। कालकोठरियों में सोचना पड़ता है।
+• दोस्तों का हौसला बढ़ाएँ और साझा शपथ लें।
+</hi-IN>
+<ja-JP>
+• 達成した習慣が鎖の輪になってヒーローの武器へ飛び込みます。ボスも見上げるほど大きくなりました。
+• 習慣ごとに専用のページができました。カレンダー、メモ、続き具合がわかります。
+• 新しいリズム：数日おき、または月に何回か。やめたいことも記録できます。
+• 武器ごとに必殺技を選べます。ダンジョンの部屋は考えどころです。
+• 友だちを応援して、ふたりの誓いを立てましょう。
+</ja-JP>
+<ko-KR>
+• 완료한 습관이 사슬 고리가 되어 영웅의 무기로 날아갑니다. 보스도 훨씬 거대해졌습니다.
+• 습관마다 전용 페이지가 생겼습니다. 달력, 메모, 얼마나 잘 지키는지 볼 수 있습니다.
+• 새로운 주기: 며칠마다 또는 한 달에 몇 번. 끊고 싶은 것도 기록할 수 있습니다.
+• 무기마다 필살기를 고르세요. 던전의 방에서는 생각이 필요합니다.
+• 친구를 응원하고 함께하는 맹세를 맺으세요.
+</ko-KR>
+<zh-CN>
+• 每完成一个习惯，就有一节锁链飞入英雄的武器，首领也变得高大威猛。
+• 每个习惯都有自己的页面：日历、笔记，以及坚持得如何。
+• 新的节奏：每隔几天，或每月几次。想戒掉的事也能记录。
+• 为每种武器选择一个招牌绝技。地下城的房间需要你动脑筋。
+• 为好友加油，并与其中一位立下共同誓约。
+</zh-CN>
+<zh-TW>
+• 每完成一個習慣，就有一節鎖鏈飛入英雄的武器，首領也變得高大威猛。
+• 每個習慣都有自己的頁面：日曆、筆記，以及堅持得如何。
+• 新的節奏：每隔幾天，或每月幾次。想戒掉的事也能記錄。
+• 為每種武器選擇一個招牌絕技。地下城的房間需要你動腦筋。
+• 為好友加油，並與其中一位立下共同誓約。
+</zh-TW>

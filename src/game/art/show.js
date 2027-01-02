@@ -20,16 +20,18 @@ export class Show {
   /** look: who fights and where, in the words of Fight. size: { w, h, d } in screen units and pixels per unit. */
   constructor(cv, { look, size, wave, duel, still, started, told }) {
     this.still = still; this.told = told; this.size = size; this.queue = []; this.seen = true; watch(this, true)
-    const f = this.f = new (duel ? Duel : Fight)(cv, { app: true, calm: still, ...look, ...(still ? {} : known()), room: size }); if (duel) f.onsay = what => told?.('duel', what); else { f.on(...wave); f.onpaid = n => told?.('paid', String(n)) }; if (look.kits) Object.assign(f, f.suit(look.kits)); this.next = f.realm
+    const f = this.f = new (duel ? Duel : Fight)(cv, { app: true, calm: still, ...look, ...(still ? {} : known()), room: size }); if (duel) f.onsay = what => told?.('duel', what); else { f.on(...wave); f.onpaid = n => told?.('paid', String(n)); f.ontell = told }; if (look.kits) Object.assign(f, f.suit(look.kits)); this.next = f.realm
     this.stocked = stock(look, duel).then(() => { if (this.over) return; for (let i = 0; i < 30; i++) f.step(1 / 60); f.draw(); f.heard = []; started?.(); if (!still) this.run() })
   }
   /** He changed: other gear, more power, another realm. Shown once the pictures for it are there. The last word counts. */
   look(l) { const mine = this.newest = l; stock(l.race ? l : { hero: this.f.hero, ...l }).then(() => { if (this.over || this.newest !== mine) return; const { realm, race, ...o } = l, now = { ...o, ...(race ? { race, hero: whose(l) } : {}), ...(o.kits ? this.f.suit(o.kits) : {}) }; this.next = realm; if (this.still) { Object.assign(this.f, now, { realm }); this.f.heel(1); this.f.draw() } else this.fit = { now, till: performance.now() + 3000 } }, e => console.warn(e)) }
-  wave(...w) { this.f.on(...w); if (this.still) this.f.draw() }
+  /** The wave he is in. While a habit still has to strike, it waits: that blow is the one a boss falls by. */
+  wave(...w) { if (this.striking) return void (this.held = w); this.held = null; this.f.on(...w); if (this.still) this.f.draw() }
+  get striking() { return !this.still && (this.f.acting || this.queue.some(([n]) => n === 'cast' || n === 'wound')) }
   gold(n, rate, fresh) { (this.f.pot ||= new Pot()).tell(n, rate, this.f.t, fresh) }
   /** Tells the fight at the end of a dungeon to begin or to skip to its end. It waits for the pictures. */
   act(name, ...a) { this.stocked.then(() => { if (this.over) return; this.f[name](...a); if (this.still) this.f.draw() }) }
-  /** A big moment: cast, shout, surge, fell or levelup. They play one after another. */
+  /** A big moment: cast, wound, worn, shout, surge, fell or levelup. They play one after another. */
   moment(name, ...a) { this.queue.push([name, a]) }
   resize(size) { this.size = this.f.room = size; if (this.f.resize()) this.f.draw() }
   see(on) { this.seen = on; if (!this.over) watch(this, on); this.told?.('note', on ? 'fight on screen' : 'fight rests') }
@@ -42,9 +44,10 @@ export class Show {
     let deaf = 0; if (typeof window === 'undefined') this.guard = setInterval(() => { deaf = this.seen ? deaf + 1 : 0; if (deaf >= 8) { deaf = 0; this.told?.('stuck') } }, 100)
     const tick = t => {
       this.id = requestAnimationFrame(tick); deaf = 0; if (!this.seen) { last = t; return }
-      if (wait <= 0 && this.queue.length && !f.wipe) { const [name, a] = this.queue.shift(); f[name](...a); wait = 1.25; busy = 3 }
+      if (wait <= 0 && this.queue.length && !f.wipe && !f.acting && !f.lies && !(this.fit && this.queue[0][0] === 'worn')) { const [name, a] = this.queue.shift(); wait = f[name](...a) || 1.25; busy = Math.max(3, wait + .5) } if (f.lens) busy = Math.max(busy, .3)
       // Other gear is put on once he can run in it, or he would stand frozen until the first pictures of it are there.
       if (this.fit && (f.fits(this.fit.now) || t > this.fit.till)) { Object.assign(f, this.fit.now); if (f.kits) Object.assign(f, f.suit(f.kits)); this.fit = null }
+      if (this.held && !this.striking) this.wave(...this.held)
       // A boss gets to fall before the scenery changes.
       if (this.next !== f.realm && !f.wipe && !(f.won > .2)) f.go(this.next)
       // Half speed drawing while he stands and strikes saves battery. While he runs the whole world slides past, and there half speed can be seen: that gets about 60 a second

@@ -1,3 +1,10 @@
+import { way } from '../../lib/trail'
+import { addDays } from '../../lib/dates'
+import { loadClans, useClans } from '../../lib/clans'
+import { loadFriends, useFriends } from '../../lib/friends'
+import { monday, weekSum } from '../rules/rivals'
+import { rankAmong } from '../rules/clan'
+import type { Game } from '../rules/types'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { namesOf } from '../rules/oath'
 import { sigilName } from '../rules/weekly'
@@ -80,38 +87,54 @@ function Sides({ sides, quiet }: { sides: Record<Side, { players: number; renown
     {!quiet && <div className="rope"><i style={{ width: `${Math.min(94, Math.max(6, share * 100))}%` }} /></div>}</div>
 }
 const SORTS: [Sort, string][] = [['renown', tr('Renown')], ['power', tr('Power')], ['streak', tr('Streak')]]
-/** A leaderboard: what it is ordered by, which side, and the nameplates. The big one and those of the clans are the same. me: the player, when the list ends before them. */
-export function Plates({ rows, me, sort, side, at, busy, error, onSee, onOpen, under }: { rows: Player[]; me?: Player | null; sort: Sort; side: Side | null; at: number | null; busy: boolean; error: string; onSee: (p: { sort?: Sort; side?: Side | null }) => void; onOpen: (name: string) => void; under?: (p: Player) => ReactNode }) {
+/** A leaderboard: what it is ordered by, which side, and the nameplates. The big one and those of the clans are the same. me: the player, when the list ends before them. known: a list of people who know each other, which is short and not about sides. */
+export function Plates({ rows, me, sort, side, at, busy, error, onSee, onOpen, under, known }: { known?: boolean; rows: Player[]; me?: Player | null; sort: Sort; side: Side | null; at: number | null; busy: boolean; error: string; onSee: (p: { sort?: Sort; side?: Side | null }) => void; onOpen: (name: string) => void; under?: (p: Player) => ReactNode }) {
   const away = useBoard().hidden
   return <>
     <div className="slots three" role="radiogroup" aria-label={tr('Order by')}>{SORTS.map(([k, n]) => <button key={k} role="radio" aria-checked={sort === k} onClick={() => onSee({ sort: k })}>{n}</button>)}</div>
-    <div className="slots three sidepick" role="radiogroup" aria-label={tr('Players')}>{([[null, tr('Everyone')], ['dawn', SIDES.dawn.short], ['maw', SIDES.maw.short]] as [Side | null, string][]).map(([k, n]) => <button key={n} role="radio" aria-checked={side === k} className={k ?? ''} onClick={() => onSee({ side: k })}>{k && <Crest side={k} size={20} />}{n}</button>)}</div>
+    {!known && <div className="slots three sidepick" role="radiogroup" aria-label={tr('Players')}>{([[null, tr('Everyone')], ['dawn', SIDES.dawn.short], ['maw', SIDES.maw.short]] as [Side | null, string][]).map(([k, n]) => <button key={n} role="radio" aria-checked={side === k} className={k ?? ''} onClick={() => onSee({ side: k })}>{k && <Crest side={k} size={20} />}{n}</button>)}</div>}
     {error && <div className="callout" role="alert"><p>{error}</p><button className="link" onClick={() => onSee({})}>{tr('Try again')}</button></div>}
     {!at && busy ? <p className="wait" role="status">{tr('Calling the heralds…')}</p> : at && !rows.length && !error ? <p className="wait">{side ? tr('Nobody fights for this side yet.') : tr('Nobody is here yet. The first place is free.')}</p>
       : <ol className={'plates' + (busy ? ' busy' : '')}>{rows.filter(p => !away.includes(p.name)).map(p => <li key={p.name}><Nameplate p={p} sort={sort} onClick={() => onOpen(p.name)} />{under?.(p)}</li>)}{me && <li className="mine"><Nameplate p={me} sort={sort} onClick={() => onOpen(me.name)} /></li>}</ol>}
     {away.length > 0 && <button className="link" onClick={unhideAll}>{tr('Show {n} hidden player again|Show {n} hidden players again', { n: away.length })}</button>}
   </>
 }
+/** The last four weeks of the person's own, which is the one comparison that is always there. Full days of habits, as links. */
+function OwnWeeks({ g }: { g: Game }) {
+  const w = monday(today()), full = [0, 1, 2, 3].map(i => Math.min(7, Math.round(weekSum(g, addDays(w, -7 * i))))), since = full.findLastIndex(n => n > 0)
+  return <section className="craft ownweeks"><h2><HabitIcon name="tab-today" size={30} /><span>{tr('Your last weeks')}</span></h2><ul>{full.slice(0, Math.max(0, since) + 1).map((n, i) => <li key={i}><span>{i === 0 ? tr('This week') : i === 1 ? tr('Last week') : tr('{n} weeks ago', { n: i })}</span><i className="parts" aria-hidden>{Array.from({ length: 7 }, (_, d) => <i key={d} className={d < n ? 'on' : ''} />)}</i><b>{tr('{n} full day|{n} full days', { n })}</b></li>)}</ul></section>
+}
+/** An empty list is a reason to ask somebody along, not an empty room. */
+const Lonely = ({ says, act, go }: { says: string; act: string; go: () => void }) => <section className="craft lonely"><ItemIcon id="layer-invite" size={72} /><p>{says}</p><div className="prow"><PixelButton main onClick={go}>{act}</PixelButton></div></section>
+/** Small lists first: friends when there are any, then the clan, then everyone who was here in the last thirty days. */
 export function RanksScreen({ s }: { s: State }) {
-  const a = useAccount(), user = a.user?.id, b = useBoard(), [enter, setEnter] = useState(false), [naming, setNaming] = useState(false), [open, setOpen] = useState<string | null>(null), fresh = useRef(0)
+  const f = useFriends(), c = useClans(), [view, setView] = useState<'friends' | 'clan' | 'world' | null>(null), at = view ?? (f.friends.length ? 'friends' : c.mine.length ? 'clan' : 'world')
+  const a = useAccount(), user = a.user?.id, b = useBoard(), [enter, setEnter] = useState(false), [naming, setNaming] = useState(false), [open, setOpen] = useState<string | null>(null), [self, setMe] = useState(false), fresh = useRef(0)
   useEffect(() => {
     if (!user) return
     const load = () => { if (!document.hidden && Date.now() - fresh.current > 20_000) { fresh.current = Date.now(); loadBoard(user) } }
     load(); const h = setInterval(load, 60_000); document.addEventListener('visibilitychange', load); return () => { clearInterval(h); document.removeEventListener('visibilitychange', load) }
   }, [user])
-  const see = (p: { sort?: Sort; side?: Side | null }) => { if (user) loadBoard(user, p) }, shown = open && (b.me?.name === open ? b.me : b.rows.find(p => p.name === open)), below = b.me?.place && !b.rows.some(p => p.me)
+  const named = !!b.me, clan = c.mine.find(x => x.id === c.pick)
+  useEffect(() => { if (user && named && at === 'friends') loadFriends(user); if (user && named && at === 'clan') loadClans(user) }, [user, named, at])
+  const see = (p: { sort?: Sort; side?: Side | null }) => { if (user) loadBoard(user, p) }, mates = b.me ? rankAmong([b.me, ...f.friends], b.sort) : [], rows = at === 'friends' ? mates : at === 'clan' ? (c.of === c.pick ? c.rows : []) : b.rows, mine = at === 'world' ? b.me : rows.find(p => p.me)
+  const shown = open && (at === 'world' && b.me?.name === open ? b.me : rows.find(p => p.name === open)), below = b.me?.place && !b.rows.some(p => p.me), alone = !!b.at && !b.error && !b.side && b.rows.every(p => p.me)
   if (LAB) return <div className="game ranks"><p className="callout">{tr('The leaderboard is off in the test lab, so nothing from here can reach other players.')}</p></div>
   return <div className="game ranks">
-    <header className="rankline"><p>{b.me?.place ? (b.side ? `${SIDES[b.side].name}: ` : '') + (b.me.place === 1 ? tr('You are in first place') : tr('You are number {n}', { n: b.me.place })) : tr('The Unbroken against the Relentless')}</p><Ask say={tr('What renown is')} title={tr('Renown')} what={tr('Your score on the leaderboard')} tip={<Gives list={[{ art: <HabitIcon name="tab-hero" size={44} />, big: tr('Power'), small: tr('the stronger your hero, the more renown') }, { art: <HabitIcon name="tab-today" size={44} />, big: tr('+{p} a day', { p: pct(.01) }), small: tr('for your longest running streak, up to 100%') }]} />} />{b.me && <button className="btn small" onClick={() => setOpen(b.me!.name)}>{tr('Your profile')}</button>}</header>
+    <header className="rankline"><p>{mine?.place && rows.length > 1 ? (at === 'world' && b.side ? `${SIDES[b.side].name}: ` : '') + (mine.place === 1 ? tr('You are in first place') : tr('You are number {n}', { n: mine.place })) : tr('The Unbroken against the Relentless')}</p><Ask say={tr('What renown is')} title={tr('Renown')} what={tr('Your score on the leaderboard')} tip={<Gives list={[{ art: <HabitIcon name="tab-hero" size={44} />, big: tr('Power'), small: tr('the stronger your hero, the more renown') }, { art: <HabitIcon name="tab-today" size={44} />, big: tr('+{p} a day', { p: pct(.01) }), small: tr('for your longest running streak, up to 100%') }]} />} />{b.me && <button className="btn small" onClick={() => setMe(true)}>{tr('Your profile')}</button>}</header>
     {!user ? <section className="join"><Sides sides={b.sides} quiet /><div className="prow"><PixelButton main onClick={() => setEnter(true)}>{tr('Sign in or create account')}</PixelButton></div></section> : <>
-      <Sides sides={b.sides} />
       {b.at && !b.me && <section className="join"><h2>{tr('Take your place')}</h2><p>{tr('Choose a name to join. Until you do, nobody can see you.')}</p><div className="prow"><PixelButton main spark onClick={() => setNaming(true)}>{tr('Choose your name')}</PixelButton></div></section>}
-      {b.me && b.me.listed === false && <p className="callout">{tr('You are hidden, so nobody sees you on the board. Turn it back on in your profile.')}</p>}
-      <Plates rows={b.rows} me={below ? b.me : null} sort={b.sort} side={b.side} at={b.at} busy={b.busy} error={b.error} onSee={see} onOpen={setOpen} />
-</>}
+      {b.me && <div className="slots three" role="radiogroup" aria-label={tr('Who is on the list')}>{([['friends', tr('Friends')], ['clan', tr('Clan')], ['world', tr('All players')]] as const).map(([k, n]) => <button key={k} role="radio" aria-checked={at === k} onClick={() => { setView(k); setOpen(null) }}>{n}</button>)}</div>}
+      {at === 'friends' ? f.friends.length ? <Plates known rows={mates} sort={b.sort} side={null} at={f.at} busy={f.busy} error={f.error} onSee={p => p.sort ? see(p) : loadFriends(user)} onOpen={setOpen} /> : f.at || f.error ? <Lonely says={tr('A short list of people you know is the most fun. Ask the first one along.')} act={tr('Add a friend')} go={() => way.go('friends')} /> : <p className="wait" role="status">{tr('Calling the heralds…')}</p>
+        : at === 'clan' ? clan || (c.busy && !c.at) ? <>{clan && <h2 className="clanname">{clan.name}</h2>}<Plates known rows={rows} sort={c.sort} side={null} at={c.of === c.pick ? c.at : null} busy={c.busy} error={c.error} onSee={p => loadClans(user, p.sort ? { sort: p.sort } : {})} onOpen={setOpen} /></> : <Lonely says={tr('A clan is a list of its own, for people who know each other.')} act={tr('Clans')} go={() => way.go('clans')} />
+        : <>{!alone && <Sides sides={b.sides} />}
+          {b.me && b.me.listed === false && <p className="callout">{tr('You are hidden, so nobody sees you on the board. Turn it back on in your profile.')}</p>}
+          {alone ? <><OwnWeeks g={s.game} /><Lonely says={tr('Nobody else was here in the last 30 days. Bring somebody along.')} act={tr('Invite friends')} go={() => way.go('invite')} /></>
+            : <Plates rows={b.rows} me={below ? b.me : null} sort={b.sort} side={b.side} at={b.at} busy={b.busy} error={b.error} onSee={see} onOpen={setOpen} />}</>}
+    </>}
     {enter && <SignIn onClose={() => setEnter(false)} />}
     {naming && <NamePicker s={s} onClose={() => setNaming(false)} />}
-    {shown && <Profile s={s} p={shown} onClose={() => setOpen(null)} />}
+    {self && b.me ? <Profile s={s} p={b.me} onClose={() => setMe(false)} /> : shown && <Profile s={s} p={shown} onClose={() => setOpen(null)} />}
   </div>
 }
 /** In the account card: the name other players see. */

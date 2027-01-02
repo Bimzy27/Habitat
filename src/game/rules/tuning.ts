@@ -38,6 +38,7 @@ export const TUNING = {
   chestHours: { streak: 48, empty: 48 }, // goods in a streak chest, and in one with nothing left to find, in hours of work
   streakDays: [3, 7, 21, 50, 100, 200, 365],
   streakWeeks: [2, 5, 10, 20, 40],
+  streakMonths: [2, 4, 8, 12],
   streakMost: 10, // how many chests each of these lengths gives in all, however many habits someone makes
   // The comeback chest: a streak built up again after a break pays a little at these lengths, though it is no record. Each at most once in `every` days, and less than one missed day costs, so nobody gains by breaking one. back: how long such a chest waits.
   comeback: { every: 28, back: 60, days: [[3, { gold: 20, gems: 3, hours: 4 }], [7, { gold: 30, gems: 5, hours: 8 }]] as [number, { gold: number; gems: number; hours: number }][] },
@@ -86,6 +87,9 @@ export const TUNING = {
   // Talents (talents.ts, procs.ts). row: points in a tree for each further tier. dmg: the damage of what they set loose, next to a plain hit. low, full: how much of a fight an enemy is nearly dead or unhurt.
   // alone: what counts of a talent for crowds against a boss, brief: what counts of one for long fights against everyone else.
   talents: { row: 5, dmg: { riposte: 1, quake: 1.45, titan: 4, venom: 1.5, blast: 1.2, rain: 3.5, pierce: 5, bolt: 1.25, burn: 1.2, star: 2, void: 3.5 }, low: 0.3, full: 0.25, alone: 0.65, brief: 0.7 },
+  // Signature moves (signature.ts). opens: the level for the first, second and third stance. gives: what one adds, point: how much more of that for each point in its tree, up to `most` of them.
+  // One for bosses counts against every third boss, the other two all the time, so those give a third of it. Set so that three of any kind end up within a few waves of each other (tested).
+  sign: { opens: [5, 9, 13], gives: { giant: 1, trail: 0.3, hoard: 0.35 }, point: 0.02, most: 25 },
   mastery: { perDay: 3, step: 1.5, each: 0.04 }, // points a full day gives, shared between the kinds of habit you did
   // Setting out again. A full day of habits brings each + (wave / per) ^ steep feathers: enough for a skill within the first week, while a chapter that went deep still pays far better.
   // first: what the first chapter brings on top, whenever it ends. The owner wants the tree on day one, and this buys a first skill there and then.
@@ -138,8 +142,10 @@ export const TUNING = {
 
   // Dungeons. effort: what a key takes, start: keys to begin with. needs: the Power at which a door gives `par` blows, and one more or less for each `step` times that. hours: of gold and goods for a perfect run.
   // chest: what Monday's chest holds of the week's hours, at least and with the boss down. bonus: more of everything for the side that won. least: hours for whoever fought at all.
+  // odds: how likely a guard falls, strong: more when it is weak to his best weapon, slayer: when his signature move there is one for bosses. loot: a treasure, next to the hours of a perfect run, hoarder: more for each move for gold.
+  // altar: what it adds to every blow for one blow less, trailer: more for each move for habits. pay: the part of its hours that the worst and the best run bring. skulls: the scores for the second and the third.
   delve: { effort: 50, start: 2, blows: [3, 8], par: 4, step: 4, doors: [{ needs: 300, worth: 1, hours: 2 }, { needs: 1500, worth: 1.4, hours: 3 }, { needs: 10_000, worth: 2, hours: 5 }, { needs: 5_000_000, worth: 3, hours: 8 }],
-    edge: 0.3, flurry: 2, finish: 3, opening: 2.5, rising: 0.12, twin: 0.6, chest: [0.4, 0.6], bonus: 0.25, least: 3, weeks: 9 },
+    edge: 0.3, flurry: 2, finish: 3, opening: 2.5, rising: 0.12, twin: 0.6, odds: 0.65, strong: 0.1, slayer: 0.25, loot: 0.24, hoarder: 0.25, altar: 0.75, trailer: 0.1, pay: [0.15, 1.1], skulls: [45, 70], chest: [0.4, 0.6], bonus: 0.25, least: 3, weeks: 9 },
 
   // The Long March (march.ts). start: steps to begin with. rows: stops on a map, captain: what one takes in steps.
   // blows, walls, stronger, strongest: the fight for the fortress. gold, goods: hours that a stop is worth, captainLoot times that for a captain, fortress: hours for taking one.
@@ -186,8 +192,9 @@ export const TUNING = {
   patron: { days: 7, packs: { fire: 5, banner: 15, keep: 30 }, tiers: [[5, { gold: 0.1 }], [15, { haggle: 0.1, away: 4 }], [20, { work: 0.1, tools: 0.1 }], [30, { forge: 0.1, thrift: 0.1 }], [45, { scholar: 0.1, delve: 0.1 }], [50, { pals: 0.1, boots: 0.5 }]] as [number, Partial<Record<'gold' | 'haggle' | 'away' | 'work' | 'tools' | 'forge' | 'thrift' | 'scholar' | 'delve' | 'pals' | 'boots', number>>][] },
   gems: { daily: 10, big: 30, every: 7, boss: 5 },
   // Inviting friends (invite.ts). packs: gems for each mark a friend's streak passes, in days. friends: how many of them bring gems. plate: how many with a week in a row it takes for the Herald's nameplate.
+  // guest: what the one who was invited gets, once, for the first mark of their own.
   // Five friends who stay a month are worth about nine weeks of daily chests. The marks stand in the database too (private.mark_of).
-  invite: { packs: { 3: 20, 7: 40, 30: 100 } as Record<number, number>, friends: 10, plate: 5 },
+  invite: { packs: { 3: 20, 7: 40, 30: 100 } as Record<number, number>, friends: 10, plate: 5, guest: { mark: 3, gems: 20 } },
   shield: { every: 7, price: 100, hold: 3, start: 2 }, // start: a present for everybody, once. The rest is earned with each week of a streak. Saves one missed day, or starts the skill tree over
   pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak. Holds every streak for a few days, or changes people or side
   rest: 30, // days of planned rest in a calendar year. It is free: streaks wait, and nothing grows

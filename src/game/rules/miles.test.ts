@@ -6,7 +6,7 @@ import { begin } from './game'
 import { reachedNow } from './miles'
 import { TUNING as T } from './tuning'
 
-const day = (current: number, unit: 'day' | 'week' = 'day') => ({ current, best: current, unit, runs: [] })
+const day = (current: number, unit: 'day' | 'week' = 'day') => ({ current, best: current, unit, per: unit === 'week' ? 7 : 1, runs: [] })
 it('a streak that reaches a milestone by one more day is a moment', () => {
   expect(reachedNow({ a: day(6), b: day(2), c: day(4) }, { a: day(7), b: day(3), c: day(5) }).map(m => [m.id, m.at])).toEqual([['a', 7], ['b', 3]])
   expect(reachedNow({ a: day(4, 'week') }, { a: day(5, 'week') })[0]).toMatchObject({ at: 30, n: 5, unit: 'week' })

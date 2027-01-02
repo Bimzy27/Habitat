@@ -1,7 +1,8 @@
 import type { DateKey, FoodEntry, Habit, State } from '../lib/types'
-import { addDays, keyOf, midnight, range, weekday, weekStart } from '../lib/dates'
+import { addDays, keyOf, midnight, range, weekday } from '../lib/dates'
 import { blank } from '../lib/store'
 import { change, on } from '../lib/streaks'
+import { isGoal, spanOf } from '../lib/rhythm'
 import { ascend, bank, become, begin, blankGame, delve, open, settle, view, wearBest } from '../game/rules/game'
 import { isOpen, timeToGo, offers, vowsAtOnce } from '../game/rules/chapters'
 import { gather } from '../game/rules/layers'
@@ -13,6 +14,7 @@ import { discover } from '../game/rules/pets'
 import { buy, credit, dailyChests, lead, mend, rescue, tokensOf, useMend } from '../game/rules/purse'
 import { TUNING } from '../game/rules/tuning'
 import { ARTIFACTS, take } from '../game/rules/artifact'
+import { GOALS, sign, unsigned } from '../game/rules/signature'
 import { noteDeed } from '../game/rules/oath'
 import { noteWeek } from '../game/rules/weekly'
 import { deedsOn, streaksOf } from '../game/rules/signals'
@@ -37,11 +39,11 @@ function chance(b: Bot, d: DateKey) {
   if (b.keep >= 1) return life(b, d); const bad = luck(b.id, d, 'mood') < .08 ? .35 : 1.03
   return Math.min(.99, b.keep * life(b, d) * (weekday(d) > 4 ? b.weekend ?? 1 : 1) * bad)
 }
-/** Whether a habit gets done that day. Weekly ones are planned for the week as a whole. */
+/** Whether a habit gets done that day. Goals of so many times are planned for the week or the month as a whole. */
 function does(b: Bot, h: Habit, d: DateKey) {
   if (!life(b, d)) return false
-  if (h.schedule.type !== 'weekly') return luck(b.id, d, h.id) < chance(b, d)
-  const w = weekStart(d), days = range(w, addDays(w, 6)).sort((x, y) => luck(b.id, x, h.id, 'week') - luck(b.id, y, h.id, 'week')).slice(0, h.schedule.times)
+  if (!isGoal(h.schedule)) return luck(b.id, d, h.id) < chance(b, d)
+  const days = range(...spanOf(h.schedule, d)).sort((x, y) => luck(b.id, x, h.id, 'week') - luck(b.id, y, h.id, 'week')).slice(0, h.schedule.times)
   return days.includes(d) && luck(b.id, d, h.id) < chance(b, d)
 }
 /** The moments the app is opened on a day. */
@@ -63,6 +65,8 @@ function live(b: Bot, s: State, d: DateKey, now: number): State {
       if (steps > (n.daily[d]?.steps ?? 0)) n.daily[d] = { ...n.daily[d], steps }
       continue
     }
+    // What is left out is only known in the evening, and a day with a slip is written down as one.
+    if (h.avoid) { const v = did ? h.target : 0; if (now >= open + b.hours.at(-1)! * HOUR && life(b, d) && n.logs[d]?.[h.id] !== v) n.logs[d] = { ...n.logs[d], [h.id]: v }; continue }
     const late = src.kind === 'manual' && luck(b.id, d, h.id, 'late') < (b.late ?? 0) && nth(b, d) > 1, known = late ? midnight(addDays(d, 1)).getTime() : at
     if (now < known) continue
     if (src.kind === 'app') { const min = did ? src.minMinutes + Math.floor(luck(b.id, d, 'min') * 15) : luck(b.id, d, 'peek') < .2 && life(b, d) ? src.minMinutes - 1 : 0; if (min > (n.appUsage[src.packageName]?.[d] ?? 0)) n.appUsage[src.packageName] = { ...n.appUsage[src.packageName], [d]: min }; continue }
@@ -100,6 +104,8 @@ function visit(b: Bot, s: State, now: number): State {
   const lost = rescue({ ...s, game: g }, day); if (lost) { const m = mend({ ...s, game: g }, lost, day); if (m) g = useMend(g, m) } if (TUNING.shop && b.spends !== 'never' && !tokensOf(g, 'shield')) g = buy(g, 'shield', `${b.id}-${now}`, now)
   if (b.spends !== 'never') g = delve(g, lead({ ...s, game: g }, day), day, now)
   if (isOpen(g, 'artifact') && !g.artifact && b.spends !== 'never') g = take(gather(g, day), b.artifact ?? ARTIFACTS[Math.floor(luck(b.id, 'artifact') * 3)].id, now)
+  // Each goes for something of its own, so every signature move gets played.
+  if (b.spends !== 'gear' && b.spends !== 'never') { const { level } = gather(g, day); for (const x of unsigned(g, level)) g = sign(g, `${x.id}-${GOALS[Math.floor(luck(b.id, x.id, 'sign') * 3)]}`, level, day) }
   if (b.spends === 'gear') g = wearBest(g, day); else if (b.spends !== 'never') g = spend(g, day, now)
   if (b.climbs) {
     const v = view(g, [], day); g = growAll(g)

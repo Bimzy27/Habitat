@@ -7,7 +7,7 @@ import { sfx } from '../../lib/sound'
 import { streak, type StreakInfo } from '../../lib/streaks'
 import { touch } from '../../lib/touch'
 import { askTurn } from '../../lib/turn'
-import { tr } from '../../lib/words'
+import { inARow, tr } from '../../lib/words'
 import { burst, isStill, party } from '../../components/juice'
 import { onBack, toast } from '../../components/ui'
 import { type Mile, reachedNow } from '../rules/miles'
@@ -32,7 +32,7 @@ export function Milestones({ s }: { s: State }) {
     const l = reachedNow(was.current, now); was.current = now; if (!l.length || had(d)) return
     const name = (id: string) => s.habits.find(h => h.id === id)?.name ?? '', top = { ...l[0], name: name(l[0].id), also: l.slice(1, 4).map(x => name(x.id)) }
     try { localStorage.setItem(KEY, d) } catch { /* only costs a second one today */ }
-    const says = top.unit === 'week' ? tr('{habit}: {n} weeks in a row', { habit: top.name, n: top.n }) : tr('{habit}: {n} days in a row', { habit: top.name, n: top.n })
+    const says = inARow(top.name, top.n, top.unit)
     if (isCalm(s)) return toast(says)
     if (top.at < 7) return news({ art: 'layer-spirit', name: tr('{n} day in a row|{n} days in a row', { n: top.n }), says: [top.name, ...top.also].join(', ') })
     // A moment after the tick, and never over something that is open.
@@ -52,7 +52,7 @@ function Milestone({ s, up, onClose }: { s: State; up: Mile & { name: string; al
   }, [])
   return <><dialog ref={box} className="game delve milestone" aria-label={up.name} onCancel={e => { e.preventDefault(); onClose() }} onClick={e => { if (!(e.target as Element).closest('button') && performance.now() - at.current > 450) onClose() }}><div className="in">
     <div className="forged" aria-hidden>{Array.from({ length: links }, (_, i) => <i key={i} style={{ animationDelay: `${i * LINK}ms` }} />)}</div>
-    <h2><b style={{ animationDelay: `${links * LINK}ms` }}>{up.n}</b> <span>{up.unit === 'week' ? tr('week in a row|weeks in a row', { n: up.n }) : tr('day in a row|days in a row', { n: up.n })}</span></h2>
+    <h2><b style={{ animationDelay: `${links * LINK}ms` }}>{up.n}</b> <span>{up.unit === 'month' ? tr('month in a row|months in a row', { n: up.n }) : up.unit === 'week' ? tr('week in a row|weeks in a row', { n: up.n }) : tr('day in a row|days in a row', { n: up.n })}</span></h2>
     <p>{[up.name, ...up.also].join(', ')}</p>
     <Portrait className="big-hero" worn={lookOf(g)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} cheer={cheer} />
     <div className="prow"><PixelButton main onClick={onClose}>{tr('Carry on')}</PixelButton><PixelButton onClick={() => setShare(true)}>{tr('Share@verb')}</PixelButton></div></div></dialog>

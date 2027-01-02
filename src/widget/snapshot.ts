@@ -1,6 +1,6 @@
 import type { DateKey, Habit, State } from '../lib/types'
 import { addDays, keyOf } from '../lib/dates'
-import { isDone, on, stepOf, streak, valueOn, wanted } from '../lib/streaks'
+import { isDone, on, slipped, stepOf, streak, valueOn, wanted } from '../lib/streaks'
 import { bank, seen, view } from '../game/rules/game'
 import { streaksOf } from '../game/rules/signals'
 import { tracks } from '../lib/extras'
@@ -21,6 +21,8 @@ const DAYS = 8, EVERY = 15 * 60_000
 
 /** Other apps only tick a habit when Streakbound can see them, so without that a tap is a plain tick. */
 function actOf(h: Habit, seen: (pkg: string) => boolean): [Act, string] {
+  // Whether somebody held out is asked in the evening, in the app.
+  if (h.avoid) return ['home', '']
   switch (h.source.kind) {
     case 'app': if (h.source.watch) break; return seen(h.source.packageName) ? ['launch', h.source.packageName] : [h.target > 1 ? 'add' : 'tick', '']
     case 'food': return ['food', '']
@@ -43,7 +45,7 @@ export function snapshot(s: State, now: number, o: { ai: boolean; dark: number; 
   const days = Array.from({ length: DAYS }, (_, i) => {
     const d = addDays(today, i)
     // A weekly habit that has reached its goal can rest, and one that is not due does not need a button.
-    const due = all.filter(h => wanted(s, h, d))
+    const due = all.filter(h => wanted(s, h, d) && !slipped(s, h, d))
     // Always in the person's own order. A button that moves after a tap gets the next tap wrong.
     const habits = due.map((h): WidgetHabit => { const [act, to] = actOf(h, o.seen); return { id: h.id, name: h.name, icon: h.icon, color: COLORS[(h.color - 1) % 8], v: h.timer ? Math.floor(valueOn(s, h, d)) : valueOn(s, h, d), goal: h.target, step: stepOf(h), act, to } })
     return { d, streak: Math.max(0, ...all.map(h => streak(s, h, d)).filter(k => k.unit === 'day').map(k => k.current)), habits }

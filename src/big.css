@@ -17,6 +17,7 @@ html[data-big] {
   .hello .key img:not(:first-child) { display: none; } .hello .key img:first-child { width: 56%; margin-bottom: 0; } .welcome.hello { gap: 10px; } .hello h1 { font-size: calc(1.6875rem * 1.4 / var(--big)); }
   /* The game */
   .stage .acts:has(button) { position: static; padding: 10px; } /* below the fight, or they lie on what the boss needs */
+  .stage[data-scene] > .acts:has(button) { opacity: 1; } .stage[data-scene] > .acts:has(button) * { pointer-events: auto; } /* so they stay when the camera comes close */
   .fed { grid-template-columns: minmax(0, 1fr); } .fed span { height: auto; min-height: 28px; }
   .might strong { font-size: min(2.8rem, calc((100vw - 190px) / var(--n, 9) / .52 / var(--big))); }
   .sides { flex-direction: column; } .sides button { flex: none; }
@@ -34,6 +35,7 @@ html[data-big] {
   .beasts li { grid-template-columns: minmax(0, 1fr); } .beast { min-height: 190px; } .beast canvas { width: 190px; left: calc(50% - 95px); } .hunt header { flex-wrap: wrap; } .beasts .to { flex-wrap: wrap; }
   .newfolk { grid-template-columns: repeat(2, minmax(0, 1fr)); } .folk { grid-template-columns: minmax(0, 1fr); } .folk button { display: flex; justify-content: flex-start; align-items: center; gap: 12px; padding-left: 12px; }
   .panel.work { position: static; } .work header, .work .below, .work .now, .work li button { flex-wrap: wrap; } .work header > div, .work li span, .work .now > span { flex: 1 1 60%; } .works > button > b { font-size: calc(.875rem / var(--big)); }
+  .picks3, .goals3 { grid-template-columns: minmax(0, 1fr); } .goals3 button, .picks3 button { display: flex; align-items: center; gap: 12px; padding-inline: 12px; text-align: left; } .picks3 button > span { margin-left: auto; } .p-talents .talent { position: static; } .talent header { grid-template-columns: auto minmax(0, 1fr); } .talent header .pbtn { grid-column: 1 / -1; } .p-talents .talents i { font-size: calc(.875rem / var(--big) * 1.1); }
   .arttree .panel.talent { position: static; } .forms { grid-template-columns: repeat(2, minmax(0, 1fr)); } .limbs h3 { font-size: calc(1.0625rem / var(--big)); } .limbs i { font-size: calc(.875rem / var(--big)); } .arms3 b { font-size: calc(1.125rem * 1.2 / var(--big)); } .liesover { grid-template-columns: 62px minmax(0, 1fr); } .liesover em { grid-column: 2; }
   .finds.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* What a chest held scrolls together with what to do with it, or there is no room left for either. */

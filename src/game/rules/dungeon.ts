@@ -1,5 +1,8 @@
 import type { Delve, Game, Mats, Reward } from './types'
 import { REALMS } from './items'
+import { type Foe, FOES } from './spoils'
+import { signOf, signsFor } from './signature'
+import { type StanceId, STANCES } from './stances'
 import type { Side } from './races'
 import { seed } from './luck'
 import { type Crew, goods, store } from './trades'
@@ -11,7 +14,8 @@ import { tr } from '../../lib/words'
 
 /**
  * Dungeons, idea of the owner: a streak is the way in. Each door asks for a longer one, and behind it things are harder and worth more. Habits bring keys, a key is one run.
- * A run is three rooms with a choice each, and then the boss. What he does to it is taken from the bar his whole side shares (supabase/migrations/*_raid.sql).
+ * A run is three rooms with a choice each, and then the boss. The two ways out of a room differ in kind, asked for by the owner on 2 Jan 2027: a gift is safe, a guard may win, treasure pays but does not help,
+ * and an altar takes a blow for a stronger rest. All rooms can be seen from the start. What was chosen is saved at once and the key with it, so nothing can be tried again. What he does to it is taken from the bar his whole side shares (supabase/migrations/*_raid.sql).
  * On Monday everyone who fought gets a chest, and the side that did better gets more of everything.
  * The game works without the server: runs are kept here and handed in later (lib/raid.ts).
  */
@@ -43,19 +47,52 @@ export function blowsOf(n: number, picks: BoonId[]): number[] {
   const has = (b: BoonId) => picks.includes(b), all = n + (has('flurry') ? D.flurry : 0)
   return Array.from({ length: all }, (_, i) => (has('edge') ? 1 + D.edge : 1) * (has('rising') ? 1 + D.rising * i : 1) * (has('twin') && i % 2 ? 1 + D.twin : 1) * (has('opening') && !i ? D.opening : 1) * (has('finish') && i === all - 1 ? D.finish : 1))
 }
-const total = (n: number, picks: BoonId[]) => blowsOf(n, picks).reduce((a, b) => a + b, 0)
-/** The rooms of the next run behind a door: two boons in each, one to take. They wait for him, so leaving and coming back changes nothing. */
-export function roomsOf(g: Game, door: Door): [BoonId, BoonId][] {
-  const rnd = seed(`${g.start}/delve/${g.delve?.spent ?? 0}/${door.days}`), left = BOONS.map(b => b.id), take = () => left.splice(Math.floor(rnd() * left.length), 1)[0]
-  return Array.from({ length: ROOMS }, () => [take(), take()])
+// ---- the rooms
+export type Kind = 'gift' | 'guard' | 'loot' | 'altar'
+/** foe: who stands in the way, one of the three of the door's realm, and so the stance it is weak to. */
+export interface Offer { kind: Kind; boon?: BoonId; foe?: number }
+export type Room = [Offer, Offer]
+/** What was done in a room. i: which of the two, w: 1 when the guard fell, 0 when it did not. */
+export type Step = { i: number; w?: number }
+const PAIRS: [Kind, Kind][] = [['gift', 'guard'], ['gift', 'loot'], ['gift', 'altar'], ['guard', 'loot'], ['altar', 'loot']]
+/** The run he is on, or the next one: its number. */
+const nth = (g: Game, door: Door) => g.delve?.on?.door === door.days ? g.delve.on.n : g.delve?.spent ?? 0
+/** The rooms of a run behind a door. They wait for him, so leaving and coming back changes nothing. */
+export function roomsOf(g: Game, door: Door): Room[] {
+  const rnd = seed(`${g.start}/delve/${nth(g, door)}/${door.days}`), pick = <X,>(l: X[]) => l.splice(Math.floor(rnd() * l.length), 1)[0], boons = BOONS.map(b => b.id), pairs = [...PAIRS]
+  return Array.from({ length: ROOMS }, () => { const l = pick(pairs).map((kind): Offer => ({ kind, ...((kind === 'gift' || kind === 'guard') && { boon: pick(boons) }), ...(kind === 'guard' && { foe: Math.floor(rnd() * 3) }) })); return (rnd() < .5 ? l : l.reverse()) as Room })
 }
-const paths = (rooms: [BoonId, BoonId][]) => rooms.reduce<BoonId[][]>((l, r) => l.flatMap(p => r.map(b => [...p, b])), [[]])
+export const guardOf = (door: Door, o: Offer): Foe => FOES[door.realm][o.foe ?? 0]
+/** What he has in each stance decides about guards, and his signature moves about everything: each kind of them is good in one kind of room. */
+export interface Arms { might: Record<StanceId, number>; g: Pick<Game, 'sign'> }
+/** How likely the guard falls. */
+export function oddsOf(a: Arms, door: Door, o: Offer): { p: number; strong: boolean; sign: boolean } {
+  const s = guardOf(door, o).stance, strong = a.might[s] >= Math.max(...STANCES.map(x => a.might[x.id])), sign = signOf(a.g, s)?.goal === 'giant'
+  return { p: Math.min(1, D.odds + (strong ? D.strong : 0) + (sign ? D.slayer : 0)), strong, sign }
+}
+/** Hours of a treasure, next to what a perfect run behind this door brings, and what an altar makes of every blow. */
+export const lootOf = (g: Pick<Game, 'sign'>) => D.loot * (1 + signsFor(g, 'hoard') * D.hoarder)
+export const altarOf = (g: Pick<Game, 'sign'>) => D.altar + signsFor(g, 'trail') * D.trailer
+/** All that the rooms have come to so far. */
+export interface Bag { boons: BoonId[]; blows: number; all: number; loot: number }
+export function bagOf(g: Pick<Game, 'sign'>, rooms: Room[], steps: Step[]): Bag {
+  const b: Bag = { boons: [], blows: 0, all: 1, loot: 0 }
+  steps.forEach((s, k) => { const o = rooms[k][s.i]; if (o.kind === 'loot') b.loot += lootOf(g); else if (o.kind === 'altar') { b.blows--; b.all += altarOf(g) } else if (o.kind === 'gift' || s.w) { b.boons.push(o.boon!); if (o.kind === 'guard') b.blows++ } else b.blows-- })
+  return b
+}
+/** His blows after those rooms. n: what he came with. */
+export const strikes = (n: number, b: Bag) => blowsOf(Math.max(1, n + b.blows), b.boons).map(x => x * b.all)
+const total = (n: number, b: Bag) => strikes(n, b).reduce((a, x) => a + x, 0), PATHS = Array.from({ length: 2 ** ROOMS }, (_, k) => Array.from({ length: ROOMS }, (_, i): Step => ({ i: k >> i & 1, w: 1 })))
 /** 0 to 100: against the best that could be done there with all the blows there are. */
-export const scoreOf = (rooms: [BoonId, BoonId][], n: number, picks: BoonId[]) => Math.round(100 * total(n, picks) / Math.max(...paths(rooms).map(p => total(D.blows[1], p))))
+export const scoreOf = (rooms: Room[], n: number, b: Bag) => Math.min(100, Math.round(100 * total(n, b) / Math.max(...PATHS.map(p => total(D.blows[1], bagOf({}, rooms, p))))))
+/** One to three skulls for a run. */
+export const skullsOf = (score: number) => 1 + D.skulls.filter(n => score >= n).length
 /** The same sum as raid_strike in the database. */
 export const damageOf = (door: Door, power: number, score: number) => Math.max(1, Math.round(100 * Math.cbrt(power / 100) * door.worth * part(score)))
 /** Half for being there, half for how well it went. */
 const part = (score: number) => .5 + score / 200
+/** What a run brings home goes by how well it went far more than what it does to the boss, which the database counts as well. */
+const pay = (score: number) => D.pay[0] + (D.pay[1] - D.pay[0]) * score / 100
 
 // ---- keys and runs
 export const keysOf = ({ g, effort }: Crew) => g.delve ? Math.max(0, Math.floor((effort - g.delve.from) / D.effort) - g.delve.spent) : 0
@@ -64,22 +101,35 @@ export const doorsFor = (streak: number) => DOORS.filter(d => streak >= d.days)
 export interface Haul { gold: number; mats?: Mats }
 /** What so many hours of work and gold come to right now. rate: his gold an hour. */
 export const haul = (f: Crew, rate: number, hours: number): Haul => ({ gold: Math.round(rate * hours), mats: goods(f, hours) })
-export const hoursOf = (r: { door: number; score: number }) => (DOORS.find(d => d.days === r.door)?.hours ?? 0) * part(r.score)
-export interface Hero { streak: number; power: number; rate: number }
+export const hoursOf = (r: { door: number; score: number }) => (DOORS.find(d => d.days === r.door)?.hours ?? 0) * pay(r.score)
+export interface Hero { streak: number; power: number; rate: number; might: Record<StanceId, number> }
 /** Whether the next run is the first of its day, which a talent of the artifact axe doubles. */
 export const paysDouble = (g: Game, now: number) => (g.delve?.runs.filter(r => keyOf(new Date(r.at)) === keyOf(new Date(now))).length ?? 0) < gift(g, 'share')
-/** One run, from the door to the boss. Null when he cannot go in. */
-export function enter(f: Crew, { streak, power, rate }: Hero, door: Door, picks: BoonId[], now: number): { g: Game; score: number; damage: number; blows: number[]; haul: Haul } | null {
-  const { g } = f, rooms = roomsOf(g, door); if (!g.delve || streak < door.days || keysOf(f) < 1 || picks.length !== ROOMS || !picks.every((p, i) => rooms[i].includes(p))) return null
-  const n = blowsAt(door, power), score = scoreOf(rooms, n, picks), won = haul(f, rate, hoursOf({ door: door.days, score }) * (1 + gift(g, 'delve')) * haulBy(f) * (paysDouble(g, now) ? 2 : 1)), at = Math.max(now, ...g.delve.runs.map(r => r.at + 1)), old = now - D.weeks * WEEK
-  return { score, damage: damageOf(door, power, score), blows: blowsOf(n, picks), haul: won, g: { ...g, gold: g.gold + won.gold, trades: store(g, won.mats), delve: { ...g.delve, spent: g.delve.spent + 1, runs: [...g.delve.runs.filter(r => r.at > old), { at, door: door.days, score }] } } }
+export interface Won { score: number; damage: number; blows: number[]; haul: Haul; loot: Haul | null }
+/** Goes through one room. The first one takes the key and the last one leads to the boss, and then `won` says how it went. Null when he cannot go in. i: the left or the right way. */
+export function step(f: Crew, h: Hero, door: Door, i: number, now: number): { g: Game; step: Step; won: Won | null } | null {
+  const { g } = f, d = g.delve, on = d?.on; if (!d || on && on.door !== door.days || !on && (h.streak < door.days || keysOf(f) < 1)) return null
+  const rooms = roomsOf(g, door), had = on?.steps ?? [], o = rooms[had.length]?.[i]; if (!o) return null
+  const s: Step = o.kind === 'guard' ? { i, w: +(seed(`${g.start}/guard/${nth(g, door)}/${door.days}/${had.length}`)() < oddsOf({ might: h.might, g }, door, o).p) } : { i }, steps = [...had, s], run = { n: on?.n ?? d.spent, at: on?.at ?? now, door: door.days, steps }, spent = d.spent + (on ? 0 : 1)
+  if (steps.length < ROOMS) return { g: { ...g, delve: { ...d, spent, on: run } }, step: s, won: null }
+  const { on: _, ...rest } = d, n = blowsAt(door, h.power), bag = bagOf(g, rooms, steps), score = scoreOf(rooms, n, bag), more = (1 + gift(g, 'delve')) * haulBy(f) * (paysDouble(g, now) ? 2 : 1), base = hoursOf({ door: door.days, score }) * more, extra = door.hours * bag.loot * more, all = haul(f, h.rate, base + extra)
+  const at = Math.max(now, run.at, ...d.runs.map(r => r.at + 1)), old = now - D.weeks * WEEK
+  return { step: s, won: { score, damage: damageOf(door, h.power, score), blows: strikes(n, bag), haul: all, loot: extra ? haul(f, h.rate, extra) : null }, g: { ...g, gold: g.gold + all.gold, trades: store(g, all.mats), delve: { ...rest, spent, runs: [...d.runs.filter(r => r.at > old), { at, door: door.days, score }] } } }
 }
-/** Takes a passage without much thought, for whoever would rather not choose. */
-export const plainPicks = (g: Game, door: Door): BoonId[] => { const rnd = seed(`${g.start}/blind/${g.delve?.spent ?? 0}/${door.days}`); return roomsOf(g, door).map(r => r[rnd() < .5 ? 0 : 1]) }
-/** Uses every key behind the hardest door that is open. */
+/** Goes on with a run to its end, each room as `way` says. */
+export function enter(f: Crew, h: Hero, door: Door, way: number[], now: number): { g: Game; won: Won; steps: Step[] } | null {
+  const steps: Step[] = []; let g = f.g
+  for (const i of way) { const x = step({ ...f, g }, h, door, i, now); if (!x) return null; g = x.g; steps.push(x.step); if (x.won) return { g, won: x.won, steps } }
+  return null
+}
+/** The door of the run he is in the middle of. */
+export const openRun = (g: Game) => DOORS.find(d => d.days === g.delve?.on?.door)
+/** Takes the rooms that are left without much thought, for whoever would rather not choose. */
+export const plainWay = (g: Game, door: Door): number[] => { const rnd = seed(`${g.start}/blind/${nth(g, door)}/${door.days}`), way = Array.from({ length: ROOMS }, () => rnd() < .5 ? 0 : 1); return way.slice(g.delve?.on?.door === door.days ? g.delve.on.steps.length : 0) }
+/** Ends the run he is on, and uses every key behind the hardest door that is open. */
 export function delveAll(f: Crew, h: Hero, now: number): Game {
-  const door = doorsFor(h.streak).pop(); let g = f.g; if (!door) return g
-  for (let n = keysOf(f); n > 0; n--) g = enter({ ...f, g }, h, door, plainPicks(g, door), now)?.g ?? g
+  const on = openRun(f.g); let g = on ? enter(f, h, on, plainWay(f.g, on), now)?.g ?? f.g : f.g; const door = doorsFor(h.streak).pop(); if (!door) return g
+  for (let n = keysOf({ ...f, g }); n > 0; n--) g = enter({ ...f, g }, h, door, plainWay(g, door), now)?.g ?? g
   return g
 }
 
@@ -112,5 +162,7 @@ export const raidHaul = (f: Crew, rate: number, week: string): Haul => { const {
 export function joinDelve(a: Delve | null | undefined, b: Delve | null | undefined): Delve | null {
   if (!a || !b) return a ?? b ?? null
   const weeks = { ...b.weeks, ...a.weeks }, runs = [...new Map([...a.runs, ...b.runs].map(r => [r.at, r])).values()].sort((x, y) => x.at - y.at)
-  return { from: Math.min(a.from, b.from), spent: Math.max(a.spent, b.spent), runs, ...(Object.keys(weeks).length && { weeks }) }
+  // Of two runs that are not over, the one that got further. One that is over on either device stands among the runs, later than it began.
+  const on = [a.on, b.on].filter(x => x && x.n >= Math.max(a.spent, b.spent) - 1 && !runs.some(r => r.at >= x.at)).sort((x, y) => y!.steps.length - x!.steps.length || x!.at - y!.at)[0]
+  return { from: Math.min(a.from, b.from), spent: Math.max(a.spent, b.spent), runs, ...(Object.keys(weeks).length && { weeks }), ...(on && { on }) }
 }

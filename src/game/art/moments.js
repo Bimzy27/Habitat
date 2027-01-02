@@ -24,11 +24,11 @@ import { tr } from '../../lib/words'
    and with told('wounded', left)  at the very moment the blow lands. */
 const TALL = 56 // how tall a hero is in the view's units
 export const NEAR = .28 // and how much of the width of the stage he takes up close by
-/** Comes close. to: 'hero', or 'both' for him and the boss. secs: how long it stays. */
-export function close(f, to, secs, bars) { if (f.calm) return; const o = f.lens ||= { p: 0, v: 0, Z: 0, X: 0, Y: 0 }; o.to = to; o.left = Math.max(o.left || 0, secs); o.bars = bars; if (!o.said) { o.said = true; f.ontell?.('scene', bars ? 'wound' : 'near') } }
+/** Comes close. to: 'hero', or 'both' for him and the boss. secs: how long it stays. most: no closer than that, for moves without pictures as large as his great blow has (upClose in fight.js). */
+export function close(f, to, secs, bars, most) { if (f.calm) return; const o = f.lens ||= { p: 0, v: 0, Z: 0, X: 0, Y: 0 }; o.to = to; o.most = most; o.left = Math.max(o.left || 0, secs); o.bars = bars; if (!o.said) { o.said = true; f.ontell?.('scene', bars ? 'wound' : 'near') } }
 const nearest = f => clamp(NEAR * f.V / TALL, 1.3, 2.6)
 export function goal(f) {
-  const Z = nearest(f), z0 = f.near0, foe = f.lens.to === 'both' && f.E.find(e => e.boss); if (!foe) return [Z, f.V * .4 - (f.hx + 8) * z0 * Z, 282 - GY * Z]
+  const Z = Math.min(nearest(f), f.lens.most || 9), z0 = f.near0, foe = f.lens.to === 'both' && f.E.find(e => e.boss); if (!foe) return [Z, f.V * (f.lens.most ? .26 : .4) - (f.hx + 8) * z0 * Z, 282 - GY * Z]
   const l = f.hx - 50, r = Math.min(Math.max(f.hx + 250, foe.x + 46 * foe.big * 1.15), f.W + 30), z = clamp(Math.min((f.V - 12) / ((r - l) * z0), (f.lens.bars ? 205 : 236) / (98 * foe.big * z0)), 1.05, Z); return [z, clamp(f.V / 2 - (l + r) / 2 * z0 * z, f.V - f.V * z, 0), 280 - GY * z]
 }
 /** Where the camera is: how many times larger, and how far to the side and down, in the view's units. Nothing at all while it rests. */

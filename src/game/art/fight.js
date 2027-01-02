@@ -83,8 +83,8 @@ class Fight extends Fx {
   }
   // ---- three weapons. kits: for each stance what he wears in it, his sheet, his spells and what his talents set loose (procs), and his signature move (sign). The one he fights in is laid over gear, sheet, spells and procs.
   suit(kits) { const { gear, sheet, spells, procs, sign } = kits[this.arm] || Object.values(kits)[0]; return { gear, sheet, spells, procs, sign } }
-  /** His signature move, asked for from outside. */
-  signed() { showSign(this) }
+  /** His signature move, tried out on the page Talents: a little closer, or nobody sees much of it in a small picture. */
+  signed() { close(this, this.E.some(e => e.boss) ? 'both' : 'hero', 1.6, false, 1.55); showSign(this) }
   /** He takes up the weapon that whoever stands closest is weak to, between two blows and once he can run with it. If its pictures take too long he does it anyway. */
   rearm(dt) {
     const foe = this.E.reduce((a, e) => e.hp > 0 && (!a || e.x < a.x) ? e : a, null), want = foe?.weak; if (!this.kits?.[want] || want === this.arm) { this.waits = 0; return } if (this.atk || this.lies || this.wipe) return
@@ -160,6 +160,8 @@ class Fight extends Fx {
   get grand2() { return this.rush > 0 || !!this.lens || !!this.bound }
   /** A word from the fight: Dodge, Parry, Block, Miss, or what he took. */
   say2(x, y, n, c) { if (this.grand2) return; this.F.push({ x, y, vx: $r(-26, 26), vy: -84, a: $r(-.08, .08), t: 0, n, c }) }
+  /** The name of what he just cast, over him and to the left of the column of numbers (tally), so that both can be read. */
+  named(n, c) { if (this.grand2) return; const { g } = this; g.save(); g.font = '400 21px "Lilita One",Figtree,sans-serif'; const w = g.measureText(n).width / 2; g.restore(); this.F.push({ x: Math.max(w + 6, this.hx + 32 - w), y: GY - 112, vx: 0, vy: -84, a: 0, t: 0, n, c }) }
   /** The other side hits back. His stats decide how that goes. It is for show: he never loses. */
   struck(dt) {
     const near = this.E.find(e => e.hp > 0 && !(e.ice > 0) && e.x - this.hx < (e.boss ? FOE[e.k].r * e.s + 142 : 88)); this.guard = (this.guard ?? 1.2) - dt; if (!near || this.guard > 0 || this.wipe || this.lies) return; this.guard = $r(1.3, 2.4)

@@ -18,7 +18,7 @@ const wind = (f, x, c) => f.many(14, () => ({ k: 'streaky', x: x + $r(0, 190), y
 
 /** He makes it, against whoever stands closest. */
 export function signature(f, { id, name }, foe) {
-  const s = SIGNS[id]; if (!s) return; const c = HUE[goal(id)], x = s.near ? f.hx + 24 : foe.boss ? f.edgeOf(foe) + 22 /* where a boss can be reached, not deep inside it */ : foe.x; f.ring(s.ring); if (name) f.say2(f.hx + 6, GY - 112, name, c[2])
+  const s = SIGNS[id]; if (!s) return; const c = HUE[goal(id)], x = s.near ? f.hx + 24 : foe.boss ? f.edgeOf(foe) + 22 /* where a boss can be reached, not deep inside it */ : foe.x; f.ring(s.ring); if (name) f.named(name, c[2])
   f.p({ k: 'glow', x: f.hx, y: GY - 40, c: c[2], s: 130, life: .4 }); f.p({ k: 'circle', own: 1, x: f.hx, y: GY + 2, c: c[2], s: 46, life: .9, vr: 2 }); f.p({ k: 'skill', id, x, y: GY, tall: foe.boss ? Math.max(1.25, .62 * (foe.big || 2)) : 1, from: f.hx - x, life: s.life, s: 1, seed: $r(9) })
   f.dues.push({ t: s.at, go: () => land(f, id, x, c, s, foe.boss) })
 }

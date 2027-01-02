@@ -79,6 +79,6 @@ export function Chronicle({ s, start }: { s: State; start?: string }) {
       </div>
       {!calm && s.game.race && <div><Safe quiet>{p && <Then key={at} s={s} m={at} p={p} />}{p && <div className="game prow"><PixelButton main onClick={() => setShare(true)}>{tr('Share this month')}</PixelButton></div>}{live && <Three s={s} />}</Safe></div>}
     </div>
-    {share && p && <Shown p={{ ...me.p, power: p.power, ...(p.level && { level: p.level }), ...(p.wave && { wave: p.wave }), ...(p.worn && p.race === s.game.race && { worn: p.worn }) }} named={me.named} realm={p.realm ?? v.realm} line={[tr('{n} day of habits|{n} days of habits', { n: p.d }), called(at)]} onClose={() => setShare(false)} />}
+    {share && p && <Shown p={{ ...me.p, power: p.power, ...(p.level && { level: p.level }), ...(p.wave && { wave: p.wave }), ...(p.worn && p.race === s.game.race && { worn: p.worn }) }} named={me.called} realm={p.realm ?? v.realm} line={[tr('{n} day of habits|{n} days of habits', { n: p.d }), called(at)]} onClose={() => setShare(false)} />}
   </>
 }

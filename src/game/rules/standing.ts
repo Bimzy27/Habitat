@@ -43,7 +43,7 @@ export function standing(s: State, today: DateKey, now: number): Standing & { st
 }
 
 /** The most Power the server takes (the check on `power`): a greater number would be refused, and with it everything else about him. */
-export const MOST = 1e36
+export const MOST = 1e15
 /** The same sum as private.renown in the database: evenly rising with real strength, plus 1% for each day of the streak, up to 100. */
 export const renownOf = (power: number, streak: number) => Math.round(100 * Math.cbrt(Math.max(0, power) / 100) * (1 + Math.min(100, Math.max(0, streak)) / 100))
 

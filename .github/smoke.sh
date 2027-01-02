@@ -227,8 +227,8 @@ tap "Stretch, Not done yet"; wait_for "Stretch, Done"; shot 7-ticked
 adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"
 # The first habit pushes him past the first boss, so there are three chests: the one for the hero, the boss's, then the one for the habit. A big push is played in stops before they show.
 wait_for "Open 3 chests"; sleep 5; shot 5-surge
-# The first chest waits for a tap, the next one opens by itself. Only the last chest offers "Keep in bag", whatever item is in it.
-tap "Open 3 chests"; go "Open the chest" "Wear it"; tap "Wear it"; go "Open next \(2\)" "Ember Heart"; tap "Open next \(1\)"; wait_for "Keep in bag"; tap "Wear (it|both|all)"; tap "Done"
+# The first chest waits for a tap, the next one opens by itself. What the first chests hold goes on without a button, so the last one only says "Done".
+tap "Open 3 chests"; go "Open the chest" "Open next (2)"; go "Open next \(2\)" "Ember Heart"; go "Open next \(1\)" '"Done"'; tap "Done"
 # What has opened says so a moment later, over the whole screen: once now, and the next one when the app is opened again.
 later() { sleep 8; tap_if "Later" 1 || true; sleep 2; }
 later; tap 'Game[^"]*'; wait_for "Fed by your habits"; sleep 2; shot 5-hero

@@ -1,0 +1,64 @@
+<en-US>
+• Public clans: find one that suits you and ask to join. Its leader decides. Your own clan stays private unless you open it.
+• A goal for your clan every week: reach it together and everyone who helped gets a chest.
+</en-US>
+<de-DE>
+• Öffentliche Clans: Finde einen, der zu dir passt, und frag an. Die Leitung entscheidet. Dein eigener Clan bleibt privat, bis du ihn öffnest.
+• Jede Woche ein Ziel für deinen Clan: Erreicht es gemeinsam, und alle, die geholfen haben, bekommen eine Truhe.
+</de-DE>
+<es-ES>
+• Clanes públicos: busca uno que te guste y pide entrar. Decide quien lo lidera. Tu clan sigue siendo privado hasta que lo abras.
+• Una meta para tu clan cada semana: alcanzadla juntos y quien haya ayudado recibe un cofre.
+</es-ES>
+<fr-FR>
+• Clans publics : trouve celui qui te convient et demande à entrer. Son chef décide. Ton clan reste privé tant que tu ne l’ouvres pas.
+• Un objectif pour ton clan chaque semaine : atteignez-le ensemble et chaque membre qui a aidé reçoit un coffre.
+</fr-FR>
+<it-IT>
+• Clan pubblici: trova quello che fa per te e chiedi di entrare. Decide chi lo guida. Il tuo clan resta privato finché non lo apri.
+• Ogni settimana un obiettivo per il tuo clan: raggiungetelo insieme e chi ha aiutato riceve un forziere.
+</it-IT>
+<pt-BR>
+• Clãs públicos: encontre um que combine com você e peça para entrar. Quem lidera decide. Seu clã continua privado até você abrir.
+• Uma meta para o seu clã toda semana: alcancem juntos e quem ajudou ganha um baú.
+</pt-BR>
+<pl-PL>
+• Klany publiczne: znajdź taki, który ci pasuje, i poproś o przyjęcie. Decyduje przywódca. Twój klan pozostaje prywatny, dopóki go nie otworzysz.
+• Co tydzień cel dla twojego klanu: osiągnijcie go razem, a każdy, kto pomógł, dostanie skrzynię.
+</pl-PL>
+<ru-RU>
+• Открытые кланы: найди подходящий и попросись в него. Решает глава. Твой клан остаётся закрытым, пока ты его не откроешь.
+• Каждую неделю у клана есть цель: достигните её вместе, и каждый, кто помог, получит сундук.
+</ru-RU>
+<tr-TR>
+• Herkese açık klanlar: Sana uygun olanı bul ve katılmak iste. Kararı lider verir. Kendi klanın, sen açana kadar gizli kalır.
+• Her hafta klanın için bir hedef: Birlikte ulaşın, yardım eden herkes bir sandık alsın.
+</tr-TR>
+<id>
+• Klan publik: temukan yang cocok dan minta bergabung. Ketuanya yang memutuskan. Klanmu tetap privat sampai kamu membukanya.
+• Target untuk klanmu setiap minggu: capai bersama dan semua yang membantu mendapat peti.
+</id>
+<vi>
+• Bang công khai: tìm bang hợp với bạn và xin vào. Trưởng bang quyết định. Bang của bạn vẫn riêng tư cho đến khi bạn mở.
+• Mỗi tuần một mục tiêu cho bang: cùng nhau đạt được và ai góp sức cũng nhận một rương.
+</vi>
+<hi-IN>
+• सार्वजनिक कुल: अपनी पसंद का कुल ढूँढें और जुड़ने का अनुरोध करें। फ़ैसला उसका मुखिया करता है। आपका कुल तब तक निजी रहता है जब तक आप उसे न खोलें।
+• हर हफ़्ते आपके कुल का एक लक्ष्य: मिलकर पूरा करें, और मदद करने वाले हर सदस्य को संदूक मिलेगा।
+</hi-IN>
+<ja-JP>
+• 公開クラン：気に入ったクランを探して参加を申請できます。決めるのはリーダーです。自分のクランは、公開するまで非公開のままです。
+• クランに毎週の目標が登場。みんなで達成すると、協力した全員が宝箱をもらえます。
+</ja-JP>
+<ko-KR>
+• 공개 클랜: 마음에 드는 클랜을 찾아 가입을 신청하세요. 결정은 클랜장이 합니다. 내 클랜은 공개하기 전까지 비공개로 남아요.
+• 매주 클랜 목표: 함께 달성하면 도운 모두가 상자를 받아요.
+</ko-KR>
+<zh-CN>
+• 公开战队：找到适合你的战队并申请加入，由队长决定。你自己的战队在你公开之前一直是私密的。
+• 战队每周都有一个目标：一起达成，出过力的每个人都能获得宝箱。
+</zh-CN>
+<zh-TW>
+• 公開戰隊：找到適合你的戰隊並申請加入，由隊長決定。你自己的戰隊在你公開之前一直是私密的。
+• 戰隊每週都有一個目標：一起達成，出過力的每個人都能獲得寶箱。
+</zh-TW>

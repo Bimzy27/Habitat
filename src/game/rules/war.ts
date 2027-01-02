@@ -80,6 +80,17 @@ export function settleWar(g: Game, past: Past[], now: number): { g: Game; won: W
   return Object.keys(add).length ? { g: { ...g, ledger: { ...g.ledger, ...add } }, won } : null
 }
 export const warChests = (g: Game): Reward[] => Object.entries(g.ledger).flatMap(([k, e]) => CHEST.test(k) ? [{ id: k, grade: 'raid' as const, title: e.w ? tr('Spoils of victory') : tr('War chest'), why: e.w ? tr('Your clan won its battle') : tr('For fighting beside your clan') }] : [])
+
+// ---- the goal of the week
+const GOAL = /^clan-(\d{4}-\d\d-\d\d)$/
+/** One chest for each week in which a clan reached its goal with the player's help, however many clans did. Gold and goods only, less than a battle brings. */
+export function settleGoal(g: Game, won: DateKey[], now: number): Game | null {
+  const add = won.filter(w => !g.ledger[`clan-${w}`]); return add.length ? { ...g, ledger: { ...g.ledger, ...Object.fromEntries(add.map(w => [`clan-${w}`, { at: now }])) } } : null
+}
+export const goalChests = (g: Game): Reward[] => Object.keys(g.ledger).filter(k => GOAL.test(k)).map(id => ({ id, grade: 'raid' as const, title: tr('Clan chest'), why: tr('Your clan reached its weekly goal') }))
+export const isGoal = (id: string) => GOAL.test(id)
+export const goalHaul = (f: Crew, rate: number): Haul => haul(f, rate, T.clan.hours)
+
 export const isWar = (id: string) => CHEST.test(id)
 export const warHaul = (f: Crew, rate: number, id: string): Haul => haul(f, rate, W.hours * (f.g.ledger[id]?.w ? 1 + W.win : 1))
 /** The frame around the nameplate: the best rank held in a season he fought at least half of. */

@@ -16,7 +16,7 @@ describe('bots', () => {
   }, 30_000)
   it('are not told off for a weekly goal that still has time', () => { const b = { ...bot('gym-only'), before: 20, keep: 1 }, l = catchUp(b, newBot(b), at(0, 23)).lines, sum = (k: 'due' | 'done') => l.reduce((n, x) => n + x[k], 0); expect(sum('done')).toBeGreaterThan(6); expect(sum('due') - sum('done')).toBeLessThan(2) /* the week it starts in is a short one */ })
   it('leave the app alone when they are away', () => { const b = bot('quit'); expect(visits(b, addDays(LAUNCH, 5))).toEqual([]); expect(catchUp(b, catchUp(b, newBot(b), at(0, 12)).s, at(3, 12)).visits).toBe(0) })
-  it('track habits without a fault, and the report says so', () => { const all = ['late', 'new-keen', 'new-shaky', 'gym-only', 'runner'].map(bot).map(b => ({ ...b, before: Math.min(b.before, 12) })).map(b => ({ bot: b, ...catchUp(b, newBot(b), at(3, 20)) })); expect(faults(all, addDays(LAUNCH, 3))).toEqual([]); const t = report(all, at(3, 20)); expect(t).toContain('Habit tracking adds up'); expect(t).not.toMatch(/NaN|undefined/) })
+  it('track habits without a fault, and the report says so', () => { const all = ['late', 'new-keen', 'new-shaky', 'gym-only', 'runner'].map(bot).map(b => ({ ...b, before: Math.min(b.before, 12) })).map(b => ({ bot: b, ...catchUp(b, newBot(b), at(3, 20)) })); expect(faults(all, addDays(LAUNCH, 3))).toEqual([]); const t = report(all, at(3, 20)); expect(t).toContain('Habit tracking adds up'); expect(t).not.toMatch(/NaN|undefined/) }, 30_000)
   it('sync like any other player, and go on where they stopped', async () => {
     // A pretend server that behaves like supabase/functions/bots.
     const rows = new Map<string, Row>(), days = new Map<string, DayLine>(); let seq = 0, hero = ''

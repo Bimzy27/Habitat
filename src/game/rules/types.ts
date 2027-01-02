@@ -163,6 +163,7 @@ export interface Game {
   name?: string // what the player calls the hero, chosen while making it (naming.ts). Only theirs to see: others see the one on the leaderboard
   as?: As // man or woman. Without it, whichever the people began with (bornAs in races.ts)
   remade?: number // how often he became someone else, each time for a streak pause
+  turned?: number // how often he changed between man and woman, each time for a streak shield
   reset?: number // when everything was wiped to start over. Tells records from before apart from the new hero, on every device
 }
 /** One page of the chronicle, as plain facts. n: times a habit was done, d: days on which one was, full: full days, top: how often each habit was done, by its id (never its name).

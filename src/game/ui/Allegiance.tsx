@@ -5,7 +5,7 @@ import { Gives, Hint } from '../../components/Hint'
 import { Back, onBack as backTo, Sheet, toast } from '../../components/ui'
 import { today } from '../../lib/dates'
 import { set } from '../../lib/store'
-import { become, freeSwap, toldSwap, turn } from '../rules/game'
+import { become, freeSwap, freeTurn, toldSwap, turn } from '../rules/game'
 import { lead, tokensOf } from '../rules/purse'
 import { STARTER } from '../rules/items'
 import { bornAs, RACES, SIDES, raceOf, type RaceId, type Side } from '../rules/races'
@@ -23,8 +23,8 @@ const one = (name: string) => a(low(name))
 
 /** The two signs, drawn bold enough to read on a phone. */
 const Sign = ({ as }: { as: As }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="square" aria-hidden>{as === 'm' ? <><circle cx="9.5" cy="14.500" r="5.500" /><path d="M14 10l6-6M14.500 3.500H20.500V9.500" /></> : <><circle cx="12" cy="8.500" r="5.500" /><path d="M12 14.500v7M8.500 18.500h7" /></>}</svg>
-/** Man or woman. Only a look, so it can be changed at any time and costs nothing. */
-export const Kin = ({ as, onAs, className = '' }: { as: As; onAs: (as: As) => void; className?: string }) => <div className={'kin ' + className} role="radiogroup" aria-label={tr('Male or female')}>{(['m', 'f'] as As[]).map(k => <button key={k} role="radio" aria-checked={as === k} aria-label={k === 'm' ? tr('Male') : tr('Female')} onClick={() => onAs(k)}><Sign as={k} /></button>)}</div>
+/** Man or woman. Only a look. */
+const Kin = ({ as, onAs, className = '' }: { as: As; onAs: (as: As) => void; className?: string }) => <div className={'kin ' + className} role="radiogroup" aria-label={tr('Male or female')}>{(['m', 'f'] as As[]).map(k => <button key={k} role="radio" aria-checked={as === k} aria-label={k === 'm' ? tr('Male') : tr('Female')} onClick={() => onAs(k)}><Sign as={k} /></button>)}</div>
 
 /** Side and people, with the hero in the middle in what he wears now, or in what everyone starts with. name: the field for what he is called, while he is made. */
 function Maker({ s, race, as, onRace, onAs, name }: { name?: ReactNode; s: State; race: RaceId; as: As; onRace: (r: RaceId) => void; onAs: (as: As) => void }) {
@@ -64,10 +64,12 @@ export function CreateHero({ s, onBack }: { s: State; onBack?: () => void }) {
   </main>
 }
 
-/** Becoming someone else later, for one streak pause. */
+/** Days in a row that earn a token, for who has none left. */
+const earns = (k: 'pause' | 'shield') => ({ art: <ItemIcon id={k} size={46} />, big: spell(TUNING[k].every, 'day'), small: k === 'pause' ? tr('in a row with one habit earn a streak pause') : tr('in a row earn a shield') })
+/** Becoming someone else later: another people or side for one streak pause, with man or woman included, and only man or woman for one streak shield. */
 function Allegiance({ s, onClose }: { s: State; onClose: (changed: boolean) => void }) {
-  const was = raceOf(s.game.race), wasAs = s.game.as ?? bornAs(was.id), [as, setAs] = useState<As>(wasAs), [race, setRace] = useState<RaceId>(was.id), r = raceOf(race), same = race === was.id, free = same && as !== wasAs, gift = freeSwap(s.game)
-  return <Sheet title={tr('Change your hero')} onClose={() => onClose(false)} foot={<div className="game"><PixelButton main disabled={same && !free} onClick={() => { play(x => free ? turn(x, as) : become(x, race, Date.now(), as)); toast(tr('You are {hero} now', { hero: one(r.name) })); onClose(true) }}>{free ? tr('Change for free') : same ? tr('You are {hero}', { hero: one(was.name) }) : gift ? tr('Become {hero} for free', { hero: one(r.name) }) : <><ItemIcon id="pause" size={30} />{tr('Spend 1 pause, become {hero}', { hero: one(r.name) })}</>}</PixelButton></div>}>
+  const was = raceOf(s.game.race), wasAs = s.game.as ?? bornAs(was.id), [as, setAs] = useState<As>(wasAs), [race, setRace] = useState<RaceId>(was.id), r = raceOf(race), same = race === was.id, idle = same && as === wasAs, gift = same ? freeTurn(s.game) : freeSwap(s.game), kind = same ? 'shield' as const : 'pause' as const, left = tokensOf(s.game, kind), poor = !idle && !gift && !left
+  return <Sheet title={tr('Change your hero')} onClose={() => onClose(false)} foot={<div className="game">{poor ? <Gives list={[earns(kind)]} /> : !idle && !gift && same && <p className="uses">{tr('This uses {k} of your {n} shield.|This uses {k} of your {n} shields.', { k: 1, n: left })}</p>}<PixelButton main disabled={idle || poor} onClick={() => { play(x => same ? turn(x, as, Date.now()) : become(x, race, Date.now(), as)); toast(tr('You are {hero} now', { hero: one(r.name) })); onClose(true) }}>{idle ? tr('You are {hero}', { hero: one(was.name) }) : gift ? same ? tr('Change for free') : tr('Become {hero} for free', { hero: one(r.name) }) : same ? <><ItemIcon id="shield" size={30} />{tr('Spend 1 shield')}</> : <><ItemIcon id="pause" size={30} />{tr('Spend 1 pause, become {hero}', { hero: one(r.name) })}</>}</PixelButton></div>}>
     <Maker s={s} race={race} as={as} onRace={setRace} onAs={setAs} />
   </Sheet>
 }
@@ -75,16 +77,16 @@ function Allegiance({ s, onClose }: { s: State; onClose: (changed: boolean) => v
 /** What another people or side costs, and how far the longest streak is from bringing it. */
 export function NextPause({ s, plain }: { s: State; plain?: boolean }) {
   const every = TUNING.pause.every, into = useMemo(() => lead(s, today()), []) % every
-  return <div className="opens"><Gives list={[{ art: <ItemIcon id="pause" size={46} />, big: spell(every, 'day'), small: tr('in a row with one habit earn a streak pause') }]} />
+  return <div className="opens"><Gives list={[earns('pause')]} />
     <div className="barnum"><Bar kind="wave" value={into} max={every} label={tr('{k} of {n} days to the next one', { k: into, n: every })} /><small>{tr('{k}/{n} days', { k: into, n: every })}</small></div>
     {!plain && <p className="tag"><ItemIcon id="pause" size={24} /><span>{tr('A streak pause also changes your people or side')}</span></p>}</div>
 }
-/** Changes the hero while there is a streak pause to pay for it. Otherwise a lock, which shows how to earn one. full: says what it changes, where nothing beside it does. */
+/** Changes the hero while there is a token to pay for any of it. Otherwise a lock, which shows how to earn one. full: says what it changes, where nothing beside it does. */
 export function Reshape({ s, className, full, onDone }: { s: State; className: string; full?: boolean; onDone?: () => void }) {
-  const [open, setOpen] = useState(false), n = tokensOf(s.game, 'pause'), gift = freeSwap(s.game)
+  const [open, setOpen] = useState(false), n = tokensOf(s.game, 'pause'), gift = freeSwap(s.game), small = tokensOf(s.game, 'shield') > 0 || freeTurn(s.game)
   if (gift && !open) return <button className={className + ' reshape'} onClick={() => setOpen(true)}>{tr('Change your hero for free')}</button>
-  if (n || open) return <><button className={className + ' reshape'} aria-label={tr('Change your hero, {n} streak pause|Change your hero, {n} streak pauses', { n })} onClick={() => setOpen(true)}><ItemIcon id="pause" size={26} />{full ? tr('Change your hero') : tr('Change')}</button>{open && <Allegiance s={s} onClose={done => { setOpen(false); if (done) onDone?.() }} />}</>
-  return <Hint className={className + ' reshape'} say={tr('Your hero is locked')} title={tr('Your hero is locked')} tip={<NextPause s={s} />}><ItemIcon id="lock" size={26} />{full ? tr('Your hero is locked') : tr('Locked')}</Hint>
+  if (n || small || open) return <><button className={className + ' reshape'} aria-label={n ? tr('Change your hero, {n} streak pause|Change your hero, {n} streak pauses', { n }) : tr('Change your hero')} onClick={() => setOpen(true)}>{(n > 0 || !freeTurn(s.game)) && <ItemIcon id={n ? 'pause' : 'shield'} size={26} />}{full ? tr('Change your hero') : tr('Change')}</button>{open && <Allegiance s={s} onClose={done => { setOpen(false); if (done) onDone?.() }} />}</>
+  return <Hint className={className + ' reshape'} say={tr('Your hero is locked')} title={tr('Your hero is locked')} tip={<><NextPause s={s} /><Gives list={[earns('shield')]} /><p className="tag"><ItemIcon id="shield" size={24} /><span>{tr('A streak shield changes your hero between male and female')}</span></p></>}><ItemIcon id="lock" size={26} />{full ? tr('Your hero is locked') : tr('Locked')}</Hint>
 }
 
 /** Said once to everyone who played before there were twelve peoples: one change is free, now or whenever they like. */

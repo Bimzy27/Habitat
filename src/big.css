@@ -54,3 +54,5 @@ html[data-big] {
 [data-big] .sets li > button > .item { display: none; } [data-big] .sets li > button { flex-wrap: wrap; } [data-big] .sets li > button > .wide { flex: 1 0 100%; } [data-big] .sets li > button > small { margin-right: auto; }
 /* The first visit: when to do it, and one small thing. */
 [data-big] .small-thing > div { grid-template-columns: minmax(0, 1fr); }
+/* The weekly challenge: the four steps of a sigil two by two. */
+[data-big] .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } [data-big] .rungs li { grid-template-columns: 42px minmax(0, 1fr); } [data-big] .rungs svg { grid-column: 2; }

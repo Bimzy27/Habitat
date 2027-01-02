@@ -17,8 +17,12 @@ const ITEMS = import.meta.glob('../../assets/items/*.webp', { eager: true, query
 const WORN = import.meta.glob('../../assets/pieces/*-{vein,amber,wreck,fang,shell,jail,king,link,siege,sky}.webp', { eager: true, query: '?url', import: 'default' }), MORE = import.meta.glob('../../assets/pieces/{w-bo,w-st,w-wd,w-sp,w-ax,w-ma,w-sw,w-pi,w-cl,w-gl,of,ne,he,ba}-*.webp', { eager: true, query: '?url', import: 'default' })
 /** Newer items have no second picture of their own: what is worn or held is shown, so the download stays small. */
 const wornUrl = id => ['w-' + id, id].map(n => WORN[`../../assets/pieces/${n}.webp`] ?? MORE[`../../assets/pieces/${n}.webp`]).find(Boolean)
+/** How far down the middle of a sigil lies over its ring: lower in the gold one, which has a crown on top. Printed by the script that cuts them. */
+const SITS = { 2: .505, 3: .505, 4: .54 }
 /** One item on its own, centred. Items are paintings, everything else is drawn. Tells when it is there. */
 const drawItem = async (cv, id) => {
+  // A sigil that was won again lies over the ring of its metal. Put together here, so twelve sigils in four steps are fifteen pictures.
+  const r = /^(sigil-[a-z]+)-([234])$/.exec(id); if (r && !ITEMS[`../../assets/items/${id}.webp`]) { const c = document.createElement('canvas'); c.width = c.height = Math.round(cv.width * .72); await drawItem(cv, `sigil-ring-${r[2]}`); await drawItem(c, r[1]); cv.getContext('2d').drawImage(c, (cv.width - c.width) / 2, cv.height * SITS[r[2]] - c.height / 2); return }
   const own = ITEMS[`../../assets/items/${id}.webp`], url = own ?? ARTS[`../../assets/pieces/w-${id}.webp`] ?? wornUrl(id); if (url) { const c = await createImageBitmap(await (await fetch(new URL(url, import.meta.url))).blob()), g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; const k = own ? 1 : .96 * Math.min(1, c.width / c.height), q = own ? 1 : .96 * Math.min(1, c.height / c.width); g.drawImage(c, cv.width * (1 - k) / 2, cv.height * (1 - q) / 2, cv.width * k, cv.height * q); c.close(); return }
   shared ??= new Fight(document.createElement('canvas'), { fixed: 1, app: true }); shared.t = 1; shared.icon(cv, id)
 }

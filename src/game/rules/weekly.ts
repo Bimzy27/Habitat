@@ -3,12 +3,13 @@ import type { Game, Weekly } from './types'
 import { addDays } from '../../lib/dates'
 import { monday, weekSum } from './rivals'
 import { TUNING as T } from './tuning'
+import { stepOf } from './weeklevel'
 import { tr } from '../../lib/words'
 
 /**
- * The weekly challenge, asked for by the owner: a theme each week from Monday to Sunday, the same one for everybody, with a sigil for the nameplate as its prize. It is only for show: never Power, gold or goods.
+ * The weekly challenge, asked for by the owner: a theme each week from Monday to Sunday, the same one for everybody, with a sigil for the nameplate as its prize. What it gives is a level (weeklevel.ts) with small bonuses, never Power at once.
  * How much a goal asks follows from the person's own last three weeks, so it is never more than they usually do. A week that is missed costs nothing, and its theme comes round again.
- * Who wins a sigil a second time has it in gold. Everything is read from days and rewards that are saved already, so only what was won has to be kept.
+ * A sigil won again turns bronze, then silver, then gold. Everything is read from days and rewards that are saved already, so only what was won has to be kept.
  */
 const W = T.weekly
 type Aim = 'full' | 'row' | 'weekend' | 'days' | 'chests' | 'daily' | 'runs'
@@ -78,13 +79,15 @@ export const hasSigil = (g: Game, id: string) => !!g.weekly?.won[id]?.length
 /** Puts a sigil on the nameplate, or takes it off when it is there. */
 export const wearSigil = (g: Game, id: string): Game => !hasSigil(g, id) ? g : { ...g, weekly: { ...g.weekly!, wear: g.weekly!.wear === id ? '' : id } }
 
-/** As it is drawn and as others get it: "wolf", or "wolf-2" in gold. */
-export const formOf = (g: Game, id: string) => (g.weekly?.won[id]?.length ?? 0) > 1 ? `${id}-2` : id
+/** What a step is called, from bronze on. Always said as a word too, never by the colour alone. */
+export const METALS = ['', '', tr('Bronze@rank'), tr('Silver@rank'), tr('Gold@rank')]
+/** As it is drawn and as others get it: "wolf", then "wolf-2" in bronze, "wolf-3" in silver and "wolf-4" in gold. */
+export const formOf = (g: Game, id: string) => { const n = stepOf(g, id); return n > 1 ? `${id}-${n}` : id }
 export const sigilOf = (g: Game) => { const id = g.weekly?.wear; return id && hasSigil(g, id) ? formOf(g, id) : '' }
-const split = (s: unknown) => { const m = typeof s === 'string' ? /^([a-z]{1,12})(-2)?$/.exec(s) : null, t = m && THEMES.find(x => x.id === m[1]); return t ? { t, form: t.id + (m![2] ?? '') } : null }
+const split = (s: unknown) => { const m = typeof s === 'string' ? /^([a-z]{1,12})(-[234])?$/.exec(s) : null, t = m && THEMES.find(x => x.id === m[1]); return t ? { t, form: t.id + (m![2] ?? '') } : null }
 /** Other people's come from their devices, so only what exists gets through. */
 export const readSigil = (s: unknown) => split(s)?.form ?? ''
-export const sigilName = (s?: string) => split(s)?.t.name ?? ''
+export const sigilName = (s?: string) => { const x = split(s), m = METALS[+(x?.form.split('-')[1] ?? 0)]; return !x ? '' : m ? `${x.t.name}, ${m}` : x.t.name }
 
 /** Two devices: everything either of them won. What is worn follows the one used last. */
 export function joinWeekly(own: Weekly | null | undefined, other: Weekly | null | undefined): Weekly | null {

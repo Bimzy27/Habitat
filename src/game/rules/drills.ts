@@ -27,7 +27,7 @@ export const TRACK: Record<string, Drill> = Object.fromEntries(TRACKS.map(t => [
 
 type Has = Partial<Pick<Game, 'train' | 'vow'>>
 /** What the vows leave of every lesson. */
-export const strict = (g: Has) => g.vow?.includes('hand') ? 0 : g.vow?.includes('table') ? T.vows.table.train : 1
+export const strict = (g: Has) => g.vow?.includes('hand') ? T.vows.hand.train : g.vow?.includes('table') ? T.vows.table.train : 1
 /** What he has learned in one of them, by now or with so many lessons. */
 export const learned = (g: Has, t: Drill, n = g.train?.[t.id] ?? 0) => n * t.each * strict(g)
 const RULES: Partial<Record<Gift, Drill>> = Object.fromEntries(TRACKS.filter(t => t.on === 'rule').map(t => [t.gives, t]))

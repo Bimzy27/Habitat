@@ -38,7 +38,9 @@ export interface Facts {
 export const bestWave = (g: Game) => Math.max(g.run.wave, ...g.tops)
 
 /** How much more his relics count for, by a vow and the skill tree. */
-export const charmed = (g: Game) => (sworn(g, 'giants') ? T.vows.giants.relics : 1) * (1 + gift(g, 'relics'))
+export const charmed = (g: Game) => (sworn(g, 'giants') ? twice(g) : 1) * (1 + gift(g, 'relics'))
+/** The Vow of Giants doubles the first relics only. Each one multiplies, so with eighty of them it would be worth more than every other vow together. */
+const twice = (g: Game) => { const n = Object.values(g.loot).filter(l => l.relic).length; return n ? 1 + Math.min(1, T.vows.giants.relics / n) : 1 }
 
 export function gather(g: Game, day: DateKey): Facts {
   const relics: Record<string, number> = {}
@@ -56,7 +58,8 @@ export function gather(g: Game, day: DateKey): Facts {
   let level = 1, into = xp
   while (into >= T.xpToNext(level)) into -= T.xpToNext(level++)
   const mastery = Object.fromEntries(Object.entries(points).map(([k, p]) => { let n = 0; while (p >= T.mastery.step * (n + 1)) p -= T.mastery.step * ++n; return [k, { level: n, into: p, need: T.mastery.step * (n + 1) }] })) as Facts['mastery']
-  return { g, day, level, into, effort, active, flame, best: bestWave(g), feast: (g.days[day]?.e ?? 0) > 0, owned: allItems(g), relics: Object.fromEntries(Object.entries(relics).map(([k, n]) => [k, n * charmed(g)])), held: relics, mastery }
+  const charm = charmed(g)
+  return { g, day, level, into, effort, active, flame, best: bestWave(g), feast: (g.days[day]?.e ?? 0) > 0, owned: allItems(g), relics: Object.fromEntries(Object.entries(relics).map(([k, n]) => [k, n * charm])), held: relics, mastery }
 }
 
 /** What all layers add up to, before it becomes a character sheet. */

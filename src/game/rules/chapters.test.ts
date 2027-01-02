@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { addDays, midnight } from '../../lib/dates'
 import { bookOf, bynameOf, callHim, mark } from './book'
 import { markAt } from './deeds'
-import { gather } from './layers'
+import { charmed, gather } from './layers'
 import { allowed, isOpen, LATER, offers, swear, told, VOWS, vowsAtOnce } from './chapters'
-import { ascend, begin, blankGame, fillGame, open, reconcile, settle, train, view } from './game'
+import { ascend, begin, blankGame, fillGame, open, reconcile, settle, view } from './game'
 import { ITEMS } from './items'
 import { doToday, give, maxed } from './lab'
 import { AWAY, glimpse, since } from './since'
@@ -35,7 +35,9 @@ describe('vows', () => {
     const g = hero(900, 60, { loot: Object.fromEntries(['heart', 'heart', 'quill'].map((relic, i) => [`b0-${i + 1}`, { items: [], gold: 0, at: 1, relic }])), feast: 'stew', gold: 1e6, train: { might: 5 } }), under = (id: string, x = g) => see({ ...x, vow: [id] }), v = see(g), power = (id: string) => under(id).power / v.power
     expect(under('giants').power).toBeGreaterThan(v.power); expect(under('giants').bossPower / under('giants').power).toBeLessThan(v.bossPower / v.power); expect(under('giants').relics).toEqual(v.relics); expect(under('giants').level).toBe(v.level) // the quill must not rewrite old experience
     expect(under('dawn').surge / v.surge).toBeCloseTo(T.vows.dawn.surge); expect(under('dawn').secs).toBeGreaterThan(v.secs); expect(under('craft').trades[0].rate / v.trades[0].rate).toBeCloseTo(T.vows.craft.work); expect(under('craft').rate).toBeLessThan(v.rate)
-    expect(train({ ...g, vow: ['hand'] }, 'might').train.might).toBe(5); expect(power('hand')).toBeLessThan(1); expect(under('hand').ascend).toBeGreaterThan(v.ascend); expect(under('table').bossPower / under('table').power).toBeGreaterThan(v.bossPower / v.power)
+    expect(power('hand')).toBeLessThan(1); expect(under('hand').ascend).toBeGreaterThan(v.ascend); expect(under('table').bossPower / under('table').power).toBeGreaterThan(v.bossPower / v.power)
+    // the first relics count double and the rest as they are, so a long collection does not make this vow a must
+    const twice = (n: number) => charmed({ ...g, vow: ['giants'], loot: Object.fromEntries(Array.from({ length: n }, (_, i) => [`b0-${i + 1}`, { items: [], gold: 0, at: 1, relic: 'heart' }])) }); expect(twice(T.vows.giants.relics)).toBe(2); expect(twice(T.vows.giants.relics * 3)).toBeCloseTo(4 / 3)
     const kept = { ...g, chapters: [{ c: 0, f: 20, d: 9, v: ['dawn'] }, { c: 1, f: 20, d: 9, v: ['craft'] }, { c: 2, f: 9, d: 2, v: ['hand'] }] }; expect(under('old', kept).power).toBeGreaterThan(see(kept).power); expect(under('old').power).toBe(v.power)
     for (const id of VOWS.map(x => x.id)) { expect(power(id), id).toBeGreaterThan(.7); expect(under(id).rewards).toEqual(v.rewards) }
   })

@@ -82,7 +82,8 @@ export const TUNING = {
   // The trainer (drills.ts). each: of its attribute, per lesson. drills: the wave that opens one, what a lesson adds, and how many times the plain price it costs.
   // A steady player gets past wave 130 on day 3, 550 in two weeks, 1200 in a month and 1500 in six weeks. No two open on the wave of another system.
   // first and steps: the first lessons cost only this part of their price, and each one after so many times more of it, up to all of it. So gold buys something every few minutes of the first hour, and not once.
-  train: { each: 0.015, cost: 20, grows: 1.4, first: 0.1, steps: 1.7, drills: {
+  // late: from this lesson on each one costs so many times more again, or whoever has come far learns everything in one tap.
+  train: { each: 0.015, cost: 20, grows: 1.4, first: 0.1, steps: 1.7, late: [30, 1.5], drills: {
     edge: [21, 0.003, 2], plunder: [71, 0.015, 4], giants: [101, 0.01, 6], spells: [171, 0.01, 20], lore: [261, 0.01, 40], delve: [331, 0.015, 80],
     march: [451, 0.01, 200], toil: [601, 0.01, 600], guard: [751, 0.003, 1500], beasts: [951, 0.015, 4000], paths: [1251, 0.02, 12_000], master: [1601, 0.005, 30_000]
   } as Record<'edge' | 'plunder' | 'giants' | 'spells' | 'lore' | 'delve' | 'march' | 'toil' | 'guard' | 'beasts' | 'paths' | 'master', [number, number, number]> },
@@ -111,7 +112,8 @@ export const TUNING = {
   // The skill tree (tree.ts). cost: by the place in a branch, from the middle out. gives: what small nodes are worth, far in the outer half. scars: how many ascensions count. bosses: how many boss chests.
   // A first chapter buys the start of two branches and a skill, the whole tree is a matter of many months.
   tree: { cost: { a: 2, b: 3, c: 3, n: 6, s: 7, p: 5, d: 9, e: 9, m: 35, t: 35, q: 20, x: 75, f: 25, g: 25, j: 25, h: 45, i: 45, r: 30, k: 35, l: 35, u: 60, v: 60, y: 70, z: 110 }, gives: { attr: 0.08, off: 0.04, tough: 0.05, rec: 0.08, all: 0.02, chance: 0.02, surge: 0.06, gold: 0.15, work: 0.08, plume: 0.04, boots: 0.2, far: { attr: 0.12, off: 0.06, tough: 0.08, rec: 0.12, all: 0.03, chance: 0.03, surge: 0.09, gold: 0.25, work: 0.12, plume: 0.05, boots: 0.3, boss: 0.08 } }, scars: 10, bosses: 20 },
-  vows: { giants: { boss: 0.6, relics: 2 }, dawn: { surge: 1.5, alone: 0.7 }, craft: { work: 1.6, gold: 0.5 }, hand: { feathers: 1.4 }, table: { train: 0.5 }, old: { each: 0.02, boss: 0.6 } },
+  // Vows. relics: how many count double, train: what is left of every lesson. Both had run away by day 70: relics multiply, and with sixteen drills no trainer at all cost ten times the Power, so a climb under that vow stood still for a week.
+  vows: { giants: { boss: 0.6, relics: 30 }, dawn: { surge: 1.5, alone: 0.7 }, craft: { work: 1.6, gold: 0.5 }, hand: { feathers: 1.4, train: 0.5 }, table: { train: 0.7 }, old: { each: 0.02, boss: 0.6 } },
 
   gold: { base: 8, power: 0.55, away: 24, startWith: 6, perWave: 0.016, perBoss: 0.12 }, // an hour, growing with power. Clearing waves pays extra hours.
   // Upgrades belong to the slot, so a better find never costs him one. From the third on they take ore as well.

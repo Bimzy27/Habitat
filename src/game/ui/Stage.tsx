@@ -103,7 +103,7 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   // Habits finished since we last looked. A link of the chain flies from the row into his weapon, and whatever else happens waits until it has arrived. A level gained by them is announced right after.
   const done = deeds.filter(d => d.done).map(d => d.id).join()
   // Whatever opens by itself (lib/turn.ts) and a big push (stops.ts) wait until he has struck.
-  const hold = (ms: number) => { moment.current = Math.max(moment.current, performance.now() + ms) }, busy = () => seen.current && !document.hidden && !covered.current && (performance.now() < moment.current || !!box.current?.dataset.scene)
+  const hold = (ms: number) => { moment.current = Math.max(moment.current, performance.now() + ms) }, busy = () => !document.hidden && !covered.current && (performance.now() < moment.current || seen.current && !!box.current?.dataset.scene)
   useEffect(() => { const f = playing.on = () => busy(); return () => { if (playing.on === f) playing.on = null } }, [])
   const send = ({ el, kind, label, wound }: Strike, first = false) => { if (still || !seen.current || covered.current) { if (still) { box.current?.classList.add('lit'); setTimeout(() => box.current?.classList.remove('lit'), 900) } return tell(label) } flying.current ||= []; hold(FLIGHT); sendLink(el, cv.current!, () => { hold(wound || first ? 900 : 600); fight.current?.moment('cast', kind, label, { first, wound }); const q = flying.current ?? []; flying.current = null; for (const f of q) f() }) }
   useEffect(() => {

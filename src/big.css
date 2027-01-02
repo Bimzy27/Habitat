@@ -17,7 +17,6 @@ html[data-big] {
   .hello .key img:not(:first-child) { display: none; } .hello .key img:first-child { width: 56%; margin-bottom: 0; } .welcome.hello { gap: 10px; } .hello h1 { font-size: calc(1.6875rem * 1.4 / var(--big)); }
   /* The game */
   .stage .acts:has(button) { position: static; padding: 10px; } /* below the fight, or they lie on what the boss needs */
-  .stage[data-scene] > .acts:has(button) { opacity: 1; } .stage[data-scene] > .acts:has(button) * { pointer-events: auto; } /* so they stay when the camera comes close */
   .fed { grid-template-columns: minmax(0, 1fr); } .fed span { height: auto; min-height: 28px; }
   .might strong { font-size: min(2.8rem, calc((100vw - 190px) / var(--n, 9) / .52 / var(--big))); }
   .sides { flex-direction: column; } .sides button { flex: none; }

@@ -87,7 +87,7 @@ export function App() {
   useEffect(() => {
     setSaveErrorHandler(() => toast(tr('This device would not save your last change. Free up some space and try again.')))
     // A new day begins the page afresh. Not while somebody is writing or a sheet is open, though, or at midnight it would all be gone: then as soon as they are done.
-    const turn = () => { if (!lying.count() && !document.querySelector('dialog[open]') && !document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio], [type=range])')) setDay(today()) }
+    const turn = () => { if (!lying.count() && !document.querySelector('dialog[open]') && !(document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio], [type=range])') && (document.activeElement as HTMLInputElement).value)) setDay(today()) }
     const wake = () => { if (document.hidden) return; turn(); if (!LAB) syncAll() }
     wake(); document.addEventListener('visibilitychange', wake)
     const tick = setInterval(turn, 5000)

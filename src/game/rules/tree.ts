@@ -1,4 +1,5 @@
 import { finished } from './chase'
+import { weekly } from './weeklevel'
 import { fromWorn } from './kits'
 import type { Game } from './types'
 import type { Attr } from './stats'
@@ -126,7 +127,7 @@ function grown(g: Pick<Game, 'tree'>, k: Gift): number {
   return s[k] ?? 0
 }
 /** What a rule asks for: his nodes, what the trainer taught him (drills.ts), the chased sets he finished (chase.ts), what he wears of them (kits.ts) and, for a supporter, the small thanks on top. */
-export const gift = (g: Pick<Game, 'tree'> & Partial<Pick<Game, 'ledger' | 'train' | 'vow' | 'artifact' | 'finds' | 'dig' | 'grove' | 'water' | 'worn'>>, k: Gift): number => grown(g, k) + drilled(g, k) + perk(g, k) + lent(g, k) + finished(g, k) + fromWorn(g.worn, k, grown(g, 'sets'))
+export const gift = (g: Pick<Game, 'tree'> & Partial<Pick<Game, 'ledger' | 'train' | 'vow' | 'artifact' | 'finds' | 'dig' | 'grove' | 'water' | 'worn' | 'weekly'>>, k: Gift): number => grown(g, k) + drilled(g, k) + perk(g, k) + lent(g, k) + finished(g, k) + weekly(g, k) + fromWorn(g.worn, k, grown(g, 'sets'))
 export const hasNode = (g: Pick<Game, 'tree'>, id: string) => !!g.tree?.includes(id)
 /** The skills that show in the fight, one for each branch. Its greater one takes its place and is seen three times over. */
 export const skillsOf = (g: Pick<Game, 'tree'>) => BRANCHES.flatMap(({ id }) => { const big = hasNode(g, `${id}-y`); return big || hasNode(g, `${id}-s`) ? [{ id, name: NODE[`${id}-${big ? 'y' : 's'}`].name!, big }] : [] })

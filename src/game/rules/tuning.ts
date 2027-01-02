@@ -151,7 +151,8 @@ export const TUNING = {
   // tie: how much weaker, with the artifact weapon, the outfit may be that is the strongest without it, and still be the one "Wear strongest" puts on.
   artifact: { tie: 0.01, next: (level: number) => 100 + 18 * level, tree: 35, forms: [1, 12, 24, 35], after: 0.01, own: 1.5, least: 0.7, lend: 0.8, share: 0.7, point: 0.02, small: 3, branch: { own: 0.02, boss: 0.02, great: [0.1, 0.12] }, third: 0.5, night: 8 },
   // The weekly challenge (weekly.ts). A goal is what the last three weeks usually held, at least `least`, and at most `most` days, `row` in a row, `daily` chests or `runs`. back: how many weeks later one is still counted.
-  weekly: { least: 2, most: 5, row: 3, daily: 4, runs: 3, back: 2 },
+  // rungs: what the weekly level brings (weeklevel.ts), as [level, gift, how much]. One win is one level, so the first four weeks bring something each.
+  weekly: { least: 2, most: 5, row: 3, daily: 4, runs: 3, back: 2, rungs: [[1, 'surge', .03], [2, 'gold', .04], [3, 'after', .05], [4, 'hunter', .06], [6, 'coffers', .1], [8, 'away', 2], [10, 'delve', .08], [12, 'surge', .04], [16, 'work', .05], [20, 'boots', .1], [24, 'plume', .05], [28, 'pals', .08], [32, 'gold', .06], [36, 'scholar', .08], [40, 'surge', .05], [44, 'plume', .05], [48, 'crown', 1]] },
   // Rivals: a duel every Sunday, won with `less` full days fewer than usual, between least and most. wins: how many beat a rival. won and beaten: hours of gold and goods.
   rivals: { less: 1, least: 1, most: 5, wins: 3, won: 18, beaten: 48 },
   march: { start: 1, rows: 12, captain: 2, captains: 5, blows: 3, walls: 10, stronger: 0.04, strongest: 6, gold: 6, goods: 18, captainLoot: 2.5, fortress: 36 },

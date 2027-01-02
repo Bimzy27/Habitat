@@ -2,7 +2,9 @@ import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { addDays } from '../../lib/dates'
 import { blankGame, view } from './game'
-import { firstWeekly, freshSigil, goalOf, joinWeekly, lookAtSigils, noteWeek, readSigil, sigilOf, themeOf, THEMES, wearSigil, weeklyOf, weeksUntil } from './weekly'
+import { firstWeekly, freshSigil, goalOf, joinWeekly, lookAtSigils, noteWeek, readSigil, sigilName, sigilOf, themeOf, THEMES, wearSigil, weeklyOf, weeksUntil } from './weekly'
+import { nextRung, RUNGS, STEPS, stepOf, weekLevel } from './weeklevel'
+import { gift } from './tree'
 import { TUNING as T } from './tuning'
 import type { Game } from './types'
 
@@ -20,7 +22,7 @@ describe('The weekly challenge', () => {
     THEMES.forEach((x, i) => expect(x.aim).not.toBe(THEMES[(i + 1) % THEMES.length].aim)); expect(weeksUntil('wolf', '2027-01-03')).toBe(0); expect(weeksUntil('wolf', '2027-01-04')).toBe(THEMES.length - 1)
     expect(weeklyOf(hero(WOLF, 5), WOLF).days).toBe(7); expect(weeklyOf(hero(WOLF, 5), '2027-01-03').days).toBe(1)
   })
-  it('has a picture for every sigil, plain and gold', () => { for (const x of THEMES) { for (const k of ['', '-2']) expect(existsSync(`src/assets/items/sigil-${x.id}${k}.webp`), x.id + k).toBe(true) } })
+  it('has a picture for every sigil and for the ring of each metal', () => { for (const x of [...THEMES.map(x => x.id), 'ring-2', 'ring-3', 'ring-4']) expect(existsSync(`src/assets/items/sigil-${x}.webp`), x).toBe(true) })
   it('asks for a usual week, never for a perfect one', () => { const w = of('anvil'); expect(goalOf(hero(w, 7), w).need).toBe(W.most); expect(goalOf(hero(w, 3), w).need).toBe(3); expect(goalOf(hero(w, 0), w).need).toBe(W.least); expect(goalOf({ ...hero(w, 0), start: w }, w).need).toBe(W.least) })
   it('counts nothing past a full day', () => { const w = of('anvil'); expect(goalOf(hero(w, 5, [F * 9]), w).n).toBe(1) })
   it('days in a row: rest does not break them, a missed day does', () => { expect(goalOf(hero(WOLF, 5, [F, 'r', F, F]), WOLF)).toMatchObject({ n: 3, done: true }); expect(goalOf(hero(WOLF, 5, [F, F, 0, F]), WOLF)).toMatchObject({ n: 2, done: false }) })
@@ -31,14 +33,22 @@ describe('The weekly challenge', () => {
     const r = of('serpent'), run = (x: string) => ({ at: at(x), door: 1, score: 50 }); expect(goalOf({ ...hero(r, 5), delve: { from: 0, spent: 3, runs: [run(addDays(r, -1)), run(r), run(addDays(r, 2))] } }, r)).toMatchObject({ aim: 'runs', n: 2, need: 3 })
   })
   it('asks for full days while the dungeons are shut, and keeps to it for that week', () => { const w = of('serpent'), g = noteWeek(hero(w, 4, [F]), w); expect(goalOf(g, w).aim).toBe('full'); expect(noteWeek(g, w)).toBe(g); expect(goalOf({ ...g, delve: { from: 0, spent: 0, runs: [] } }, w).aim).toBe('full') })
-  it('is won once a week, goes on by itself, and turns to gold the second time', () => {
+  it('is won once a week, goes on by itself, and turns bronze the second time', () => {
     const g = noteWeek(hero(WOLF, 5, [F, F, F]), addDays(WOLF, 2)); expect(sigilOf(g)).toBe('wolf'); expect(freshSigil(g)).toBe(true); expect(freshSigil(lookAtSigils(g))).toBe(false); expect(noteWeek(g, addDays(WOLF, 3))).toBe(g)
     const off = wearSigil(g, 'wolf'); expect(sigilOf(off)).toBe(''); expect(sigilOf(wearSigil(off, 'wolf'))).toBe('wolf'); expect(wearSigil(g, 'oak')).toBe(g)
     const later = addDays(WOLF, 7 * THEMES.length), days = { ...g.days }; for (const i of [0, 1, 2]) days[addDays(later, i)] = { e: F, p: 0 } as Day; expect(sigilOf(noteWeek({ ...g, days }, addDays(later, 2)))).toBe('wolf-2')
   })
   it('still counts what came in late, but nothing from before it opened', () => { const g = hero(WOLF, 5, [F, F, F]); expect(noteWeek(g, addDays(WOLF, 8)).weekly!.won.wolf).toEqual([WOLF]); expect(noteWeek({ ...g, weekly: firstWeekly(addDays(WOLF, 8)) }, addDays(WOLF, 8)).weekly!.won.wolf).toBeUndefined() })
-  it('is only for show', () => { const g = hero(WOLF, 5, [F, F, F]), all = { ...g, weekly: { from: WOLF, won: Object.fromEntries(THEMES.map(x => [x.id, [WOLF, addDays(WOLF, 84)]])), wear: 'oak' } }, a = view(g, [], WOLF), b = view(all, [], WOLF); expect(b.power).toBe(a.power); expect(b.rate).toBe(a.rate); expect(b.surge).toBe(a.surge); expect(b.boost).toBe(a.boost) })
-  it('takes nothing from other players as it is', () => { expect(readSigil('oak-2')).toBe('oak-2'); expect(readSigil('oak')).toBe('oak'); for (const x of ['oak-3', 'king', '<b>', '', 7, null, { a: 1 }]) expect(readSigil(x)).toBe('') })
+  const won = (n: number): Game => ({ ...hero(WOLF, 5, [F, F, F]), run: { wave: 120, part: 0 }, weekly: { from: WOLF, won: Object.fromEntries(THEMES.map((x, i) => [x.id, Array.from({ length: Math.floor((n + THEMES.length - 1 - i) / THEMES.length) }, (_, k) => addDays(WOLF, 7 * (i + 12 * k)))]).filter(x => x[1].length)) } })
+  it('raises the weekly level by one with every win, up to gold in every sigil', () => {
+    for (const n of [0, 1, 7, 12, 13, 47, 48]) expect(weekLevel(won(n)), `${n}`).toBe(n); expect(weekLevel(won(60))).toBe(THEMES.length * STEPS); expect(stepOf(won(60), 'wolf')).toBe(STEPS); expect(sigilOf({ ...won(60), weekly: { ...won(60).weekly!, wear: 'wolf' } })).toBe('wolf-4'); expect(weekLevel(blankGame())).toBe(0)
+  })
+  it('brings something with each of the first four wins, never makes anyone wait over four, and ends with the last sigil in gold', () => {
+    expect(RUNGS.slice(0, 4).map(r => r.at)).toEqual([1, 2, 3, 4]); RUNGS.forEach((r, i) => { if (i) { expect(r.at - RUNGS[i - 1].at).toBeGreaterThan(0); expect(r.at - RUNGS[i - 1].at).toBeLessThanOrEqual(4) } }); expect(RUNGS.at(-1)!.at).toBe(THEMES.length * STEPS); expect(nextRung(4)!.at).toBe(6); expect(nextRung(48)).toBeUndefined()
+    for (const k of new Set(RUNGS.map(r => r.gift))) { expect(gift(won(0), k), k).toBe(0); expect(gift(won(48), k), k).toBeCloseTo(RUNGS.filter(r => r.gift === k).reduce((n, r) => n + r.n, 0)) }
+  })
+  it('makes habits count for more, but gives no Power by itself', () => { const a = view(won(0), [], WOLF), b = view(won(48), [], WOLF); expect(b.power).toBe(a.power); expect(b.boost).toBe(a.boost); expect(b.surge).toBeGreaterThan(a.surge); expect(b.surge / a.surge).toBeLessThan(1.2) })
+  it('takes nothing from other players as it is', () => { for (const x of ['oak-2', 'oak-3', 'oak-4']) expect(readSigil(x)).toBe(x); expect(sigilName('oak-4')).toBe('The Oak, Gold'); expect(readSigil('oak')).toBe('oak'); for (const x of ['oak-5', 'oak-1', 'king', '<b>', '', 7, null, { a: 1 }]) expect(readSigil(x)).toBe('') })
   it('joins two devices without losing a sigil', () => {
     const a = { from: WOLF, won: { wolf: [WOLF], oak: ['2027-03-15'] }, wear: '' }, b = { from: '2027-01-04', won: { wolf: ['2027-03-22', WOLF] }, wear: 'wolf', seen: 2 }
     expect(joinWeekly(a, b)).toEqual({ from: WOLF, won: { oak: ['2027-03-15'], wolf: [WOLF, '2027-03-22'] }, wear: '', seen: 2 }); expect(joinWeekly(b, a)!.won).toEqual(joinWeekly(a, b)!.won); expect(joinWeekly(null, b)).toBe(b); expect(joinWeekly(undefined, undefined)).toBe(null)

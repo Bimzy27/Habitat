@@ -20,7 +20,7 @@ import type { KitWorn } from './kits'
  *   artifact.ts effort from the day he took it -> level, points  the last tier of weapon: lifts all three stances, and a tree of its own read through gift()
  *   spoils.ts   effort + the realm he is in -> spoils, ranks  what the enemies of a realm leave behind, and how much more each kind pays. Never Power
  *   purse.ts    gems, shields, pauses      ->  streaks       the store. Knows nothing about Power, and Power nothing about it
- *   weekly.ts   days + rewards     ->  sigils        a theme each week, won with habits, for the nameplate. Only for show
+ *   weekly.ts   days + rewards     ->  sigils        a theme each week, won with habits, for the nameplate. Each win is one weekly level with a small bonus (weeklevel.ts)
  *   patron.ts   packs bought           ->  tiers         an optional thank you for supporting the app: small bonuses for what is there already. Never Power
  *   deeds.ts    how full the book is   ->  Mods          a bonus for good at each mark, and a seal beside the name
  *   wardrobe.ts items found        ->  Look, Mods    what is seen over the gear, which never changes Power, and a small bonus for good at each share of all items found

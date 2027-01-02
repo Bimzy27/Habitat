@@ -174,8 +174,8 @@ const SHOWS = {
   items: async () => { for (const i of ITEMS) await drawItem(mk(104, 104), i.id) },
   /** Relics, progression systems, and what is in the store. */
   icons: async () => { for (const k of [...some(/^(relic|layer|skill|pack|seal)-|^(ascension|patron|gem|key|pause|shield|coin)$/), ...Object.keys(ICONS).filter(k => !PAINTED.includes(k))]) await drawItem(mk(120, 120), k) },
-  /** The sigils of the weekly challenge: large, won twice, and as small as on a nameplate. */
-  sigils: async () => { const l = some(/^sigil-/); for (const [n, two] of [[150, false], [150, true], [34, false], [34, true]]) for (const k of l) if (k.endsWith('-2') === two) await drawItem(mk(n, n), k) },
+  /** The sigils of the weekly challenge: each of the four steps large, and as small as on a nameplate. */
+  sigils: async () => { const l = some(/^sigil-(?!ring)/); for (const n of [150, 34]) for (const s of ['', '-2', '-3', '-4']) for (const k of l) await drawItem(mk(n, n), k + s) },
   /** The pictures of the talents. What they do in the fight is in `talents`. */
   'talent-icons': async () => { for (const k of some(/^tal-/)) await drawItem(mk(120, 120), k) },
   /** Goods, tools, buildings, dishes and keepsakes of the professions. */

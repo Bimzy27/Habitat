@@ -8,6 +8,8 @@ import { AppUsage, isAndroid, isIOS, isPhone } from '../lib/native'
 import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
 import { CONTACT, openUrl, PRIVACY, RULES } from '../lib/links'
 import { AI, checkForUpdate, HEALTH, PLAY, STORED, REPO, VERSION, type Update } from '../lib/update'
+import { DEFAULT } from '../lib/call'
+import { allowReminders } from '../lib/reminders'
 import { isCalm, tracks } from '../lib/extras'
 import { today } from '../lib/dates'
 import { report } from '../lib/freezes'
@@ -80,6 +82,12 @@ const SoundCard = ({ s }: { s: State }) => <Card title={tr('Sound')}>
   {BUZZES && <label className="check"><input type="checkbox" checked={s.settings.touch} onChange={e => { patchSettings({ touch: e.target.checked }); if (e.target.checked) { setTouch(true); touch('heavy') } }} />{tr('Vibrate')}</label>}
 </Card>
 
+/** The one reminder for the whole day (lib/call.ts). Each habit has one of its own in its editor. */
+const Evening = ({ s }: { s: State }) => <Card title={tr('Evening reminder')}>
+  <label className="check"><input type="checkbox" checked={!!s.settings.call} onChange={async e => { const on = e.target.checked; if (on && !(await allowReminders())) return toast(tr('Reminders need notification access. You can allow it in the settings of your phone.')); patchSettings({ call: on ? DEFAULT : '' }) }} />{tr('When something is still open')}</label>
+  {s.settings.call && <input type="time" aria-label={tr('Time of the reminder')} value={s.settings.call} onChange={e => patchSettings({ call: e.target.value || DEFAULT })} />}
+</Card>
+
 function Updates() {
   const [tell, setTell] = useState(reporting), [count, setCount] = useState(counting), [u, setU] = useState<Update | null | undefined>(), [err, setErr] = useState('')
   const look = () => { setErr(''); setU(undefined); checkForUpdate().then(setU).catch(e => setErr((e as Error).message)) }
@@ -133,6 +141,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
     <div className="board plain">
       {cloudReady && <div className="w"><AccountCard s={s} /></div>}
       <div className="w"><SoundCard s={s} /></div>
+      {isPhone && !LAB && <div className="w"><Evening s={s} /></div>}
       {LAB && <div className="w"><LabCard /></div>}
       {!LAB && !isIOS && <div className="w"><Connections s={s} /></div>}
       {isAndroid && !LAB && <div className="w"><Card title={tr('Home screen widget')}><WidgetCard /></Card></div>}

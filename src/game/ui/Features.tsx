@@ -59,6 +59,8 @@ import { unseen } from '../../lib/war'
 import { Daily, Store } from './Store'
 import { Pets } from './Pets'
 import { newFinds, Trades } from './Trades'
+import { isNew, visit } from '../rules/unlocks'
+import { remember } from './news'
 import { Spells, Stances, StanceTip } from './Stances'
 import type { StanceId } from '../rules/stances'
 import { equip, play, useArt, useToday } from './useGame'
@@ -89,7 +91,7 @@ export function PowerTip({ v }: { v: View }) {
 export const LevelTip = ({ v }: { v: View }) => <><Gives list={[
   { art: <ItemIcon id="tal-star" size={44} />, big: '+1', small: tr('talent point') }, { art: <ItemIcon id="layer-train" size={44} />, big: num(TUNING.cap.train(v.level + 1)), small: tr('trainer limit') }, { art: <ItemIcon id="layer-gear" size={44} />, big: `+${TUNING.cap.forge(v.level + 1)}`, small: tr('gear upgrade limit') }]} />
   <Tag art="tab-habits">{tr('{n} XP to go, from habits only', { n: v.need - v.into })}</Tag></>
-export const RestedTip = ({ v }: { v: View }) => <><p className="what">{tr('Fills up each day you do habits, and makes you stronger')}</p><Pips kind="teal" n={v.flame} of={TUNING.flame.max} label={tr('Rested, {n} of {max}', { n: v.flame, max: TUNING.flame.max })} />
+export const RestedTip = ({ v }: { v: View }) => <><p className="what">{tr('Fills up each day you do habits, and makes you stronger')}</p><Pips kind="teal" n={v.flame} of={TUNING.flame.max} label={tr('Momentum, {n} of {max}', { n: v.flame, max: TUNING.flame.max })} />
   <div className="plusminus"><b className="up">{tr('Day with a habit +1')}</b><b className="down">{tr('Missed day −{n}', { n: TUNING.flame.lose })}</b></div><div className="plusminus"><b>{tr('+{p} XP', { p: pct(v.flame * TUNING.flame.perDay) })}</b><b>{tr('+{p} attributes', { p: pct(v.flame * TUNING.spirit.perFlame) })}</b></div></>
 export const ChestTip = ({ v }: { v: View }) => <><p className="what">{tr('Chests hold gear, gold and goods')}</p><Gives list={[{ art: <Chest grade="chest" size={48} />, big: pct(chestAt(v) / 100), small: tr('filled by your habits') }, { art: <Chest grade="streak" size={48} />, big: tr('Streaks'), small: tr('long ones bring a chest') }, { art: <Chest grade="boss" size={48} />, big: tr('Bosses'), small: tr('every {n} waves', { n: TUNING.wave.perFall }) }]} /></>
 export const chestAt = (v: View) => Math.round((1 - v.toChest / TUNING.effortPerChest) * 100)
@@ -143,7 +145,7 @@ function Talents({ g, v }: PageProps) {
       {[0, 1, 2].map(k => { const wait = k * ROW - has; return <div key={k} className={wait > 0 ? 'shut' : ''}>{wait > 0 && <small><Lock size={13} />{tr('{n} more', { n: wait })}</small>}{p.talents.filter(x => x.tier === k).map(x => { const r = rank(g, x.id), can = canLearn(g, x.id, v.level); return <button key={x.id} className={(r ? 'has' : '') + (can ? ' can' : '') + (r >= x.max ? ' full' : '') + (x.id === t.after || x.after === id ? ' kin' : '')} aria-pressed={id === x.id} onClick={() => setId(x.id)} aria-label={`${x.name}, ${tr('{n} of {max}', { n: r, max: x.max })}`}><ItemIcon id={x.art} size={40} /><i>{r}/{x.max}</i></button> })}</div> })}</section> })}</div>
     <div className="panel lab talent"><header><ItemIcon id={t.art} size={48} /><div><b>{t.name}</b><small>{t.path.stance.name} · {tr('{n} of {max}', { n, max: t.max })}</small></div><PixelButton main spark disabled={!canLearn(g, id, v.level)} onClick={() => play(x => learn(x, id, v.level))}>{tr('Learn')}</PixelButton></header>
       {n > 0 && <p>{t.says(n)}</p>}{n < t.max && <p className="green">{n ? tr('Next: {what}', { what: t.says(n + 1) }) : t.says(1)}</p>}{short > 0 ? <p className="dim">{tr('Opens after {n} more in {path}', { n: short, path: t.path.stance.name })}</p> : on ? <p className="dim">{tr('Builds on {name}', { name: on })}</p> : best && <p className="dim">{best === 'crowd' ? tr('Best against many at once') : tr('Best in long fights')}</p>}</div>
-    {(v.points > 1 || spent(g) > 0) && <div className="prow">{v.points > 1 && <PixelButton spark onClick={() => play(x => learnAll(x, v.level))}>{tr('Spend all for me')}</PixelButton>}{gain > 0 && <PixelButton main spark onClick={() => play(x => learnAll(forget(x), v.level))}>{tr('{stance} first', { stance: own!.stance.name })} +{gain.toLocaleString(locale)}</PixelButton>}{spent(g) > 0 && <PixelButton onClick={() => play(forget)}>{tr('Reset, free')}</PixelButton>}</div>}</>
+    {(v.points > 1 || spent(g) > 0) && <div className="prow">{v.points > 1 && <PixelButton spark onClick={() => play(x => learnAll(x, v.level))}>{tr('Spend all for me')}</PixelButton>}{gain > 0 && <PixelButton main spark onClick={() => play(x => learnAll(forget(x), v.level))}>{tr('{stance} first', { stance: own!.stance.name })} +{num(gain)}</PixelButton>}{spent(g) > 0 && <PixelButton onClick={() => play(forget)}>{tr('Reset, free')}</PixelButton>}</div>}</>
 }
 /** Habits raise the level, the level raises the limit. Said with two pictures. */
 const Cap = ({ art, from, to }: { art: string; from: string; to: string }) => <p className="cap"><span className="teal"><HabitIcon name={art} size={24} />{from}</span><ChevronsRight size={20} /><span>{to}</span></p>
@@ -222,7 +224,7 @@ export const FEATURES: Feature[] = [
 const left = (ms: number) => ms > 3600e3 ? tr('{n} h', { n: Math.round(ms / 3600e3) }) : tr('{n} m@minutes', { n: Math.max(1, Math.ceil(ms / 60e3)) })
 
 export function FeaturePage({ s, id, onBack, go }: { s: State; id: string; onBack: () => void; go: Go }) {
-  const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!
+  const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!, fresh = isNew(g, id); useEffect(() => { if (fresh) remember(x => visit(x, id)) }, [fresh, id])
   return <div className={'game page p-' + id} style={tint(art, v.realm)}>
     <header className="top">{f.group && <Back onClick={onBack} />}<div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={coins(g.gold)} show={inPurse} bump /></span>}{['store', 'daily', 'pets', 'invite'].includes(id) && <span className="purse" aria-label={tr('{n} gem|{n} gems', { n: gemsOf(g) })}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
     <Ascended g={g} page={id} /><Thanked g={g} page={id} />

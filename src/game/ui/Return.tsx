@@ -5,13 +5,11 @@ import { labelled } from '../../lib/lab'
 import { HabitIcon, Sheet } from '../../components/ui'
 import { TOPIC } from '../rules/workshop'
 import { coins, inPurse } from '../rules/coin'
-import { LAYERS } from '../rules/layers'
-import { TRACK } from '../rules/drills'
 import { PET, type PetId } from '../rules/pets'
 import { AWAY, glimpse, type Glimpse, since } from '../rules/since'
 import { TRADE } from '../rules/trades'
 import { Chest, Coin, Count, ItemIcon, PixelButton, realmStill, span, tint } from './bits'
-import { ART } from './Features'
+import { newsOf } from './news'
 import { useArt, useToday } from './useGame'
 import { short, tr } from '../../lib/words'
 
@@ -44,7 +42,7 @@ function Report({ s, was, onClose }: { s: State; was: Glimpse; onClose: () => vo
     <div className="game itemview back" style={tint(art, v.realm)}>
       <header><img src={realmStill(v.realm)} alt="" /><div><small>{span(news.hours * 3600)}</small>{news.wave ? <strong>{tr('+{n} wave|+{n} waves', { n: news.wave[1] - news.wave[0] })}</strong> : <strong>{tr('Wave {n}', { n: now!.wave })}</strong>}{news.wave && <span><Step by={news.wave} /></span>}</div></header>
       <ul className="rows">
-        {news.opened.map(id => { const d = TRACK[id.replace(/^drill-/, '')], l = id.startsWith('drill-') ? d : LAYERS.find(x => x.id === id)!; return <Row key={id} art={<ItemIcon id={l === d ? d.icon : ART[id] ?? 'layer-gear'} size={34} />} name={l.name}><i className="new">{tr('New@found')}</i></Row> })}
+        {news.opened.map(id => { const n = newsOf(id, v); return <Row key={id} art={n.art} name={n.name}><i className="new">{tr('New@found')}</i></Row> })}
         {news.level && <Row art={<HabitIcon name="star" size={34} />} name={tr('Level')}><Step by={news.level} /></Row>}
         {news.habits > 0 && <Row art={<HabitIcon name="tab-habits" size={34} />} name={tr('Habits done')}><i className="teal">+{news.habits}</i></Row>}
         {news.power && <Row art={<ItemIcon id="runeblade" size={34} />} name={tr('Power')}><Step by={news.power} /></Row>}

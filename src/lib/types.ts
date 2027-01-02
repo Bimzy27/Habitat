@@ -94,6 +94,7 @@ export interface Settings {
   health: boolean
   /** 'auto' is what nobody has touched. It means dark, whatever the phone does. */
   theme: 'auto' | 'light' | 'dark'
+  call: string | null // the evening reminder for the whole day (call.ts): its time, empty for no, null until it was offered. Stays on this device
   motion: boolean // whether the hero moves
   sound: Sound
   touch: boolean // whether the phone buzzes (lib/touch.ts)

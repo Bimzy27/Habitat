@@ -34,7 +34,7 @@ async function screen(n, shot, lang, folder) {
   const c = await b.newContext({ viewport: { width: 372, height: 700 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, serviceWorkers: 'block', locale: lang === 'en' ? 'en-US' : lang }), p = await c.newPage(); p.setDefaultTimeout(25000)
   p.on('pageerror', e => { bad++; console.log('error on the page:', e.message) }); await p.route(/api\.github\.com|supabase\.co|grafana\.net/, r => r.abort())
   // Nothing that waits behind a flag, such as the store, belongs in a picture for the store page.
-  await p.addInitScript(([ahead, lang]) => { localStorage.setItem('streakbound-flags', 'none'); localStorage.setItem('streakbound-lang', lang); const D = Date; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + ahead) } static now() { return D.now() + ahead } } }, [shot.day() - Date.now(), lang])
+  await p.addInitScript(([ahead, lang]) => { localStorage.setItem('streakbound-flags', 'none'); localStorage.setItem('streakbound-calm', '1'); localStorage.setItem('streakbound-lang', lang); const D = Date; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + ahead) } static now() { return D.now() + ahead } } }, [shot.day() - Date.now(), lang])
   try {
     await p.goto(url + '?debug'); await p.getByRole('combobox', { name: 'People' }).selectOption(shot.people); await Promise.all([p.waitForEvent('load'), p.getByRole('button', { name: 'Load ' + shot.profile, exact: true }).click()]); await wait(4500)
     await p.addStyleTag({ content: '.lab-dock,.toasts,.care{display:none!important}' }); await shot.get(p, t, height => p.screenshot({ path: `${folder}/${n}-${++taken}.png`, clip: { x: 0, y: 0, width: 372, height } }))

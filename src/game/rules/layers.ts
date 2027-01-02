@@ -71,7 +71,7 @@ export const LAYERS: Layer[] = [
   { id: 'gear', name: tr('Gear'), opens: 1, stance: (t, f, s) => wearing(t, gearFor(f)[s]) },
   { id: 'talents', name: tr('Talents'), opens: 1, does: (t, f) => { t.mods.surge *= 1 + talent(f.g, 'surge'); t.mods.gold *= 1 + talent(f.g, 'gold') }, stance: (t, f, s) => applyTalents(f.g, s, t.mods) },
   { id: 'mastery', name: tr('Habits'), opens: 1, does: (t, f) => { for (const a of ATTRS) t.mods.attr[a] *= 1 + (habitBoost(f, a) - 1) * (1 + gift(f.g, 'habit')) } },
-  { id: 'spirit', name: tr('Rested'), opens: 1, does: (t, f) => { t.mods.all *= 1 + ((T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame) * (1 + gift(f.g, 'rested')) } },
+  { id: 'spirit', name: tr('Momentum'), opens: 1, does: (t, f) => { t.mods.all *= 1 + ((T.spirit.today + (f.relics.horn ?? 0) * T.horn) * Math.min(1, (f.g.days[f.day]?.e ?? 0) / T.fullDay) + f.flame * T.spirit.perFlame) * (1 + gift(f.g, 'rested')) } },
   { id: 'train', name: tr('Trainer'), opens: 1, does: (t, f) => { for (const x of TRACKS) {
     const n = x.on === 'sheet' ? learned(f.g, x) : 0, k = x.gives as 'crit' | 'guard' | 'boss' | 'gold' | 'surge' | 'all'; if (!n) continue
     if (x.attrs) for (const a of x.attrs) t.mods.attr[a] *= 1 + n; else if (k === 'crit' || k === 'guard') t.mods[k] += n; else t.mods[k] *= 1 + n

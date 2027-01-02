@@ -16,8 +16,11 @@ import { discover, PETS } from '../rules/pets'
 import { gather } from '../rules/layers'
 import { gives, QUESTS, seek } from '../rules/quests'
 import { SETS, wholeSets } from '../rules/chase'
+import { CHASED } from '../rules/items'
+import { toSet } from './spot'
+import { way } from '../../lib/trail'
 import { credit, dailyChests, tokensOf } from '../rules/purse'
-import type { Game, Reward, View } from '../rules/types'
+import type { Game, Reward, Streak, View } from '../rules/types'
 import { pct, tr } from '../../lib/words'
 import { sfx } from '../../lib/sound'
 
@@ -39,7 +42,7 @@ export const equip = (f: (g: Game) => Game) => { const before = JSON.stringify(g
 /** What one finished habit brings: experience, hours of fighting at once, and how much of a chest. */
 export interface Worth { xp: number; hours: number; chest: number }
 /** daily: full days whose chest is still waiting in the store. */
-export interface Today { g: Game; v: View; now: number; daily: Reward[]; deeds: ({ id: string; name: string; kind: import('../rules/types').Kind; done: boolean; extra: boolean } & Worth)[] }
+export interface Today { streaks: Streak[]; g: Game; v: View; now: number; daily: Reward[]; deeds: ({ id: string; name: string; kind: import('../rules/types').Kind; done: boolean; extra: boolean } & Worth)[] }
 /** The hero as he is right now. With live on, it follows the fight every second, or every five for someone who asked for less motion.
  *  The check on a simulated phone relies on that: Android can only read a screen that has been quiet for a second. */
 export function useToday(s: State, live = false): Today {
@@ -47,7 +50,7 @@ export function useToday(s: State, live = false): Today {
   useEffect(() => { if (!live) return; const next = () => { if (!document.hidden) setTick(Date.now()) }, h = setInterval(next, isStill() ? 5000 : 1000); document.addEventListener('visibilitychange', next); return () => { clearInterval(h); document.removeEventListener('visibilitychange', next) } }, [live])
   return useMemo(() => {
     const g = bank(s.game, now).game, deeds = deedsOn(s, d), v = view(g, streaks, d), w = worth(deeds)
-    return { g, v, now, daily, deeds: deeds.map(x => ({ id: x.id, name: x.name, kind: x.kind, extra: x.extra, done: x.part >= 1, xp: Math.round(w.get(x.id)! * (1 + v.boost)), hours: v.surge * w.get(x.id)! / TUNING.fullDay, chest: Math.round(w.get(x.id)! / TUNING.effortPerChest * 100) })) }
+    return { g, v, now, daily, streaks, deeds: deeds.map(x => ({ id: x.id, name: x.name, kind: x.kind, extra: x.extra, done: x.part >= 1, xp: Math.round(w.get(x.id)! * (1 + v.boost)), hours: v.surge * w.get(x.id)! / TUNING.fullDay, chest: Math.round(w.get(x.id)! / TUNING.effortPerChest * 100) })) }
   }, [s, d, now, daily])
 }
 
@@ -83,7 +86,7 @@ export function Keeper({ s }: { s: State }) {
   useEffect(() => {
     if (!s.onboarded) return
     const was = had.current; had.current = sets; const won = was && sets.filter(x => !was.includes(x)); if (won?.length !== 1) return
-    const h = setTimeout(() => { toast(tr('{name} is complete: {what}', { name: SETS[won[0]].name, what: gives(won[0]).join(', ') })); sfx('found-3') }, 4200); return () => clearTimeout(h)
+    const h = setTimeout(() => { news({ art: CHASED[won[0]][0].id, name: tr('{name} is complete', { name: SETS[won[0]].name }), says: gives(won[0]).join(', '), act: { label: tr('See it'), go: () => { toSet(won[0]); way.go('book') } } }) }, 4200); return () => clearTimeout(h)
   }, [sets.join(), s.onboarded])
   // A deed for the Oath Weapon is written down, because dungeon runs are forgotten after some weeks.
   useEffect(() => { if (noteDeed(s.game) === s.game) return; const h = setTimeout(() => { set(y => ({ ...y, game: noteDeed(y.game) })); news({ art: 'oa-blade-3', name: tr('Oath Weapon'), says: tr('Your deed for the Oath Weapon is done'), act: see('oath') }) }, 700); return () => clearTimeout(h) }, [s.game])

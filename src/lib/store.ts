@@ -20,7 +20,7 @@ export const blank = (): State => ({
   profile: { sex: null, age: null, heightCm: null, activity: 1.375, goalKg: null, pace: 0.5, manualTarget: null },
   habits: [], logs: {}, timers: {}, foods: [], scans: [], weights: [], workouts: [], daily: {}, appUsage: {},
   widgets: Object.keys(WIDGETS).map(id => ({ id, on: true })), game: blankGame(),
-  settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', motion: true, sound: SOUND, touch: true, lastBackup: null, lastSync: null }
+  settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', call: null, motion: true, sound: SOUND, touch: true, lastBackup: null, lastSync: null }
 })
 /** Everything gone, as on a new phone. Settings and keys stay. The moment is kept, so that no other device brings the old life back. */
 export const wipe = (s: State, at: number): State => ({ ...blank(), settings: s.settings, game: { ...blankGame(), reset: at } })

@@ -11,6 +11,7 @@ import { isRunning, leftOf, timed } from '../lib/timer'
 import { Gives, Hint } from './Hint'
 import { Chest } from '../game/ui/bits'
 import type { Worth } from '../game/ui/useGame'
+import { planned } from '../lib/when'
 import { burst, punch } from './juice'
 import { locale, spell, tr } from '../lib/words'
 import { sfx } from '../lib/sound'
@@ -51,7 +52,7 @@ export function HabitRow({ s, h: habit, d, plain, gives, first, go }: { s: State
     if ((e.target as Element).closest('button, a, dialog, .stepper')) return
     if (clock) press(habit); else if (count) { if (hand && !done) { sfx('logged'); setLog(d, h.id, v + step) } } else if (!done) tap(); else if (!isAuto(s, h, d)) setBack({ to: null })
   }
-  const sub = [first ? count ? tr('Tap here for each one') : tr('Tap here when done') : '', h.source.kind === 'app' ? mins > 0 ? tr('{n} min in {app}', { n: mins, app: h.source.appName }) : '' : isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? spell(k.current, k.unit) : ''].filter(Boolean)
+  const later = gives && !done ? planned(h, first) : '', sub = [first && !later ? count ? tr('Tap here for each one') : tr('Tap here when done') : '', later, h.source.kind === 'app' ? mins > 0 ? tr('{n} min in {app}', { n: mins, app: h.source.appName }) : '' : isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? spell(k.current, k.unit) : ''].filter(Boolean)
   const taps = clock || (count ? hand && !done : !done || !isAuto(s, h, d))
   return (
     <li className={'habit' + (done ? ' done' : first ? ' first' : '') + (taps ? ' taps' : '')} onClick={row} style={{ ['--c' as string]: `var(--s-${h.color})` }}>

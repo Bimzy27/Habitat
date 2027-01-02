@@ -7,6 +7,8 @@ steps:
   # The simulated phone loses a tap now and then, about one in fifty: on Talents once, on Ranks once, both times with the page Game standing there unharmed. So a tap that did nothing
   # after two seconds is made once more, and the log says so. When the same one is always lost, it is the app.
   - launch: com.bimzy27.streakbound
+  - await: { visible: { text: { matches: '1 of 3 habits done|Show me' } }, timeout: 60000 }
+  - run: ../../parts/news.yaml
   - await: { visible: { text: 1 of 3 habits done }, timeout: 60000 }
   # Since 1.45 food only shows up for who asks for it, under Your habits.
   - echo: Keep track of food
@@ -89,6 +91,7 @@ steps:
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - run: ../../parts/news.yaml
   - echo: Talents
   - tap: { text: { matches: '^Talents' } }
   - wait: 2000
@@ -100,6 +103,7 @@ steps:
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - run: ../../parts/news.yaml
   - echo: Trainer
   - tap: { text: { matches: '^Trainer' } }
   - wait: 2000
@@ -111,6 +115,7 @@ steps:
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - run: ../../parts/news.yaml
   - echo: Daily chest
   - tap: { text: { matches: '^Daily chest' } }
   - wait: 2000
@@ -122,6 +127,7 @@ steps:
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - run: ../../parts/news.yaml
   - echo: Pets
   - tap: { text: { matches: '^Pets' } }
   - wait: 2000
@@ -133,6 +139,7 @@ steps:
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - run: ../../parts/news.yaml
   - echo: Journey
   - tap: { text: { matches: '^Journey' } }
   - wait: 2000
@@ -144,6 +151,7 @@ steps:
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - run: ../../parts/news.yaml
   - echo: Book of Deeds
   - tap: { text: { matches: '^Book of Deeds' } }
   - wait: 2000
@@ -155,6 +163,7 @@ steps:
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - run: ../../parts/news.yaml
   - echo: Ranks
   - tap: { text: { matches: '^Ranks' } }
   - wait: 2000
@@ -166,6 +175,7 @@ steps:
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - run: ../../parts/news.yaml
   # It was called Stats until 1.41. With everything small this page shows some 600 things at once beside a hero that moves, and on Android 16 Argent gives up reading them
   # after 12 seconds, with every version alike. So its tile is only looked for here, and the page opens in the size people see, from the level in the fight.
   - echo: Character
@@ -182,5 +192,6 @@ steps:
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { equals: Back } }
   - await: { visible: { text: Fed by your habits }, timeout: 45000 }
+  - run: ../../parts/news.yaml
 shutdown:
   - script: { path: ../../scripts/size.mjs, env: { SIZE: normal } }

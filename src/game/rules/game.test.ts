@@ -6,7 +6,7 @@ import { addDays, midnight, weekStart } from '../../lib/dates'
 import { blank, migrate } from '../../lib/store'
 import { apply, flatten, print } from '../../lib/records'
 import { ART } from '../art/gear.js'
-import { ascend, bank, begin, blankGame, bossAt, capOf, don, dresses, effortOf, fillGame, forgeCost, hope, open, ownedItems, realmAt, reconcile, retry, roll, settle, study, studyHours, train, trainAll, trying, upgrade, view, wear, wearBest, worth } from './game'
+import { ascend, bank, begin, blankGame, bossAt, capOf, don, dresses, effortOf, fillGame, forgeCost, hope, HERO, open, ownedItems, realmAt, reconcile, retry, roll, settle, study, studyHours, train, trainAll, trying, upgrade, view, wear, wearBest, worth } from './game'
 import { ITEM, ITEMS, RARITIES, REALMS, RELICS } from './items'
 import { LAYERS } from './layers'
 import { TEACHES } from './spells'
@@ -142,6 +142,8 @@ describe('two devices', () => {
   })
   it('does not finish the same study twice', () => { const a = at(40, { acted: 2, lab: { id: 'lore', until: T0 + 9 * HOUR } }), b = at(40, { acted: 1, study: { lore: 1 } }); expect(reconcile(a, hero(b)).lab).toBeNull() })
 })
+/** With the chest for making the hero opened. */
+const bare = (): Game => open(game(), view(game(), [], D).rewards[0], T0)
 describe('rewards', () => {
   it('makes nobody weaker when what was found is put on, and says so when it does not help yet', () => {
     let g = game(), up = 0, held = 0; const gains: number[] = []
@@ -157,9 +159,13 @@ describe('rewards', () => {
   it('holds a spell, a helmet and a chest piece in the first three, and dresses a new hero by itself', () => {
     let g: Game = { ...game(), days: { [D]: { e: 400, p: 400 } } }; for (let i = 0; i < 3; i++) { g = open(g, { id: `chest-${i}`, title: '', why: '', grade: 'chest' }, 1); g = don(g, g.loot[`chest-${i}`].items, D) } expect(g.worn).toMatchObject({ ranged: 'bo-short', head: 'viking', body: 'squire' }); const all = [0, 1, 2].flatMap(i => g.loot[`chest-${i}`].items); expect(all).toEqual(TUNING.firstFinds); expect(all.map(id => ITEM[id].slot)).toEqual(['ranged', 'head', 'body']); expect(TEACHES[all[0]]).not.toBe(TEACHES['bo-bent']); expect(dresses(g)).toBe(true); expect(dresses({ ...g, loot: { ...g.loot, x: { items: ['a', 'b', 'c'], gold: 0, at: 1 } } })).toBe(false)
   })
-  it('starts with a chest for the first habit', () => { expect(view(game(), [], D).rewards).toEqual([]); const g = { ...game(), days: { [D]: { e: 20, p: 100 } } }; expect(view(g, [], D).rewards.map(r => r.id)).toEqual(['chest-0']) })
+  it('gives a new hero one plain piece that is seen at once, and an old one nothing', () => {
+    const r = view(game(), [], D).rewards; expect(r.map(x => x.id)).toEqual([HERO]); const l = roll(r[0], game(), T0); expect(l.items).toHaveLength(1); expect(ITEM[l.items[0]].slot).toBe('back'); expect(TUNING.firstFinds.map(id => ITEM[id].slot)).not.toContain('back'); expect(ITEM[l.items[0]].rarity).toBe('common'); expect(l.gold).toBe(0)
+    expect(view(bare(), [], D).rewards).toEqual([]); const { news: _, ...old } = game(); expect(view(begin(old, D, T0), [], D).rewards).toEqual([])
+  })
+  it('starts with a chest for the first habit', () => { const g = { ...bare(), days: { [D]: { e: 20, p: 100 } } }; expect(view(g, [], D).rewards.map(r => r.id)).toEqual(['chest-0']) })
   it('gives each reward once, the same on every device', () => {
-    const g = { ...game(), days: { [D]: { e: 20, p: 100 } } }, r = view(g, [], D).rewards[0], a = open(g, r, 1)
+    const g = { ...bare(), days: { [D]: { e: 20, p: 100 } } }, r = view(g, [], D).rewards[0], a = open(g, r, 1)
     expect(open(a, r, 2)).toBe(a); expect(view(a, [], D).rewards).toEqual([]); expect(roll(r, g, 1).items).toEqual(roll(r, g, 9).items)
   })
   it('always finds something new until everything is found', () => {
@@ -167,7 +173,7 @@ describe('rewards', () => {
     for (let i = 0; i < n; i++) g = open(g, { id: `chest-${i}`, title: '', why: '', grade: 'chest' }, 1)
     expect(ownedItems(g).size).toBe(n); const more = roll({ id: 'chest-99', title: '', why: '', grade: 'chest' }, g, 1); expect(more.items).toEqual([]); expect(more.gold).toBeGreaterThan(TUNING.chestGold)
   })
-  it('rewards streaks', () => expect(view(game(), [{ id: 'a', name: 'Read', best: 7, unit: 'day' }], D).rewards.map(r => r.why)).toEqual(['Read: 3 days in a row', 'Read: 7 days in a row']))
+  it('rewards streaks', () => expect(view(bare(), [{ id: 'a', name: 'Read', best: 7, unit: 'day' }], D).rewards.map(r => r.why)).toEqual(['Read: 3 days in a row', 'Read: 7 days in a row']))
   it('hands over a set one piece at a time, with a relic from every boss', () => {
     let g: Game = at(151); const bosses = view(g, [], D).rewards.filter(r => r.grade === 'boss'); expect(bosses.map(r => r.id)).toEqual(['b0-1', 'b0-2', 'b0-3']); expect(view(at(150), [], D).rewards.filter(r => r.grade === 'boss')).toHaveLength(2)
     for (const r of bosses) g = open(g, r, 1); expect(bosses.map(r => g.loot[r.id].items.length)).toEqual([1, 1, 1]); expect(bosses.every(r => g.loot[r.id].relic)).toBe(true); expect(g.loot['b0-1'].relic).toBe('heart'); expect(bosses.every(r => ITEM[g.loot[r.id].items[0]].realm === 0)).toBe(true)

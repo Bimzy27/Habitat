@@ -5,7 +5,7 @@ import { labelled } from '../../lib/lab'
 import { uid } from '../../lib/store'
 import { Ask, Gives } from '../../components/Hint'
 import { Pick, Sheet, toast } from '../../components/ui'
-import { buy, canBuy, lead, pause, pauseDays, pausedTo, rescue, toBig, tokensOf, type Token, useShields } from '../rules/purse'
+import { askedOf, buy, canBuy, lead, pause, pauseDays, pausedTo, rescue, toBig, tokensOf, type Token, useShields } from '../rules/purse'
 import { deedsOn } from '../rules/signals'
 import { TUNING as T } from '../rules/tuning'
 import type { Game, Reward, View } from '../rules/types'
@@ -39,7 +39,7 @@ export const Store = ({ g }: { g: Game }) => packsHere(g) ? <Packs g={g} /> : <d
 /** The daily chest, and what a streak earns to protect itself. What is on this page gives no Power, and a chest is never for sale. */
 export function Daily({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) {
   const { daily } = useToday(s), [list, setList] = useState<Reward[] | null>(null), [ask, setAsk] = useState(false), long = useMemo(() => lead(s, today()), facts(s)), paused = until(s)
-  const asked = deedsOn(s, today()).filter(d => d.part >= 1 || !d.free), did = asked.filter(d => d.part >= 1).length, step = T.gems.every - toBig(g), got = !!g.loot[`daily-${today()}`]
+  const asked = askedOf(deedsOn(s, today())), did = asked.filter(d => d.part >= 1).length, step = T.gems.every - toBig(g), got = !!g.loot[`daily-${today()}`]
   return <>
     <div className="panel daily">
       <Chest grade="daily" size={118} />

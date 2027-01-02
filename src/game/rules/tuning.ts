@@ -7,6 +7,7 @@ export const TUNING = {
   fullDay: 100,
   extraDeed: 25, // what a session of a "times a week" habit adds to a day that had something else planned, at most
   extraSpare: 35, // what all of them together may add to a week in which every day is asked for already, so weekly goals beside or in place of daily habits never beat seven full days by more than this (tested)
+  small: { effort: 25 }, // the one small thing of a first visit (small.ts), once for each hero
   extraAlone: 100, // the first one on a day with nothing else planned: he did what the day asked, so it is a full day. More that day add as much as beside something planned
   extraWeek: 500, // the sessions of a week share this when little else is planned, so three gym visits are a good week and not three sevenths of one. Never less than extraAlone each, never more than dayCap
   dayCap: 150,
@@ -31,7 +32,7 @@ export const TUNING = {
   effortPerChest: 120,
   // What the first chests from habits hold, in this order: a weapon with a spell he does not know yet, a helmet and something for the chest. felt: what a find should add to his Power, and for how many full days of habits a chest without
   // such a find goes one quality further for it. near: finds within this share of the best one are all fine. dress: the finds that are put on by themselves.
-  firstFinds: ['bo-short', 'viking', 'squire'], aim: { felt: 0.05, days: 7, near: 0.7, most: 'rare' as Rarity }, dress: 5,
+  heroFind: 'traveller', firstFinds: ['bo-short', 'viking', 'squire'], aim: { felt: 0.05, days: 7, near: 0.7, most: 'rare' as Rarity }, dress: 5,
   // One find a chest, and it is better than what he has for that slot. Short streaks bring goods, long ones a find as well.
   streakFind: 10, // the shortest streak with a find in its chest: 21 days or 10 weeks
   chestHours: { streak: 48, empty: 48 }, // goods in a streak chest, and in one with nothing left to find, in hours of work
@@ -156,7 +157,7 @@ export const TUNING = {
   // Pets. effort: what a treat takes, start: treats that come with the first pet. next: growth from a level to the one after, treat: growth in one treat.
   // love: growth for each thing a pet loves, chosen so that every one brings about four a day. beside: how much more the one that walks along counts.
   // The rest is what one level is worth: habits push further, gold, hours away, dungeon runs, professions, power against bosses. ravenFalls: bosses that have to fall for good.
-  pets: { effort: 50, start: 3, max: 10, next: (level: number) => 10 + 10 * level, treat: 5, love: { full: 4, active: 4, bosses: 0.5, runs: 2, work: 0.25, falls: 2 }, beside: 2, /* evolving: the level it takes, spoils of its own realm and of the last one, and what a form makes its help worth */ forms: [{ level: 4, own: 40, last: 0 }, { level: 8, own: 80, last: 40 }], help: [1, 1.25, 1.5], boarDays: 7, tortoiseDays: 30, ravenFalls: 4,
+  pets: { effort: 50, start: 3, max: 10, next: (level: number) => 10 + 10 * level, treat: 5, love: { full: 4, active: 4, bosses: 0.5, runs: 2, work: 0.25, falls: 2 }, beside: 2, /* evolving: the level it takes, spoils of its own realm and of the last one, and what a form makes its help worth */ forms: [{ level: 4, own: 40, last: 0 }, { level: 8, own: 80, last: 40 }], help: [1, 1.25, 1.5], boarDays: 3, tortoiseDays: 30, ravenFalls: 4,
     surge: 0.02, gold: 0.03, away: 1, haul: 0.05, work: 0.02, boss: 0.02 },
 
   // Spoils (spoils.ts). effort: what a hunt takes, start: hunts to begin with, two: how often one leaves two. ranks: what a kind has to have left behind for each rank.

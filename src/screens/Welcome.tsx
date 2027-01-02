@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import type { Habit, State } from '../lib/types'
 import { set } from '../lib/store'
@@ -8,6 +8,7 @@ import { latestWeight, plan } from '../lib/nutrition'
 import { Back, Field, HabitIcon, Num, onBack } from '../components/ui'
 import { cloudReady, useAccount } from '../lib/cloud'
 import { blankHabit, describe, Extras, HabitEditor, Ideas } from './HabitEditor'
+import { asksWhen, When } from './First'
 import { GoalForm } from './Body'
 import { SignIn } from './Account'
 import key from '../assets/brand/key.webp'
@@ -53,7 +54,9 @@ function Hello({ hero, onNext }: { hero: boolean; onNext: () => void }) {
 }
 
 function Choose({ s, have, onBack, onNext }: { s: State; have: Habit[]; onBack: () => void; onNext: () => void }) {
-  const [edit, setEdit] = useState<Habit | null>(null), [name, setName] = useState('')
+  const [edit, setEdit] = useState<Habit | null>(null), [name, setName] = useState(''), had = useRef(have.length), [when, setWhen] = useState<Habit | null>(null)
+  // Only the very first habit is asked about.
+  useEffect(() => { if (!had.current && have.length === 1 && asksWhen(have[0])) setWhen(have[0]); had.current = have.length }, [have.length])
   return <main className="welcome picking">
     <header><Back onClick={onBack} /><h1>{tr('What do you want to keep up?')}</h1></header>
     <section className="mine">
@@ -66,6 +69,7 @@ function Choose({ s, have, onBack, onNext }: { s: State; have: Habit[]; onBack: 
     <div className="more"><Ideas s={s} onPick={setEdit} /><Extras s={s} /></div>
     <div className="onward">{have.length ? <button className="btn solid full" onClick={onNext}>{tr('Continue')}</button> : <button className="btn full" onClick={onNext}>{tr('Skip for now')}</button>}</div>
     {edit && <HabitEditor key={edit.id} s={s} habit={edit} onClose={() => setEdit(null)} />}
+    {when && <When h={when} onClose={() => setWhen(null)} />}
   </main>
 }
 

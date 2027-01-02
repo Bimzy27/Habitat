@@ -17,6 +17,7 @@ import { DailyReady, StreakCare } from '../game/ui/Store'
 import { Stage } from '../game/ui/Stage'
 import { Safe } from '../game/ui/bits'
 import { useToday } from '../game/ui/useGame'
+import { Offers, SmallThing, Upcoming } from './First'
 import type { Go } from '../App'
 import { locale, num, tr } from '../lib/words'
 
@@ -42,6 +43,7 @@ export function Home({ s, go }: { s: State; go: Go }) {
   const t = today(), calm = isCalm(s), { g, deeds } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => wanted(s, h, t)), rest = all.filter(h => isDue(h, t) && !due.includes(h)), done = due.filter(h => isDone(s, h, t)).length
   // Until something was ever written down, the first habit says how it is finished.
   const first = done || Object.values(s.logs).some(l => Object.keys(l).length) ? undefined : due.find(h => h.source.kind === 'manual' && !timed(h))?.id
+  const soon = !due.length && all.length > 0 && !Object.values(s.logs).some(l => Object.keys(l).length)
   useParty(!calm && due.length > 0 && done === due.length, t)
   return <>
     <header className="top">
@@ -52,11 +54,11 @@ export function Home({ s, go }: { s: State; go: Go }) {
     <div className={'today-page' + (calm ? ' calm' : '')}>
       {!calm && <div className="arena"><Safe><Stage s={s} onHero={() => go('stats', 'home')} />{due.length > 0 && <PowerUp done={done} of={due.length} hours={deeds.reduce((a, d) => a + (d.done ? d.hours : 0), 0)} onClick={() => go('hero')} />}</Safe></div>}
       <section aria-label={tr("Today's habits")}>
-        <Safe quiet><StreakCare s={s} /></Safe>
+        <Safe quiet><StreakCare s={s} /><SmallThing s={s} due={due} /></Safe>
         {due.length ? <ul className="habits">{due.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} first={h.id === first} gives={calm ? undefined : deeds.find(d => d.id === h.id)} />)}</ul>
-          : !rest.length && <div className="empty art"><HabitIcon name="star" size={84} /><p>{all.length ? tr('Nothing is planned for today.') : tr('Add your first habit to start a streak.')}</p><button className="btn" onClick={() => go('habits', 'new')}><Plus size={17} />{tr('Add a habit')}</button></div>}
+          : !rest.length && <div className="empty art">{soon ? <Upcoming s={s} all={all} /> : <><HabitIcon name="star" size={84} /><p>{all.length ? tr('Nothing is planned for today.') : tr('Add your first habit to start a streak.')}</p></>}<button className="btn" onClick={() => go('habits', 'new')}><Plus size={17} />{tr('Add a habit')}</button></div>}
         {rest.length > 0 && <><h2 className="reached">{tr('Done for this week')}</h2><ul className="habits">{rest.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} />)}</ul></>}
-        {!calm && <Safe quiet>{due.length > 0 && done === due.length && <DayDone g={g} deeds={deeds} />}<DailyReady s={s} /></Safe>}
+        {!calm && <Safe quiet>{due.length > 0 && done === due.length && <DayDone g={g} deeds={deeds} />}<DailyReady s={s} /><Offers s={s} /></Safe>}
       </section>
       <Tiles s={s} go={go} />
     </div>

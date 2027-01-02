@@ -29,6 +29,9 @@ page.setDefaultTimeout(12000); page.on('pageerror', e => errors.push(e.message))
 await page.route(/api\.github\.com|supabase\.co/, r => r.abort())
 // The button of the test lab is not part of what players see, and neither is anything that waits behind a flag.
 await page.addInitScript(() => localStorage.setItem('streakbound-flags', 'none'))
+// What opens by itself on a first visit belongs in the first act, and would stand in the way of the others.
+const calm = on => page.evaluate(on => on ? localStorage.setItem('streakbound-calm', '1') : localStorage.removeItem('streakbound-calm'), on)
+await page.addInitScript(() => { if (/debug/.test(location.search)) localStorage.setItem('streakbound-calm', '1') })
 await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '.lab-dock { opacity: 0 !important; pointer-events: none !important }' }))))
 /** How long the film rests on what it shows: less when it runs over 3 minutes. */
 const PACE = .7
@@ -56,17 +59,19 @@ const load = async (profile, people = 'human') => {
 /** A habit of one's own, on a timer. */
 const own = async () => { await type(page.getByLabel('Make your own'), 'Read'); await page.keyboard.press('Enter'); await wait(500); await tap(dialog().getByRole('button', { name: /^How much/ }), 400); await tap(dialog().getByRole('radio', { name: 'Time it' }), 900); await tap('Add habit', 500) }
 const ACTS = [
-  { id: 'first', name: 'Day one', says: 'A new player, from the first start', ready: async () => { await page.goto(url); await page.locator('.welcome').waitFor(); await wait(800) }, steps: [
+  { id: 'first', name: 'Day one', says: 'A new player, from the first start', ready: async () => { await page.goto(url); await calm(false); await page.locator('.welcome').waitFor(); await wait(800) }, steps: [
     ['First start', async () => { await wait(1600) }],
     ['Create a hero', async () => { await tap('Create your hero', 700); await page.getByRole('heading', { name: 'Create your hero' }).waitFor(); await wait(900); await tap(page.getByRole('radio', { name: /Relentless/ }), 900); await tap(page.getByRole('radio', { name: 'Orc' }), 1000); await tap(/^Create an? /, 600); await tap(/^Fight as an? /, 0); await page.locator('.picking').waitFor(); await wait(300) }],
     ['Choose habits', async () => {
       const idea = async (area, name) => { await tap(page.getByRole('radio', { name: area, exact: true }), 350); await tap(page.locator('.from').getByRole('button', { name, exact: true }), 600); await tap('Add habit', 450) }
-      await idea('Move', 'Stretch'); await idea('Move', 'Gym'); await idea('Eat and drink', 'Log my food'); await own()
+      await idea('Move', 'Stretch'); if (await dialog().getByText('When will you do it?').count()) { await wait(1200); await tap('Right now', 500) }
+      await idea('Move', 'Gym'); await idea('Eat and drink', 'Log my food'); await own()
       await tap('Continue', 700)
     }],
     ['Calorie target', async () => { await top(); await type(page.locator('.welcome input').first(), '80'); await roam(260, 700); await tap(page.getByRole('button', { name: /^(Use this target|Skip for now)$/ }).last(), 300) }],
-    ['Today, with the fight', async () => { await page.locator('.app').waitFor(); await wait(3200) }],
-    ['Finish the first habit', async () => { await tap(page.getByRole('checkbox', { name: 'Stretch' }), 500); await top(); await wait(1500) }],
+    ['Today, with the fight', async () => { await page.locator('.app').waitFor(); await wait(2200) }],
+    ['The hero’s chest', async () => { if (await button('Open chest').count()) { await tap('Open chest', 500); await unseal(); await tap('Wear it', 1200); await tap('Done', 900) } }],
+    ['Finish the first habit', async () => { await tap(page.getByRole('checkbox', { name: 'Stretch' }), 500); await top(); await page.locator('.hurry').waitFor({ state: 'detached', timeout: 30000 }); await wait(700); await calm(true) }],
     ['Time a habit', async () => { await tap('Start the timer, Read', 1800); await tap('Pause the timer, Read', 700) }],
     ['Open the first chests', async () => { await tap(/Open \d+ chests?/, 500); await unseal(); if (await button('Open the next').count()) { await tap('Open the next', 300); await page.locator('.trove.at-done').waitFor({ timeout: 25000 }); await wait(1000) } await page.keyboard.press('Escape'); await wait(500) }],
     ['Log a meal', async () => { await tap('Log food', 900); await tap('Type', 500); await type(dialog().locator('textarea'), 'Two eggs on toast'); await tap('Work out calories', 1000); await tap(/^Save .* kcal/, 1300) }],

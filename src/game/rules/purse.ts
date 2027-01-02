@@ -18,8 +18,10 @@ const used = (g: Game, t: Token) => { const l = Object.values(g.guards); return 
 export const tokensOf = (g: Game, t: Token) => Math.max(0, sum(g, KEY[t]) - used(g, t))
 
 // ---- the daily chest
+/** What counts for a day: every habit that was done or could no longer wait. */
+export const askedOf = (deeds: Deed[]) => deeds.filter(d => !d.small && (d.part >= 1 || !d.free))
 /** A day counts once everything it asked for is done. A weekly goal that still has time asks for nothing, and a day of rest has no chest. */
-export function fullDay(deeds: Deed[]) { const asked = deeds.filter(d => d.part >= 1 || !d.free); return asked.length > 0 && asked.every(d => d.part >= 1) }
+export function fullDay(deeds: Deed[]) { const asked = askedOf(deeds); return asked.length > 0 && asked.every(d => d.part >= 1) }
 /** One chest for each full day. It waits as long as a late tick still counts, so an evening without the app costs nothing. */
 export const dailyChests = (g: Game, deedsOn: (d: DateKey) => Deed[], today: DateKey): Reward[] => !g.start ? [] : range([addDays(today, -T.backfillDays), g.start].sort()[1], today)
   .filter(d => !g.loot[`daily-${d}`] && fullDay(deedsOn(d))).map(d => ({ id: `daily-${d}`, grade: 'daily' as const, title: tr('Daily chest'), why: d === today ? tr('Every habit of today is done') : tr('For a day with every habit done') }))

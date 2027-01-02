@@ -1,0 +1,7 @@
+/* What a first visit adds (First.tsx). */
+.whenfor { display: flex; align-items: center; gap: 12px; font-size: 1.25rem; } .whenfor b { min-width: 0; overflow-wrap: anywhere; }
+.when { display: grid; gap: 10px; } .when .btn { min-height: 60px; } .when .btn:not(.solid) { display: flex; flex-wrap: wrap; gap: 2px 10px; text-align: left; justify-content: flex-start; } .when .btn span { flex: 1 0 auto; } .when small { font-size: .9375rem; font-weight: 500; color: var(--ink-2); }
+.small-thing { margin: 14px 0 0; padding: 14px; background: var(--surface); border: 2px solid var(--rim); border-radius: 20px; display: grid; gap: 10px; } .small-thing h2 { font-size: 1.125rem; font-weight: 700; } .small-thing p { margin-top: -6px; font-size: .9375rem; color: var(--ink-2); }
+.small-thing > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .small-thing div button { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 12px 6px; border-radius: 14px; background: var(--sunk); font: inherit; font-size: .9375rem; font-weight: 600; line-height: 1.2; color: var(--ink); min-width: 0; overflow-wrap: anywhere; } .small-thing .link { justify-self: start; }
+.offer-card input[type='time'] { margin-top: 8px; } .empty ~ .small-thing, .empty ~ .care { margin-top: 18px; }
+.upcoming .tick { opacity: .75; } .upcoming { width: 100%; text-align: left; } .upcoming strong { text-align: left; }

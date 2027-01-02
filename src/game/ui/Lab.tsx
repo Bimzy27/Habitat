@@ -28,6 +28,7 @@ import type { Game, ItemSlot, Kind } from '../rules/types'
 import { labNews } from '../../lib/news'
 import { forgetFriends } from '../rules/invite'
 import { ItemIcon, PixelButton, RARITY, tint } from './bits'
+import { knowsTo, seeAll } from '../rules/unlocks'
 import { forgetLast } from './Return'
 import { play, useArt, useToday } from './useGame'
 import './lab.css'
@@ -38,9 +39,11 @@ const TABS: [Tab, string][] = [['profiles', 'Profiles'], ['time', 'Time'], ['her
 const HOUR = 3600_000
 
 /** Starts over from another moment. The page is opened again, so nothing on screen still belongs to the hero before. */
-async function enter(m: Moment) { setClock(m.now); set(() => m.s); await flush(); forgetLast(); location.reload() }
+/** A hero that was played or put somewhere by the lab knows what he has, apart from what opened last. */
+const atWave = (g: Game, wave: number) => knowsTo(toWave(g, wave), wave), knowing = (m: Moment) => m.s.game.start ? { ...m.s, game: seeAll(m.s.game) } : m.s
+async function enter(m: Moment) { setClock(m.now); set(() => knowing(m)); await flush(); forgetLast(); location.reload() }
 /** Goes on from another moment without leaving the screen. */
-function jump(m: Moment) { setClock(m.now); set(() => m.s); forgetLast(); lookAgain() }
+function jump(m: Moment) { setClock(m.now); set(() => knowing(m)); forgetLast(); lookAgain() }
 const now = (): Moment => { const t = Date.now(), s = get(); return { now: t, s: { ...s, game: bank(s.game, t).game } } }
 
 /** A number to set. It counts once it is finished, not with every digit: wave 1 on the way to 151 would take chests away. */
@@ -72,10 +75,10 @@ const JUMPS: [number, string][] = [[TUNING.opens.spells, 'Spells'], [TUNING.open
 function Hero({ s }: { s: State }) {
   const { g, v } = useToday(s, true), d = today(), rec = (key: 'train' | 'study', id: string, n: number) => play(x => ({ ...x, [key]: { ...x[key], [id]: n } })), per = TUNING.wave.perFall, realm = per * TUNING.wave.fallsPerRealm
   return <>
-    <Part title="Waves"><ul className="rows"><Dial name="Wave" value={g.run.wave} min={1} max={9999} set={n => play(x => toWave(x, n))} /></ul>
-      <div className="prow"><PixelButton onClick={() => play(x => toWave(x, Math.ceil(x.run.wave / 10) * 10 + (x.run.wave % 10 ? 0 : 10)))}>Next boss</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / per + 1) * per + 1))}>Next boss chest</PixelButton><PixelButton onClick={() => play(x => toWave(x, Math.floor((x.run.wave - 1) / realm + 1) * realm + 1))}>Next realm</PixelButton></div>
+    <Part title="Waves"><ul className="rows"><Dial name="Wave" value={g.run.wave} min={1} max={9999} set={n => play(x => atWave(x, n))} /></ul>
+      <div className="prow"><PixelButton onClick={() => play(x => atWave(x, Math.ceil(x.run.wave / 10) * 10 + (x.run.wave % 10 ? 0 : 10)))}>Next boss</PixelButton><PixelButton onClick={() => play(x => atWave(x, Math.floor((x.run.wave - 1) / per + 1) * per + 1))}>Next boss chest</PixelButton><PixelButton onClick={() => play(x => atWave(x, Math.floor((x.run.wave - 1) / realm + 1) * realm + 1))}>Next realm</PixelButton><PixelButton onClick={() => play(x => knowsTo(x, Math.max(x.run.wave, ...x.tops)))}>Announce the last again</PixelButton></div>
       <div className="prow"><PixelButton disabled={!v.boss} onClick={() => play(toLoss)}>Lose to this boss</PixelButton><PixelButton disabled={!g.run.down} onClick={() => play(retry)}>Fight it again</PixelButton></div>
-      <div className="prow">{JUMPS.map(([n, name]) => <PixelButton key={n} onClick={() => play(x => toWave(x, n))}>{name} {n}</PixelButton>)}</div></Part>
+      <div className="prow">{JUMPS.map(([n, name]) => <PixelButton key={n} onClick={() => play(x => atWave(x, n))}>{name} {n}</PixelButton>)}</div></Part>
     <Part title="Hero"><ul className="rows"><Dial name="Level" value={v.level} min={1} max={150} set={n => play(x => toLevel(x, d, n))} /><Dial name="Gold" value={coins(g.gold)} step={100000} max={1e15} set={n => play(x => ({ ...x, gold: n / COINS }))} /><Dial name="Feathers" value={g.feathers} step={10} max={9999} set={n => play(x => ({ ...x, feathers: n }))} /></ul>
       <p>A level comes with the effort behind it, so raising it fills chests too. Habits of the last week always count.</p>
       <div className="prow"><PixelButton onClick={() => play(x => openAll(x, streaksOf(get()), d, Date.now()))}>Open {v.rewards.length} chests</PixelButton><PixelButton onClick={() => play(x => spend(x, d, Date.now()))}>Spend for me</PixelButton><PixelButton onClick={() => play(x => ({ ...x, race: undefined }))}>Create hero again</PixelButton><PixelButton onClick={() => play(toSwap)}>Free race swap</PixelButton><PixelButton main onClick={() => play(x => maxed(x, d, Date.now()))}>Max everything</PixelButton></div></Part>

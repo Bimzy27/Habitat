@@ -31,7 +31,7 @@ import { joinLooks, looked } from './wardrobe'
 import { firstOath, joinOath, oathOf } from './oath'
 import { canMarch, firstMarch, joinMarch, stepsOf } from './march'
 import { canSet, type Setting } from './jewels'
-import { awayBy, feedAll, joinPets, palOf, petsOf, treatsOf } from './pets'
+import { awayBy, canFeed, joinPets, palOf, petsOf, treatsOf } from './pets'
 import { bountyAt, firstHunt, hunted, huntPush, joinHunt } from './spoils'
 import { bossesBefore, fallsBefore, fight, health, isBoss, lasts, mustHave, place, type Pace } from './waves'
 import { allowed, alone, feathersBy, isFull, isOpen, timeToGo, keptByDays, keptOf, OTHERS, paceOf, reached, startWave } from './chapters'
@@ -270,7 +270,7 @@ const craftsOf = (f: Facts): Record<TradeId, number> => ({ mine: strikesOf(f), w
 function readyOf(g: Game, f: Facts, ascend: number, rate: number): Record<string, boolean> {
   return {
     gear: !kitsIn(g.worn).some(k => k.n >= 6) && !sameOutfit(bestOutfit(f), g.worn) /* a set worn for what it does is a choice, so nothing nags about it */ || Object.values(g.worn).some(id => id && upgrade(g, id) !== g), talents: unsigned(g, f.level).length > 0 || pointsLeft(g, f.level) > 0 && Object.keys(TALENT).some(id => canLearn(g, id, f.level)),
-    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), keep: canAny(g), dungeons: keysOf(f) > 0 || !!g.delve?.on, march: canMarch(f), oath: !!g.oath && (oathOf(f, rate)?.can ?? Object.keys(g.oath.done).length < 3), artifact: isOpen(g, 'artifact') && (!g.artifact || (artOf(f)?.left ?? 0) > 0), rivals: !!duelOf(g, f.day)?.ready, weekly: freshSigil(g), pets: feedAll(f) !== g || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), spells: isOpen(g, 'spells') && spellsOf(f).some(s => s.can || !s.rune && !!s.runes?.some(r => r.can)), feathers: timeToGo(g, (f.effort - g.from) / T.fullDay) && ascend > 0 || canGrow(g)
+    train: TRACKS.some(t => train(g, t.id) !== g), trades: tradeAll(g, f) !== g || Object.values(craftsOf(f)).some(Boolean) || TRADES.some(t => canSet(g, t.id)), keep: canAny(g), dungeons: keysOf(f) > 0 || !!g.delve?.on, march: canMarch(f), oath: !!g.oath && (oathOf(f, rate)?.can ?? Object.keys(g.oath.done).length < 3), artifact: isOpen(g, 'artifact') && (!g.artifact || (artOf(f)?.left ?? 0) > 0), rivals: !!duelOf(g, f.day)?.ready, weekly: freshSigil(g), pets: canFeed(f) || Object.values(g.pets?.own ?? {}).some(x => !x.met) || Object.keys(g.pets?.own ?? {}).some(id => canSet(g, `pet-${id}` as Setting)), study: isOpen(g, 'study') && TOPICS.some(t => study(g, t.id, 0) !== g), spells: isOpen(g, 'spells') && spellsOf(f).some(s => s.can || !s.rune && !!s.runes?.some(r => r.can)), feathers: timeToGo(g, (f.effort - g.from) / T.fullDay) && ascend > 0 || canGrow(g)
   }
 }
 /** What is worth a gold mark on its tile: something new, or something only he can decide. Chores are none of it, because making camp does them all (camp.ts). */

@@ -94,6 +94,8 @@ export const treatsOf = ({ g, effort }: Pick<Known, 'g' | 'effort'>) => g.pets ?
 export function feed(k: Known & { level: number }, id: PetId): Game { const v = petOf(k, id); return !v.found || v.full || v.wait || treatsOf(k) < 1 ? k.g : change(k.g, id, { fed: own(k.g, id)!.fed + 1 }) }
 /** Treats for one pet until it reaches its next level, or until there are none left. */
 export function feedUp(k: Known & { level: number }, id: PetId): Game { const from = petOf(k, id).level; let { g } = k; for (let i = 0; i < 500; i++) { const x = { ...k, g }, n = petOf(x, id).level > from ? g : feed(x, id); if (n === g) break; g = n } return g }
+/** Whether feedAll would do anything. Asked every second, so it looks for one pet and feeds nobody. */
+export const canFeed = (k: Known & { level: number }) => treatsOf(k) >= 1 && petsOf(k).some(p => p.found && !p.full && !p.wait)
 /** Gives them all away, always to the one that needs least for its next level. */
 export function feedAll(k: Known & { level: number }): Game {
   let { g } = k; for (let i = 0; i < 1000; i++) { const x = { ...k, g }, v = petsOf(x).filter(p => p.found && !p.full && !p.wait).sort((a, b) => a.need - a.into - (b.need - b.into))[0], n = v ? feed(x, v.pet.id) : g; if (n === g) break; g = n }

@@ -129,7 +129,7 @@ export function App() {
   if (!s.onboarded) return <><Welcome s={s} onHero={s.game.race || skip ? undefined : () => setMaking(true)} /><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`, calm = isCalm(s) && !game
   return <div className="app" key={day}>
-    {desk ? <Side s={s} at={at.tab} game={game} go={go} /> : <nav className={STORE ? 'three' : undefined} aria-label={tr('Main')}><img className="brand" src="./logo.png" alt="Streakbound" />
+    {desk ? <Side s={s} at={at.tab} game={game} go={go} /> : <nav className={STORE ? 'three' : undefined} aria-label={tr('Main')}><img className="brand" src="./logo.webp" alt="Streakbound" />
       <button className="side" aria-current={!game && at.tab !== 'settings' ? 'page' : undefined} onClick={() => go('home')}><Token name="tab-habits" />{tr('Habits')}</button>
       <button className="side" aria-current={game && at.tab !== 'store' ? 'page' : undefined} onClick={() => go('hero')}><Token name="tab-hero" />{tr('Game')}<Safe quiet><GameDot s={s} /></Safe></button>
       {STORE && <button className="side" aria-current={at.tab === 'store' ? 'page' : undefined} onClick={() => go('store')}><Token name="tab-store" />{tr('Store@shop')}</button>}

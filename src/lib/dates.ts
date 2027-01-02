@@ -10,9 +10,12 @@ export const weekday = (k: DateKey) => (toDate(k).getDay() + 6) % 7 // Monday = 
 export const weekStart = (k: DateKey) => addDays(k, -weekday(k))
 export const range = (from: DateKey, to: DateKey) => {
   const out: DateKey[] = []
-  for (let k = from; k <= to; k = addDays(k, 1)) out.push(k)
+  for (let k = from; k <= to; k = after(k)) out.push(k)
   return out
 }
+// The game walks over every day of a hero many times a second, so the day after each one is looked up and not worked out again.
+const NEXT = new Map<DateKey, DateKey>()
+const after = (k: DateKey) => { let n = NEXT.get(k); if (!n) { if (NEXT.size > 5000) NEXT.clear(); NEXT.set(k, n = addDays(k, 1)) } return n }
 export const lastDays = (n: number, end = today()) => range(addDays(end, 1 - n), end)
 export const midnight = (k: DateKey) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) }
 export const fmt = (k: DateKey, o: Intl.DateTimeFormatOptions) => toDate(k).toLocaleDateString(locale, o)

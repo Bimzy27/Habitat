@@ -41,7 +41,7 @@ const toPlay = () => !isPhone && !LAB && !/iPhone|iPad|iPod/.test(navigator.user
 function Hello({ hero, onNext }: { hero: boolean; onNext: () => void }) {
   const account = useAccount(), [enter, setEnter] = useState(false), [away, setAway] = useState(false)
   return <main className="welcome hello">
-    <div className="key"><img src="./logo.png" alt="Streakbound" /><img src={key} alt="" /><LanguagePick quiet /></div>
+    <div className="key"><img src="./logo.webp" alt="Streakbound" /><img src={key} alt="" /><LanguagePick quiet /></div>
     <div className="say"><h1>{tr('Your habits power your hero')}</h1><p>{tr('Keep your habits and your hero fights on. Every one you finish pushes your hero further.')}</p>
       <Invited />
       <button className="btn solid full" onClick={() => inside() ? setAway(true) : onNext()}>{hero ? tr('Create your hero') : tr('Set up my habits')}</button>

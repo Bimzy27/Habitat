@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ascend, blankGame, reconcile } from './game'
 import { gather, powerOf } from './layers'
 import { CHASED, HUNTED, LEFT_BY, STARTER } from './items'
-import { chaseAll, chasedOf, finished, GIFTS, SETS } from './chase'
-import { joinFinds, QUESTS, questOf, seek, seekOn, veiled } from './quests'
+import { chaseAll, chasedOf, finished, GIFTS, SETS, wholeSets } from './chase'
+import { gives, joinFinds, QUESTS, questOf, seek, seekOn, veiled } from './quests'
 import { weekOf } from './dungeon'
 import { captainsOf, FORTRESSES, mapOf } from './march'
 import { TROPHIES } from './rivals'
@@ -53,8 +53,10 @@ describe('chased items outside the professions', () => {
     let g = hero({ run: { wave: 10, part: 0 } }); for (let i = 0; i < 3; i++) { g = look({ ...g, run: { ...g.run, down: true } }); g = look(g); g = look({ ...g, run: { ...g.run, down: false } }) } expect(got(g)).toEqual([]); expect(got(look({ ...g, run: { wave: 11, part: 0 } }))).toEqual(['of-dented'])
     const on = (h: number) => new Date(2026, 11, 20, h).getTime(), pull = (x: Game, h: number, d = 0) => look({ ...x, water: { ...x.water!, spent: x.water!.spent + 1 } }, none, on(h) + d * 86400e3); let w = look(hero({ water: { from: 0, spent: 3, log: {} } }), none, on(6)); w = pull(w, 6); expect(got(pull(w, 12))).toEqual([]); expect(got(pull(w, 18, 1))).toEqual([]); expect(got(pull(w, 18))).toEqual(['st-tides'])
   })
-  it('a finished set helps what is there already, never Power, and two devices lose nothing', () => {
-    const g = hero(), all = chaseAll(g, true), p = (x: Game) => powerOf(gather(x, D)).power; expect(finished(all, 'plume')).toBe(T.quests.gift); expect(finished(g, 'plume')).toBe(0); expect(finished({ finds: { 'ha-sky': 1 } }, 'plume')).toBe(0); expect(gift(all, 'pals')).toBe(T.quests.gift); expect(p(all)).toBe(p(g)); expect(Object.keys(GIFTS)).toHaveLength(9)
+  it('a finished set helps for good, worn or not, a little with all attributes and more in its own part of the game, and two devices lose nothing', () => {
+    const g = hero({ dig: { from: 0, spent: 0, floor: 4, open: 0, stones: {} }, grove: { trees: [], heart: 0, totems: {}, felled: 0 }, water: { from: 0, spent: 0, log: {} } }), all = chaseAll(g, true), p = (x: Game) => powerOf(gather(x, D)).power; expect(finished(all, 'plume')).toBe(.05); expect(finished(g, 'plume')).toBe(0); expect(finished({ finds: { 'ha-sky': 1 } }, 'plume')).toBe(0); expect(gift(all, 'pals')).toBe(.1); expect(wholeSets(all)).toEqual(Object.keys(SETS)); expect(wholeSets(g)).toEqual([]); expect(new Set(Object.values(GIFTS).map(([k]) => k)).size).toBe(12)
+    for (const set of wholeSets(all)) { expect(gives(set).every(Boolean), set).toBe(true); expect(gift(all, GIFTS[set][0]), set).toBe(GIFTS[set][1]) }
+    expect(all.worn).toEqual(g.worn); expect(p(all) / p(g)).toBeGreaterThan(1.1); expect(p(all) / p(g)).toBeLessThan(1.5)
     const a = { ...g, finds: { 'ha-sky': 5 }, hints: { weeks: 2, week: 20261214 } }, b = { ...g, finds: { 'ha-sky': 3, 'wr-link': 4 }, hints: { weeks: 3, week: 20261221 } }; expect(joinFinds(a, b)).toEqual({ finds: { 'ha-sky': 3, 'wr-link': 4 }, hints: { weeks: 3, week: 20261221 } }); expect(reconcile(a, b).finds).toEqual({ 'ha-sky': 3, 'wr-link': 4 })
     expect(chasedOf(seekOn(g)).size).toBe(9); expect(ascend({ ...all, climb: 1 }, D, []).finds).toEqual(all.finds)
   })

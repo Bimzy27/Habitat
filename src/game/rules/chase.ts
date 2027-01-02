@@ -1,10 +1,11 @@
 import type { Dig, Game, Grove, Item, Water } from './types'
+import type { Gift } from './tree'
 import { type ChaseId, CHASED, HUNTED } from './items'
 import { TUNING as T } from './tuning'
 import { tr } from '../../lib/words'
 
 /**
- * Items that are chased, asked for by the owner: no chest holds them, and every set is found by playing one part of the game in its own way. They are looks for the wardrobe.
+ * Items that are chased, asked for by the owner: no chest holds them, and every set is found by playing one part of the game in its own way. They can be worn (kits.ts) and are looks for the wardrobe, and a whole set helps for good (GIFTS).
  * Mining: now and then a floor hides a piece of the next one, which the numbers lead to, and a piece that was left behind waits on the floor below. Woodcutting: he picks one, lets trees grow
  * ancient and carves it. Fishing: perfect pulls, or any pull at dawn and dusk, until a chest comes up. How the sets of the other parts of the game are found stands in quests.ts. All of it comes from effort, nothing can be missed for good, and nothing is saved but what was done.
  */
@@ -15,13 +16,17 @@ export const SETS: Record<ChaseId, { name: string; about: string }> = {
   streak: { name: tr('Neverbreak'), about: tr('Forged one day at a time.') }, march: { name: tr('Wallbreaker'), about: tr('It used to be somebody’s wall.') }, rivals: { name: tr('Won in a duel'), about: tr('They still ask for it back.') },
   feathers: { name: tr('Skyrisen'), about: tr('You let go of the top and kept this.') }, weekly: { name: tr('Cloaks'), about: tr('Sewn from weeks that went well.') }, secret: { name: tr('Secrets'), about: tr('Nobody told you. You found out.') }
 }
-/** What a finished set gives for good, always to something that is there already and never Power. */
-export const GIFTS: Partial<Record<ChaseId, 'work' | 'hunter' | 'delve' | 'pals' | 'after' | 'boots' | 'plume'>> = { mine: 'work', wood: 'work', fish: 'work', hunt: 'hunter', delve: 'delve', pets: 'pals', streak: 'after', march: 'boots', feathers: 'plume' }
+/** What a finished set gives for good besides the attributes, worn or not, asked for by the owner: every set something from its own part of the game. */
+export const GIFTS = T.quests.gifts as unknown as Record<ChaseId, [gift: Gift, n: number]>
 type Found = Partial<Pick<Game, 'dig' | 'grove' | 'water' | 'finds'>>
 const whole = (g: Found, set: ChaseId) => set === 'mine' ? (g.dig?.pieces ?? 0) >= PIECES : set === 'wood' ? (g.grove?.cut?.length ?? 0) >= CHASED.wood.length : set === 'fish' ? (g.water?.deep ?? 0) >= DEEPEST : !!g.finds && CHASED[set].every(i => g.finds![i.id])
-/** What the sets he finished give of one kind, for gift() in tree.ts. */
-const GIVEN = new Set<string>(Object.values(GIFTS))
-export const finished = (g: Found, k: string) => { if (!GIVEN.has(k)) return 0; let n = 0; for (const set in GIFTS) if (GIFTS[set as ChaseId] === k && whole(g, set as ChaseId)) n += T.quests.gift; return n }
+const GIVEN = new Map<string, ChaseId[]>(); for (const set of Object.keys(GIFTS) as ChaseId[]) GIVEN.set(GIFTS[set][0], [...GIVEN.get(GIFTS[set][0]) ?? [], set])
+/** The sets he has found every item of. */
+export const wholeSets = (g: Found) => (Object.keys(GIFTS) as ChaseId[]).filter(set => whole(g, set))
+/** What they give of one kind, for gift() in tree.ts. */
+export const finished = (g: Found, k: string) => (GIVEN.get(k) ?? []).reduce((n, set) => whole(g, set) ? n + GIFTS[set][1] : n, 0)
+/** What they add to all attributes. */
+export const wholeBoost = (g: Found) => wholeSets(g).length * T.quests.all
 /** Which chase an item belongs to, and its place in it. */
 export const chaseOf = (id: string): { set: ChaseId; n: number } | null => { for (const set in CHASED) { const n = CHASED[set as ChaseId].findIndex(i => i.id === id); if (n >= 0) return { set: set as ChaseId, n } } return null }
 

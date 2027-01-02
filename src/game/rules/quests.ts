@@ -1,6 +1,7 @@
 import type { Game, Streak } from './types'
-import { CHASED, HUNTED, LEFT_BY, STARTER } from './items'
-import { chasedOf, chaseOf, isTurn } from './chase'
+import { type ChaseId, CHASED, HUNTED, LEFT_BY, STARTER } from './items'
+import { chasedOf, chaseOf, GIFTS, isTurn } from './chase'
+import { says } from './tree'
 import { told, vowsKept } from './chapters'
 import { DOORS, weekOf } from './dungeon'
 import type { Facts } from './layers'
@@ -20,9 +21,11 @@ import { num, pct, tr } from '../../lib/words'
 /**
  * How the other chased items are found (chase.ts has those of the professions). Each goes by something that is counted anyway: a rank in the bestiary, a run behind a door, a level of a pet,
  * a streak, a fortress, a duel, an ascension, a sigil. Twelve are secret and give only a riddle. seek() looks a moment after anything changed and writes down what was reached (finds), so nothing is
- * lost with a streak or a habit. hints holds the little that secrets have to remember between two looks. All of them are looks, never Power.
+ * lost with a streak or a habit. hints holds the little that secrets have to remember between two looks. 
  */
 const Q = T.quests
+/** What a finished set gives for good, in words. */
+export const gives = (set: ChaseId) => [tr('+{p} all attributes', { p: pct(Q.all) }), says(...GIFTS[set])]
 export interface Seeker { f: Facts; streaks: () => Streak[] }
 export interface Quest { says: string; way: (k: Seeker) => Goal; /** Only a riddle until it is found. */ riddle?: string; /** A pet that has to be found before anything is told. */ pet?: PetId }
 const upTo = (n: number, of: number): Goal => ({ n: Math.max(0, Math.min(n, of)), of }), yes = (b: boolean) => upTo(+b, 1), hint = (g: Game, k: string) => g.hints?.[k] ?? 0

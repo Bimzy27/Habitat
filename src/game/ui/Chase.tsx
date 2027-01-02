@@ -4,12 +4,11 @@ import type { Go, Tab } from '../../App'
 import { Gives } from '../../components/Hint'
 import { burst, party } from '../../components/juice'
 import { Sheet } from '../../components/ui'
-import { agedLeft, aim, canCut, chasedOf, chaseOf, chestsUp, cut, GIFTS, nearTo, RECIPES, SETS } from '../rules/chase'
+import { agedLeft, aim, canCut, chasedOf, chaseOf, chestsUp, cut, nearTo, RECIPES, SETS } from '../rules/chase'
 import { isOpen } from '../rules/chapters'
 import { gather } from '../rules/layers'
-import { questOf, type Seeker, veiled } from '../rules/quests'
+import { gives, questOf, type Seeker, veiled } from '../rules/quests'
 import { streaksOf } from '../rules/signals'
-import { says } from '../rules/tree'
 import { HabitIcon } from '../../components/ui'
 import { get } from '../../lib/store'
 import { today } from '../../lib/dates'
@@ -27,7 +26,7 @@ import { equip, play, useArt } from './useGame'
 import { takeOff, wear, wearSet } from '../rules/game'
 import { KITS } from '../rules/kits'
 import { sfx, soon } from '../../lib/sound'
-import { locale, pct, tr } from '../../lib/words'
+import { locale, tr } from '../../lib/words'
 import './chase.css'
 
 const C = TUNING.chase, at = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(locale, { hour: 'numeric' }), HOURS = C.fish.hours.map(([a, b]) => `${at(a)} – ${at(b)}`)
@@ -56,8 +55,6 @@ const PAGE: Record<Exclude<ChaseId, TradeId>, [icon: string, name: string, front
 const crafted = (set: ChaseId): set is TradeId => set in TRADE
 /** What the rules need to know how far one is. Streaks are only worked out when something asks for them. */
 const seeker = (g: Game): Seeker => { let l: ReturnType<typeof streaksOf> | null = null; return { f: gather(g, today()), streaks: () => l ??= streaksOf(get()) } }
-/** What a finished set gives. */
-const gives = (set: ChaseId) => { const k = GIFTS[set], n = TUNING.quests.gift; return !k ? '' : k === 'hunter' ? tr('Realm enemies leave {p} more spoils', { p: pct(n) }) : says(k, n) }
 /** What is still missing for one of them. */
 function Needs({ g, item }: { g: Game; item: Item }) {
   const { set, n } = chaseOf(item.id)!, has = chasedOf(g).has(item.id), before = CHASED[set][n - 1], q = questOf(seeker(g), item.id)
@@ -113,12 +110,12 @@ function GoThere({ g, set, go }: { g: Game; set: ChaseId; go: Go }) {
 }
 /** One set: how its items are found, the way there, all of them, and what the whole set gives. */
 function OneSet({ g, set, go, show }: { g: Game; set: ChaseId; go: Go; show: (i: Item) => void }) {
-  const has = chasedOf(g), list = CHASED[set], n = list.filter(i => has.has(i.id)).length, k = useMemo(() => seeker(g), [g]), gift = gives(set)
+  const has = chasedOf(g), list = CHASED[set], n = list.filter(i => has.has(i.id)).length, k = useMemo(() => seeker(g), [g])
   return <div className="chase" id={`set-${set}`}>
     <Gives list={HOW[set]()} />
     <div className="twelve">{list.map(i => { const got = has.has(i.id), q = questOf(k, i.id), part = q ? q.riddle ? 0 : q.goal.n / q.goal.of : nearTo(g, i.id), dark = veiled(g, i.id), ready = canCut(g, i.id); return <button key={i.id} className={got ? 'has' : ready ? 'ready' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color, ['--part' as string]: part }} aria-label={dark ? tr('Still a secret') : got ? i.name : ready ? `${i.name}, ${tr('Carve it')}` : tr('{what}, not found yet', { what: i.name })} onClick={() => show(i)}>{dark ? <b className="c-dark" aria-hidden>?</b> : <ItemIcon id={i.id} size={46} hidden={!got} />}{got && seenAt(g, slotsFor(i)[0]) === i.id && <Check size={16} strokeWidth={4} aria-hidden />}{!got && part > 0 && <i aria-hidden />}{g.grove?.aim === i.id && <em aria-hidden><ItemIcon id="heartwood" size={18} /></em>}</button> })}</div>
+    <div className={'itip kitcard whole' + (n === list.length ? ' on' : '')}><h3>{n === list.length && <Check size={20} strokeWidth={4} aria-hidden />}{tr('Whole set')}<span>{n}/{list.length}</span></h3>{gives(set).map(x => <p key={x} className={n === list.length ? 'green' : ''}>{x}</p>)}<p className="dim">{n === list.length ? tr('Yours for good, worn or not') : tr('For good, worn or not, once you have found all {n}', { n: list.length })}</p></div>
     {KITS.filter(x => x.set === set).map(x => { const mine = x.items.filter(id => has.has(id)).length, next = mine >= x.tiers[0].at ? wearSet(g, x, today()) : g; return <div className="itip kitcard" key={x.id}><KitSteps g={g} kit={x} />{next !== g && <PixelButton onClick={() => equip(y => wearSet(y, x, today()))}>{tr('Wear the set')}</PixelButton>}</div> })}
-    {gift && <p className={'c-whole' + (n === list.length ? ' on' : '')}>{n === list.length && <Check size={20} strokeWidth={4} aria-hidden />}{tr('All {n} found: {what}', { n: list.length, what: gift })}</p>}
     {set !== 'secret' && <div className="prow"><GoThere g={g} set={set} go={go} /></div>}
   </div>
 }
@@ -130,7 +127,7 @@ export function ItemSets({ g, v, motion, go, children }: { g: Game; v: View; mot
   const one = at && <OneSet key={at} g={g} set={at} go={go} show={f.show} />
   // The sheet stands outside of the list, or it would take on the look of a row.
   return <><div className="sets" ref={ref}><ul className="rows shelves">{children}{(Object.keys(CHASED) as ChaseId[]).map(set => { const list = CHASED[set], n = list.filter(i => has.has(i.id)).length, on = at === set, ready = set === 'wood' && !!g.grove?.aim && canCut(g, g.grove.aim)
-    return <li key={set} className={on ? 'on' : ''}><button aria-expanded={on} aria-controls={on ? `set-${set}` : undefined} onClick={() => pick(set)}><ItemIcon id={crafted(set) ? list[10].id : PAGE[set][2]} size={42} /><span className="wide"><b>{SETS[set].name} {set !== 'secret' && <em>{set === 'streak' ? PAGE.streak[1] : WAY[set][1]}</em>}</b><Bar kind="xp" value={n} max={list.length} label={SETS[set].name} /></span>{ready && <i className="ping" role="img" aria-label={tr('Something is ready')} />}<small>{n}/{list.length}</small><ChevronDown size={20} aria-hidden /></button>{on && !desk && one}</li> })}</ul>
+    return <li key={set} className={on ? 'on' : ''}><button aria-expanded={on} aria-controls={on ? `set-${set}` : undefined} onClick={() => pick(set)}><ItemIcon id={crafted(set) ? list[10].id : PAGE[set][2]} size={42} /><span className="wide"><b>{SETS[set].name} {set !== 'secret' && <em>{set === 'streak' ? PAGE.streak[1] : WAY[set][1]}</em>}</b><Bar kind="xp" value={n} max={list.length} label={SETS[set].name} /></span>{ready && <i className="ping" role="img" aria-label={tr('Something is ready')} />}{n === list.length && <Check className="done" size={22} strokeWidth={4} aria-hidden />}<small>{n}/{list.length}</small><ChevronDown size={20} aria-hidden /></button>{on && !desk && one}</li> })}</ul>
     {desk && at && <section className="panel one-set"><h2>{SETS[at].name}</h2>{one}</section>}</div>
     {f.item && <ChaseSheet g={g} v={v} item={f.item} motion={motion} fresh={f.fresh} go={go} onClose={() => f.show(null)} />}</>
 }

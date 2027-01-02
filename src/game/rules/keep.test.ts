@@ -24,7 +24,9 @@ describe('the stronghold', () => {
   })
   it('gives no Power and takes no gold, but for the beacon', () => {
     const g = hero(5e6), b = buildAll(g), v = view(g, [], DAY), w = view({ ...b, trades: g.trades }, [], DAY); expect(partsOf(b)).toBe(PARTS); expect(b.gold).toBe(g.gold); expect([w.power, w.rate, w.secs, w.bossPower]).toEqual([v.power, v.rate, v.secs, v.bossPower])
-    const lit = build(b, 'beacon', 1000); expect(builtOf(lit, 'beacon')).toBe(1); expect(lit.gold).toBe(g.gold - fuel(1000)); expect(nextOf(lit, BEACON)!.fish).toBeGreaterThan(nextOf(b, BEACON)!.fish!)
+    const lit = build(b, 'beacon', 1000); expect(builtOf(lit, 'beacon')).toBe(1); expect(lit.gold).toBe(g.gold - fuel(1000)); const due = (x: typeof b) => Object.entries(nextOf(x, BEACON)!)
+    expect(due(b)).toHaveLength(1); expect(stock(lit, due(b)[0][0] as 'mine')).toBe(stock(b, due(b)[0][0] as 'mine') - due(b)[0][1]!)
+    for (const t of ['mine', 'wood', 'fish'] as const) { const only = { ...b, trades: { ...b.trades, [t]: hero(5e7).trades[t] } }; expect(Object.keys(nextOf(only, BEACON)!)).toEqual([t]); expect(nextOf({ ...only, keep: { w: { ...b.keep!.w, beacon: 1 } } }, BEACON)![t]).toBeGreaterThan(nextOf(only, BEACON)![t]!) }
     expect(canBuild({ ...b, gold: 0 }, BEACON, 1000)).toBe(false); expect(buildAll(b)).toBe(b)
   })
   it('lets its people do the day only for who wants it, and only once something lives there', () => {

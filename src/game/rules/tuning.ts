@@ -60,14 +60,14 @@ export const TUNING = {
   duel: { hold: 3600, secs: 60, falls: 45 },
   // Later laps through the realms (laps.ts). hoard: gold of every fifth wave. tough and bounty: how much longer a boss takes, and the gold for it. push: how much further habits push.
   // days: three days each month with something different (days.ts). Gold for bosses that are a little tougher.
-  // The stronghold (keep.ts). Each step about five times the last, so the first stand within days and the last after about four months. beacon: of each goods, `more` of that again for each level, and hours of gold.
+  // The stronghold (keep.ts). Each step about five times the last, so the first stand within days and the last after about four months. beacon: of the one goods there is most of, `more` times that for each level, and hours of gold.
   keep: {
     works: {
       keep: [{ mine: 2000, wood: 2000 }, { mine: 250_000, wood: 150_000 }], lamp: [{ fish: 300 }, { fish: 1500 }, { fish: 8000 }, { fish: 40_000 }, { fish: 120_000 }], tree: [{ wood: 500 }, { wood: 3000 }, { wood: 15_000 }, { wood: 80_000 }, { wood: 250_000 }],
       wall: [{ mine: 1000 }, { mine: 6000 }, { mine: 30_000 }, { mine: 150_000 }, { mine: 500_000 }], tower: [{ mine: 4000, wood: 2000 }, { mine: 25_000, wood: 12_000 }, { mine: 120_000, wood: 50_000 }, { mine: 400_000, wood: 150_000 }], gate: [{ mine: 10_000, wood: 5000 }, { mine: 200_000, wood: 80_000 }],
       smoke: [{ fish: 3000, wood: 3000 }, { fish: 60_000, wood: 60_000 }], mill: [{ wood: 8000 }, { wood: 200_000 }], statue: [{ mine: 60_000 }, { mine: 700_000 }]
     } as Record<'keep' | 'wall' | 'gate' | 'tower' | 'mill' | 'smoke' | 'tree' | 'statue' | 'lamp', { mine?: number; wood?: number; fish?: number }[]>,
-    beacon: { mine: 300_000, wood: 100_000, fish: 60_000 }, more: 0.5, hours: 6
+    beacon: { mine: 300_000, wood: 100_000, fish: 60_000 }, more: 1.5, hours: 6
   },
   laps: { hoard: 5, tough: 1.6, bounty: 5, push: 0.2 }, days: { gold: 2, tough: 1.4 },
   surgeHours: 12, // a full day of habits also pushes him this far ahead on the spot

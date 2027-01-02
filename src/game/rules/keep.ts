@@ -10,7 +10,7 @@ import { tr } from '../../lib/words'
 /**
  * The stronghold, asked for by the owner on 2 Jan 2027: a hill that begins with a camp and ends as a castle, built from goods that would only pile up.
  * It gives no Power and nothing waits for it. Only what is spare can be built with: what the next upgrades of gear, halls and dishes cost stays in the store.
- * The beacon never ends, and it is the one thing here that takes gold as well. Saved are only the levels.
+ * The beacon never ends, burns whichever goods there is most of, and is the one thing here that takes gold as well. Saved are only the levels.
  */
 export type WorkId = 'keep' | 'wall' | 'gate' | 'tower' | 'mill' | 'smoke' | 'tree' | 'statue' | 'lamp' | 'beacon'
 export interface Work { id: WorkId; name: string; costs: Mats[] }
@@ -23,8 +23,12 @@ export const PARTS = WORKS.reduce((n, w) => n + w.costs.length, 0)
 
 export const builtOf = (g: Game, id: WorkId) => g.keep?.w[id] ?? 0
 export const partsOf = (g: Game) => WORKS.reduce((n, w) => n + Math.min(w.costs.length, builtOf(g, w.id)), 0)
-/** What the next step takes, or null when it is finished. */
-export const nextOf = (g: Game, w: Work): Mats | null => w.id === 'beacon' ? Object.fromEntries(Object.entries(T.keep.beacon).map(([k, n]) => [k, Math.round(n * (1 + builtOf(g, 'beacon') * T.keep.more))])) : w.costs[builtOf(g, w.id)] ?? null
+/** What the next step takes, or null when it is finished. The beacon burns whichever goods there is most of for its price, so nobody who is short of one is stuck with the others. */
+export function nextOf(g: Game, w: Work): Mats | null {
+  if (w.id !== 'beacon') return w.costs[builtOf(g, w.id)] ?? null
+  const has = spareOf(g), price = T.keep.beacon, t = TRADES.map(x => x.id).reduce((a, b) => has[b] / price[b] > has[a] / price[a] ? b : a)
+  return { [t]: Math.round(price[t] * T.keep.more ** builtOf(g, 'beacon')) }
+}
 /** Gold for the beacon, as hours of what the fight brings at the moment. */
 export const fuel = (rate: number) => Math.round(rate * T.keep.hours)
 

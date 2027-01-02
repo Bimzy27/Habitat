@@ -24,7 +24,7 @@ export class Trove {
   stop() { this.gone = true; cancelAnimationFrame(this.id); for (const c of [this.cv, ...this.pics.values()]) c.width = c.height = 0; this.pics.clear() }
   /** The size of the screen, and where the chest stands: the middle of its foot and its width. It glides there. */
   place(w: number, h: number, x: number, y: number, size: number) {
-    const d = Math.min(1.75, fine()), W = Math.round(w * d), H = Math.round(h * d); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H }
+    const d = Math.min(1.75, fine(), Math.sqrt(32e5 / (w * h || 1))), W = Math.round(w * d), H = Math.round(h * d); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H }
     this.w = w; this.h = h; this.d = d; this.to = { x, y, w: Math.max(60, size), a: size < 70 ? 0 : 1 }; if (!this.set || this.still) { this.at = { ...this.to }; this.set = true } if (this.still) this.draw()
   }
   /** Where the light comes out, in pixels of the screen. */

@@ -38,6 +38,7 @@
   .deskbar ul { display: grid; gap: 1px; } .deskbar .line { position: relative; width: 100%; min-height: 31px; padding: 0 8px 0 9px; display: flex; align-items: center; gap: 10px; text-align: left; color: #dfe5fb; font: 500 .9375rem/1.1 'Figtree Variable', sans-serif; border-radius: var(--cut-s); corner-shape: bevel; }
   :root:not([data-side='game']) .deskbar .line { min-height: 42px; font-size: 1rem; }
   .deskbar .line > i:first-child { flex: none; width: 26px; height: 26px; display: grid; place-items: center; } .deskbar .line > i:first-child :is(canvas, img, .porthole) { width: 26px !important; height: 26px !important; opacity: 1; filter: none; padding: 0; background: none; object-fit: contain; }
+  :root:not([data-side='game']) .deskbar .line > i:first-child, :root:not([data-side='game']) .deskbar .line > i:first-child > * { width: 30px !important; height: 30px !important; }
   .deskbar .line > span { flex: 1; min-width: 0; } .deskbar .line[aria-current] { color: #fff; font-weight: 700; background: var(--leather); box-shadow: inset 4px 0 0 var(--brass); }
   .deskbar .line em { min-width: 21px; height: 20px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--cut-s); corner-shape: bevel; background: rgb(255 255 255 / .1); color: #dfe6ff; font: 600 .75rem/1 var(--head); } .deskbar .line em.gold { background: #ffc83c; color: #2a1608; }
   .deskbar .line .ping { position: relative; inset: auto; flex: none; margin-right: 5px; width: 10px; height: 10px; }
@@ -97,6 +98,7 @@
   .trove footer { grid-area: side; align-self: center; margin: 0; padding: 22px; gap: 16px; background: linear-gradient(118deg, transparent 58%, rgb(255 255 255 / .05) 58%), linear-gradient(rgb(12 13 24 / .5), rgb(12 13 24 / .5)), var(--g-panel); border-radius: var(--cut); corner-shape: bevel; box-shadow: var(--forged); }
   .trove .wearer { grid-template-columns: minmax(0, 1fr); padding: 0 16px 16px; justify-items: center; gap: 0; text-align: center; } .trove .wearer canvas { width: 100%; height: clamp(150px, calc(32 * var(--vh)), 340px); } .trove .wearer > div { width: 100%; } .trove .wearer p { font-size: 1.375rem; }
   .trove .prow { width: 100%; display: grid; grid-auto-flow: row; gap: 9px; justify-items: stretch; } .trove .prow .pbtn { width: 100%; } .trove .many { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } .trove.long .rays { display: none; }
+  .app .panel:is(.daily, .found) { justify-items: center; text-align: center; }
   /* The other moments that take the whole window: what is seen and what is said stand together in its middle. */
   .delve.is-choose .far[data-world] { opacity: .8; filter: brightness(.7); }
   /* The last fight of a dungeon fills the window. What is said about it lies on top, and what it brought stands beside the one who won. */
@@ -105,7 +107,7 @@
   .moment .in { max-width: 760px; justify-content: center; } .moment header { position: absolute; z-index: 3; inset: calc(4 * var(--vh)) 0 auto; display: block; } .moment .stand { flex: none; padding: calc(8 * var(--vh)) 0 calc(9 * var(--vh)); } .moment .perch { width: min(calc(var(--size) * 1.4), calc(44 * var(--vh))); } .unlock .perch { width: min(260px, calc(32 * var(--vh))); } .moment p { font-size: 1.1875rem; } .moment .prow { padding-top: 24px; } .moment .pbtn { flex: 0 1 260px; }
   .offers { gap: 24px; align-content: center; } .story blockquote { font-size: 1.5rem; }
   .lab-dock.lab-dock { right: auto; left: 128px; bottom: 11px; min-height: 32px; font-size: .875rem; }
-  .donning > canvas { width: min(80%, 860px); height: min(84%, 800px); }
+  .donning > canvas { width: min(90%, 1100px); height: min(92%, 880px); -webkit-mask: radial-gradient(closest-side, #000 84%, transparent); mask: radial-gradient(closest-side, #000 84%, transparent); }
 
   /* ---- what opens over a page is a window in its middle */
   .sheet { max-width: 600px; max-height: min(calc(86 * var(--vh)), 860px); border-bottom: 0; } .sheet[open] { animation: popin .16s ease-out; } .sheet-in { max-height: min(calc(86 * var(--vh)), 860px); } .sheet::backdrop { background: rgb(5 8 24 / .62); }

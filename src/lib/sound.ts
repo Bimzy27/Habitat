@@ -141,8 +141,8 @@ function hush(secs: number) {
 }
 /** Brings in the track that should be on now. It goes on where it was left, and only the one in use is kept in memory. */
 async function tune() {
-  const t = vol.on && vol.music > 0 && ctx ? lent ?? track : null; if (playing?.t === t) return; if (!t) { hush(1.2); return }
-  const u = url('music-' + t), b = await load(u, true); if (!b || (lent ?? track) !== t || playing?.t === t || !ctx || !vol.on) return
+  const t = vol.on && vol.music > 0 && ctx && !silent ? lent ?? track : null; if (playing?.t === t) return; if (!t) { hush(1.2); return }
+  const u = url('music-' + t), b = await load(u, true); if (!b || silent || (lent ?? track) !== t || playing?.t === t || !ctx || !vol.on) return
   furnish(t); hush(1.6); for (const k of bufs.keys()) if (k !== u && Object.keys(LOOPS).some(x => url('music-' + x) === k)) bufs.delete(k)
   const s = ctx.createBufferSource(), g = ctx.createGain(), n = ctx.currentTime, off = at.get(t) ?? 0; s.buffer = b; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + LOOPS[t]; g.gain.value = 0; g.gain.setTargetAtTime(1, n, .5)
   s.connect(g).connect(duck); s.start(n, LEAD + off); playing = { t, s, g, from: n - off }
@@ -153,6 +153,10 @@ export function scene(where: typeof side, t: Track | null) { side = where; track
 let lent: Track | null = null
 /** Another track for as long as something covers the page, such as the boss of a dungeon. Give the result back to an effect. */
 export function borrow(t: Track) { lent = t; void tune(); return () => { lent = null; void tune() } }
+
+let silent = false
+/** No music at all for as long as something brings its own, such as the film of the opening. Give the result back to an effect. */
+export function silence() { silent = true; void tune(); return () => { silent = false; void tune() } }
 
 // ---- on and off
 function level() { if (!ctx) return; const n = ctx.currentTime; for (const k of ['music', 'fx', 'ui'] as const) bus[k].gain.setTargetAtTime(curve(vol[k], k), n, .03); master.gain.setTargetAtTime(vol.on ? 1 : 0, n, .03) }

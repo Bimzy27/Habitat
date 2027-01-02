@@ -57,3 +57,5 @@ html[data-big] {
 [data-big] .small-thing > div { grid-template-columns: minmax(0, 1fr); }
 /* The weekly challenge: the four steps of a sigil two by two. */
 [data-big] .ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } [data-big] .rungs li { grid-template-columns: 42px minmax(0, 1fr); } [data-big] .rungs svg { grid-column: 2; }
+/* The opening: words half as large again at most, or they hide what they speak of. */
+:root[data-big] .opening .line { font-size: calc(1.75rem * 1.4 / var(--big)); } :root[data-big] .opening .plate b { font-size: calc(2.125rem * 1.25 / var(--big)); } :root[data-big] .opening .vigor b { margin-left: 12px; font-size: calc(1.25rem * 1.25 / var(--big)); } :root[data-big] .opening .skip { font-size: calc(1rem * 1.5 / var(--big)); }

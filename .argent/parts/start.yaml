@@ -7,6 +7,11 @@ steps:
   - when: { visible: { text: { equals: Create your hero } } }
     steps:
       - tap: { text: { equals: Create your hero } }
+      # Since 3 January 2027 a film plays before the hero is created. Older versions go straight there.
+      - await: { visible: { text: { matches: 'Skip the opening|Create a human' } }, timeout: 45000 }
+      - when: { visible: { text: { equals: Skip the opening } } }
+        steps:
+          - tap: { text: { equals: Skip the opening } }
       - await: { visible: { text: { equals: Create a human } }, timeout: 45000 }
       - tap: { text: { equals: Create a human } }
       - await: { visible: { text: { matches: 'Locked once you begin|Ready to fight' } }, timeout: 45000 }

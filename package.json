@@ -16,6 +16,7 @@
     "store": "node tools/store.mjs",
     "trailer": "node tools/trailer.mjs",
     "press": "node tools/press.mjs",
+    "pace": "node tools/pace.mjs",
     "art": "node tools/art.mjs",
     "db": "bash tools/db.sh",
     "bots": "node tools/bots.mjs",

@@ -33,7 +33,7 @@ function GameLines({ s, at, go }: { s: State; at: Tab; go: Go }) {
 /** The way around on a desktop: both sides of the app at the top, and every page of the one that is open under it, so nothing is more than a click away. */
 export function Side({ s, at, game, go }: { s: State; at: Tab; game: boolean; go: Go }) {
   const news = useFriends().asking.length
-  return <nav className="deskbar" aria-label={tr('Main')}><img className="brand" src="./logo.png" alt="Streakbound" />
+  return <nav className="deskbar" aria-label={tr('Main')}><img className="brand" src="./logo.webp" alt="Streakbound" />
     <div className="both">
       <button className="side" aria-current={!game ? 'page' : undefined} aria-keyshortcuts="h" onClick={() => go('home')}><Token name="tab-habits" />{tr('Habits')}<Key>H</Key></button>
       <button className="side" aria-current={game ? 'page' : undefined} aria-keyshortcuts="g" onClick={() => go('hero')}><Token name="tab-hero" />{tr('Game')}<Key>G</Key><Safe quiet><GameDot s={s} /></Safe></button></div>

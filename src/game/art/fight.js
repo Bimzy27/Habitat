@@ -69,7 +69,7 @@ class Fight extends Fx {
   // weak: what this wave is weak to, as the rules say (rules/stances.ts). Whoever comes next is, and he changes his weapon for them (arm).
   on(wave, part, boss, lost, weak, name, brisk) {
     this.brisk = brisk; this.weak = weak; if (weak && !this.arm) this.arm = weak; const was = this.stage; this.stage = { wave, part, boss, lost, name }; if (was) artifactWave(this, wave, was.wave); const b = this.E.find(e => e.boss && !e.guest && !e.doomed); if (b) b.name ||= was?.boss ? was.name : name // whoever falls keeps its name, although the next wave has another
-    if (!was) { if (boss) { this.E = []; this.spawn(this.hx + 190) } return }
+    if (!was) { if (boss || this.app && weak && WEAK[this.E[0]?.k] !== weak) { this.E = []; this.spawn(this.hx + (boss ? 190 : 150)) } return }
     if (b && lost && !was.lost && !this.calm) return this.fall()
     if (b && wave < was.wave) { this.E = this.E.filter(e => !e.boss); return this.spawn() }
     if (this.fallen) return

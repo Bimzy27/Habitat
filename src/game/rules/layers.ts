@@ -40,19 +40,28 @@ export const bestWave = (g: Game) => Math.max(g.run.wave, ...g.tops)
 /** How much more his relics count for, by a vow and the skill tree. */
 export const charmed = (g: Game) => (sworn(g, 'giants') ? T.vows.giants.relics : 1) * (1 + gift(g, 'relics'))
 
-export function gather(g: Game, day: DateKey): Facts {
-  const relics: Record<string, number> = {}
-  for (const l of Object.values(g.loot)) if (l.relic) relics[l.relic] = (relics[l.relic] ?? 0) + 1
+/** What the days of a hero add up to, until one day. */
+interface Walk { xp: number; flame: number; effort: number; active: number; points: Record<Kind, number> }
+// The fight is worked out every second and asks for this dozens of times, while the days only change when a habit does. So each list of days keeps its sums, and nobody may change a list that was read.
+const WALKS = new WeakMap<Game['days'], Map<string, Walk>>()
+function walk(g: Game, day: DateKey, quills: number): Walk {
+  const key = `${g.start}/${day}/${quills}`; let all = WALKS.get(g.days); const was = all?.get(key); if (was) return was
   let xp = 0, flame = 0, effort = 0, active = 0
   const points = Object.fromEntries(Object.keys(KINDS).map(k => [k, 0])) as Record<Kind, number>
   if (g.start) for (const d of range(g.start, day)) {
     const x = g.days[d], e = x?.e ?? 0
     // The boost is the momentum the day began with, so the first habit of the day already counts for more.
-    xp += Math.round(e * (1 + flame * T.flame.perDay + (relics.quill ?? 0) * .04)); effort += e
+    xp += Math.round(e * (1 + flame * T.flame.perDay + quills * .04)); effort += e
     for (const k in x?.k) points[k as Kind] += (x!.k![k as Kind] ?? 0) / T.fullDay * T.mastery.perDay
     if (e) active++
     if (d !== day) flame = e ? Math.min(T.flame.max, flame + 1) : x?.r ? flame : Math.max(0, flame - T.flame.lose)
   }
+  const w = { xp, flame, effort, active, points }; if (!all) WALKS.set(g.days, all = new Map()); if (all.size > 20) all.clear(); all.set(key, w); return w
+}
+export function gather(g: Game, day: DateKey): Facts {
+  const relics: Record<string, number> = {}
+  for (const l of Object.values(g.loot)) if (l.relic) relics[l.relic] = (relics[l.relic] ?? 0) + 1
+  const { xp, flame, effort, active, points } = walk(g, day, relics.quill ?? 0)
   let level = 1, into = xp
   while (into >= T.xpToNext(level)) into -= T.xpToNext(level++)
   const mastery = Object.fromEntries(Object.entries(points).map(([k, p]) => { let n = 0; while (p >= T.mastery.step * (n + 1)) p -= T.mastery.step * ++n; return [k, { level: n, into: p, need: T.mastery.step * (n + 1) }] })) as Facts['mastery']
@@ -124,8 +133,11 @@ function raised<X extends { power: number; boss: number }>(f: Facts, d: Record<S
 /** power: the mean of the three stances, which is the one number shown. might and bosses: what he has in each, which is what the waves go by. */
 export interface Strength { power: number; might: Record<StanceId, number>; bosses: Record<StanceId, number>; surge: number; gold: number; stances: Record<StanceId, { power: number; boss: number; sheet: Sheet }>; sheet: Sheet }
 export function powerOf(f: Facts): Strength { const t = totalOf(f), d = sums(f, t), { surge, gold } = t.melee.mods; return { power: meanPower(d), might: each(s => d[s.id].power), bosses: each(s => d[s.id].boss), stances: d, sheet: d[weakAt(f.g.run.wave)].sheet, surge, gold } }
-/** Each system with how much stronger it makes him, for the board. */
-export const layersOf = (f: Facts, power: number): LayerView[] => LAYERS.map(l => ({ id: l.id, name: l.name, open: isOpen(f.g, l.id), opens: l.opens, mult: isOpen(f.g, l.id) && l.id !== 'level' ? power / Math.max(1, meanPower(sums(f, totalOf(f, l.id), l.id))) : 1 }))
+/** Each system with how much stronger it makes him, for the board. That takes his whole Power once more for each of them, so it is only worked out where somebody looks at it, and not with every second of the fight. */
+export const layersOf = (f: Facts, power: number): LayerView[] => LAYERS.map(l => {
+  const open = isOpen(f.g, l.id); let known: number | undefined
+  return { id: l.id, name: l.name, open, opens: l.opens, get mult() { return known ??= open && l.id !== 'level' ? power / Math.max(1, meanPower(sums(f, totalOf(f, l.id), l.id))) : 1 } }
+})
 
 /** Power in any outfit, quickly: everything but the gear is only worked out once. skip: 'artifact' for what it is without the artifact weapon. */
 export function fitting(f: Facts, skip?: string): (worn: Game['worn']) => number {

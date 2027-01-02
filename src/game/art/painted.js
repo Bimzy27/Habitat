@@ -5,7 +5,7 @@
 import { TAU, GY, mix, clamp, near, BEAST } from './util.js'
 import { ART } from './gear.js'
 import { REALMS } from './realms.js'
-import { Figure, LAIR, REST, RIVALS, SETS } from './figure.js'
+import { Figure, LAIR, REST, RIVALS, SETS, WEAK } from './figure.js'
 import { ITEM } from '../rules/items.ts'
 import { build, Rig, ORDER } from './rig.js'
 import T from './pieces.json'
@@ -141,7 +141,8 @@ export function rivalGear(side, kind, realm) {
 const beast = (k, boss, realm) => boss ? i => `boss${realm}-${i}` : i => `${k}-${i}@${realm}`, POSES = [0, 1, 2, 3, 4, 5]
 /** The pictures of everyone who lives in a realm. Soldiers are put together from pieces, like the hero. */
 export const foePieces = (side, k, boss, realm) => boss || !RIVALS[side][k] ? POSES.map(beast(k, boss, realm)) : heroPieces(...rivalGear(side, k, realm))
-export const lairPieces = (side, realm, boss) => [...new Set(LAIR[realm].waves.flat())].flatMap(k => k === 'boss' ? boss ? foePieces(side, k, true, realm) : [] : foePieces(side, k, false, realm))
+/** weak: only those who are weak to this stance. */
+export const lairPieces = (side, realm, boss, weak) => [...new Set(LAIR[realm].waves.filter(w => w[0] === 'boss' || !weak || WEAK[w[0]] === weak).flat())].flatMap(k => k === 'boss' ? boss ? foePieces(side, k, true, realm) : [] : foePieces(side, k, false, realm))
 
 /** The poses only a fight up close has (duel.js): 6 winds up, 7 swings, 8 is through, 9 is hit, 10 is beaten, 11 roars. */
 export const duelPieces = realm => [4, 5, 6, 7, 8, 9, 10, 11].map(i => `boss${realm}-${i}`)

@@ -24,6 +24,16 @@ export const painting = picture
 export const wash = (b, how, colour, al = 1) => { const c = canvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: THRIFT.soft }); for (let i = 0; i < 6; i++) g.drawImage(b, 0, 0) /* again and again, or whatever is half clear takes on the colour itself and shines */; g.globalCompositeOperation = how; g.globalAlpha = al; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return c }
 // How much of a realm's colour its monsters take on. Fire is at home in Cinder, so there it keeps its own.
 const TINT = { wolf: .42, spider: .5, bat: .45, skeleton: .22, ghost: .4, golem: .34, elemental: .85 }
+/* Who lives in Dawnwood was painted in the green of the forest and could not be told from it. Here the green turns into bark, bone and dry moss, and what glows into amber. For each: the hue it turns to, how much of its strength and light is left, and the hue and light from which on it glows. */
+const DRY = { stag: [26, .62, 1.12, 100, .78], hornet: [40, .42, 1.12, 80, .6], stump: [34, .85, 1.05, 100, .75], boss0: [38, .5, 1.18, 90, .78] }
+const dried = (b, [hue, s1, v1, below, from]) => {
+  const c = canvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); const D = g.getImageData(0, 0, c.width, c.height), d = D.data
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], G = d[i + 1], l = d[i + 2], v = Math.max(r, G), m = Math.min(r, l), e = v - m; if (d[i + 3] < 8 || G < l || e < 4 || r > G * 1.1) continue; const h = v === r ? 60 * (G - l) / e : 60 * ((l - r) / e + 2), s = e / v, w = Math.min(1, Math.max(0, (h - 54) / 10)) * Math.min(1, Math.max(0, (175 - h) / 10)) * Math.min(1, s / .12); if (!w) continue
+    const glow = h < below && s > .7 && v > from * 255, H = (glow ? 44 : hue) / 60, S = glow ? s * .92 : s * s1, V = Math.min(255, v * (glow ? 1.05 : v1)), a = V * (1 - S); d[i] += (V - r) * w; d[i + 1] += (a + (V - a) * H - G) * w; d[i + 2] += (a - l) * w
+  }
+  g.putImageData(D, 0, 0); return c
+}
 const FAR = [[/^(human|dwarf|elf)-/, '#ecd6d2'], [/^(thorn|mino|mouse)2?-/, '#dccac6'], [/^hollow2?-/, '#d2cebc'], [/^(orc|goblin)-/, '#ccd6b8'], [/^darkelf-/, '#cfc4e2'], [/./, '#a9a6c4']]
 /** The painter keeps the pieces at half their size. They are painted several times larger than the fight shows them, so it looks the same, and four times as many fit.
  * soft: whoever draws here does it without the graphics chip, so pieces that are coloured in must not live on it either. Fetching them back is slow. */
@@ -33,7 +43,7 @@ const fetched = async n => {
   const r = await fetch(new URL(url, import.meta.url)); if (!r.ok) throw Error(n + ' ' + r.status); return createImageBitmap(await r.blob())
 }
 const load = async name => {
-  const [n, realm] = name.split('@'); let c = await fetched(n)
+  const [n, realm] = name.split('@'); let c = await fetched(n); const dry = DRY[n.split('-')[0]]; if (dry) { const b = c; c = dried(b, dry); b.close() }
   if (realm) { const k = n.split('-')[0], al = k === 'elemental' && realm === '5' ? 0 : TINT[k]; if (al) { const b = c; c = wash(b, 'color', BEAST[REALMS[realm].id][0], al); b.close() } }
   if (THRIFT.on && T[n].w) { const b = c; c = canvas(Math.ceil(b.width / 2), Math.ceil(b.height / 2)); const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, c.width, c.height); b.close() }
   got.set(name, c); bytes += size(c)

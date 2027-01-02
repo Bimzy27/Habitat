@@ -1,0 +1,28 @@
+/* One habit on a page of its own, and how all of them are going (Trends). What a day was has a shape as well as a colour. */
+.habit-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .habit-page > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+.top > .blob { width: 50px; height: 50px; margin-right: 8px; flex: none; border-radius: 14px; } .top h1 { overflow-wrap: anywhere; } .top > .blob ~ * h1, .top > .blob ~ h1 { font-size: 1.5rem; }
+.months .cell { align-items: center; gap: 3px; min-height: 58px; position: relative; }
+.daysign { width: 26px; height: 26px; display: grid; place-items: center; flex: none; border-radius: 8px; color: var(--deep-ink-2); }
+.daysign.kept { background: var(--c); color: #0b1a2e; } .daysign.missed { color: var(--deep-ink-2); } .daysign.slip { border: 2px solid currentColor; border-radius: 50%; }
+.daysign.skip, .daysign.rest, .daysign.shield { background: var(--deep-chip); color: var(--deep-ink); } .daysign.rest { border-radius: 50%; } .daysign.open { border: 2px dashed var(--c); }
+.noted { position: absolute; top: 6px; right: calc(50% - 17px); width: 6px; height: 6px; border-radius: 50%; background: var(--sun, #ffd45c); }
+.daysigns { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px 6px 0; } .daysigns li { display: flex; align-items: center; gap: 7px; font-size: .875rem; color: var(--deep-ink); } .daysigns .daysign { width: 22px; height: 22px; } .daysigns svg { width: 13px; height: 13px; }
+.hstats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; margin: 0; }
+.hstat { display: grid; align-content: start; gap: 2px; padding: 12px 14px; background: var(--surface); border: 2px solid var(--rim); border-radius: 16px; } .hstat dt { font-size: .875rem; color: var(--ink-2); } .hstat dd { margin: 0; display: grid; gap: 2px; } .hstat b { font: 700 1.5rem/1.15 var(--head); overflow-wrap: anywhere; } .hstat small { font-size: .875rem; color: var(--ink-2); }
+.hstat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.pctbar { display: block; height: 8px; margin-top: 6px; background: var(--sunk); border-radius: 2px; overflow: hidden; } .pctbar > i { display: block; height: 100%; background: var(--ink-c, var(--accent)); }
+.daynotes ul { display: grid; } .daynotes li + li { border-top: 1px solid var(--line); } .daynotes button { width: 100%; min-height: 44px; padding: 8px 0; display: grid; gap: 2px; text-align: left; } .daynotes b { font-size: .875rem; color: var(--ink-2); font-weight: 600; } .daynotes span { overflow-wrap: anywhere; }
+
+.meters { display: grid; gap: 14px; } .meter-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: baseline; } .meter-row b { font: 700 1.0625rem var(--head); } .meter-row .pctbar { grid-column: 1 / -1; height: 12px; } .meter-row.past .pctbar > i { background: var(--base); } .meter-row.past :is(span, b) { color: var(--ink-2); }
+.going { display: grid; } .going li + li { border-top: 1px solid var(--line); } .going button { width: 100%; min-height: 54px; padding: 8px 0; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; text-align: left; } .going span { font-weight: 600; overflow-wrap: anywhere; } .going b { font: 700 1.0625rem var(--head); } .going .pctbar { grid-column: 2 / -1; margin-top: 4px; }
+
+/* On the rows of Today and Your habits. */
+.habit > .more { width: 30px; min-height: 44px; margin: 0 -6px 0 -4px; display: grid; place-items: center; flex: none; color: var(--ink-2); } .answer ~ .more { margin-left: auto; }
+/* The arrow keeps its edge of the row, so large letters push a button to the next line and never the arrow. */
+@media (max-width: 999px) { .habit:has(> .more) { position: relative; padding-right: 32px; } .habit > .more { position: absolute; right: 0; top: 0; bottom: 0; margin: 0 -6px 0 0; } .habit:has(> .more) > .undo { margin-left: auto; } }
+ .answer { display: flex; flex-wrap: wrap; gap: 6px; } .held { display: grid; gap: 10px; }
+.hcard { position: relative; } .hinfo h2 button { font: inherit; color: inherit; text-align: left; overflow-wrap: anywhere; } .hinfo h2 button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; } .hcard .hacts { position: relative; z-index: 1; }
+.leave { display: grid; gap: 4px; margin-top: -8px; } .leave .check { min-height: 44px; font-weight: 500; } .ways .pick button { display: grid; place-items: center; } .ways .pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .two-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; align-items: end; }
+
+@media (min-width: 1000px) { .today-page .reached + .habits .habit:nth-child(-n + 9)::before { display: none; } .app .habit-page { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 22px; align-items: start; } .habit-page .months .cell { min-height: 74px; } .habit-page .daysign { width: 32px; height: 32px; } .habit-page .daysigns .daysign { width: 22px; height: 22px; } }
+html[data-big] { .hstats, .two-fields { grid-template-columns: minmax(0, 1fr); } .habit-form .month-days { grid-template-columns: repeat(5, minmax(0, 1fr)); } .months .num { font-size: calc(1.1rem / var(--big)); } .top > .blob { display: none; } }

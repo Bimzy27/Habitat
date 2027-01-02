@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowDown, ChevronsRight, Lock } from 'lucide-react'
+import { ArrowDown, ChevronsRight } from 'lucide-react'
 import type { State } from '../../lib/types'
 import type { Go } from '../../App'
 import { today } from '../../lib/dates'
@@ -22,8 +22,8 @@ import { gemsOf } from '../rules/purse'
 import { raceOf } from '../rules/races'
 import { STAT } from '../rules/stats'
 import { TRADES } from '../rules/trades'
-import { bestFor, canLearn, forget, inPath, learn, learnAll, PATHS, rank, ROW, spent, TALENT } from '../rules/talents'
-import { stanceOf } from '../rules/artifact'
+import { Cap, Talents } from './Talents'
+import { signLevel } from '../rules/signature'
 import { TUNING } from '../rules/tuning'
 import type { Game, Kind, Slot, View } from '../rules/types'
 import { Bar, Chest, Coin, Count, Gem, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RealmArt, tint } from './bits'
@@ -62,7 +62,7 @@ import { newFinds, Trades } from './Trades'
 import { isNew, visit } from '../rules/unlocks'
 import { remember } from './news'
 import { Spells, Stances, StanceTip } from './Stances'
-import type { StanceId } from '../rules/stances'
+import { STANCES, type StanceId } from '../rules/stances'
 import { equip, play, useArt, useToday } from './useGame'
 import { inFull, list, num, pct, short, tr } from '../../lib/words'
 
@@ -90,6 +90,7 @@ export function PowerTip({ v }: { v: View }) {
 }
 export const LevelTip = ({ v }: { v: View }) => <><Gives list={[
   { art: <ItemIcon id="tal-star" size={44} />, big: '+1', small: tr('talent point') }, { art: <ItemIcon id="layer-train" size={44} />, big: num(TUNING.cap.train(v.level + 1)), small: tr('trainer limit') }, { art: <ItemIcon id="layer-gear" size={44} />, big: `+${TUNING.cap.forge(v.level + 1)}`, small: tr('gear upgrade limit') }]} />
+  {STANCES.filter(x => signLevel(x.id) === v.level + 1).map(x => <Tag key={x.id} art="star">{tr('Signature move: {stance}', { stance: x.name })}</Tag>)}
   <Tag art="tab-habits">{tr('{n} XP to go, from habits only', { n: v.need - v.into })}</Tag></>
 export const RestedTip = ({ v }: { v: View }) => <><p className="what">{tr('Fills up each day you do habits, and makes you stronger')}</p><Pips kind="teal" n={v.flame} of={TUNING.flame.max} label={tr('Momentum, {n} of {max}', { n: v.flame, max: TUNING.flame.max })} />
   <div className="plusminus"><b className="up">{tr('Day with a habit +1')}</b><b className="down">{tr('Missed day −{n}', { n: TUNING.flame.lose })}</b></div><div className="plusminus"><b>{tr('+{p} XP', { p: pct(v.flame * TUNING.flame.perDay) })}</b><b>{tr('+{p} attributes', { p: pct(v.flame * TUNING.spirit.perFlame) })}</b></div></>
@@ -135,20 +136,6 @@ function Gear({ s, g, v, go }: PageProps) {
     {bag && <Bag s={s} g={g} v={v} now={0} go={go} onClose={() => setBag(false)} />}
   </>
 }
-/** A tree for each stance, tier under tier. What a talent does stands below the trees, and stays in sight on a phone while they scroll. */
-function Talents({ g, v }: PageProps) {
-  const [id, setId] = useState(PATHS.find(p => p.id === v.stance)!.talents[0].id), t = TALENT[id], n = rank(g, id), short = t.tier * ROW - inPath(g, t.path), on = t.after && !rank(g, t.after) ? TALENT[t.after].name : '', best = bestFor(t), own = PATHS.find(p => p.id === stanceOf(g)), again = own ? learnAll(forget(g), v.level) : g, gain = own && !v.points && inPath(g, own) < inPath(again, own) ? trying(again, today())(g.worn) - v.power : 0
-  return <>
-    <Cap art="star" from={tr('Level {n}', { n: v.level })} to={tr('{n} point to spend|{n} points to spend', { n: v.points })} />
-    {own && <p className="tuned"><ItemIcon id={`stance-${own.id}`} size={30} />{tr('Each point in {stance} also makes your artifact weapon stronger', { stance: own.stance.name })}</p>}
-    <div className="talents">{PATHS.map(p => { const has = inPath(g, p); return <section key={p.id}><h3><ItemIcon id={`stance-${p.id}`} size={30} />{p.stance.name}<em>{has}</em></h3>
-      {[0, 1, 2].map(k => { const wait = k * ROW - has; return <div key={k} className={wait > 0 ? 'shut' : ''}>{wait > 0 && <small><Lock size={13} />{tr('{n} more', { n: wait })}</small>}{p.talents.filter(x => x.tier === k).map(x => { const r = rank(g, x.id), can = canLearn(g, x.id, v.level); return <button key={x.id} className={(r ? 'has' : '') + (can ? ' can' : '') + (r >= x.max ? ' full' : '') + (x.id === t.after || x.after === id ? ' kin' : '')} aria-pressed={id === x.id} onClick={() => setId(x.id)} aria-label={`${x.name}, ${tr('{n} of {max}', { n: r, max: x.max })}`}><ItemIcon id={x.art} size={40} /><i>{r}/{x.max}</i></button> })}</div> })}</section> })}</div>
-    <div className="panel lab talent"><header><ItemIcon id={t.art} size={48} /><div><b>{t.name}</b><small>{t.path.stance.name} · {tr('{n} of {max}', { n, max: t.max })}</small></div><PixelButton main spark disabled={!canLearn(g, id, v.level)} onClick={() => play(x => learn(x, id, v.level))}>{tr('Learn')}</PixelButton></header>
-      {n > 0 && <p>{t.says(n)}</p>}{n < t.max && <p className="green">{n ? tr('Next: {what}', { what: t.says(n + 1) }) : t.says(1)}</p>}{short > 0 ? <p className="dim">{tr('Opens after {n} more in {path}', { n: short, path: t.path.stance.name })}</p> : on ? <p className="dim">{tr('Builds on {name}', { name: on })}</p> : best && <p className="dim">{best === 'crowd' ? tr('Best against many at once') : tr('Best in long fights')}</p>}</div>
-    {(v.points > 1 || spent(g) > 0) && <div className="prow">{v.points > 1 && <PixelButton spark onClick={() => play(x => learnAll(x, v.level))}>{tr('Spend all for me')}</PixelButton>}{gain > 0 && <PixelButton main spark onClick={() => play(x => learnAll(forget(x), v.level))}>{tr('{stance} first', { stance: own!.stance.name })} +{num(gain)}</PixelButton>}{spent(g) > 0 && <PixelButton onClick={() => play(forget)}>{tr('Reset, free')}</PixelButton>}</div>}</>
-}
-/** Habits raise the level, the level raises the limit. Said with two pictures. */
-const Cap = ({ art, from, to }: { art: string; from: string; to: string }) => <p className="cap"><span className="teal"><HabitIcon name={art} size={24} />{from}</span><ChevronsRight size={20} /><span>{to}</span></p>
 /** What the trainer teaches, and below it what he will teach later, each with its wave. */
 function Train({ g, v }: PageProps) {
   const cap = capOf(g, 'train'), later = TRACKS.filter(t => !teaches(g, t)), says = (t: Drill, n: number) => t.attrs ? `+${pct(n)} ${list(t.attrs.map(a => STAT[a]))}` : gives(t.gives!, n)

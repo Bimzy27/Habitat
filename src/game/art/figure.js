@@ -118,4 +118,6 @@ class Figure {
   turner(p) { const g = this.g, z = this.Z.rig.z || 1; return () => { if (p.rot) { g.translate(...p.mid); g.rotate(p.rot); g.translate(-p.mid[0], -p.mid[1]) } g.translate(p.x, p.base); g.scale((2 - p.sy) * z, p.sy * z); g.translate(-p.x, -p.base) } }
   shadow(x, r) { this.g.drawImage(SHADE.c ||= shade(), x - r * 1.15, GY + 3 - r * .2, r * 2.3, r * .4) }
 }
+/** How high the middle of it is. Bosses are all painted about 96 tall, whatever their kind. */
+export const midOf = e => e.boss ? 50 * e.big : FOE[e.k].h * e.s
 export { TIERS, FOE, LAIR, WEAK, SETS, RIVALS, REST, RUN, STANCE, Figure }

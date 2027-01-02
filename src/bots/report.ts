@@ -3,6 +3,7 @@ import { hangs, TOPIC, TOPICS } from '../game/rules/workshop'
 import type { DateKey, State } from '../lib/types'
 import { addDays, keyOf, range } from '../lib/dates'
 import { isDone, isDue, streakOf } from '../lib/streaks'
+import { isGoal } from '../lib/rhythm'
 import type { DayLine } from '../game/rules/dayline'
 import { effortOf, view } from '../game/rules/game'
 import { deedsOn } from '../game/rules/signals'
@@ -21,7 +22,8 @@ import { petOf, PETS } from '../game/rules/pets'
 import { FORMS } from '../game/rules/evolve'
 import { RUNES } from '../game/rules/runes'
 import { SPELLS } from '../game/rules/spells'
-import { ARMS } from '../game/rules/stances'
+import { ARMS, STANCES } from '../game/rules/stances'
+import { signOf } from '../game/rules/signature'
 import { teaches, TRACKS } from '../game/rules/drills'
 import { ITEM } from '../game/rules/items'
 import { TUNING as T } from '../game/rules/tuning'
@@ -34,11 +36,11 @@ export interface Check { state: 'ok' | 'look' | 'early'; name: string; says: str
 
 const num = (n: number) => n < 1e5 ? Math.round(n).toLocaleString('en') : new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n), pct = (n: number) => `${Math.round(n * 100)}%`, times = (n: number) => `${n >= 10 ? num(n) : n.toFixed(1)}x`
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / (l.length || 1), rank = (n: number) => T.ranks[n]?.[0] ?? '?'
-/** The share of planned habits that got done, up to yesterday. Weekly goals count by finished week. */
+/** The share of planned habits that got done, up to yesterday. Goals of so many times count by finished week or month. */
 export function keptOf({ s }: Pick<Played, 's'>, today: DateKey): number {
   if (!s.game.start) return 0; let due = 0, done = 0
   for (const h of s.habits) {
-    if (h.schedule.type === 'weekly') { const n = Math.floor(range(s.game.start, addDays(today, -1)).length / 7) * h.schedule.times; due += n; done += Math.min(n, range(s.game.start, addDays(today, -1)).filter(d => isDone(s, h, d)).length) }
+    if (isGoal(h.schedule)) { const n = Math.floor(range(s.game.start, addDays(today, -1)).length / (h.schedule.type === 'weekly' ? 7 : 30)) * h.schedule.times; due += n; done += Math.min(n, range(s.game.start, addDays(today, -1)).filter(d => isDone(s, h, d)).length) }
     else for (const d of range(s.game.start, addDays(today, -1))) if (isDue(h, d)) { due++; if (isDone(s, h, d)) done++ }
   }
   return due ? done / due : 0
@@ -63,6 +65,7 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   pair('Doing nothing gets you little', 'idle', 'perfect', (x, y, n) => [x.wave / y.wave < .3, `On day ${n}, ${by.idle.bot.name} is at wave ${num(x.wave)} without a single habit, ${pct(x.wave / y.wave)} of the best. Wanted: under 30%.`])
   pair('The number of habits does not decide', 'one', 'eight', (x, y, n) => [x.level / y.level > .7 && x.level / y.level < 1.3, `On day ${n}, one habit gives level ${x.level} and eight give level ${y.level}. Wanted: within 30%.`])
   pair('A weekly goal is worth keeping', 'gym-only', 'half', (x, y, n) => [x.level >= y.level * .7, `On day ${n}, three gym visits a week (all kept) give level ${x.level}. Half of five habits gives level ${y.level}. Wanted: at least 70% of that.`])
+  pair('Rarer habits and leaving something out count too', 'rhythms', 'one', (x, y, n) => [x.level >= y.level * .7 && x.level <= y.level * 1.3, `On day ${n}, no cigarettes, every third day and four times a month give level ${x.level}. One daily habit gives level ${y.level}. Wanted: within 30%.`])
   pair('Setting out again pays, but is not a must', 'perfect-climber', 'perfect', (x, y, n) => [x.wave / y.wave >= (n < 30 ? 1 : 1.05) && x.wave / y.wave <= 1.4, `On day ${n}, with the same habits, setting out again gets ${pct(x.wave / y.wave)} as far (wave ${num(x.wave)} against ${num(y.wave)}) with ${times(x.power / y.power)} the power. Wanted: 105 to 140% of the way, so it pays but nobody has to.`], [60, 45, 30, 21, 14])
   pair('Upgrades matter, but not too much', 'casual-gear', 'steady', (x, y, n) => [x.wave / y.wave > .38, `On day ${n}, wearing the best without any upgrades, and never setting out again, reaches wave ${num(x.wave)} against ${num(y.wave)}: ${pct(x.wave / y.wave)}. Wanted: over 38%.`])
 
@@ -111,6 +114,8 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   // The bestiary: a rank every day or two at first, the top of it only after a long time, and spoils from more than one realm.
   if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, r = Object.values(g.runes ?? {}).reduce((a, x) => a + x.all.length, 0), most = SPELLS.length * RUNES.length; add('Spells take on elements', n < 45 ? null : r >= 1 && r < most * .8, `${s.bot.name} has learned ${r} of ${most} elements in ${n} days. Wanted: the first within 45 days, and most of them still ahead: a bot gives each spell one, a person may collect them.`) }
   if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, r = g.hunt ? ranksOf(g) : 0, seen = FOES.filter((_, i) => foundIn(g, i) > 0).length; add('The bestiary fills up slowly', n < 14 ? null : r >= Math.min(12, n / 5) && (n > 150 || r < RANKS * .8) && (n < 45 || seen >= 3), `${s.bot.name} has ${r} of ${RANKS} ranks after ${n} days, with spoils from ${seen} realms. Wanted: one every five days at least up to 12, spoils from three realms after 45 days, and not nearly all of them before five months.`) }
+
+  if (s) { const g = s.s.game, n = s.lines.at(-1)?.n ?? 0, mine = STANCES.map(x => signOf(g, x.id)), v = view(g, [], today); add('Every stance has a signature move', n < 21 ? null : mine.every(Boolean), `${s.bot.name}, level ${v.level}, has ${mine.filter(Boolean).length} of 3 after ${n} days: ${mine.map(m => m?.name ?? 'none').join(', ')}. Wanted: all three within three weeks, and none of them gives Power.`) }
 
   // Three stances and their spells: a found weapon in each within two weeks, stars after a few weeks, and never everything at once.
   if (s) { const n = s.lines.at(-1)?.n ?? 0, v = view(s.s.game, [], today), arms = ARMS.filter(a => ITEM[s.s.game.worn[a] ?? '']?.rarity !== 'poor').length, known = v.spells.filter(x => x.known), stars = known.reduce((a, x) => a + x.stars, 0), p = Object.values(v.stances).map(x => x.power), most = 2.5 * (1 + T.artifact.own * Math.min(1, (v.artifact?.level ?? 0) / T.artifact.tree)) * (1 + lent(s.s.game, 'own')) /* an artifact weapon is meant to lift its own stance by that much */; add('Every stance grows', n < 14 ? null : arms === 3 && known.length >= 5 && (n < 30 || stars >= known.length) && (n > 120 || stars < 90) && Math.max(...p) / Math.min(...p) < most, `${s.bot.name} has ${arms} real weapons, ${known.length} of ${v.spells.length} spells with ${stars} stars and ${v.scrolls} scrolls left after ${n} days. The strongest stance has ${times(Math.max(...p) / Math.min(...p))} the power of the weakest. Wanted: three weapons and five spells in two weeks, a star for each in a month, all within ${times(most)}: a better weapon arrives in one stance before the others, and an artifact weapon makes its own stance stronger.`) }

@@ -15,7 +15,7 @@ import { TUNING as T } from './tuning'
 import { addDays } from '../../lib/dates'
 import type { Game, Streak } from './types'
 
-const D = '2026-12-20', NOW = new Date(2026, 11, 20, 12).getTime(), none = () => [] as Streak[], run = (best: number, unit: 'day' | 'week' = 'day') => () => [{ id: 'a', name: 'a', best, unit }]
+const D = '2026-12-20', NOW = new Date(2026, 11, 20, 12).getTime(), none = () => [] as Streak[], run = (best: number, unit: 'day' | 'week' = 'day') => () => [{ id: 'a', name: 'a', best, unit, per: unit === 'week' ? 7 : 1 }]
 const hero = (more: Partial<Game> = {}): Game => ({ ...blankGame(), start: '2026-06-01', at: NOW, run: { wave: 400, part: 0 }, days: { [addDays(D, -1)]: { p: 1, e: 100 }, [D]: { p: 1, e: 100 } }, worn: { ...STARTER, head: 'crown' }, ...more })
 const look = (g: Game, s = none, now = NOW) => seek(gather(g, D), s, now), got = (g: Game) => Object.keys(g.finds ?? {}), at = (g: Game, id: string, s = none) => questOf({ f: gather(g, D), streaks: s }, id)!
 

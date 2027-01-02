@@ -1,4 +1,5 @@
 import type { DateKey } from '../../lib/types'
+import type { Unit } from '../../lib/streaks'
 import type { Attr, Build, Sheet } from './stats'
 import type { StanceId } from './stances'
 import type { SpellView } from './spells'
@@ -38,24 +39,26 @@ export type Kind = 'stretch' | 'gym' | 'move' | 'food' | 'water' | 'rest' | 'foc
 /** One thing the person did, or could do, on a day. */
 export interface Deed {
   skip?: boolean // left out for the day on purpose: it pays nothing, and the others are worth no more for it
-  free?: boolean // a weekly goal that can still be reached without this day
+  free?: boolean // a weekly or monthly goal that can still be reached without this day
+  month?: true // its times are for the month
+  slip?: true // something to leave out that did not work today, and the person said so
   id: string
   name: string
   kind: Kind
   part: number // 0 to 1, never more. Going past the goal earns nothing extra.
   extra: boolean // done on a day it was not asked for, such as one of three gym days a week
-  times?: number // how many such days a week its goal has
+  times?: number // how many such days a week or a month its goal has
   small?: true // the one small thing of a new player's first visit (small.ts). No habit asked for it, so it never counts among those of the day
   week?: number // on a day with a session: how much the whole week asks for, in sessions and planned days
 }
 /** back: runs built up again after a break, in days, each with its first day and the longest one before it. */
-export interface Streak { id: string; name: string; best: number; unit: 'day' | 'week'; back?: { from: DateKey; n: number; was: number }[] }
+export interface Streak { id: string; name: string; best: number; unit: Unit; /** How many days one of its units counts for. */ per: number; back?: { from: DateKey; n: number; was: number }[] }
 
 /** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Each stance has a weapon of its own: weapon is the one for melee. */
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
 export type Worn = Partial<Record<Slot, string>>
 /** An outfit as it is drawn. oath: the Oath Weapons that cover what he really holds (lookOf in wardrobe.ts). artifact: his artifact weapon and its shape, "axe-3", and "axe-3-x" when another look lies over it, so only its aura shows. sigil: the one on his nameplate (weekly.ts), which only the leaderboard gets. Never saved with the outfit. */
-export type Look = Worn & { oath?: string; artifact?: string; sigil?: string; plate?: string; frame?: string; as?: As }
+export type Look = Worn & { oath?: string; artifact?: string; sigil?: string; plate?: string; frame?: string; bond?: string; as?: As }
 /** A man or a woman. Every people has both, and nothing but the looks follows from it. */
 export type As = 'm' | 'f'
 export type Slot = Exclude<ItemSlot, 'ring' | 'trinket'> | 'ring1' | 'ring2' | 'trinket1' | 'trinket2'
@@ -81,7 +84,7 @@ export interface Water { from: number; spent: number; log: Record<string, { n: n
 /** A chapter that is over. c: which climb, f: the feathers it brought, d: the full days of habits in it, v: its vows. */
 export interface Chapter { c: number; f: number; d: number; v: string[] }
 /** Dungeons. from: the effort from which keys are counted, spent: keys used, runs: those of the last weeks, weeks: how the ones that are over ended, s the share of the boss and w whether his side won. */
-export interface Delve { from: number; spent: number; runs: { at: number; door: number; score: number }[]; weeks?: Record<string, { s: number; w: number }> }
+export interface Delve { from: number; spent: number; runs: { at: number; door: number; score: number }[]; weeks?: Record<string, { s: number; w: number }>; /** the run he is in the middle of: which one, when it began, and what he did in each room */ on?: { n: number; at: number; door: number; steps: { i: number; w?: number }[] } }
 /** The Long March. from: the effort from which steps are counted, spent: steps used, fort: fortresses taken, way: the stop taken in each row of the map he is on, siege: days outside the walls, won: when each fortress fell. */
 export interface March { from: number; spent: number; fort: number; way: number[]; siege: number; won?: number[]; /** marches that are over on which he beat a captain */ caps?: number }
 /** The Oath Weapon. kind: the one he is forging, step: steps finished, from: the effort from which its days are counted, base and at: how often the deed had been done and what time it was when the step began, met: it has been done since. done: the finished ones with their names. hide: he shows his real weapons, from before there was a wardrobe. */
@@ -133,6 +136,7 @@ export interface Game {
   train: Record<string, number>
   study: Record<string, number>
   talents: Record<string, number>
+  sign?: Partial<Record<'melee' | 'ranged' | 'magic', { id: string; on: DateKey | '' }>> // the signature move of each stance and the day it was chosen, empty when the app chose it (signature.ts)
   lab: Lab | null
   trades: Partial<Record<TradeId, { w: number; s: number }>> // professions: work done so far, and what is in the store
   tools: Record<string, number>; halls: Record<string, number>; dishes: Record<string, number> // what gold, timber and fish were spent on

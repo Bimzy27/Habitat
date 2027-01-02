@@ -1,0 +1,1 @@
+.tryout { position: relative; height: clamp(230px, 100dvh - 560px, 340px); overflow: hidden; border-radius: var(--cut); corner-shape: bevel; background: #0b0e1c; } .tryout canvas { display: block; width: 100%; height: 100%; }

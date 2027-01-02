@@ -15,6 +15,7 @@ import { closeTopSheet, lying, toast, Toasts } from './components/ui'
 import { Home } from './screens/Home'
 import { Calendar, Trends } from './screens/Trends'
 import { Habits } from './screens/Habits'
+import { HabitPage } from './screens/Habit'
 import { Friends, FriendsKeeper } from './screens/Friends'
 import { Food } from './screens/Food'
 import { Body } from './screens/Body'
@@ -56,7 +57,7 @@ import { Music } from './game/ui/Music'
 import './desk.css'
 
 /** Habits is real life, Game is what it feeds, and the Store is the game's shop, hidden for now (lib/flags.ts). Whatever comes next is a tile on one of the two sides. */
-const HABITS = ['home', 'habits', 'food', 'body', 'calendar', 'trends', 'friends', 'settings'] as const, GAME = ['hero', 'gear', 'wardrobe', 'talents', 'spells', 'train', 'trades', 'study', 'feathers', 'dungeons', 'march', 'oath', 'artifact', 'rivals', 'weekly', 'pets', 'hunt', 'daily', 'invite', 'store', 'journey', 'relics', 'book', 'ranks', 'clans', 'stats'] as const
+const HABITS = ['home', 'habits', 'habit', 'food', 'body', 'calendar', 'trends', 'friends', 'settings'] as const, GAME = ['hero', 'gear', 'wardrobe', 'talents', 'spells', 'train', 'trades', 'study', 'feathers', 'dungeons', 'march', 'oath', 'artifact', 'rivals', 'weekly', 'pets', 'hunt', 'daily', 'invite', 'store', 'journey', 'relics', 'book', 'ranks', 'clans', 'stats'] as const
 const STORE = shown('store')
 export type Tab = (typeof HABITS)[number] | (typeof GAME)[number]
 const inGame = (t: Tab) => (GAME as readonly string[]).includes(t)
@@ -66,16 +67,18 @@ export type Go = (t: Tab, start?: string, given?: Given) => void
 
 /** In a browser its own back and forward go through the pages (lib/trail.ts). On a desktop loading again stays where one was. The address stays the same, because signing in reads it. */
 const kept = (): Tab => { const t = history.state?.tab; return !isPhone && isDesk() && [...HABITS, ...GAME].includes(t) && (t !== 'store' || STORE) ? t : 'home' }
+/** Which habit the page of one was open for, when a desktop loads it again. */
+const which = (): string | undefined => kept() === 'habit' ? history.state?.start : undefined
 const trail = new Trail({ open: lying.count, close: closeTopSheet }); lying.opened = () => trail.opened()
 
 export function App() {
   useGlints()
-  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), n: 0 })), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), [making, setMaking] = useState(false), create = (s.onboarded || making) && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
+  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), start: which(), n: 0 })), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), [making, setMaking] = useState(false), create = (s.onboarded || making) && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
   const given = useRef<Given>(undefined), go: Go = (tab, start, g) => { given.current = g; trail.go(tab, start) }, back = () => { trail.back(game && at.tab !== 'hero' ? 'hero' : 'home') }
   way.go = (tab, start) => go(tab as Tab, start); way.back = back
-  useEffect(() => trail.begin({ tab: kept(), y: 0 }, (to, returns) => {
+  useEffect(() => trail.begin({ tab: kept(), start: which(), y: 0 }, (to, returns) => {
     coming(returns); const g = given.current; given.current = undefined
-    setAt(a => ({ tab: to.tab === 'store' && !STORE ? 'home' : to.tab as Tab, start: returns ? undefined : to.start, given: g, n: a.n + 1 }))
+    setAt(a => ({ tab: to.tab === 'store' && !STORE ? 'home' : to.tab as Tab, start: returns && to.tab !== 'habit' ? undefined : to.start, given: g, n: a.n + 1 }))
     if (returns) scrollBack(to.y); else requestAnimationFrame(() => { scrollTo(0, 0); if (to.start === 'ai') document.getElementById('ai')?.scrollIntoView() })
   }), [])
   const wish = (w: Wish) => { if (w.what === 'photo') go('food', 'photo', { photo: w.with || undefined }); else if (w.what === 'voice') go('food', 'voice', { text: w.with || undefined }); else if (w.what === 'workout') go('body', 'workout'); else go(w.what === 'food' ? 'food' : 'home') }
@@ -133,6 +136,7 @@ export function App() {
       <Safe quiet><Upgrade quiet={!!at.given || !!at.start} /></Safe>
       {at.tab === 'home' && <Home s={s} go={go} />}
       {at.tab === 'habits' && <Habits key={k} s={s} go={go} start={at.start} />}
+      {at.tab === 'habit' && <HabitPage key={k} s={s} id={at.start} />}
       {at.tab === 'calendar' && <Calendar s={s} go={go} />}
       {at.tab === 'trends' && <Trends s={s} go={go} />}
       {at.tab === 'friends' && <Safe><Friends s={s} go={go} /></Safe>}

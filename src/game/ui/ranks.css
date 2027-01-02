@@ -35,3 +35,7 @@
 /* The Herald's nameplate, for who brought five friends that kept a week (rules/invite.ts): the same shape in the same colours, held by a chain of gold with teal links, and light that falls on it in hard planes. */
 .np.herald { --links: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='9'%3E%3Cpath fill='%230b0814' d='M0 0h40v9H0z'/%3E%3Cpath fill='%23ffd45c' d='M1 4.500 4 1h12l3 3.500L16 8H4z'/%3E%3Cpath fill='%23a8640f' d='M6 3.500h8v2H6z'/%3E%3Cpath fill='%2318bfae' d='M21 4.500 24 1h12l3 3.500L36 8H24z'/%3E%3Cpath fill='%230c5f62' d='M26 3.500h8v2h-8z'/%3E%3C/svg%3E"); padding: 9px 5px; background: var(--links) 50% 0 / 40px 9px repeat-x, var(--links) 50% 100% / 40px 9px repeat-x, linear-gradient(#ffe48a, #d99a1e); }
 .np.herald .in { min-height: 68px; background: linear-gradient(112deg, transparent 0 34%, rgb(255 255 255 / .1) 34% 46%, transparent 46% 52%, rgb(255 255 255 / .07) 52% 57%, transparent 57%), var(--fill); } .np.herald strong { color: #ffe48a; }
+
+/* The short lists, and what stands in for an empty one. */
+.ownweeks ul { display: grid; gap: 10px; } .ownweeks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; } .ownweeks .parts { grid-column: 1 / -1; } .ownweeks .parts .on { border-image-source: url(../../assets/ui/link-teal.webp); } .ownweeks b { font: 400 1rem/1.2 var(--pix); }
+.lonely { justify-items: center; text-align: center; } .lonely p { margin: 0; } .clanname { overflow-wrap: anywhere; } .called .joined { margin-left: -2px; }

@@ -1,6 +1,7 @@
 import type { DateKey, Habit } from '../lib/types'
 import type { RaceId } from '../game/rules/races'
 import { TEMPLATES } from '../lib/store'
+import { every, monthly } from '../lib/rhythm'
 
 /**
  * The bots: pretend players with habits of their own, who play by the real rules (play.ts). They fill the leaderboard while the game is tested,
@@ -15,6 +16,7 @@ const gym: T = { ...lift, source: { kind: 'workout', group: 'gym' } }
 const bend: T = { ...stretch, name: 'Stretch with Bend', source: { kind: 'app', packageName: 'com.bowerydigital.bend', appName: 'Bend', minMinutes: 3 } }, walk: T = { ...stroll, target: 8000, unit: 'steps', source: { kind: 'steps' } }
 const run: T = { name: 'Run', icon: 'bike', schedule: { type: 'weekly', times: 2 }, target: 1, source: { kind: 'workout', group: 'cardio' } }
 const study = own('Study', 'book', { type: 'days', days: [0, 1, 2, 3, 4] }), guitar = own('Guitar', 'book', { type: 'daily' }), pages = own('Read 20 pages', 'book', { type: 'daily' }, 20, 'pages')
+const plants = own('Water the plants', 'water', every(3, '2026-12-01')), parents = own('Call my parents', 'heart', monthly(4)), smoke: T = { ...own('No cigarettes', 'star', { type: 'daily' }), avoid: true }
 /** The same habit, ticked by hand by someone without the Android app. */
 const hand = (t: T): T => ({ ...t, source: { kind: 'manual' } })
 
@@ -65,6 +67,7 @@ export const BOTS: Bot[] = [
   { id: 'reader', name: 'Quillon', race: 'thornwood', who: 'Focus habits only', before: 14, habits: [pages, calm, guitar], keep: .9, hours: [7, 22] },
   { id: 'tinkerer', name: 'Maren', race: 'whisker', as: 'f', who: 'Makes own habits and keeps changing them', before: 30, habits: [stretch, pages, water], keep: .93, hours: [8, 13, 21], edits: [
     { on: 6, i: 0, to: bend }, { on: 10, i: 3, to: own('Cold shower', 'water', { type: 'daily' }) }, { on: 13, i: 1, to: { target: 30 } }, { on: 17, i: 0, to: hand(stretch) }, { on: 20, i: 2, to: null }, { on: 22, i: 4, to: guitar }, { on: 25, i: 3, to: { schedule: { type: 'weekly', times: 3 } } }] },
+  { id: 'rhythms', name: 'Ilvane', race: 'elf', who: 'Every third day, four times a month, and no cigarettes', before: 28, habits: [smoke, plants, parents], keep: .88, hours: [8, 20.5], climbs: true },
   { id: 'new-keen', name: 'Rukka', race: 'minotaur', as: 'f', who: 'New and keen', before: 2, habits: [bend, food, water, walk], keep: .93, hours: [7, 12, 21], climbs: true },
   { id: 'new-average', name: 'Thessaly', race: 'whisker', as: 'f', who: 'New, average', before: 0, habits: [bend, water, read], keep: .7, hours: [9, 21.5] },
   { id: 'new-shaky', name: 'Fizzwick', race: 'troll', who: 'New, not sure yet', before: 0, habits: [gym, food, walk], keep: .55, hours: [20.5] }

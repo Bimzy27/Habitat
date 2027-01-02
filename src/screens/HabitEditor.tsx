@@ -9,6 +9,7 @@ import { HEALTH } from '../lib/update'
 import { allowReminders } from '../lib/reminders'
 import { syncAll } from '../lib/sync'
 import { TOKENS } from '../components/tokens'
+import { canSkip, SkipButton, SkipNote } from '../components/Skip'
 import { Late, TimeIt } from '../components/TimeIt'
 import { timed } from '../lib/timer'
 import { Consent, useAppAccess } from '../components/Consent'
@@ -75,7 +76,7 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
     if (h.reminder && !(await allowReminders())) toast(tr('Reminders need notification access. You can allow it in the settings of your phone.'))
     saveHabit({ ...h, name: called, ...(count ? { target: h.target || 1, unit: h.unit?.trim() || undefined } : { target: 1, unit: undefined }) }); syncAll(); onClose()
   }
-  const drop = () => { const { habits, logs } = get(); dropHabit(h.id); onClose(); toast(tr('{what} deleted', { what: habit.name }), () => set(x => ({ ...x, habits, logs }))) }
+  const drop = () => { const { habits, logs, skips } = get(); dropHabit(h.id); onClose(); toast(tr('{what} deleted', { what: habit.name }), () => set(x => ({ ...x, habits, logs, skips }))) }
   return <Sheet title={isNew ? tr('New habit') : tr('Edit habit')} onClose={onClose} foot={<button className="btn solid full" onClick={save}>{isNew ? tr('Add habit') : tr('Save habit')}</button>}><div className="habit-form">
     <div className="called" style={{ ['--c' as string]: `var(--s-${h.color})` }}>
       <button type="button" className="blob" aria-label={tr('Change the look')} aria-expanded={look} onClick={row('look').onOpen}><HabitIcon name={h.icon} size={46} /><i><Palette size={14} /></i></button>
@@ -121,6 +122,7 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
     </Row>
     </div>
     {ask && <Consent what="apps" onNo={() => setAsk(false)} onYes={() => { setAsk(false); AppUsage.openAccessSettings().catch(() => toast(tr('Open Android settings and look for usage access.'))) }} />}
+    {!isNew && canSkip(s, habit, today()) && <div className="skips"><SkipButton s={s} h={habit} onDone={onClose} /><SkipNote s={s} h={habit} /></div>}
     {!isNew && <div className="danger-zone">
       <button className="btn small" onClick={() => { saveHabit({ ...habit, archived: !habit.archived }); onClose() }}>{habit.archived ? tr('Bring back') : tr('Archive habit')}</button>
       <button className="btn small danger" onClick={() => { if (!sure) return setSure(true); drop() }}>{sure ? tr('Tap again to delete it and its history') : tr('Delete habit')}</button>

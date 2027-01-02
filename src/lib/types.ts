@@ -27,6 +27,7 @@ export interface Habit {
   created: DateKey
   archived?: boolean
   share?: boolean // friends may see it and take it over. Nobody else, and only when it was ticked for them (lib/together.ts)
+  eased?: DateKey // when it was asked whether this habit should be smaller. That is asked once (lib/easier.ts)
   past?: (Rules & { to: DateKey })[] // earlier rules, oldest first, each up to and including a day. Read through on() in streaks.ts
 }
 /** since: when it was started. held: paused after midnight, still for the day before. */
@@ -104,6 +105,7 @@ export interface State {
   profile: Profile
   habits: Habit[]
   logs: Record<DateKey, Record<string, number>> // hand-entered values, which win over synced ones
+  skips: Record<DateKey, Record<string, 1>> // habits left out for a day on purpose. They hold a streak, and count for nothing else
   timers: Record<string, Timer> // running ones by habit. They stay on this device, only the minutes sync
   foods: FoodEntry[]
   scans: Scan[]

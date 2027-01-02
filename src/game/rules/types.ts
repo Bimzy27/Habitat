@@ -37,6 +37,7 @@ import type { KitWorn } from './kits'
 export type Kind = 'stretch' | 'gym' | 'move' | 'food' | 'water' | 'rest' | 'focus'
 /** One thing the person did, or could do, on a day. */
 export interface Deed {
+  skip?: boolean // left out for the day on purpose: it pays nothing, and the others are worth no more for it
   free?: boolean // a weekly goal that can still be reached without this day
   id: string
   name: string
@@ -45,7 +46,8 @@ export interface Deed {
   extra: boolean // done on a day it was not asked for, such as one of three gym days a week
   week?: number // on a day with nothing else planned: how much the whole week asks for, in sessions and planned days
 }
-export interface Streak { id: string; name: string; best: number; unit: 'day' | 'week' }
+/** back: runs built up again after a break, in days, each with its first day and the longest one before it. */
+export interface Streak { id: string; name: string; best: number; unit: 'day' | 'week'; back?: { from: DateKey; n: number; was: number }[] }
 
 /** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Each stance has a weapon of its own: weapon is the one for melee. */
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'
@@ -65,8 +67,8 @@ export type Mats = Partial<Record<TradeId, number>>
 export interface Loot { items: string[]; gold: number; at: number; relic?: string; mats?: Mats; gems?: number; v?: number }
 /** One line in the purse: gems, streak shields and streak pauses that came in (above 0) or were paid (below 0). pack: a supporter pack that was bought (patron.ts). */
 export interface Entry { g?: number; s?: number; p?: number; pack?: string; /** a clan battle that was won (war.ts) */ w?: 1; at: number; dug?: { floor: number; open: number } }
-/** A day on which no streak breaks. A pause covers a few days and remembers the first, so that it counts as one. */
-export type Guard = { k: 'shield' } | { k: 'pause'; from: DateKey }
+/** A day on which no streak breaks. A pause covers a few days and remembers the first, so that it counts as one, and so does planned rest. half: the day of a gap that no shield reached, which costs half of the streak. */
+export type Guard = { k: 'shield' | 'half' } | { k: 'rest'; from: DateKey } | { k: 'pause'; from: DateKey }
 /** The mine. from: the effort from which strikes are counted, spent: strikes used, open: blocks broken on this floor, one bit each, stones: found so far, by attribute. */
 export interface Dig { from: number; spent: number; floor: number; open: number; stones: Partial<Record<Attr, number>>; pieces?: number; due?: number; hit?: number } // pieces of chased items found, due: the floor from which the next one lies hidden, hit: the floor of the last one
 /** A tree, and all the effort there was when it was planted. Its rings follow from what came after. */
@@ -109,7 +111,7 @@ export interface Game {
   days: Record<DateKey, { e: number; p: number; b?: number; k?: Partial<Record<Kind, number>>; r?: number }>
   loot: Record<string, Loot> // rewards already opened, by reward id
   ledger: Record<string, Entry> // the purse, line by line. Only added up when read (purse.ts), so two devices can never lose each other's
-  guards: Record<DateKey, Guard> // days a shield or a pause was spent on
+  guards: Record<DateKey, Guard> // days a shield or a pause was spent on, or that were planned as rest
   forge: Record<string, number> // upgrades by item id. They count for the whole slot, see forgeOf in gear.ts
   run: Run
   climb: number // how many times he has set out again

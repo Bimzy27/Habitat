@@ -33,6 +33,8 @@ export const TUNING = {
   streakDays: [3, 7, 21, 50, 100, 200, 365],
   streakWeeks: [2, 5, 10, 20, 40],
   streakMost: 10, // how many chests each of these lengths gives in all, however many habits someone makes
+  // The comeback chest: a streak built up again after a break pays a little at these lengths, though it is no record. Each at most once in `every` days, and less than one missed day costs, so nobody gains by breaking one. back: how long such a chest waits.
+  comeback: { every: 28, back: 60, days: [[3, { gold: 20, gems: 3, hours: 4 }], [7, { gold: 30, gems: 5, hours: 8 }]] as [number, { gold: number; gems: number; hours: number }][] },
   // What chests hold gets better with the full days behind him: plain iron first, legends for those who stay. A streak chest is one line ahead.
   // It goes by when a chest was earned, so there is nothing to gain by keeping it shut.
   odds: [
@@ -178,8 +180,10 @@ export const TUNING = {
   // Inviting friends (invite.ts). packs: gems for each mark a friend's streak passes, in days. friends: how many of them bring gems. plate: how many with a week in a row it takes for the Herald's nameplate.
   // Five friends who stay a month are worth about nine weeks of daily chests. The marks stand in the database too (private.mark_of).
   invite: { packs: { 3: 20, 7: 40, 30: 100 } as Record<number, number>, friends: 10, plate: 5 },
-  shield: { every: 7, price: 100, hold: 3 }, // earned with each week of a streak. Saves one missed day, or starts the skill tree over
+  shield: { every: 7, price: 100, hold: 3, start: 2 }, // start: a present for everybody, once. The rest is earned with each week of a streak. Saves one missed day, or starts the skill tree over
   pause: { every: 30, price: 250, hold: 2, days: 3 }, // earned with each month of a streak. Holds every streak for a few days, or changes people or side
+  rest: 30, // days of planned rest in a calendar year. It is free: streaks wait, and nothing grows
+  skip: 2, // how often one habit can be skipped in a calendar month
   rescue: 3, // the shortest streak worth asking about, in days
   swordDays: [7, 30, 100],
   combos: [['Woodcutter', 1], ['Boomerang', 1], ['Whirlwind', 2], ['Needlepoint', 4], ['Skyfall', 6], ['Earthbreaker', 9], ['Moonrise', 12], ['Tempest', 16]] as [string, number][]

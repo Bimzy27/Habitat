@@ -137,7 +137,7 @@ export function App() {
     <TimeKeeper s={s} />
     <Safe><Keeper s={s} /></Safe>
     {game && <Safe quiet><Music s={s} craft={at.tab === 'trades'} /></Safe>}
-    <Safe quiet><Return s={s} quiet={!!at.given || !!at.start} /></Safe>
+    <Safe quiet><Return s={s} go={go} quiet={!!at.given || !!at.start} /></Safe>
     {s.onboarded && <Safe quiet><SwapNews s={s} /></Safe>}
     {game && <Safe quiet><PackNews s={s} go={go} /></Safe>}
     {cloudReady && <Safe><Herald s={s} /><Envoy s={s} /><RaidRunner s={s} /><WarRunner s={s} /></Safe>}

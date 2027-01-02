@@ -2,7 +2,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import type { State } from './types'
 import { addDays, midnight, today } from './dates'
 import { isAndroid, isPhone } from './native'
-import { isDone, isDue, isGuarded } from './streaks'
+import { isDone, isDue, isGuarded, isSkipped } from './streaks'
 import { ends, isRunning } from './timer'
 import { tr } from './words'
 
@@ -15,14 +15,14 @@ export const allowReminders = async () => {
 export const ringsOnTime = async () => !isAndroid || (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === 'granted'
 export const askToRing = () => LocalNotifications.changeExactNotificationSetting()
 
-/** Books the next seven days one by one, leaving out days already done and days of a streak pause, and the end of every running timer. */
+/** Books the next seven days one by one, leaving out days already done and days of a streak pause or planned rest, and the end of every running timer. */
 export async function scheduleReminders(s: State) {
   if (!isPhone) return
   const now = Date.now(), list = s.habits.filter(h => !h.archived && h.reminder).flatMap((h, i) =>
     Array.from({ length: 7 }, (_, n) => {
       const d = addDays(today(), n), [hh, mm] = h.reminder!.split(':').map(Number), at = midnight(d)
       at.setHours(hh, mm)
-      return { id: (i + 1) * 100 + n, title: h.name, body: tr('Time for your habit'), at, due: isDue(h, d) && +at > now && !isGuarded(s, d) && !(n === 0 && (isDone(s, h, d) || isRunning(s, h.id))) }
+      return { id: (i + 1) * 100 + n, title: h.name, body: tr('Time for your habit'), at, due: isDue(h, d) && +at > now && !isGuarded(s, d) && !isSkipped(s, h, d) && !(n === 0 && (isDone(s, h, d) || isRunning(s, h.id))) }
     }).filter(x => x.due)).map(({ due: _, ...x }) => x)
   // To the second, or the same timer would look like another one each time.
   ends(s, now).forEach(({ h, at }, i) => { if (at > now) list.push({ id: 90_000 + i, title: h.name, body: tr('Time is up. Well done!'), at: new Date(Math.round(at / 1000) * 1000) }) })

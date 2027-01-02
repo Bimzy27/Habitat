@@ -15,7 +15,7 @@ import { LOOK_MARKS } from '../rules/wardrobe'
 import { discover, PETS } from '../rules/pets'
 import { gather } from '../rules/layers'
 import { QUESTS, seek } from '../rules/quests'
-import { credit, dailyChests, tokensOf } from '../rules/purse'
+import { credit, dailyChests } from '../rules/purse'
 import type { Game, Reward, View } from '../rules/types'
 import { pct, tr } from '../../lib/words'
 import { sfx } from '../../lib/sound'
@@ -62,9 +62,9 @@ export function Keeper({ s }: { s: State }) {
   const day = today()
   useEffect(() => {
     if (!s.onboarded || !s.game.start) return
-    const h = setTimeout(() => { const x = get(), n = credit(x, day, Date.now()); if (n === x.game) return; set(y => y.game === x.game ? { ...y, game: n } : y); for (const [t, says] of [['shield', tr('Your streak earned you a streak shield')], ['pause', tr('Your streak earned you a streak pause')]] as const) if (tokensOf(n, t) > tokensOf(x.game, t)) toast(says) }, 400)
+    const h = setTimeout(() => { const x = get(), n = credit(x, day, Date.now()); if (n === x.game) return; set(y => y.game === x.game ? { ...y, game: n } : y); for (const [t, says] of [['shield', tr('Your streak earned you a streak shield')], ['pause', tr('Your streak earned you a streak pause')]] as const) if (Object.keys(n.ledger).some(k => k.startsWith(`streak-${t}-`) && !x.game.ledger[k])) toast(says) }, 400)
     return () => clearTimeout(h)
-  }, [s.onboarded, s.game.start, s.habits, s.logs, s.workouts, s.foods, s.daily, s.appUsage, s.game.guards, day])
+  }, [s.onboarded, s.game.start, s.habits, s.logs, s.workouts, s.foods, s.daily, s.appUsage, s.game.guards, s.game.days, day])
   // A pet can be found by a habit, by the fight or by something done in the game, so this looks a moment after anything changed, and now and then while the fight goes on.
   useEffect(() => {
     if (!s.onboarded || !s.game.start || PETS.every(p => s.game.pets?.own[p.id])) return

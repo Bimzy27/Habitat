@@ -3,9 +3,9 @@ import type { Habit, State } from '../../lib/types'
 import { addDays, midnight, range, weekStart } from '../../lib/dates'
 import { apply, flatten, KNOWN } from '../../lib/records'
 import { blank } from '../../lib/store'
-import { streak } from '../../lib/streaks'
+import { skipsLeft, streak } from '../../lib/streaks'
 import { bank, blankGame, open, settle, view } from './game'
-import { buy, canBuy, credit, dailyChests, fullDay, gemsOf, lead, pause, pausedTo, rescue, toBig, tokensOf, useShields } from './purse'
+import { buy, canBuy, canRest, credit, dailyChests, endRest, freshGift, fullDay, gemsOf, lead, mend, outOfReach, pause, pausedTo, rescue, rest, restingTo, restLeft, toBig, toldGift, tokensOf, useMend, useShields } from './purse'
 import { deedsOn, streaksOf } from './signals'
 import { standing } from './standing'
 import { TUNING as T } from './tuning'
@@ -20,7 +20,7 @@ const rich = (g = 1e4, s = 0, p = 0): Partial<Game> => ({ ledger: { test: { g, s
 describe('shields and pauses', () => {
   const broken = life([habit('a')], { a: [...days(30, 2), D] }, rich(0, 1))
   it('brings a streak back over one missed day, without making it longer', () => {
-    expect(now(broken)).toBe(1); expect(rescue(broken, D)).toEqual({ days: [back(1)], name: 'a', streak: 30, unit: 'day' })
+    expect(now(broken)).toBe(1); expect(rescue(broken, D)).toEqual({ id: 'a', days: [back(1)], name: 'a', streak: 30, unit: 'day' })
     const s = put(broken, useShields(broken.game, [back(1)])); expect(now(s)).toBe(30); expect(tokensOf(s.game, 'shield')).toBe(0); expect(rescue(s, D)).toBeNull()
   })
   it('is never spent twice on a day, and never without having one', () => {
@@ -41,14 +41,65 @@ describe('shields and pauses', () => {
   })
 })
 
+describe('a gap longer than the shields reach', () => {
+  const gap = (shields: number, missed = 3, ran = 30) => life([habit('a')], { a: [...days(ran + missed, missed + 1), D] }, rich(0, shields)), fix = (s: State) => mend(s, rescue(s, D)!, D)
+  it('covers it all when there are enough', () => { const s = gap(3), m = fix(s)!; expect(m).toMatchObject({ halves: [], streak: 31 }); expect(now(put(s, useMend(s.game, m)))).toBe(31) })
+  it('halves the streak for each day without one, the oldest first', () => {
+    const s = gap(2), m = fix(s)!; expect(m).toEqual({ shields: [back(2), back(1)], halves: [back(3)], streak: 16 }); const n = put(s, useMend(s.game, m))
+    expect(now(n)).toBe(16); expect(tokensOf(n.game, 'shield')).toBe(0); expect(rescue(n, D)).toBeNull(); expect(useMend(n.game, m)).toBe(n.game); expect(streak(n, n.habits[0], D).best).toBe(30)
+  })
+  it('offers nothing without a shield, or when too little would be left', () => { expect(fix(gap(0))).toBeNull(); expect(fix(gap(1, 6))).toBeNull() })
+  it('leaves a habit whole that was done on those days', () => { const s = life([habit('a'), habit('b')], { a: [...days(33, 4), D], b: days(33) }, rich(0, 2)), n = put(s, useMend(s.game, fix(s)!)); expect(streak(n, n.habits[1], D).current).toBe(34) })
+  it('halves a weekly goal too', () => {
+    const w = weekStart(D), s = life([habit('g', { type: 'weekly', times: 3 })], { g: [2, 3, 4, 5, 6, 7].flatMap(n => [0, 2, 4].map(d => addDays(w, d - 7 * n))) }, rich(0, 2)), n = put(s, useMend(s.game, mend(s, rescue(s, D)!, D)!)); expect(now(n)).toBe(3)
+  })
+  it('says when it was too long ago', () => { const s = life([habit('a')], { a: days(40, 12) }); expect(rescue(s, D)).toBeNull(); expect(outOfReach(s, D)).toMatchObject({ id: 'a', end: back(12) }); expect(outOfReach(gap(1), D)).toBeNull(); expect(outOfReach(life([habit('a')], { a: days(90, 60) }), D)).toBeNull() })
+})
+
+describe('planned rest and skipped days', () => {
+  const s = life([habit('a'), habit('b')], { a: days(40, 1), b: days(40, 1) }), at = addDays(D, 10), resting = put(s, rest(s.game, D, addDays(D, 9), D))
+  it('holds every streak for as long as planned, without making it longer', () => { expect(streak(resting, s.habits[0], at).current).toBe(40); expect(streak(s, s.habits[0], at).current).toBe(0); expect(restingTo(resting.game, D)).toEqual({ from: D, to: addDays(D, 9) }) })
+  it('gives no door, no token, no chest and no rank', () => { expect(lead(resting, at)).toBe(0); expect(streaksOf(resting, at)).toEqual(streaksOf(s, at)); expect(standing(resting, at, NOW)).toEqual(standing(s, at, NOW)); expect(tokensOf(resting.game, 'pause')).toBe(0) })
+  it('is free for 30 days a year, and ends early when somebody is back', () => {
+    expect(restLeft(resting.game, '2026')).toBe(T.rest - 4); expect(restLeft(resting.game, '2027')).toBe(T.rest - 6); expect(canRest(s.game, addDays(D, 4), addDays(D, 34))).toBe(false); expect(canRest(s.game, addDays(D, 4), addDays(D, 33))).toBe(true)
+    const early = endRest(resting.game, addDays(D, 2)); expect(restingTo(early, D)).toEqual({ from: D, to: addDays(D, 1) }); expect(restLeft(early, '2026')).toBe(T.rest - 2); expect(rest(s.game, back(2), D, D)).toBe(s.game); expect(rest(s.game, back(1), D, D)).not.toBe(s.game)
+  })
+  it('leaves a day alone that a pause has', () => { const p = pause({ ...s.game, ledger: { t: { p: 1, at: 1 } } }, D), n = rest(p, D, addDays(D, 4), D); expect(n.guards[D].k).toBe('pause'); expect(n.guards[addDays(D, 4)].k).toBe('rest'); expect(restLeft(n, '2026')).toBe(T.rest - 1) })
+  const skipped = { ...s, skips: { [D]: { b: 1 as const } }, logs: { ...s.logs, [D]: { a: 1 } } }
+  it('holds one habit for a skipped day, and that day pays what it would have without the skip', () => {
+    expect(streak(skipped, s.habits[1], addDays(D, 1)).current).toBe(40); expect(streak({ ...skipped, skips: {} }, s.habits[1], addDays(D, 1)).current).toBe(0); expect(standing(skipped, addDays(D, 1), NOW)).toEqual(standing({ ...skipped, skips: {} }, addDays(D, 1), NOW))
+    const day = (x: State) => settle(x.game, d => deedsOn(x, d), D, NOW).days[D]; expect(day(skipped)).toEqual(day({ ...skipped, skips: {} })); expect(dailyChests(skipped.game, d => deedsOn(skipped, d), D).some(r => r.id === `daily-${D}`)).toBe(false)
+  })
+  it('can be done twice a month for each habit, and not at all once the habit was done', () => { expect(skipsLeft(skipped, s.habits[1], D)).toBe(T.skip - 1); expect(skipsLeft(skipped, s.habits[0], D)).toBe(T.skip); expect(skipsLeft({ ...skipped, logs: { [D]: { b: 1 } } }, s.habits[1], D)).toBe(T.skip) })
+  it('syncs', () => { const f = flatten({ ...skipped, game: resting.game }); expect([...f.keys()].every(k => KNOWN.test(k))).toBe(true); const b = apply(blank(), f); expect(b.skips).toEqual(skipped.skips); expect(b.game.guards).toEqual(resting.game.guards); expect(apply(b, new Map([[`skip/${D}/b`, null]])).skips).toEqual({}) })
+})
+
+describe('the comeback chest', () => {
+  const back0 = (s: State) => view(s.game, streaksOf(s, D), D).rewards.filter(r => r.id.startsWith('back-')), broke = (again: number, more: Habit[] = []) => life([habit('a'), ...more], Object.fromEntries(['a', ...more.map(h => h.id)].map(id => [id, [...days(60, again + 1), ...days(again - 1)]])))
+  it('pays at three and at seven days of a streak that was longer before, once whatever the number of habits', () => { expect(back0(broke(2))).toEqual([]); expect(back0(broke(3)).map(r => r.id)).toEqual([`back-${back(2)}-3`]); expect(back0(broke(7, [habit('b')]))).toHaveLength(2); expect(back0(life([habit('a')], { a: days(6) }))).toEqual([]) })
+  it('pays once in four weeks', () => { const s = broke(7), got = (g: Game) => back0(put(s, g)).reduce((g, r) => open(g, r, NOW), g), g = got(s.game); expect(back0(put(s, g))).toEqual([]); const twice = { ...s, game: g, logs: { ...s.logs, [back(3)]: {} } }; expect(back0(twice)).toEqual([]) })
+  it('is worth less than the missed day, so breaking a streak on purpose never pays', () => {
+    const play = (misses: (n: number) => boolean) => {
+      let s = life([habit('a')], {}, { start: back(70), at: +midnight(back(70)), days: {} })
+      for (const [i, d] of days(70).entries()) { const t = +midnight(d) + 7.2e7; if (!misses(i)) s = { ...s, logs: { ...s.logs, [d]: { a: 1 } } }; let g = settle(s.game, x => deedsOn(s, x), d, t); for (const r of [...view(g, streaksOf(s, d), d).rewards, ...dailyChests(g, x => deedsOn(s, x), d)]) g = open(g, r, t); s = put(s, g) }
+      const l = Object.values(s.game.loot); return { back: Object.keys(s.game.loot).filter(k => k.startsWith('back-')).length, gold: l.reduce((a, x) => a + x.gold, 0), gems: gemsOf(s.game), finds: l.reduce((a, x) => a + x.items.length, 0), wave: s.game.run.wave, had: s.game.gold }
+    }
+    const keeps = play(() => false); for (const each of [8, 28]) { const breaks = play(n => n > 6 && n % each === each - 1); expect(breaks.back).toBeGreaterThan(1); for (const k of ['gems', 'finds', 'wave', 'had', 'gold'] as const) expect(breaks[k], `${k}, every ${each} days`).toBeLessThanOrEqual(keeps[k]) }
+  }, 20_000)
+})
+
 describe('earning tokens', () => {
   const at = (n: number, more: Habit[] = []) => life([habit('a'), ...more], Object.fromEntries(['a', ...more.map(h => h.id)].map(id => [id, days(n - 1)])))
   const have = (g: Game) => [tokensOf(g, 'shield'), tokensOf(g, 'pause')]
-  it('gives a shield for a week and a pause for a month', () => { expect(have(credit(at(6), D, 1))).toEqual([0, 0]); expect(have(credit(at(7), D, 1))).toEqual([1, 0]); expect(have(credit(at(30), D, 1))).toEqual([1, 1]) })
-  it('gives no more for more habits, nor for asking again', () => { const s = at(7, [habit('b'), habit('c')]), g = credit(s, D, 1); expect(have(g)).toEqual([1, 0]); expect(credit(put(s, g), D, 2)).toBe(g) })
+  it('gives two shields to begin with, a shield for a week and a pause for a month', () => { expect(have(credit(at(1), D, 1))).toEqual([0, 0]); expect(have(credit(at(6), D, 1))).toEqual([2, 0]); expect(have(credit(at(7), D, 1))).toEqual([3, 0]); expect(have(credit(at(30), D, 1))).toEqual([3, 1]) })
+  it('gives the first two once, also to who has played for long, and says so once', () => {
+    const s = { ...at(0), game: { ...at(0).game, days: { [back(40)]: { e: 50, p: 1 }, [back(30)]: { e: 50, p: 1 } } } }, g = credit(s, D, 1); expect(have(g)).toEqual([2, 0]); expect(credit(put(s, g), D, 2)).toBe(g); expect(freshGift(g)).toBe(true); expect(freshGift(toldGift(g, 2))).toBe(false)
+    const other = credit(s, D, 9); expect(tokensOf({ ...g, ledger: { ...g.ledger, ...other.ledger } }, 'shield')).toBe(2)
+  })
+  it('gives no more for more habits, nor for asking again', () => { const s = at(7, [habit('b'), habit('c')]), g = credit(s, D, 1); expect(have(g)).toEqual([3, 0]); expect(credit(put(s, g), D, 2)).toBe(g) })
   it('gives no second one when a late tick moves the mark', () => { const s = at(16), g = credit(s, D, 1), t = put({ ...s, logs: { ...s.logs, [back(16)]: { a: 1 }, [back(17)]: { a: 1 } } }, g); expect(credit(t, D, 2)).toBe(g) })
-  it('gives both when two weeks are caught up at once', () => { expect(have(credit(at(14), D, 1))).toEqual([2, 0]) })
-  it('goes on giving', () => { let g = blankGame(); g.start = back(200); const all = at(100); for (const d of days(99)) g = credit({ ...all, game: g, logs: Object.fromEntries(Object.entries(all.logs).filter(([k]) => k <= d)) }, d, 1); expect(have(g)).toEqual([14, 3]) })
+  it('gives both when two weeks are caught up at once', () => { expect(have(credit(at(14), D, 1))).toEqual([4, 0]) })
+  it('goes on giving', () => { let g = blankGame(); g.start = back(200); const all = at(100); for (const d of days(99)) g = credit({ ...all, game: g, logs: Object.fromEntries(Object.entries(all.logs).filter(([k]) => k <= d)) }, d, 1); expect(have(g)).toEqual([16, 3]) })
   it('counts a week as seven days', () => { const s = life([habit('w', { type: 'weekly', times: 1 })], { w: [0, 7, 14].map(back) }); expect(lead(s, D)).toBe(21) })
 })
 

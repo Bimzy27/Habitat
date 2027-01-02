@@ -8,6 +8,8 @@ const OFFERS: Who[] = ['swap', 'packs', 'secure', 'upgrade'], FAR = 8000, LONG =
 interface Ask { go: () => void; /** How long nothing else may have been open. */ rest: () => number; /** What on the page has to be over first. */ after?: string }
 /** True while a big push is played on the stage (stops.ts). Only a milestone and the report go before it, and the push waits for them. */
 export const staging = { on: false }
+/** Somebody was just welcomed back after days away. Nothing new is told until they did a habit: one thing to start with is enough. */
+export const lull = { on: false }
 let offered = false
 
 /** An offer that stands on the page as a card counts too: it was answered, so nothing else is offered in this visit. */

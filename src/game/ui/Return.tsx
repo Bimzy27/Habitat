@@ -16,7 +16,7 @@ import { newsOf } from './news'
 import { useArt, useToday } from './useGame'
 import type { Go } from '../../App'
 import { short, num, spell, tr } from '../../lib/words'
-import { askTurn } from '../../lib/turn'
+import { askTurn, lull } from '../../lib/turn'
 
 // The hero as this device last showed him. It never leaves the device.
 const SEEN = labelled('streakbound-last')
@@ -57,7 +57,7 @@ function Report({ s, was, onClose, go }: { s: State; was: Glimpse; onClose: () =
   const { v } = useToday(s), art = useArt(), now = glimpse(s, Date.now()), news = now && since(was, now)
   // It stays a welcome while it is open, also when something from those days comes in late.
   const [back] = useState(() => cameBack(s, was, today())), none = !news && !back
-  useEffect(() => { if (none) onClose() }, [none]); if (none) return null
+  useEffect(() => { if (back) lull.on = true }, [back]); useEffect(() => { if (none) onClose() }, [none]); if (none) return null
   return <Sheet title={back ? tr('Welcome back') : tr('While you were away')} onClose={onClose} foot={<div className="game prow">{back ? <PixelButton main onClick={() => { onClose(); go('home') }}>{tr("Today's habits")}</PixelButton> : <PixelButton main onClick={onClose}>{tr('Carry on')}</PixelButton>}</div>}>
     {back && <Welcome s={s} hours={(Date.now() - was.at) / 3600_000} away={v.away} />}
     {news && <div className="game itemview back" style={tint(art, v.realm)}>

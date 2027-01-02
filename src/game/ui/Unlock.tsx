@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import type { State } from '../../lib/types'
 import type { Go, Tab } from '../../App'
+import { today } from '../../lib/dates'
 import { isStill } from '../../components/juice'
 import { onBack, toast } from '../../components/ui'
 import { announce, pageOf, untold } from '../rules/unlocks'
@@ -9,7 +10,7 @@ import type { View } from '../rules/types'
 import { FEATURES } from './Features'
 import { ItemIcon, PixelButton, realmStill } from './bits'
 import { calm, newsOf, remember } from './news'
-import { askTurn } from '../../lib/turn'
+import { askTurn, lull } from '../../lib/turn'
 import { GATHER, Summon } from './summon'
 import { useArt, useToday } from './useGame'
 import { tr } from '../../lib/words'
@@ -23,7 +24,7 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 
 /** Tells of a system that has opened, in a moment of its own over the whole screen. Only on the two front pages, and never over anything else. */
 export function Unlock({ s, at, go }: { s: State; at: Tab; go: Go }) {
-  const { g, v } = useToday(s, true), [now, setNow] = useState(''), { big, small } = untold(g), next = big[0] ?? '', free = !last || g.news?.[last] === 2, wants = !calm() && (at === 'home' || at === 'hero') && (next && free || small.length > 0)
+  const { g, v } = useToday(s, true), [now, setNow] = useState(''), { big, small } = untold(g), next = big[0] ?? '', free = !last || g.news?.[last] === 2, wants = !calm() && !((lull.on || g.start === today()) && !g.days[today()]?.e) && (at === 'home' || at === 'hero') && (next && free || small.length > 0)
   // A chest comes first, and so does a find that is being shown.
   useEffect(() => {
     if (!wants || now) return

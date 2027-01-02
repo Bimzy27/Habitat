@@ -22,7 +22,7 @@ import { SIGNATURES } from '/src/game/rules/signature.ts'
 import { parried } from '/src/game/art/procs.js'
 import { ELEMENTS, SPELLS } from '/src/game/art/spells.js'
 import { ICONS } from '/src/game/art/icons.js'
-import { TOKENS } from '/src/game/art/tokens.js'
+import { TOKENS } from '/src/components/tokens.tsx'
 import { Trove } from '/src/game/ui/trove.ts'
 import { layers } from '/src/game/ui/chest.ts'
 import * as ART from '/src/game/art/index.js'
@@ -206,8 +206,11 @@ const SHOWS = {
   'talent-icons': async () => { for (const k of some(/^tal-/)) await drawItem(mk(120, 120), k) },
   /** Goods, tools, buildings, dishes and keepsakes of the professions. */
   trades: async () => { for (const k of some(/^(tool|mat|hall|dish|find|stone|totem|jewel|tree|fish)-|^(geode|way|draft|heartwood|bait|soil|float)$/)) await drawItem(mk(120, 120), k) },
-  /** The pictures for habits and tabs. `npm run art -- tokens --save tab-hero` writes that one to src/assets/icons. */
-  tokens: () => { for (const k in TOKENS) ICONS['t-' + k] = TOKENS[k]; const f = new Fight(document.createElement('canvas'), { fixed: 1, app: true }); f.t = 1; for (const k in TOKENS) { const c = mk(144, 144); c.id = k; f.icon(c, 't-' + k, .965) } },
+  /** The pictures for habits and tabs as they are saved, large and at the smallest sizes they are shown in. */
+  tokens: async () => {
+    const all = import.meta.glob('/src/assets/icons/*.webp', { eager: true, query: '?url', import: 'default' }), names = Object.keys(all).map(f => f.replace(/.*\/|\.webp/g, '')); for (const k in TOKENS) if (!names.includes(k)) console.error('No picture for ' + k)
+    for (const n of [144, 36, 22]) for (const k of names) { const im = new Image(); im.src = all[`/src/assets/icons/${k}.webp`]; await im.decode(); mk(n, n).getContext('2d').drawImage(im, 0, 0, n, n) }
+  },
   /** Who is met in each realm, in its own scenery: for each weakness the two packs led by its own monsters, then the old guard. */
   lairs: async () => {
     for (let r = 0; r < 7; r++) { const arm = { melee: { weapon: 'runeblade' }, ranged: { weapon: 'bo-long' }, magic: { weapon: 'st-moon' } }; await sight(r); for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8]) { const race = RACES[r % 6], w = LAIR[r].waves[i], gear = arm[WEAK[w[0]]]; await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r)]); const f = new Fight(mk(440, 420), { fixed: 1, app: true, tier: 1, realm: r, gear, race }); f.E = []; f.wave = i - 1; f.weak = WEAK[w[0]]; f.stage = { wave: 1, part: .4, boss: false }; f.spawn(f.hx + 100, false); if (f.wave !== i) throw Error(`Pack ${w} of realm ${r} did not come`); for (const e of f.E) { e.age = i % 2 ? .4 : 1.06; e.z = FOE[e.k].fly || 0 } f.P = []; f.card = 0; f.draw() } }

@@ -29,7 +29,7 @@ export const Joined = ({ at, size = 24 }: { at: string; size?: number }) => { co
   return <svg className="joined" width={size} height={size} viewBox="0 0 32 24" aria-hidden>{ring(3, 7, a)}{ring(16, 7, at === '' ? a : b)}<path d="M13 7l3 3v2" fill="none" stroke="#0b0814" strokeWidth="5.500" /><path d="M12.500 7h.500l3 3v2.500" fill="none" stroke={a} strokeWidth="3" strokeLinejoin="bevel" /></svg> }
 
 /** Zoom and where the head is, for each people. */
-const HEAD: Record<RaceId, [number, number, number]> = { human: [6.6, 0, -62], dwarf: [6.6, 0, -55], elf: [6.2, -1, -64], orc: [5.6, 0, -66], goblin: [6.6, 2, -49], ogre: [6.2, 0, -62], stoneborn: [6.6, 1, -62], whisker: [6.8, 0, -50], thornwood: [7, 0, -80], minotaur: [5.8, 3, -64], troll: [6.6, 10, -62], hollow: [7.2, 2, -64] }
+const HEAD: Record<RaceId, [number, number, number]> = { human: [6.6, 0, -62], dwarf: [6.6, 0, -55], elf: [6.2, -1, -64], orc: [5.6, 0, -66], goblin: [6.6, 2, -49], ogre: [6.2, 0, -62], stoneborn: [6.6, 1, -62], whisker: [6.8, 0, -50], thornwood: [7, 0, -80], minotaur: [5.8, 3, -64], troll: [6.2, 3, -78], hollow: [7.2, 2, -64] }
 /** What can be seen of an outfit in a picture this close. The rest is left out, so a row fetches and keeps less. Weapons stay out: they are held upright beside the face and would crowd it. */
 const BUST = ['head', 'shoulder', 'body', 'neck', 'back', 'wrist', 'hands'] as const
 type Bust = Pick<Look, typeof BUST[number] | 'as'>

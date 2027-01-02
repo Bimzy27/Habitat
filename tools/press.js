@@ -36,6 +36,8 @@ window.sceneArt = async ({ w, h, realm, sky, who, logo }) => {
   if (logo) { const i = await picture('/press/logo.png'), [x, y, wide] = logo; g.drawImage(i, x - wide / 2, y, wide, wide * i.height / i.width) }
   return c.toDataURL('image/jpeg', .93)
 }
+/** A painting of the store page (store/art), without the words on it. */
+window.asJpeg = async src => { const i = await picture(src), c = canvas(i.width, i.height); c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/jpeg', .93) }
 /** The small copy that the page shows. */
 window.small = async (src, wide) => { const i = await picture(src), w = Math.min(wide, i.width), c = canvas(w, Math.round(w * i.height / i.width)), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/webp', .84) }
 document.title = 'ready'

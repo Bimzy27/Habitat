@@ -8,7 +8,9 @@ import { MARKS } from '../rules/deeds'
 import { FISH } from '../rules/water'
 // @ts-expect-error plain JavaScript without types
 import { ICONS } from './icons.js'
-import { figure } from './heroes.js'
+import { figure, HEROES } from './heroes.js'
+// @ts-expect-error plain JavaScript without types
+import { WHO } from './painted.js'
 import { ART } from './gear.js'
 import { bornAs, RACES } from '../rules/races'
 
@@ -55,4 +57,15 @@ it('knows how every helmet sits on every head, and how wide a belt has to be', (
   expect(heads.length).toBe(RACES.length * 2)
   expect(heads.flatMap(n => hats.filter(h => fits[n]?.[h]?.length !== 4).map(h => n + ' ' + h))).toEqual([])
   expect([...Object.keys(T).filter(k => k.endsWith('-body')), ...worn('body')].filter(k => T[k].waist?.length !== 2)).toEqual([])
+})
+
+/** Where the head sits on the body: the owner saw a mouse whose head had sunk into its chest and a troll who carried his in front of it. Measured standing, in units of the figure: how far the chin lies below the shoulders, and how far the skull is before them. */
+it('carries every head on its shoulders', () => {
+  const T = JSON.parse(readFileSync('src/game/art/pieces.json', 'utf8')), wrong: string[] = []
+  for (const k of RACES.flatMap(r => [figure(r.id, { as: 'm' }), figure(r.id, { as: 'f' })])) {
+    const m = WHO[k], r = HEROES[k].rig, t = T[m.n + '-bald'], big = m.skull ?? 1, lean = .03 + (r.stoop ?? 0)
+    const chin = -Math.cos(lean) * (r.R - 5) + 3 - (m.up ?? 0) + (m.hy ?? 0) + big * (t.y + t.h), before = Math.sin(lean) * 14 + 1 + (m.hx ?? 0) + big * (t.x + t.w / 2)
+    if (chin > 4 || chin < -6 || Math.abs(before) > 4) wrong.push(`${k}: chin ${chin.toFixed(1)}, before ${before.toFixed(1)}`)
+  }
+  expect(wrong).toEqual([])
 })

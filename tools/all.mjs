@@ -3,7 +3,11 @@
      npm run smoke:all -- --part 1/4   a quarter of it. The release checks run the four quarters on four computers */
 import { spawn } from 'node:child_process'
 import { arg } from './run.mjs'
-const run = ([walk, ...more]) => new Promise(r => { let out = ''; const t = Date.now(), p = spawn('node', ['foes', 'realms', 'aligned'].includes(walk) ? ['tools/art.mjs', walk] : ['tools/smoke.mjs', '--walk', walk, ...more]); p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); p.on('close', code => { const name = [walk, ...more].join(' '); console.log(code ? `\n${name} failed\n${out}` : `${String(Math.round((Date.now() - t) / 1000)).padStart(4)}s  ${name}`); r(code ? { name, out } : null) }) })
+const DRAWN = ['foes', 'realms', 'aligned']
+// Only one dev server can run in a folder, so two of these at once would share it, and the first one done would take it from the other.
+let drawing = Promise.resolve()
+const run = w => DRAWN.includes(w[0]) ? drawing = drawing.then(() => walkOne(w)) : walkOne(w)
+const walkOne = ([walk, ...more]) => new Promise(r => { let out = ''; const t = Date.now(), p = spawn('node', DRAWN.includes(walk) ? ['tools/art.mjs', walk] : ['tools/smoke.mjs', '--walk', walk, ...more]); p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d); p.on('close', code => { const name = [walk, ...more].join(' '); console.log(code ? `\n${name} failed\n${out}` : `${String(Math.round((Date.now() - t) / 1000)).padStart(4)}s  ${name}`); r(code ? { name, out } : null) }) })
 const small = ['--narrow', '--big'], large = ['--big', '200'], SPEED = [['speed'], 40]
 // Each with the seconds it takes, the longest first. They only decide who does what, so they need not be exact.
 const ALL = [

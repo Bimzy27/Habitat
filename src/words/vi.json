@@ -231,7 +231,6 @@
  "Quiet Hours": "Giờ Yên Tĩnh",
  "A full day of habits is worth {p} more hours of work in the professions": "Một ngày trọn vẹn đáng thêm {p} giờ làm việc trong các nghề",
  "The Long Night": "Đêm Dài",
- "A full day of habits pushes you {n} hours further at once": "Một ngày trọn vẹn đưa bạn đi xa thêm {n} giờ ngay lập tức",
  "Swallowtail": "Đuôi én",
  "Spearpoint": "Mũi giáo",
  "Standard@banner": "Cờ hiệu",
@@ -3550,5 +3549,15 @@
  "Log food with a photo": "Ghi món ăn bằng ảnh",
  "Log food by voice": "Ghi món ăn bằng giọng nói",
  "More habits": "Thêm thói quen",
- "Not done yet": "Chưa làm"
+ "Not done yet": "Chưa làm",
+ "A full day of habits pushes you {n} hour further at once|A full day of habits pushes you {n} hours further at once": "Một ngày đủ thói quen đẩy bạn tiến thêm {n} giờ ngay lập tức",
+ "Under a vow your progress comes in jumps: fast on some days, slow on others": "Khi mang lời thề, bạn tiến theo từng bước nhảy: có ngày nhanh, có ngày chậm",
+ "Each point in {stance} also makes your artifact weapon stronger": "Mỗi điểm ở {stance} cũng làm vũ khí cổ vật mạnh hơn",
+ "{stance} first": "{stance} trước",
+ "New spell": "Phép mới",
+ "Stronger once you have more of this set": "Mạnh hơn khi bạn có thêm món của bộ này",
+ "What you wear now is stronger": "Đồ đang mặc mạnh hơn",
+ "Keep for the set": "Giữ cho bộ này",
+ "Each gem: {what}": "Mỗi viên ngọc: {what}",
+ "Done for this week": "Xong cho tuần này"
 }

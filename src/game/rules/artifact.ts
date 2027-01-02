@@ -11,7 +11,8 @@ import { pct, tr } from '../../lib/words'
  * TUNING.artifact.tree, and a little more for ever after. It changes its shape four times on the way.
  * Saved is only which one, the effort from which it counts, and the points spent. Another one costs a streak pause and keeps the level.
  *   own stance     it hits much harder, and never less than the mean of all three
- *   other stances  it lends its strength to whichever is behind (lift), because enemies decide how he fights: without that no choice would be felt (tested)
+ *   other stances  it lends its strength to whichever is behind (lift), because enemies decide how he fights: without that no choice would be felt (tested). Most of it comes from its own stance,
+ *                  so talents, spells and gear for the weapon he holds are the right ones, whichever he holds (tested)
  * One branch of each tree is damage, with the same numbers in all three. The other two help a part of the game each, through gift() in tree.ts.
  */
 const A = T.artifact
@@ -49,7 +50,7 @@ const TREES: Record<ArtKind, { icons: [string, string, string]; limbs: { small: 
     { small: [['own', B.own, 'st-tree'], ['own', B.own, 'sign-attrs'], ['own', B.own, 'st-tree']], great: [own(tr('Lights Out'), () => tr('{move} comes twice as often', { move: tr('Nightfall@artifact') })), own(tr('Second Moon'), () => tr('The night strikes again, far bigger'), 1)] },
     { small: [['spells', .02, 'spell-star'], ['nature', .05, 'scroll'], ['spells', .02, 'spell-star']], great: [['nature', .4, 'art-two', tr('Two Natures'), L.nature], ['five', .15, 'art-five', tr('Master of Five'), n => tr('Every element a spell has learned gives {p} of its help, even when another is in use', p(n))]] },
     { small: [['work', .03, 'layer-trades'], ['masters', .03, 'layer-mastery'], ['work', .03, 'layer-trades']], great: [['scholar', .15, 'art-shift', tr('Night Shift'), L.scholar], ['hours', .3, 'art-hours', tr('Quiet Hours'), n => tr('A full day of habits is worth {p} more hours of work in the professions', p(n))]] }
-  ], crown: ['crown', A.night, 'art-night', tr('The Long Night'), n => tr('A full day of habits pushes you {n} hours further at once', { n })] }
+  ], crown: ['crown', A.night, 'art-night', tr('The Long Night'), n => tr('A full day of habits pushes you {n} hour further at once|A full day of habits pushes you {n} hours further at once', { n })] }
 }
 export const TREE: Record<ArtKind, ArtTalent[]> = Object.fromEntries(ARTIFACTS.map(({ id: k }) => [k, [
   ...TREES[k].limbs.flatMap(({ small, great }, branch) => {
@@ -90,11 +91,11 @@ export function artOf(f: Known): ArtView | null {
 }
 
 // ---- what it does to his Power
-/** Lifts what he has in each stance. one: power or power against bosses. */
-export function lift(g: Has, level: number, n: Record<StanceId, number>): Record<StanceId, number> {
+/** Lifts what he has in each stance. one: power or power against bosses. known: the talents he has in the tree of its stance, each of which makes it a little stronger. */
+export function lift(g: Has, level: number, n: Record<StanceId, number>, known = 0): Record<StanceId, number> {
   const s = stanceOf(g); if (!s) return n
-  const ids = Object.keys(n) as StanceId[], mid = ids.reduce((a, k) => a + n[k], 0) / ids.length, l = Math.min(1, level / A.tree), more = 1 + Math.max(0, level - A.tree) * A.after, mine = 1 + lent(g, 'own')
-  return Object.fromEntries(ids.map(k => [k, k === s ? Math.max(n[k], mid) * (1 + A.own * l) * more * mine : Math.max(n[k], mid * (A.least + A.lend * l)) * more])) as Record<StanceId, number>
+  const ids = Object.keys(n) as StanceId[], mid = ids.reduce((a, k) => a + n[k], 0) / ids.length, l = Math.min(1, level / A.tree), top = Math.max(n[s], mid) * (1 + A.point * l * known), more = 1 + Math.max(0, level - A.tree) * A.after, mine = 1 + lent(g, 'own')
+  return Object.fromEntries(ids.map(k => [k, k === s ? top * (1 + A.own * l) * more * mine : Math.max(n[k], mid * (A.least + A.lend * l), top * A.share * l) * more])) as Record<StanceId, number>
 }
 
 // ---- what he can do

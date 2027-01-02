@@ -231,7 +231,6 @@
  "Quiet Hours": "Ciche Godziny",
  "A full day of habits is worth {p} more hours of work in the professions": "Pełny dzień jest wart {p} więcej godzin pracy w profesjach",
  "The Long Night": "Długa Noc",
- "A full day of habits pushes you {n} hours further at once": "Pełny dzień nawyków od razu pcha cię {n} godz. dalej",
  "Swallowtail": "Jaskółczy ogon",
  "Spearpoint": "Grot włóczni",
  "Standard@banner": "Sztandar",
@@ -3550,5 +3549,15 @@
  "Log food with a photo": "Zapisz jedzenie zdjęciem",
  "Log food by voice": "Zapisz jedzenie głosem",
  "More habits": "Więcej nawyków",
- "Not done yet": "Jeszcze nie zrobiono"
+ "Not done yet": "Jeszcze nie zrobiono",
+ "A full day of habits pushes you {n} hour further at once|A full day of habits pushes you {n} hours further at once": "Pełny dzień nawyków od razu pcha cię {n} godzinę dalej|Pełny dzień nawyków od razu pcha cię {n} godziny dalej|Pełny dzień nawyków od razu pcha cię {n} godzin dalej",
+ "Under a vow your progress comes in jumps: fast on some days, slow on others": "Pod przysięgą idziesz skokami: w jedne dni szybko, w inne powoli",
+ "Each point in {stance} also makes your artifact weapon stronger": "Każdy punkt w {stance} wzmacnia też twoją broń artefakt",
+ "{stance} first": "Najpierw {stance}",
+ "New spell": "Nowe zaklęcie",
+ "Stronger once you have more of this set": "Mocniejsze, gdy masz więcej z tego zestawu",
+ "What you wear now is stronger": "To, co masz na sobie, jest mocniejsze",
+ "Keep for the set": "Zachowaj do zestawu",
+ "Each gem: {what}": "Każdy klejnot: {what}",
+ "Done for this week": "Zrobione na ten tydzień"
 }

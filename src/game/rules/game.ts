@@ -1,7 +1,7 @@
 import { joinFinds } from './quests'
 import type { DateKey } from '../../lib/types'
 import { hangs, learnt, made, topOf, TOPIC, TOPICS } from './workshop'
-import { addDays, keyOf, range } from '../../lib/dates'
+import { addDays, keyOf, range, weekStart } from '../../lib/dates'
 import type { As, Deed, Game, Item, ItemSlot, Kind, Loot, Report, TradeId, Reward, Streak, View } from './types'
 import { CLOVER, ITEM, ITEMS, POSITIONS, RARITIES, REALMS, RELICS, slotsFor, STARTER, WEIGHT } from './items'
 import { charmed, type Facts, fitting, gather, layersOf, powerOf, strongest } from './layers'
@@ -65,10 +65,14 @@ function fillBare(g: Game, today: DateKey): Game {
 }
 
 // ---- effort
-/** What each deed is worth today, in effort. */
+/**
+ * What each deed is worth today, in effort. A session of a weekly goal counts as much as any other habit of its day, and adds a little to the day as a whole:
+ * less, the more the week asks for, so goals of so many times a week never beat habits for every day.
+ */
 export function worth(deeds: Deed[]): Map<string, number> {
-  const core = deeds.filter(d => !d.extra).length, did = deeds.filter(d => d.extra && d.part).length, first = Math.max(T.extraAlone, Math.min(T.dayCap, Math.round(T.extraWeek / (deeds[0]?.week ?? 7)))), alone = did ? (first + (did - 1) * T.extraDeed) / did : first
-  return new Map(deeds.map(d => [d.id, d.extra ? (core || did && !d.part ? T.extraDeed : alone) : T.fullDay / core]))
+  const core = deeds.filter(d => !d.extra).length, did = deeds.filter(d => d.extra && d.part).length, week = deeds.find(d => d.week)?.week ?? 7, more = Math.min(T.extraDeed, T.extraSpare / Math.max(1, week - 7))
+  const first = core ? T.fullDay : Math.max(T.extraAlone, Math.min(T.dayCap, Math.round(T.extraWeek / week))), share = (n: number) => core ? (first + n * more) / (core + n) : n ? (first + (n - 1) * more) / n : first
+  return new Map(deeds.map(d => [d.id, d.extra && !d.part ? share(did + 1) : share(did)]))
 }
 export function effortOf(deeds: Deed[]) {
   const w = worth(deeds)
@@ -87,14 +91,16 @@ function kindsOf(deeds: Deed[]) {
 export function settle(g: Game, deedsOn: (d: DateKey) => Deed[], today: DateKey, now: number): Game {
   if (!g.start) return g
   const from = addDays(today, -T.backfillDays), change: Game['days'] = {}
+  // A past day never falls, so a tick that is moved from day to day would pay on each of them: a weekly goal pays for as many days of its week as it has.
+  const paidIn = (id: string, d: DateKey) => { const w = weekStart(d); return range(w, addDays(w, 6)).filter(k => k !== d && (change[k] ?? g.days[k])?.x?.includes(id)).length }
   let fresh = 0, crowned = 0
   for (const d of range(from > g.start ? from : g.start, today)) {
-    const deeds = deedsOn(d), e = effortOf(deeds), old = g.days[d]
+    const old = g.days[d], deeds = deedsOn(d).filter(x => !(x.extra && x.part && x.times) || paidIn(x.id, d) < x.times), e = effortOf(deeds)
     if (d < today && !e && !old?.e && !old?.r && deeds.every(x => x.free)) { change[d] = old ? { ...old, r: 1 } : { e: 0, p: 0, b: 0, r: 1 }; continue }
     const news = !old ? e > 0 : d === today ? e !== old.e : e > old.e
     if (!news && (!old || old.k || !e)) continue
     const paid = old?.b ?? 0, end = news ? e : old!.e
-    fresh += Math.max(0, end - paid); if (paid < T.fullDay && end >= T.fullDay) crowned++; change[d] = { e: end, p: old?.p ?? 0, b: Math.max(paid, end), k: kindsOf(deeds) }
+    fresh += Math.max(0, end - paid); if (paid < T.fullDay && end >= T.fullDay) crowned++; const x = [...new Set([...d < today && old?.x || [], ...deeds.filter(x => x.extra && x.part).map(x => x.id)])]; change[d] = { e: end, p: old?.p ?? 0, b: Math.max(paid, end), k: kindsOf(deeds), ...(x.length && { x }) }
   }
   // A wave he reached by fighting alone opens things too, without waiting for the next habit.
   if (!Object.keys(change).length) { const b = bank(g, now).game, n = openCrafts(b, today); return n === b ? g : n }
@@ -155,7 +161,7 @@ export const levelFor = (what: keyof typeof T.cap, n: number) => { for (let l = 
 export const forgeCost = (i: Pick<Item, 'slot'>, forge: number, g: Pick<Game, 'tree'> = {}) => Math.max(5, Math.round(T.forge.gold * WEIGHT[i.slot] * T.forge.goldGrows ** forge * (1 - gift(g, 'forge')) / 5) * 5)
 export const oreCost = (i: Pick<Item, 'slot'>, forge: number, g: Pick<Game, 'tree'> = {}) => forge < T.forge.oreFrom ? 0 : Math.round((1 - gift(g, 'thrift')) * T.forge.ore * WEIGHT[i.slot] * T.forge.oreGrows ** (forge - T.forge.oreFrom))
 /** id: which of the trainer's drills. The later one opens, the more it costs. */
-export const trainCost = (n: number, g: Pick<Game, 'tree'> = {}, id = 'might') => Math.round(T.train.cost * TRACK[id].price * T.train.grows ** n * (1 - gift(g, 'haggle')))
+export const trainCost = (n: number, g: Pick<Game, 'tree'> = {}, id = 'might') => Math.round(T.train.cost * TRACK[id].price * T.train.grows ** n * Math.min(1, T.train.first * T.train.steps ** n) * (1 - gift(g, 'haggle')))
 /** row: how deep in the workshop it hangs. Each row costs more and takes longer. */
 export const studyCost = (n: number, row = 0) => Math.round(T.study.gold * T.study.price[row] * T.study.grows ** n / 5) * 5
 export const studyHours = (n: number, g: Pick<Game, 'tree'> = {}, row = 0) => T.study.time[row] * T.study.hours[Math.min(n, T.study.hours.length - 1)] * (1 - gift(g, 'scholar'))
@@ -192,9 +198,15 @@ function having(owned: Iterable<string>) {
   const q: Partial<Record<ItemSlot, number[]>> = {}; for (const id of owned) (q[ITEM[id].slot] ??= []).push(RARITIES.indexOf(ITEM[id].rarity))
   return (s: ItemSlot) => (q[s] ?? []).sort((a, b) => b - a)[slotsFor({ slot: s }).length - 1] ?? -1
 }
+/** The finds of a quality that do the most for him as he stands there now. In the first weeks, where none of them can be felt, the ones a quality further. */
+function felt(g: Game, from: Item[], q: number, young: boolean): Item[] {
+  const f = gather(g, Object.keys(g.days).sort().pop() ?? g.start ?? ''), fit = fitting({ ...f, owned: new Set([...f.owned, ...from.map(i => i.id)]) }), was = fit(g.worn), at = (n: number) => from.filter(i => i.rarity === RARITIES[n]).map(i => ({ i, by: fit(wear(g, i.id).worn) / was - 1 })), top = (l: { by: number }[]) => Math.max(...l.map(x => x.by))
+  let l = at(q); if (young && q < RARITIES.indexOf(T.aim.most) && top(l) < T.aim.felt) { const more = at(q + 1); if (more.length && top(more) > top(l)) l = more }
+  const most = top(l); return l.filter(x => x.by >= (most > 0 ? most * T.aim.near : most)).map(x => x.i)
+}
 /**
  * Decides what is inside. The same reward gives the same thing on every device. A chest holds one find at most, and it is made to matter:
- * better than what he has, for one of the slots that need it most. Only when nothing better is left does it fill the collection.
+ * better than what he has, and among the ones that do the most for him. Only when nothing better is left does it fill the collection.
  */
 export function roll(r: Reward, g: Game, now: number): Loot {
   if (r.grade === 'daily') return { items: [], gold: 0, gems: gemsIn(r, g), at: now, v: 3 }
@@ -210,15 +222,15 @@ export function roll(r: Reward, g: Game, now: number): Loot {
   // A chapter's chest is a streak chest of the best kind, with a relic on top.
   const told = r.id.startsWith('chapter-'), more = 1 + gift(g, 'trunk'), gold = rich * (told ? T.chapter.gold * more : r.grade === 'streak' ? T.streakGold : T.chestGold), luck = Object.values(g.loot).filter(l => l.relic === 'clover').length * charmed(g), know = { g, level: levelNow(g) }
   if (!told && r.grade === 'streak' && n < T.streakFind) return { items: [], gold, mats: goods(know, T.chestHours.streak), at: now, v: 3 }
+  const first = /^chest-/.test(r.id) ? ITEM[T.firstFinds[n]] : undefined; if (first && !owned.has(first.id) && RARITIES.indexOf(first.rarity) > has(first.slot)) return { items: [first.id], gold, at: now, v: 3 }
   const all = ITEMS.filter(i => i.realm === undefined && !owned.has(i.id)), full = bothBusy(g.worn), arm = stanceOf(g) && STANCE[stanceOf(g)!].arm, better = all.filter(i => i.slot !== arm && RARITIES.indexOf(i.rarity) > has(i.slot) && !(full && i.slot === 'off'))
-  // The very first find is a plain weapon for any stance, and every third one is a weapon for a stance that still fights with what it had on the first day, or with something two qualities behind the best of the three. So nobody waits long for the three of them and their spells, and none falls far behind.
+  // The first finds are fixed (T.firstFinds). After them every third one is a weapon for a stance that still fights with what it had on the first day, or with something two qualities behind the best of the three. So nobody waits long for the three of them and their spells, and none falls far behind.
   const top = Math.max(...ARMS.map(a => has(a)))
-  const arms = /^chest-/.test(r.id) && n % 3 === 0 ? better.filter(i => isArm(i.slot) && (!has(i.slot) || has(i.slot) <= top - 2) && (n > 0 || i.rarity === 'common')) : [], from = arms.length ? arms : better.length ? better : all
+  const arms = /^chest-/.test(r.id) && n % 3 === 0 ? better.filter(i => isArm(i.slot) && (!has(i.slot) || has(i.slot) <= top - 2)) : [], from = arms.length ? arms : better.length ? better : all
   const chance = oddsFor(r, g), odds = RARITIES.map((k, i) => (chance[k] ?? 0) * (1 + luck * CLOVER * (i - 1))); let x = rnd() * odds.reduce((a, b) => a + b, 0), pick = odds.findIndex(o => o > 0 && (x -= o) < 0); if (pick < 0) pick = odds.length - 1
   // Nothing of that quality would help him: then it is the next one up that does, or the best of what is left.
   const q = RARITIES.map((_, i) => i).filter(i => from.some(y => y.rarity === RARITIES[i])), rarity = RARITIES[q.find(i => i >= pick) ?? q[q.length - 1]]
-  const some = least(from.filter(i => i.rarity === rarity)), slot = one([...new Set(some.map(i => i.slot))])
-  const item = one(some.filter(i => i.slot === slot)), extra = r.grade === 'streak' || !item ? goods(know, told ? T.chapter.hours * more : item ? T.chestHours.streak : T.chestHours.empty) : undefined, relic = told ? RELICS[Math.floor(rnd() * RELICS.length)].id : undefined
+  const item = one(felt(g, from, RARITIES.indexOf(rarity), better.length > 0 && Object.values(g.days).reduce((a, d) => a + d.e, 0) < T.aim.days * T.fullDay)), extra = r.grade === 'streak' || !item ? goods(know, told ? T.chapter.hours * more : item ? T.chestHours.streak : T.chestHours.empty) : undefined, relic = told ? RELICS[Math.floor(rnd() * RELICS.length)].id : undefined
   return { items: item ? [item.id] : [], gold: item ? gold : gold * T.nothingNew, ...(relic && { relic }), ...(extra && { mats: extra }), at: now, v: 3 }
 }
 
@@ -333,6 +345,24 @@ export function ascend(g: Game, today: DateKey, vows: string[] = []): Game {
 export const spellAll = (g: Game, today: DateKey): Game => isOpen(g, 'spells') ? studySpells(gather(g, today)) : g
 /** Puts on the strongest outfit he has. */
 export const wearBest = (g: Game, today: DateKey): Game => { const f = gather(g, today), worn = bestOutfit(f); return sameOutfit(worn, g.worn) ? g : { ...g, worn } }
+
+/**
+ * Puts on what was just found, in whatever way makes him the strongest: as it is, or with other things from the bag that go with it. Never leaves him weaker: when nothing with it is better than what he wears now,
+ * it stays in the bag and he comes back as he was. A whole set that is worn for what it does stays on.
+ */
+export function don(g: Game, ids: string[], today: DateKey): Game {
+  const f = gather(g, today), fit = fitting(f), mine = ids.filter(id => f.owned.has(id) && !Object.values(g.worn).includes(id)); if (!mine.length) return g
+  const ways = [mine.reduce((x, id) => wear1(x, id), g), ...mine.map(id => wear(g, id))].map(x => x.worn), best = kitsIn(g.worn).some(k => k.n >= 6) ? null : bestOutfit(f); if (best && mine.some(id => Object.values(best).includes(id))) ways.push(best)
+  const [top] = ways.map(worn => ({ worn, n: fit(worn) })).sort((a, b) => b.n - a.n); return top.n > fit(g.worn) ? { ...g, worn: top.worn } : g
+}
+/** Why something found stays in the bag for now: the set it belongs to, when the whole of it would make him stronger than what he wears. null when it is only weaker. */
+export function hope(g: Game, id: string, today: DateKey): { name: string; have: number } | null {
+  const r = ITEM[id]?.realm; if (r === undefined || ITEM[id].grown) return null
+  const set = ITEMS.filter(i => i.realm === r).map(i => i.id), fit = trying({ ...g, loot: { ...g.loot, hope: { items: set, gold: 0, at: 0 } } }, today), has = ownedItems(g)
+  return fit(set.reduce(wear1, g).worn) > fit(g.worn) ? { name: REALMS[r].set, have: set.filter(x => has.has(x)).length } : null
+}
+/** Whether what was just found is among the first finds, which are put on by themselves. */
+export const dresses = (g: Game) => Object.values(g.loot).reduce((n, l) => n + l.items.length, 0) <= T.dress
 
 /** Puts on what he has of a set (kits.ts): all the armor, and a weapon, a necklace or something for the other hand only where that makes him stronger. */
 export function wearSet(g: Game, kit: Kit, today: DateKey): Game {

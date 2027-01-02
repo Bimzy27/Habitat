@@ -14,7 +14,7 @@ const EVEN = Object.fromEntries(Object.entries(BUILDS).map(([k, b]) => [k, Objec
 const ARMOR: Record<string, number> = { Cloth: 1, Leather: 2.1, Mail: 4.2, Plate: 7.6, Shield: 22, Cloak: 1.1 }
 const DPS = .35 // the part of a weapon's points that is plain damage
 /** Gear grows with him, as it does in the big games: only habits raise his level, so only habits bring out the best in a sword. */
-const grown = (level: number) => T.power.gear * (1 + T.power.gearGrows * (level - 1))
+const grown = (level: number) => T.power.gear * (1 + T.power.gearGrows * (level - 1)) + T.power.young * Math.max(0, 1 - (level - 1) / T.power.youngTo)
 export const itemLevel = (i: Item, forge = 0, level = 1) => level + (i.grown?.level ?? T.itemLevel[i.rarity] + (i.realm ?? 0)) + forge * 2
 /** How far through the realms he has come, from 0 to 6: every boss that falls for good is a third of a step. An ascension takes none of it back. */
 const depth = (g: Pick<Game, 'run' | 'tops'>) => Math.max(0, Math.min(REALMS.length - 1, (fallsBefore(Math.max(g.run.wave, ...g.tops)) - 1) / T.wave.fallsPerRealm))

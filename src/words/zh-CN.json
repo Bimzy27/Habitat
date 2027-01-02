@@ -231,7 +231,6 @@
  "Quiet Hours": "静谧时光",
  "A full day of habits is worth {p} more hours of work in the professions": "一个圆满日在手艺中抵得上多 {p} 的工作时间",
  "The Long Night": "长夜",
- "A full day of habits pushes you {n} hours further at once": "完成全天习惯，立刻多走 {n} 小时的路",
  "Swallowtail": "燕尾",
  "Spearpoint": "矛尖",
  "Standard@banner": "军旗",
@@ -3550,5 +3549,15 @@
  "Log food with a photo": "用照片记录饮食",
  "Log food by voice": "用语音记录饮食",
  "More habits": "更多习惯",
- "Not done yet": "尚未完成"
+ "Not done yet": "尚未完成",
+ "A full day of habits pushes you {n} hour further at once|A full day of habits pushes you {n} hours further at once": "完成一整天的习惯会立刻把你推进 {n} 小时",
+ "Under a vow your progress comes in jumps: fast on some days, slow on others": "立下誓言后，进度忽快忽慢：有些天快，有些天慢",
+ "Each point in {stance} also makes your artifact weapon stronger": "{stance}中的每一点也会让你的神器武器更强",
+ "{stance} first": "{stance}优先",
+ "New spell": "新法术",
+ "Stronger once you have more of this set": "集齐更多这套装备后会更强",
+ "What you wear now is stronger": "你现在穿的更强",
+ "Keep for the set": "留着凑套装",
+ "Each gem: {what}": "每颗宝石：{what}",
+ "Done for this week": "本周已完成"
 }

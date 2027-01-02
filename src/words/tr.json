@@ -231,7 +231,6 @@
  "Quiet Hours": "Sessiz Saatler",
  "A full day of habits is worth {p} more hours of work in the professions": "Tam bir gün, mesleklerde {p} daha fazla çalışma saatine değer",
  "The Long Night": "Uzun Gece",
- "A full day of habits pushes you {n} hours further at once": "Tam bir alışkanlık günü seni bir anda {n} saat ileri taşır",
  "Swallowtail": "Kırlangıç kuyruğu",
  "Spearpoint": "Mızrak ucu",
  "Standard@banner": "Sancak",
@@ -3550,5 +3549,15 @@
  "Log food with a photo": "Fotoğrafla yemek kaydet",
  "Log food by voice": "Sesle yemek kaydet",
  "More habits": "Diğer alışkanlıklar",
- "Not done yet": "Daha yapılmadı"
+ "Not done yet": "Daha yapılmadı",
+ "A full day of habits pushes you {n} hour further at once|A full day of habits pushes you {n} hours further at once": "Alışkanlıklarla dolu bir gün seni bir anda {n} saat ileri iter|Alışkanlıklarla dolu bir gün seni bir anda {n} saat ileri iter",
+ "Under a vow your progress comes in jumps: fast on some days, slow on others": "Yemin altında ilerleme sıçramalarla gelir: bazı günler hızlı, bazı günler yavaş",
+ "Each point in {stance} also makes your artifact weapon stronger": "{stance} dalındaki her puan kadim silahını da güçlendirir",
+ "{stance} first": "Önce {stance}",
+ "New spell": "Yeni büyü",
+ "Stronger once you have more of this set": "Bu takımdan daha çok parçan olunca daha güçlü",
+ "What you wear now is stronger": "Şu an giydiğin daha güçlü",
+ "Keep for the set": "Takım için sakla",
+ "Each gem: {what}": "Her mücevher: {what}",
+ "Done for this week": "Bu hafta için tamam"
 }

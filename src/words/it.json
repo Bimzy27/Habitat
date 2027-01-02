@@ -231,7 +231,6 @@
  "Quiet Hours": "Ore Quiete",
  "A full day of habits is worth {p} more hours of work in the professions": "Un giorno pieno vale {p} di ore di lavoro in più nei mestieri",
  "The Long Night": "La Lunga Notte",
- "A full day of habits pushes you {n} hours further at once": "Un giorno pieno di abitudini ti spinge subito {n} ore più avanti",
  "Swallowtail": "Coda di rondine",
  "Spearpoint": "Punta di lancia",
  "Standard@banner": "Stendardo",
@@ -3550,5 +3549,15 @@
  "Log food with a photo": "Registra cibo con una foto",
  "Log food by voice": "Registra cibo con la voce",
  "More habits": "Altre abitudini",
- "Not done yet": "Non ancora fatto"
+ "Not done yet": "Non ancora fatto",
+ "A full day of habits pushes you {n} hour further at once|A full day of habits pushes you {n} hours further at once": "Una giornata piena di abitudini ti spinge avanti di {n} ora in un colpo|Una giornata piena di abitudini ti spinge avanti di {n} ore in un colpo",
+ "Under a vow your progress comes in jumps: fast on some days, slow on others": "Con un giuramento avanzi a salti: veloce in certi giorni, piano in altri",
+ "Each point in {stance} also makes your artifact weapon stronger": "Ogni punto in {stance} rende più forte anche la tua arma artefatto",
+ "{stance} first": "Prima {stance}",
+ "New spell": "Nuovo incantesimo",
+ "Stronger once you have more of this set": "Più forte quando avrai più pezzi di questo set",
+ "What you wear now is stronger": "Quello che indossi ora è più forte",
+ "Keep for the set": "Tieni per il set",
+ "Each gem: {what}": "Ogni gemma: {what}",
+ "Done for this week": "Fatto per questa settimana"
 }

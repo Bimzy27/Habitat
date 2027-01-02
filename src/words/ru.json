@@ -231,7 +231,6 @@
  "Quiet Hours": "Тихие часы",
  "A full day of habits is worth {p} more hours of work in the professions": "Полный день стоит на {p} больше часов работы в промыслах",
  "The Long Night": "Долгая ночь",
- "A full day of habits pushes you {n} hours further at once": "Полный день привычек сразу двигает тебя на {n} ч дальше",
  "Swallowtail": "Ласточкин хвост",
  "Spearpoint": "Остриё копья",
  "Standard@banner": "Штандарт",
@@ -3550,5 +3549,15 @@
  "Log food with a photo": "Записать еду по фото",
  "Log food by voice": "Записать еду голосом",
  "More habits": "Другие привычки",
- "Not done yet": "Ещё не сделано"
+ "Not done yet": "Ещё не сделано",
+ "A full day of habits pushes you {n} hour further at once|A full day of habits pushes you {n} hours further at once": "Полный день привычек сразу двигает тебя на {n} час дальше|Полный день привычек сразу двигает тебя на {n} часа дальше|Полный день привычек сразу двигает тебя на {n} часов дальше",
+ "Under a vow your progress comes in jumps: fast on some days, slow on others": "С обетом прогресс идёт рывками: в одни дни быстро, в другие медленно",
+ "Each point in {stance} also makes your artifact weapon stronger": "Каждое очко в ветке «{stance}» усиливает и артефактное оружие",
+ "{stance} first": "Сначала {stance}",
+ "New spell": "Новое заклинание",
+ "Stronger once you have more of this set": "Станет сильнее, когда соберёшь больше вещей набора",
+ "What you wear now is stronger": "То, что на тебе сейчас, сильнее",
+ "Keep for the set": "Оставить для набора",
+ "Each gem: {what}": "Каждый самоцвет: {what}",
+ "Done for this week": "На эту неделю готово"
 }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import type { State } from '../../lib/types'
 import { onBack } from '../../components/ui'
@@ -7,11 +7,12 @@ import { get } from '../../lib/store'
 import { toHeading } from '../../lib/access'
 import type { Loot, Mats, Reward } from '../rules/types'
 import { coins, inPurse } from '../rules/coin'
-import { open, trying, wear, wearBest } from '../rules/game'
+import { don, dresses, hope, open, trying, wear } from '../rules/game'
 import { itemLevel } from '../rules/gear'
 import { today } from '../../lib/dates'
-import { ITEM, RARITIES, RELICS } from '../rules/items'
+import { ITEM, RARITIES, RELICS, slotsFor, STARTER } from '../rules/items'
 import { Coin, Count, Gem, ItemIcon, PixelButton, Portrait, Rank, RARITY, tint } from './bits'
+import { Pips } from './Features'
 import { ItemSigns, RelicSigns } from './Signs'
 import { BOX } from './chest'
 import { DROP, STEP, Trove } from './trove'
@@ -21,7 +22,7 @@ import { equip, play, useArt, useToday } from './useGame'
 import './trades.css'
 import { locale, tr, tx } from '../../lib/words'
 import { sfx, soon } from '../../lib/sound'
-import { SPELL, TEACHES } from '../rules/spells'
+import { knows, SPELL, TEACHES } from '../rules/spells'
 import { STANCES } from '../rules/stances'
 import { hasMouse } from '../../lib/desk'
 
@@ -39,7 +40,11 @@ function Relic({ s, id, size, i = 0, open }: { s: State; id: string; size: numbe
   const r = RELICS.find(x => x.id === id); if (!r) return null
   const n = relicLevel(s, id); return <li style={place('#7ff0c8', i)}><Prize id={`relic-${id}`} size={size} color={TEAL} level={2} /><strong>{r.name}</strong><RelicSigns r={r} n={n} open={open} kind /></li>
 }
-const Thing = ({ id, size, level, i = 0, by, on, open }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean; open?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong><ItemSigns item={ITEM[id]} n={itemLevel(ITEM[id], 0, level)} open={open} />{TEACHES[id] && <em className="teaches"><ItemIcon id={`spell-${TEACHES[id]}`} size={30} />{SPELL[TEACHES[id]].name}</em>}{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
+/** fresh: nothing before it taught that spell, so the spell comes first and the numbers after it. */
+const Thing = ({ id, size, level, i = 0, by, on, open, fresh }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean; open?: boolean; fresh?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong>{fresh && <em className="teaches fresh"><ItemIcon id={`spell-${TEACHES[id]}`} size={open ? 46 : 60} /><span><small>{tr('New spell')}</small>{SPELL[TEACHES[id]].name}</span></em>}<ItemSigns item={ITEM[id]} n={itemLevel(ITEM[id], 0, level)} open={open} />{TEACHES[id] && !fresh && <em className="teaches"><ItemIcon id={`spell-${TEACHES[id]}`} size={30} />{SPELL[TEACHES[id]].name}</em>}{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
+
+/** What stands in the way of a find. */
+const worn = (s: State, id: string) => slotsFor(ITEM[id]).flatMap(p => s.game.worn[p] ?? [])[0] ?? id, SET = TUNING.sets.at(-1)![0]
 
 /** What each quality of find sounds like, from a plain one to a legend. */
 const CHIME = ['found-0', 'found-1', 'found-2', 'found-3', 'legend']
@@ -64,10 +69,12 @@ const Gems = ({ n, size, i }: { n: number; size: number; i: number }) => <li sty
  *  wait: the chest stands there. charge: it strains and light gets out. out: each find on its own. done: everything together, and what to do with it. */
 export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: Reward[]; realm: number; onClose: () => void; picture?: string }) {
   const [turn, setTurn] = useState({ i: 0, n: 1 }), [phase, setPhase] = useState<'wait' | 'charge' | 'out' | 'done'>('wait'), [at, setAt] = useState(0), art = useArt(), { v } = useToday(s), level = v.level, still = isStill()
-  const box = useRef<HTMLDialogElement>(null), cv = useRef<HTMLCanvasElement>(null), nook = useRef<HTMLDivElement>(null), show = useRef<HTMLDivElement>(null), trove = useRef<Trove | null>(null), timer = useRef(0), landed = useRef(0), close = useRef(onClose), rush = useRef(() => {}), aim = useRef(() => {}); close.current = onClose
+  const box = useRef<HTMLDialogElement>(null), cv = useRef<HTMLCanvasElement>(null), nook = useRef<HTMLDivElement>(null), show = useRef<HTMLDivElement>(null), trove = useRef<Trove | null>(null), timer = useRef(0), landed = useRef(0), close = useRef(onClose), rush = useRef(() => {}), aim = useRef(() => {}), bag = useRef<string[]>([]), [rose, setRose] = useState({ i: -1, n: 0 }); close.current = onClose
   const now = list.slice(turn.i, turn.i + turn.n), r = now[0], many = turn.n > 1, more = list.length - turn.i - turn.n, opened = phase !== 'wait', finds = opened ? findsIn(s, now) : [], items = finds.flatMap(f => 'item' in f ? f.item : [])
   // From a whole pile only the best is worth a moment of its own.
   const stars = many ? finds.slice(-1).filter(f => rankOfFind(f) > 1) : finds, one = phase === 'out' ? stars[at] : undefined
+  /** What is found goes on in whatever way makes him the strongest, never weaker, and it says by how much. */
+  const dress = (ids: string[], show = true) => { const day = today(), g = get().game, score = trying(g, day), n = score(don(g, ids, day).worn) - score(g.worn); if (n <= 0) return; equip(g => don(g, ids, day)); if (show) setRose({ i: turn.i, n }) }
   const later = (f: () => void, ms: number) => { clearTimeout(timer.current); rush.current = f; timer.current = window.setTimeout(f, ms) }
 
   /** The middle of the find on show, in pixels of the screen: it leaps there from the mouth of the chest, and its burst opens round it. */
@@ -82,10 +89,12 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
       t.place(w, h, b.left - o.left + b.width / 2, b.bottom - o.top - 8 - Math.max(0, b.height - 8 - size * BOX.floor / BOX.w) * .6, size); d.style.setProperty('--mouth', `${t.mouth().y - prizeAt().y}px`) }
     aim.current = fit
     const watch = new ResizeObserver(fit); watch.observe(d); watch.observe(el); watch.observe(show.current!); fit(); t.drop(list[0].grade); if (!still) sfx('chest-drop', { wait: DROP / 1000 }); landed.current = performance.now() + DROP
-    return () => { clearTimeout(timer.current); watch.disconnect(); t.stop(); off() }
+    return () => { if (bag.current.length) dress(bag.current, false); clearTimeout(timer.current); watch.disconnect(); t.stop(); off() }
   }, [])
   const unseal = (i = turn.i, n = turn.n) => {
     const set = list.slice(i, i + n); play(g => set.reduce((x, q) => open(x, q, Date.now()), g)); const top = findsIn(get(), set).slice(-1)[0], steps = climb(top), rank = rankOfFind(top)
+    // The first finds go on by themselves, so a new hero is seen to change before anybody has learned what the button is for. Also when this closes early.
+    bag.current = dresses(get().game) ? set.flatMap(x => get().game.loot[x.id]?.items ?? []) : []
     const boom = () => { sfx('chest-burst'); sfx('coin', { wait: .25 }); trove.current?.burst(colorOfFind(top), rank); if (rank > 3) party(box.current); later(() => { setAt(0); setPhase(n > 1 && rank < 2 ? 'done' : 'out') }, 420) }
     if (still) { sfx('chest-burst'); sfx(CHIME[rank], { wait: .3 }); trove.current?.burst(colorOfFind(top), rank); setPhase('done'); return } setPhase('charge'); trove.current?.charge(steps); steps.forEach((_, i) => sfx('chest-shake', { wait: i * STEP / 1000, rate: 1 + i * .07, vol: .7 + i * .12 })); later(boom, steps.length * STEP + 60)
   }
@@ -95,12 +104,16 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   useEffect(() => { if (phase !== 'out') return; if (!one) { setPhase('done'); return } const k = rankOfFind(one), h = setTimeout(() => { sfx('gems' in one && k < 4 ? 'gem' : CHIME[k]); const q = prizeAt(); trove.current?.pop(q.x, q.y, colorOfFind(one), k) }, 230); later(() => setAt(at + 1), [1250, 1350, 1600, 2000, 2600][k]); return () => clearTimeout(h) }, [phase, at])
 
   useLayoutEffect(() => { if (phase === 'out' || phase === 'done') aim.current() }, [phase, at, turn.i])
-  useEffect(() => { if (phase === 'done') toHeading(box.current) }, [phase])
+  useEffect(() => { if (phase !== 'done') return; if (bag.current.length) { dress(bag.current); bag.current = [] } toHeading(box.current) }, [phase])
 
-  const before = Object.entries(s.game.loot).flatMap(([k, l]) => now.some(x => x.id === k) ? [] : l.items).filter(id => id in ITEM), top = Math.max(0, ...items.map(shine)), first = top > 0 && !before.some(id => shine(id) >= top) ? RARITIES[top + 1] : null
-  const put = (g: State['game']) => many ? wearBest(g, today()) : items.reduce((x, id) => wear(x, id), g), key = (g: State['game']) => JSON.stringify(Object.entries(g.worn).sort()), on = key(put(s.game)) === key(s.game), wears = (id: string) => Object.values(s.game.worn).includes(id)
-  const score = trying(s.game, today()), power = opened ? score(s.game.worn) : 0, gain = (id: string) => many ? undefined : score(wear(s.game, id).worn) - power, gold = now.reduce((a, x) => a + (s.game.loot[x.id]?.gold ?? 0), 0), gems = now.reduce((a, x) => a + (s.game.loot[x.id]?.gems ?? 0), 0), goods = matsIn(now.flatMap(x => s.game.loot[x.id] ?? []))
-  const card = (f: Find, size: number, i: number) => 'item' in f ? <Thing key={f.item + i} id={f.item} level={level} i={i} by={gain(f.item)} on={!many && wears(f.item)} size={size} open={phase === 'done'} /> : 'relic' in f ? <Relic key={f.relic} s={s} id={f.relic} i={i} size={size} open={phase === 'done'} /> : 'gems' in f ? <Gems key="gems" n={f.gems} size={size} i={i} /> : <Goods key="gold" mats={f.mats} size={size} i={i} />
+  const before = Object.entries(s.game.loot).flatMap(([k, l]) => now.some(x => x.id === k) ? [] : l.items).filter(id => id in ITEM), top = Math.max(0, ...items.map(shine)), fresh = knows([...before, ...Object.values(STARTER)]), first = top > 0 && !before.some(id => shine(id) >= top) ? RARITIES[top + 1] : null
+  // better: the same as the button does, so what it promises is what comes. wait: a find that does not help yet, and why it is worth keeping.
+  const { score, power, better, count, wait, set } = useMemo(() => {
+    const day = today(), score = trying(s.game, day), power = opened ? score(s.game.worn) : 0, next = items.length ? don(s.game, items, day) : s.game, left = items.filter(id => !Object.values(s.game.worn).includes(id)), better = next === s.game ? 0 : score(next.worn) - power
+    const hopes = better || !left.length ? [] : left.map(id => ({ id, set: hope(s.game, id, day) })), wait = hopes.find(x => x.set) ?? hopes[0]; return { score, power, better, count: left.every(id => Object.values(next.worn).includes(id)) ? left.length : 0, wait: wait?.id, set: wait?.set }
+  }, [s.game.worn, s.game.loot, turn.i, opened]), on = !better, wears = (id: string) => Object.values(s.game.worn).includes(id), rise = better || (rose.i === turn.i ? rose.n : 0)
+  const gain = (id: string) => many ? undefined : score(wear(s.game, id).worn) - power, gold = now.reduce((a, x) => a + (s.game.loot[x.id]?.gold ?? 0), 0), gems = now.reduce((a, x) => a + (s.game.loot[x.id]?.gems ?? 0), 0), goods = matsIn(now.flatMap(x => s.game.loot[x.id] ?? []))
+  const card = (f: Find, size: number, i: number) => 'item' in f ? <Thing key={f.item + i} id={f.item} level={level} i={i} by={phase === 'out' && items.length === 1 ? better : items.length > 1 ? gain(f.item) : undefined} fresh={!!TEACHES[f.item] && !fresh.has(TEACHES[f.item])} on={!many && wears(f.item)} size={size} open={phase === 'done'} /> : 'relic' in f ? <Relic key={f.relic} s={s} id={f.relic} i={i} size={size} open={phase === 'done'} /> : 'gems' in f ? <Gems key="gems" n={f.gems} size={size} i={i} /> : <Goods key="gold" mats={f.mats} size={size} i={i} />
   const title = many ? tr('{n} chest opened|{n} chests opened', { n: turn.n }) : r.grade === 'boss' ? tr('{foe} falls', { foe: r.title }) : r.title, size = finds.length > 4 ? 60 : finds.length > 1 ? 76 : 120
   return <dialog ref={box} className={`game trove at-${phase}`} aria-label={title} style={tint(art, realm)} onCancel={e => { e.preventDefault(); onClose() }}>
     {picture && <img className="far" src={picture} alt="" />}
@@ -114,15 +127,16 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
       </div>
       <div className="nook" ref={nook}>{phase === 'wait' && turn.i === 0 && <b>{hasMouse() ? tr('Click to open') : tr('Tap to open')}</b>}{one && stars.length > 1 && <span className="togo" aria-hidden>{stars.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</span>}</div>
       {phase === 'done' && <footer>
-        {items.length > 0 && <div className="wearer"><Portrait worn={{ ...s.game.worn, as: s.game.as }} stance={STANCES.find(x => items.some(i => ITEM[i].slot === x.arm))?.id} race={s.game.race} realm={realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={on ? turn.i + 1 : 0} /><div><p>{tx('Power {n}', { n: <Count key="n" to={power} bump /> })}</p><Rank worn={s.game.worn} title={s.game.title} /></div></div>}
+        {items.length > 0 && <div className="wearer"><Portrait worn={{ ...s.game.worn, as: s.game.as }} stance={STANCES.find(x => items.some(i => ITEM[i].slot === x.arm))?.id} race={s.game.race} realm={realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={on && !wait ? turn.i + 1 : 0} /><div><p>{tx('Power {n}', { n: <Count key="n" to={power} bump /> })}{rise > 0 && <em className="by" key={on ? 'on' : 'off'}>+{tr('{n} Power', { n: rise })}</em>}</p><Rank worn={s.game.worn} title={s.game.title} /></div></div>}
+        {wait && <div className="setrow later">{set ? <><b>{tr('{name} set', { name: set.name })}</b><em>{set.have} / {SET}</em><Pips n={set.have} of={SET} label={tr('{n} of {max} found', { n: set.have, max: SET })} /><small>{tr('Stronger once you have more of this set')}</small></> : <><ItemIcon id={worn(s, wait)} size={34} /><small>{tr('What you wear now is stronger')}</small></>}</div>}
         {gold > 0 && <p className="gold"><Coin size={20} /><span>{tx('+{n} gold', { n: <Count key={turn.i} from={0} to={coins(gold)} show={inPurse} /> })}</span></p>}
         {!('gems' in finds[0]) && gems > 0 && <p className="gold ruby"><Gem size={20} /><span>{tr('+{n} gem|+{n} gems', { n: gems })}</span></p>}
         {!('gold' in finds[0]) && goods.length > 0 && <p className="haul">{goods.map(({ t, n }) => <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString(locale)} {t.stuff}</span>)}</p>}
         <div className="prow">
-          {items.length > 0 && !on && <PixelButton main={!more} onClick={() => equip(put)}>{many ? tr('Wear strongest') : items.length > 2 ? tr('Wear all') : items.length > 1 ? tr('Wear both') : tr('Wear it')}</PixelButton>}
-          {(more > 0 || on || !items.length) && <PixelButton main onClick={() => more ? next() : onClose()}>{more ? tr('Open next ({n})', { n: more }) : tr('Done')}</PixelButton>}
+          {!on && <PixelButton main onClick={() => dress(items)}>{many || !count ? tr('Wear strongest') : count > 2 ? tr('Wear all') : count > 1 ? tr('Wear both') : tr('Wear it')}</PixelButton>}
+          {(more > 0 || on) && <PixelButton main={on} onClick={() => more ? next() : onClose()}>{more ? tr('Open next ({n})', { n: more }) : set ? tr('Keep for the set') : wait ? tr('Keep in bag') : tr('Done')}</PixelButton>}
           {more > 1 && <PixelButton onClick={() => next(more)}>{tr('Open all')}</PixelButton>}
-          {!more && !on && items.length > 0 && <PixelButton onClick={onClose}>{tr('Keep in bag')}</PixelButton>}
+          {!more && !on && <PixelButton onClick={onClose}>{tr('Keep in bag')}</PixelButton>}
         </div>
       </footer>}
     </div>

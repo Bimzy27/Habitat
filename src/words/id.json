@@ -231,7 +231,6 @@
  "Quiet Hours": "Jam Sunyi",
  "A full day of habits is worth {p} more hours of work in the professions": "Satu hari penuh bernilai {p} lebih banyak jam kerja di profesi",
  "The Long Night": "Malam Panjang",
- "A full day of habits pushes you {n} hours further at once": "Hari penuh kebiasaan langsung mendorongmu {n} jam lebih jauh",
  "Swallowtail": "Ekor walet",
  "Spearpoint": "Ujung tombak",
  "Standard@banner": "Panji",
@@ -3550,5 +3549,15 @@
  "Log food with a photo": "Catat makan dengan foto",
  "Log food by voice": "Catat makan dengan suara",
  "More habits": "Kebiasaan lainnya",
- "Not done yet": "Belum selesai"
+ "Not done yet": "Belum selesai",
+ "A full day of habits pushes you {n} hour further at once|A full day of habits pushes you {n} hours further at once": "Sehari penuh kebiasaan langsung mendorongmu {n} jam lebih jauh",
+ "Under a vow your progress comes in jumps: fast on some days, slow on others": "Di bawah sumpah kemajuanmu melompat-lompat: cepat di hari tertentu, lambat di hari lain",
+ "Each point in {stance} also makes your artifact weapon stronger": "Tiap poin di {stance} juga memperkuat senjata artefakmu",
+ "{stance} first": "{stance} dulu",
+ "New spell": "Mantra baru",
+ "Stronger once you have more of this set": "Lebih kuat kalau kamu punya lebih banyak dari set ini",
+ "What you wear now is stronger": "Yang kamu pakai sekarang lebih kuat",
+ "Keep for the set": "Simpan untuk set",
+ "Each gem: {what}": "Tiap permata: {what}",
+ "Done for this week": "Selesai untuk minggu ini"
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import type { State } from '../lib/types'
 import { fmt, lastDays, today } from '../lib/dates'
-import { isDone, isDue, streak } from '../lib/streaks'
+import { isDone, isDue, streak, wanted } from '../lib/streaks'
 import { timed } from '../lib/timer'
 import { latestWeight, plan, sum } from '../lib/nutrition'
 import { tracks } from '../lib/extras'
@@ -38,7 +38,7 @@ function Tiles({ s, go }: { s: State; go: Go }) {
 }
 
 export function Home({ s, go }: { s: State; go: Go }) {
-  const t = today(), { deeds } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => isDue(h, t)), done = due.filter(h => isDone(s, h, t)).length
+  const t = today(), { deeds } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => wanted(s, h, t)), rest = all.filter(h => isDue(h, t) && !due.includes(h)), done = due.filter(h => isDone(s, h, t)).length
   // Until something was ever written down, the first habit says how it is finished.
   const first = done || Object.values(s.logs).some(l => Object.keys(l).length) ? undefined : due.find(h => h.source.kind === 'manual' && !timed(h))?.id
   useParty(due.length > 0 && done === due.length, t)
@@ -53,7 +53,8 @@ export function Home({ s, go }: { s: State; go: Go }) {
       <section aria-label={tr("Today's habits")}>
         <Safe quiet><StreakCare s={s} /></Safe>
         {due.length ? <ul className="habits">{due.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} first={h.id === first} gives={deeds.find(d => d.id === h.id)} />)}</ul>
-          : <div className="empty art"><HabitIcon name="star" size={84} /><p>{all.length ? tr('Nothing is planned for today.') : tr('Add your first habit to start a streak.')}</p><button className="btn" onClick={() => go('habits', 'new')}><Plus size={17} />{tr('Add a habit')}</button></div>}
+          : !rest.length && <div className="empty art"><HabitIcon name="star" size={84} /><p>{all.length ? tr('Nothing is planned for today.') : tr('Add your first habit to start a streak.')}</p><button className="btn" onClick={() => go('habits', 'new')}><Plus size={17} />{tr('Add a habit')}</button></div>}
+        {rest.length > 0 && <><h2 className="reached">{tr('Done for this week')}</h2><ul className="habits">{rest.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} />)}</ul></>}
         <Safe quiet><DailyReady s={s} /></Safe>
       </section>
       <Tiles s={s} go={go} />

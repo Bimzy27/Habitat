@@ -5,8 +5,9 @@ import { tr } from '../../lib/words'
 export const TUNING = {
   // A full day is worth 100 effort, however many habits it holds, so adding habits is never a way to get ahead.
   fullDay: 100,
-  extraDeed: 25, // each session of a "times a week" habit, up to the weekly goal
-  extraAlone: 100, // the first one on a day with nothing else planned: he did what the day asked, so it is a full day. More that day add extraDeed each
+  extraDeed: 25, // what a session of a "times a week" habit adds to a day that had something else planned, at most
+  extraSpare: 35, // what all of them together may add to a week in which every day is asked for already, so weekly goals beside or in place of daily habits never beat seven full days by more than this (tested)
+  extraAlone: 100, // the first one on a day with nothing else planned: he did what the day asked, so it is a full day. More that day add as much as beside something planned
   extraWeek: 500, // the sessions of a week share this when little else is planned, so three gym visits are a good week and not three sevenths of one. Never less than extraAlone each, never more than dayCap
   dayCap: 150,
   backfillDays: 7, // how far back late syncs and forgotten ticks still count
@@ -17,7 +18,8 @@ export const TUNING = {
 
   // Every attribute starts at `attribute` and grows by `perLevel`, and past level growsFrom + 1 faster and faster (levelGrows). Gear comes on top: about ten times the Power after a month, where it once was 35.
   // With more of `gear` or gearGrows it dwarfs every other system again: a test in lab.test.ts and the bots both watch that.
-  power: { attribute: 21.5, perLevel: 2.1, levelGrows: 0.15, growsFrom: 5, unworn: 0.08, perForge: 0.07, perRealm: 0.05, gear: 0.19, gearGrows: 0.05 },
+  // young: what gear counts for on top at level one, less with each level up to youngTo. So the first finds are felt, and nothing changes for who is past them.
+  power: { attribute: 21.5, perLevel: 2.1, levelGrows: 0.15, growsFrom: 5, unworn: 0.08, perForge: 0.07, perRealm: 0.05, gear: 0.19, gearGrows: 0.05, young: 0.17, youngTo: 14 },
   // Points an item brings at full weight, and its item level. The sixteen other slots are why this is less than half of what four slots once gave.
   // Each quality is worth about half as much again as the one before, so a better colour is always felt.
   itemPoints: { poor: 1.5, common: 5, uncommon: 8, rare: 12, epic: 18, legendary: 27 } as Record<Rarity, number>,
@@ -27,6 +29,9 @@ export const TUNING = {
   sets: [[2, 0.03], [3, 0.05], [5, 0.07], [7, 0.09], [10, 0.12]] as [number, number][],
 
   effortPerChest: 120,
+  // What the first chests from habits hold, in this order: a weapon with a spell he does not know yet, a helmet and something for the chest. felt: what a find should add to his Power, and for how many full days of habits a chest without
+  // such a find goes one quality further for it. near: finds within this share of the best one are all fine. dress: the finds that are put on by themselves.
+  firstFinds: ['bo-short', 'viking', 'squire'], aim: { felt: 0.05, days: 7, near: 0.7, most: 'rare' as Rarity }, dress: 5,
   // One find a chest, and it is better than what he has for that slot. Short streaks bring goods, long ones a find as well.
   streakFind: 10, // the shortest streak with a find in its chest: 21 days or 10 weeks
   chestHours: { streak: 48, empty: 48 }, // goods in a streak chest, and in one with nothing left to find, in hours of work
@@ -60,7 +65,8 @@ export const TUNING = {
   cap: { train: (level: number) => level + 2, forge: (level: number) => Math.min(15, 1 + Math.floor(level / 2)), study: (level: number) => Math.min(25, 1 + Math.floor(level / 2)), tool: (level: number) => level + 2, hall: (level: number) => 1 + Math.floor(level / 2), pet: (level: number) => 1 + Math.floor(level / 2), spell: (level: number) => 3 + Math.floor(level * .6) },
   // The trainer (drills.ts). each: of its attribute, per lesson. drills: the wave that opens one, what a lesson adds, and how many times the plain price it costs.
   // A steady player gets past wave 130 on day 3, 550 in two weeks, 1200 in a month and 1500 in six weeks. No two open on the wave of another system.
-  train: { each: 0.015, cost: 20, grows: 1.4, drills: {
+  // first and steps: the first lessons cost only this part of their price, and each one after so many times more of it, up to all of it. So gold buys something every few minutes of the first hour, and not once.
+  train: { each: 0.015, cost: 20, grows: 1.4, first: 0.1, steps: 1.7, drills: {
     edge: [21, 0.003, 2], plunder: [71, 0.015, 4], giants: [101, 0.01, 6], spells: [171, 0.01, 20], lore: [261, 0.01, 40], delve: [331, 0.015, 80],
     march: [451, 0.01, 200], toil: [601, 0.01, 600], guard: [751, 0.003, 1500], beasts: [951, 0.015, 4000], paths: [1251, 0.02, 12_000], master: [1601, 0.005, 30_000]
   } as Record<'edge' | 'plunder' | 'giants' | 'spells' | 'lore' | 'delve' | 'march' | 'toil' | 'guard' | 'beasts' | 'paths' | 'master', [number, number, number]> },
@@ -76,7 +82,7 @@ export const TUNING = {
   spells: { effort: 25, weapon: 3, star: 5, max: 25, each: 0.004, perStar: 0.02, kinds: { off: 1, boss: 1.2, crit: 0.45, tough: 1, rec: 1.3, all: 0.3 } },
   // Talents (talents.ts, procs.ts). row: points in a tree for each further tier. dmg: the damage of what they set loose, next to a plain hit. low, full: how much of a fight an enemy is nearly dead or unhurt.
   // alone: what counts of a talent for crowds against a boss, brief: what counts of one for long fights against everyone else.
-  talents: { row: 5, dmg: { riposte: 1.5, quake: 1.2, titan: 4, venom: 1.5, blast: 1.2, rain: 3, pierce: 5, bolt: 1.25, burn: 1.2, star: 2, void: 3 }, low: 0.3, full: 0.25, alone: 0.5, brief: 0.7 },
+  talents: { row: 5, dmg: { riposte: 1, quake: 1.45, titan: 4, venom: 1.5, blast: 1.2, rain: 3.5, pierce: 5, bolt: 1.25, burn: 1.2, star: 2, void: 3.5 }, low: 0.3, full: 0.25, alone: 0.65, brief: 0.7 },
   mastery: { perDay: 3, step: 1.5, each: 0.04 }, // points a full day gives, shared between the kinds of habit you did
   // Setting out again. A full day of habits brings each + (wave / per) ^ steep feathers: enough for a skill within the first week, while a chapter that went deep still pays far better.
   // first: what the first chapter brings on top, whenever it ends. The owner wants the tree on day one, and this buys a first skill there and then.
@@ -88,7 +94,7 @@ export const TUNING = {
   tree: { cost: { a: 2, b: 3, c: 3, n: 6, s: 7, p: 5, d: 9, e: 9, m: 35, t: 35, q: 20, x: 75, f: 25, g: 25, j: 25, h: 45, i: 45, r: 30, k: 35, l: 35, u: 60, v: 60, y: 70, z: 110 }, gives: { attr: 0.08, off: 0.04, tough: 0.05, rec: 0.08, all: 0.02, chance: 0.02, surge: 0.06, gold: 0.15, work: 0.08, plume: 0.04, boots: 0.2, far: { attr: 0.12, off: 0.06, tough: 0.08, rec: 0.12, all: 0.03, chance: 0.03, surge: 0.09, gold: 0.25, work: 0.12, plume: 0.05, boots: 0.3, boss: 0.08 } }, scars: 10, bosses: 20 },
   vows: { giants: { boss: 0.6, relics: 2 }, dawn: { surge: 1.5, alone: 0.7 }, craft: { work: 1.6, gold: 0.5 }, hand: { feathers: 1.4 }, table: { train: 0.5 }, old: { each: 0.02, boss: 0.6 } },
 
-  gold: { base: 8, power: 0.55, away: 24, startWith: 80, perWave: 0.016, perBoss: 0.12 }, // an hour, growing with power. Clearing waves pays extra hours.
+  gold: { base: 8, power: 0.55, away: 24, startWith: 6, perWave: 0.016, perBoss: 0.12 }, // an hour, growing with power. Clearing waves pays extra hours.
   // Upgrades belong to the slot, so a better find never costs him one. From the third on they take ore as well.
   forge: { gold: 40, goldGrows: 1.7, ore: 40, oreGrows: 1.75, oreFrom: 2 },
 
@@ -140,7 +146,7 @@ export const TUNING = {
   // own: how much harder its own stance hits at the top. least, lend: how close the other two are brought to the mean, at first and at the top. Without lending, no choice would be felt.
   // small: points in a small talent. branch: what the damage branches give, the same in all three. third and night: the crowns of the bow and the staff, set so that all three weapons end up within a few waves (tested).
   // tie: how much weaker, with the artifact weapon, the outfit may be that is the strongest without it, and still be the one "Wear strongest" puts on.
-  artifact: { tie: 0.01, next: (level: number) => 100 + 18 * level, tree: 35, forms: [1, 12, 24, 35], after: 0.01, own: 1.5, least: 0.7, lend: 0.8, small: 3, branch: { own: 0.02, boss: 0.02, great: [0.1, 0.12] }, third: 0.5, night: 8 },
+  artifact: { tie: 0.01, next: (level: number) => 100 + 18 * level, tree: 35, forms: [1, 12, 24, 35], after: 0.01, own: 1.5, least: 0.7, lend: 0.8, share: 0.7, point: 0.02, small: 3, branch: { own: 0.02, boss: 0.02, great: [0.1, 0.12] }, third: 0.5, night: 8 },
   // The weekly challenge (weekly.ts). A goal is what the last three weeks usually held, at least `least`, and at most `most` days, `row` in a row, `daily` chests or `runs`. back: how many weeks later one is still counted.
   weekly: { least: 2, most: 5, row: 3, daily: 4, runs: 3, back: 2 },
   // Rivals: a duel every Sunday, won with `less` full days fewer than usual, between least and most. wins: how many beat a rival. won and beaten: hours of gold and goods.

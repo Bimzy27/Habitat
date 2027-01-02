@@ -231,7 +231,6 @@
  "Quiet Hours": "고요한 시간",
  "A full day of habits is worth {p} more hours of work in the professions": "완전한 날이 생업 작업 시간으로 {p} 더 쳐져요",
  "The Long Night": "기나긴 밤",
- "A full day of habits pushes you {n} hours further at once": "습관을 다 마치면 한 번에 {n}시간만큼 더 나아가요",
  "Swallowtail": "제비 꼬리",
  "Spearpoint": "창끝",
  "Standard@banner": "군기",
@@ -3550,5 +3549,15 @@
  "Log food with a photo": "사진으로 음식 기록",
  "Log food by voice": "말로 음식 기록",
  "More habits": "다른 습관",
- "Not done yet": "아직 안 했어요"
+ "Not done yet": "아직 안 했어요",
+ "A full day of habits pushes you {n} hour further at once|A full day of habits pushes you {n} hours further at once": "습관을 모두 지킨 날은 한 번에 {n}시간만큼 더 나아가요",
+ "Under a vow your progress comes in jumps: fast on some days, slow on others": "맹세를 하면 들쭉날쭉 나아가요. 빠른 날도, 느린 날도 있어요",
+ "Each point in {stance} also makes your artifact weapon stronger": "{stance}에 쓴 점수마다 유물 무기도 강해져요",
+ "{stance} first": "{stance} 먼저",
+ "New spell": "새 주문",
+ "Stronger once you have more of this set": "이 세트를 더 모으면 더 강해져요",
+ "What you wear now is stronger": "지금 입은 것이 더 강해요",
+ "Keep for the set": "세트용으로 두기",
+ "Each gem: {what}": "보석 하나마다: {what}",
+ "Done for this week": "이번 주 몫 완료"
 }

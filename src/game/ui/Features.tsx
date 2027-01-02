@@ -23,6 +23,7 @@ import { raceOf } from '../rules/races'
 import { STAT } from '../rules/stats'
 import { TRADES } from '../rules/trades'
 import { bestFor, canLearn, forget, inPath, learn, learnAll, PATHS, rank, ROW, spent, TALENT } from '../rules/talents'
+import { stanceOf } from '../rules/artifact'
 import { TUNING } from '../rules/tuning'
 import type { Game, Kind, Slot, View } from '../rules/types'
 import { Bar, Chest, Coin, Count, Gem, ItemIcon, PixelButton, Portrait, PowerPop, Rank, RealmArt, tint } from './bits'
@@ -66,7 +67,7 @@ import { list, locale, num, pct, tr } from '../../lib/words'
 
 type PageProps = { s: State; g: Game; v: View; now: number; go: Go }
 const Buy = ({ cost, g, wait, children, onClick }: { cost: number; g: Game; wait?: string | null; children: ReactNode; onClick: () => void }) => wait ? <span className="wait">{wait}</span> : <PixelButton spark disabled={g.gold < cost} onClick={onClick}>{children}<Coin />{inCoins(cost)}</PixelButton>
-const Pips = ({ n, of, label, kind = 'gold' }: { n: number; of: number; label: string; kind?: 'gold' | 'teal' }) => <i className={'steps10 ' + kind} role="img" aria-label={label}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</i>
+export const Pips = ({ n, of, label, kind = 'gold' }: { n: number; of: number; label: string; kind?: 'gold' | 'teal' }) => <i className={'steps10 ' + kind} role="img" aria-label={label}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</i>
 
 /** The big number. When it grows it glows, throws sparks and shows by how much. */
 function Might({ power, onSeen, children }: { power: number; onSeen: (seen: boolean) => void; children: ReactNode }) {
@@ -134,14 +135,15 @@ function Gear({ s, g, v, go }: PageProps) {
 }
 /** A tree for each stance, tier under tier. What a talent does stands below the trees, and stays in sight on a phone while they scroll. */
 function Talents({ g, v }: PageProps) {
-  const [id, setId] = useState(PATHS.find(p => p.id === v.stance)!.talents[0].id), t = TALENT[id], n = rank(g, id), short = t.tier * ROW - inPath(g, t.path), on = t.after && !rank(g, t.after) ? TALENT[t.after].name : '', best = bestFor(t)
+  const [id, setId] = useState(PATHS.find(p => p.id === v.stance)!.talents[0].id), t = TALENT[id], n = rank(g, id), short = t.tier * ROW - inPath(g, t.path), on = t.after && !rank(g, t.after) ? TALENT[t.after].name : '', best = bestFor(t), own = PATHS.find(p => p.id === stanceOf(g)), again = own ? learnAll(forget(g), v.level) : g, gain = own && !v.points && inPath(g, own) < inPath(again, own) ? trying(again, today())(g.worn) - v.power : 0
   return <>
     <Cap art="star" from={tr('Level {n}', { n: v.level })} to={tr('{n} point to spend|{n} points to spend', { n: v.points })} />
+    {own && <p className="tuned"><ItemIcon id={`stance-${own.id}`} size={30} />{tr('Each point in {stance} also makes your artifact weapon stronger', { stance: own.stance.name })}</p>}
     <div className="talents">{PATHS.map(p => { const has = inPath(g, p); return <section key={p.id}><h3><ItemIcon id={`stance-${p.id}`} size={30} />{p.stance.name}<em>{has}</em></h3>
       {[0, 1, 2].map(k => { const wait = k * ROW - has; return <div key={k} className={wait > 0 ? 'shut' : ''}>{wait > 0 && <small><Lock size={13} />{tr('{n} more', { n: wait })}</small>}{p.talents.filter(x => x.tier === k).map(x => { const r = rank(g, x.id), can = canLearn(g, x.id, v.level); return <button key={x.id} className={(r ? 'has' : '') + (can ? ' can' : '') + (r >= x.max ? ' full' : '') + (x.id === t.after || x.after === id ? ' kin' : '')} aria-pressed={id === x.id} onClick={() => setId(x.id)} aria-label={`${x.name}, ${tr('{n} of {max}', { n: r, max: x.max })}`}><ItemIcon id={x.art} size={40} /><i>{r}/{x.max}</i></button> })}</div> })}</section> })}</div>
     <div className="panel lab talent"><header><ItemIcon id={t.art} size={48} /><div><b>{t.name}</b><small>{t.path.stance.name} · {tr('{n} of {max}', { n, max: t.max })}</small></div><PixelButton main spark disabled={!canLearn(g, id, v.level)} onClick={() => play(x => learn(x, id, v.level))}>{tr('Learn')}</PixelButton></header>
       {n > 0 && <p>{t.says(n)}</p>}{n < t.max && <p className="green">{n ? tr('Next: {what}', { what: t.says(n + 1) }) : t.says(1)}</p>}{short > 0 ? <p className="dim">{tr('Opens after {n} more in {path}', { n: short, path: t.path.stance.name })}</p> : on ? <p className="dim">{tr('Builds on {name}', { name: on })}</p> : best && <p className="dim">{best === 'crowd' ? tr('Best against many at once') : tr('Best in long fights')}</p>}</div>
-    {(v.points > 1 || spent(g) > 0) && <div className="prow">{v.points > 1 && <PixelButton spark onClick={() => play(x => learnAll(x, v.level))}>{tr('Spend all for me')}</PixelButton>}{spent(g) > 0 && <PixelButton onClick={() => play(forget)}>{tr('Reset, free')}</PixelButton>}</div>}</>
+    {(v.points > 1 || spent(g) > 0) && <div className="prow">{v.points > 1 && <PixelButton spark onClick={() => play(x => learnAll(x, v.level))}>{tr('Spend all for me')}</PixelButton>}{gain > 0 && <PixelButton main spark onClick={() => play(x => learnAll(forget(x), v.level))}>{tr('{stance} first', { stance: own!.stance.name })} +{gain.toLocaleString(locale)}</PixelButton>}{spent(g) > 0 && <PixelButton onClick={() => play(forget)}>{tr('Reset, free')}</PixelButton>}</div>}</>
 }
 /** Habits raise the level, the level raises the limit. Said with two pictures. */
 const Cap = ({ art, from, to }: { art: string; from: string; to: string }) => <p className="cap"><span className="teal"><HabitIcon name={art} size={24} />{from}</span><ChevronsRight size={20} /><span>{to}</span></p>

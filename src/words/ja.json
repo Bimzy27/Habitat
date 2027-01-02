@@ -231,7 +231,6 @@
  "Quiet Hours": "静かな時間",
  "A full day of habits is worth {p} more hours of work in the professions": "達成日が生業の作業時間にして{p}多く数えられる",
  "The Long Night": "長い夜",
- "A full day of habits pushes you {n} hours further at once": "習慣をすべて終えると、一気に{n}時間分進む",
  "Swallowtail": "燕尾",
  "Spearpoint": "槍先",
  "Standard@banner": "軍旗",
@@ -3550,5 +3549,15 @@
  "Log food with a photo": "写真で食事を記録",
  "Log food by voice": "声で食事を記録",
  "More habits": "ほかの習慣",
- "Not done yet": "まだ達成していません"
+ "Not done yet": "まだ達成していません",
+ "A full day of habits pushes you {n} hour further at once|A full day of habits pushes you {n} hours further at once": "習慣をすべて終えると、一気に{n}時間分進む",
+ "Under a vow your progress comes in jumps: fast on some days, slow on others": "誓いを立てると、進み方に波が出ます。速い日もあれば、遅い日もあります",
+ "Each point in {stance} also makes your artifact weapon stronger": "{stance}の1ポイントごとに、アーティファクト武器も強くなる",
+ "{stance} first": "{stance}を優先",
+ "New spell": "新しい呪文",
+ "Stronger once you have more of this set": "この一式がもっとそろうと強くなる",
+ "What you wear now is stronger": "今の装備のほうが強い",
+ "Keep for the set": "一式のために取っておく",
+ "Each gem: {what}": "宝石1つにつき：{what}",
+ "Done for this week": "今週の分は達成"
 }

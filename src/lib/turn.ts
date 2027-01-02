@@ -8,6 +8,8 @@ const OFFERS: Who[] = ['swap', 'packs', 'secure', 'upgrade'], FAR = 8000, LONG =
 interface Ask { go: () => void; /** How long nothing else may have been open. */ rest: () => number; /** What on the page has to be over first. */ after?: string }
 /** True while a big push is played on the stage (stops.ts). Only a milestone and the report go before it, and the push waits for them. */
 export const staging = { on: false }
+/** What the stage is playing right now: a link of the chain on its way to the hero, his blow, or the camera close to him. Everything that speaks up by itself lets it end first. The stage says so while it is there. */
+export const playing: { on: (() => boolean) | null } = { on: null }
 /** Somebody was just welcomed back after days away. Nothing new is told until they did a habit: one thing to start with is enough. */
 export const lull = { on: false }
 let offered = false
@@ -25,7 +27,7 @@ export function nextUp(list: ReadonlyMap<Who, Ask>, calm: number, now: { staging
   return calm >= Math.max(rest(), now.came && OFFERS.includes(who) ? FAR : 0) ? who : null
 }
 function look() {
-  if (document.hidden || covered()) { if (!document.hidden) came = true; clear = 0; return } clear ||= Date.now()
+  if (document.hidden || covered()) { if (!document.hidden) came = true; clear = 0; return } clear ||= Date.now(); if (playing.on?.()) return
   const who = nextUp(asking, Date.now() - clear, { staging: staging.on, came, offered, on: x => !!document.querySelector(x) }); if (!who) return
   const { go } = asking.get(who)!; asking.delete(who); came = true; clear = 0; if (OFFERS.includes(who)) offered = true; go(); rest()
 }

@@ -39,11 +39,11 @@ export function Road({ v }: { v: View }) {
     <Hint className="road" say={`${tr('Wave {n}, boss at wave {boss}', { n: v.at.wave, boss: next })}. ${tr('Weakness of this wave')}: ${STANCE[weakAt(v.at.wave)].name}`} title={v.foe} tip={<Ahead v={v} />}>
       <b>{tx('Wave {n}', { n: <Count key="n" to={v.at.wave} /> })}</b>
       <ItemIcon id={`stance-${weakAt(v.at.wave)}`} size={26} />
-      <span className="links" aria-hidden>{Array.from({ length: W.perBoss - 1 }, (_, i) => <i key={i} className={i < step ? 'on' : i === step ? 'on now' : ''} />)}</span>
-      <Face realm={v.realm} on={v.boss} />
+      {!v.duel && <span className="links" aria-hidden>{Array.from({ length: W.perBoss - 1 }, (_, i) => <i key={i} className={i < step ? 'on' : i === step ? 'on now' : ''} />)}</span>}
+      {!v.duel && <Face realm={v.realm} on={v.boss} />}
     </Hint>
     {v.duel && <div className="duel">
-      <div><Bar kind="life" value={v.duel.you} max={1} label={tr('Your health')} /><span><b>{tr('You')}</b> <small>{near(v.power)}</small></span></div>
+      <div><Bar kind="life" value={v.duel.you} max={1} label={tr('Your health')} /></div>
       <div><Bar kind="boss" value={v.duel.foe} max={1} label={tr('Strength left in {foe}', { foe: v.foe })} /><span><b>{v.foe}</b> <small>{near(v.must)}</small></span></div>
     </div>}
     {v.down && <Hint className="odds" say={tr('Your power {n}, {foe} needs {m}', { n: near(v.power), foe: v.foe, m: near(v.must) })} title={tr('To beat {foe}', { foe: v.foe })} tip={<Gives list={[{ art: <HabitIcon name="tab-habits" size={46} />, big: tr('Finish habits'), small: tr('Each one wounds the boss, and the wound stays') }, { art: <ItemIcon id="runeblade" size={46} />, big: tr('Grow stronger'), small: tr('Gear, trainer and talents raise your power') }]} />}>

@@ -1,6 +1,6 @@
 import { TAU, GY, TOP, $r, clamp, mix, EASE } from './util.js'
 import { oval, poly } from './brush.js'
-import { FOE } from './figure.js'
+import { FOE, midOf } from './figure.js'
 import { short, tr } from '../../lib/words'
 /* What the talents set loose in the fight (rules/talents.ts, rules/procs.ts): overcrits, lightning, poison and the rest. f.procs holds the chances of the stance he is in, the same numbers the rules
    count with, and here they are rolled for real. Light and shapes on top of the fight, never a new pose. Flat tones and hard edges: [core, light, main, deep].
@@ -10,7 +10,7 @@ const BLOOD = ['#ffffff', '#ffb0a8', '#e8324a', '#7c1030'], ICE = ['#ffffff', '#
 /** Seconds each kind rests, and how hard it hits next to a plain blow. The damage is TUNING.talents.dmg. */
 const REST = { bolt: .3, star: .9, quake: .7, cleave: .5, titan: 2, bounce: .2, double: .25, blast: .5, rain: 1.4, pierce: 1.6, void: 2, venom: .5, burn: .5, bleed: .5, frost: 1.2, coin: .4, mark: .5, first: .5, soul: .35, exec: .6 }
 export const DMG = { bolt: 1.25, star: 2, quake: 1.45, titan: 4, blast: 1.2, riposte: 1 }
-const top = e => GY - e.z - FOE[e.k].h * e.s * 1.7, mid = e => GY - e.z - FOE[e.k].h * e.s
+const top = e => GY - e.z - (e.boss ? 88 * e.big : FOE[e.k].h * e.s * 1.7), mid = e => GY - e.z - Math.min(84, midOf(e))
 /** Whether this one happens now. */
 const roll = (f, k, chance = f.procs[k]) => { const w = f.rests ||= {}; if (!chance || (w[k] ?? -9) > f.t || Math.random() >= chance) return false; w[k] = f.t + (REST[k] ?? 0); return true }
 const show = (f, id, x, y, life, o = {}) => f.p({ k: 'proc', id, x, y, life, s: 1, rot: 0, seed: $r(9), ...o })

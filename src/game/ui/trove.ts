@@ -13,18 +13,21 @@ interface Ring { t: number; life: number; c: string; size: number; flat: number;
 export const DROP = 430, STEP = 340
 const MOST = 170
 
+/** How many dots the light of a chest may have: in a large window every one of them is filled again for each picture. */
+let most = 32e5; const MODEST = 15e5
+
 export class Trove {
   private g: CanvasRenderingContext2D; private w = 0; private h = 0; private d = 1; private id = 0; private last = 0; private t = 0; private gone = false
   private at = { x: 0, y: 0, w: 200, a: 1 }; private to = { x: 0, y: 0, w: 200, a: 1 }; private set = false
   private art: Layers | null = null; private bits: Bit[] = []; private rings: Ring[] = []; private pics = new Map<string, HTMLCanvasElement>()
   private gems = false; private phase: 'none' | 'drop' | 'wait' | 'charge' | 'open' = 'none'; private since = 0; private colors = ['#ffffff']; private step = -1; private rank = 0
-  private sq = 0; private vs = 0; private lid = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, on: true }; private flash = 0; private hold = 0; private due = 0
+  private sq = 0; private vs = 0; private lid = { x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, on: true }; private flash = 0; private hold = 0; private due = 0; private ran = 0; private late = 0
 
   constructor(private cv: HTMLCanvasElement, private still: boolean) { this.g = cv.getContext('2d')!; if (!still) this.id = requestAnimationFrame(this.tick) }
   stop() { this.gone = true; cancelAnimationFrame(this.id); for (const c of [this.cv, ...this.pics.values()]) c.width = c.height = 0; this.pics.clear() }
   /** The size of the screen, and where the chest stands: the middle of its foot and its width. It glides there. */
   place(w: number, h: number, x: number, y: number, size: number) {
-    const d = Math.min(1.75, fine(), Math.sqrt(32e5 / (w * h || 1))), W = Math.round(w * d), H = Math.round(h * d); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H }
+    const d = Math.min(1.75, fine(), Math.sqrt(most / (w * h || 1))), W = Math.round(w * d), H = Math.round(h * d); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H }
     this.w = w; this.h = h; this.d = d; this.to = { x, y, w: Math.max(60, size), a: size < 70 ? 0 : 1 }; if (!this.set || this.still) { this.at = { ...this.to }; this.set = true } if (this.still) this.draw()
   }
   /** Where the light comes out, in pixels of the screen. */
@@ -57,6 +60,8 @@ export class Trove {
     if (this.gone) return; this.id = requestAnimationFrame(this.tick); const dt = Math.min(.05, (now - this.last) / 1000)
     // Once it only stands there glowing, half the pictures are enough.
     if (document.hidden || !this.w || this.phase === 'open' && this.since > 4 && !this.rings.length && dt < .03) return
+    // A computer that does not keep up gets a coarser light, and keeps it until the app is opened again.
+    if (most > MODEST && !(this.phase === 'open' && this.since > 4) && ++this.ran > 8) { if (now - this.last > 30) this.late++; if (this.ran >= 38) { if (this.late > 15) { most = MODEST; if (this.w * this.h * this.d ** 2 > MODEST) this.place(this.w, this.h, this.to.x, this.to.y, this.to.w) } this.ran = 8; this.late = 0 } }
     this.last = now; this.move(dt); this.draw()
   }
   private move(dt: number) {

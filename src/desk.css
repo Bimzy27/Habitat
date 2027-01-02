@@ -134,3 +134,7 @@
 @media (min-width: 1000px) { .app .p-clans .ranks:not(.profile, .form) { max-width: 1240px; } .p-clans .clan-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; } }
 /* The Power of a strong hero is a long number: it gets smaller before it lies over the bag beside it. */
 @media (min-width: 1000px) { .might { container-type: inline-size; } .might strong { font-size: min(2.8rem, calc((100cqw - 76px) / var(--n, 9) / .52)); } }
+/* The first visit: whoever was just made stands beside the first habits, and is glad about each of them. */
+@media (min-width: 1000px) {
+  .picking .mine { display: grid; align-content: start; } .picking .waiting { display: block; width: 100%; height: clamp(220px, calc(100 * var(--vh) - 480px), 420px); margin-top: 20px; border-radius: 18px; }
+}

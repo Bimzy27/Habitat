@@ -36,4 +36,11 @@ load().then(async () => {
   if (arrival.lost) fault('arrive', arrival.lost)
   startCloud(); root.render(<><App /><Arrival />{Lab && <Suspense><Lab /></Suspense>}</>) }).catch(e => { fault('storage', e)
   root.render(<main className="welcome"><h1>{tr('Streakbound could not open its storage')}</h1><p>{tr('Private browsing windows and full disks can cause this. Your data has not been changed. Close this and open it again, or try a normal window.')}</p></main>) })
-if (!Capacitor.isNativePlatform() && import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {}) // search engines and some private windows refuse it, and all works without
+if (!Capacitor.isNativePlatform() && import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // On the very first visit all of it was fetched before the worker was there to keep it, so without a connection the next visit would stay empty. It is told what to keep.
+  const first = !navigator.serviceWorker.controller
+  navigator.serviceWorker.register('./sw.js').then(async () => {
+    const w = first && (await navigator.serviceWorker.ready).active
+    if (w) setTimeout(() => w.postMessage([...new Set([location.pathname, ...performance.getEntriesByType('resource').map(r => r.name).filter(n => n.startsWith(location.origin) && n.includes('/assets/'))])]), 4000)
+  }).catch(() => {})
+} // search engines and some private windows refuse it, and all works without

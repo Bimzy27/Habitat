@@ -7,6 +7,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(self.registration.scope) || u.pathname.includes('/press/')) return
   const save = r => { if (r.ok) { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)) } return r }
   e.respondWith(u.pathname.includes('/assets/')
-    ? caches.match(e.request).then(h => h || fetch(e.request).then(save))
+    ? caches.match(e.request, { ignoreVary: true }).then(h => h || fetch(e.request).then(save))
     : fetch(e.request).then(save).catch(() => caches.match(e.request).then(h => h || caches.match('./'))))
 })
+// What a page had already fetched before this was here to keep it. Taken from the browser's own memory where it can be.
+self.addEventListener('message', e => { if (Array.isArray(e.data)) e.waitUntil(caches.open(C).then(c => Promise.all(e.data.map(async u => { try { if (!await c.match(u, { ignoreVary: true })) { const r = await fetch(u); if (r.ok) await c.put(u, r) } } catch { /* next time, then */ } })))) })

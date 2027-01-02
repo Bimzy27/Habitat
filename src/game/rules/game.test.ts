@@ -24,6 +24,12 @@ const app = (habits: Habit[], logs: State['logs'] = {}): State => ({ ...blank(),
 const HOUR = 3600_000, T0 = midnight(D).getTime() + 8 * HOUR // eight in the morning
 const game = () => begin(blankGame(), D, T0), at = (wave: number, p: Partial<Game> = {}): Game => ({ ...game(), run: { wave, part: 0 }, ...p })
 
+describe('a clock that ran ahead', () => {
+  const YEAR = 365 * 24 * HOUR
+  it('does not leave the hero standing until that day comes', () => { const ahead = { ...bank(game(), T0 + YEAR).game, lab: { id: 'x', until: T0 + YEAR + 3 * HOUR } } as unknown as Game, back = begin(ahead, D, T0 + HOUR); expect(back.at).toBe(T0 + HOUR); expect(back.run).toEqual(ahead.run); expect(back.lab!.until).toBe(T0 + 4 * HOUR); expect(bank(back, T0 + 2 * HOUR).game.at).toBe(T0 + 2 * HOUR) })
+  it('by a few minutes is left alone, because two devices are never quite in step', () => { const g = { ...game(), at: T0 + HOUR / 6 }; expect(begin(g, D, T0).at).toBe(g.at) })
+})
+
 describe('effort', () => {
   it('makes a full day worth the same with two habits or eight', () => { for (const n of [1, 2, 8]) expect(effortOf(Array.from({ length: n }, (_, i) => deed(`${i}`)))).toBe(TUNING.fullDay) })
   it('counts part of a habit', () => expect(effortOf([deed('water', .5), deed('read', 0)])).toBe(25))

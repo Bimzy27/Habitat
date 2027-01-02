@@ -12,9 +12,9 @@ const stack: (() => void)[] = []
 export const closeTopSheet = () => { const f = stack[stack.length - 1]; f?.(); return !!f }
 
 /** What lies over the page right now. `opened` is filled in by App, so the browser's Back closes it too (lib/trail.ts). */
-export const lying = { count: () => stack.length, opened: () => {} }
+export const lying = { count: () => stack.length, opened: () => {}, closed: () => {} }
 /** Lets something on top of the page close with the back button. Give the result back to an effect. */
-export const onBack = (f: () => void) => { stack.push(f); lying.opened(); return () => { stack.splice(stack.indexOf(f), 1) } }
+export const onBack = (f: () => void) => { stack.push(f); lying.opened(); return () => { stack.splice(stack.indexOf(f), 1); if (!stack.length) setTimeout(() => lying.closed()) } }
 export const Back = ({ onClick }: { onClick: () => void }) => <button className="icon-btn back" aria-label={tr('Back')} onClick={onClick}><ChevronLeft size={26} strokeWidth={2.6} /></button>
 
 export function Sheet({ title, onClose, children, foot }: { title: string; onClose: () => void; children: ReactNode; foot?: ReactNode }) {

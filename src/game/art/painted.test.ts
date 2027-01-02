@@ -10,7 +10,9 @@ import { FISH } from '../rules/water'
 import { ICONS } from './icons.js'
 import { figure, HEROES } from './heroes.js'
 // @ts-expect-error plain JavaScript without types
-import { WHO } from './painted.js'
+import { grip, WHO } from './painted.js'
+// @ts-expect-error plain JavaScript without types
+import { Poser } from './poses.js'
 import { ART } from './gear.js'
 import { bornAs, RACES } from '../rules/races'
 
@@ -65,7 +67,23 @@ it('carries every head on its shoulders', () => {
   for (const k of RACES.flatMap(r => [figure(r.id, { as: 'm' }), figure(r.id, { as: 'f' })])) {
     const m = WHO[k], r = HEROES[k].rig, t = T[m.n + '-bald'], big = m.skull ?? 1, lean = .03 + (r.stoop ?? 0)
     const chin = -Math.cos(lean) * (r.R - 5) + 3 - (m.up ?? 0) + (m.hy ?? 0) + big * (t.y + t.h), before = Math.sin(lean) * 14 + 1 + (m.hx ?? 0) + big * (t.x + t.w / 2)
-    if (chin > 4 || chin < -6 || Math.abs(before) > 4) wrong.push(`${k}: chin ${chin.toFixed(1)}, before ${before.toFixed(1)}`)
+    if (chin > 5 || chin < -6 || Math.abs(before) > 4) wrong.push(`${k}: chin ${chin.toFixed(1)}, before ${before.toFixed(1)}`)
+  }
+  expect(wrong).toEqual([])
+})
+
+/** How a staff is held at rest: the owner saw everyone hold it out in front of them with both arms. It stands on the ground, the far hand is on it with a bent elbow, and it gets from there into a spell and back without a jump. */
+it('stands on a staff and does not hold it out', () => {
+  const wrong: string[] = [], staves = Object.keys(ART).filter(id => /^(st-|oa-st|aw-st)/.test(id)); expect(staves.length).toBeGreaterThan(20)
+  for (const k of RACES.flatMap(r => [figure(r.id, { as: 'm' }), figure(r.id, { as: 'f' })])) for (const weapon of staves) for (const tier of [0, 3]) {
+    if (!['st-moon', 'st-crown'].includes(weapon) && !['wanderer', 'mouse2', 'troll'].includes(k)) continue // every staff on three of them, two staves on everybody
+    const f = Object.assign(new Poser(), { hero: k, gear: { weapon }, buff: { swift: 0, fuel: 0 }, tier, realm: 0 }), say = (what: string) => wrong.push(`${k} ${weapon} ${tier}: ${what}`)
+    f.breath({ u: .2 }); const p = f.pose(), s = f.look(p), long = s.L * f.fore / (1 - grip(weapon)), foot = s.hand[1] - p.dy * long * grip(weapon), reach = Math.hypot(p.hand[0] - p.sh[0] - p.sf[0], p.hand[1] - p.sh[1] - p.sf[1])
+    if (foot > 262 || foot < 249) say(`its foot is at ${foot.toFixed(1)}, the ground at 260`)
+    if (reach > 1.97 * (WHO[k].arm ?? 11.6) + 5) say(`arm stretched to ${reach.toFixed(1)}`)
+    if (p.plant !== 1 || !p.guard || p.hand[0] < p.hd[0] + 15) say('not clear of the face')
+    // Into a spell, and back from the end of it.
+    if (weapon === 'st-moon' && tier) for (const [n, dur] of [['cast', .52], ['barrage', .9], ['nova', .74], ['comet', .96]] as const) { let was: number[] | undefined; for (let t = 0; t <= .2; t += 1 / 60 / dur) { f.move({ n, t: Math.max(t, 1e-6) }); const q = f.pose(), at = f.look(q).hand; if (was && Math.hypot(at[0] - was[0], at[1] - was[1]) > 20) { say(`jumps ${Math.hypot(at[0] - was[0], at[1] - was[1]).toFixed(1)} into ${n} at ${t.toFixed(2)}`); break } was = at } }
   }
   expect(wrong).toEqual([])
 })

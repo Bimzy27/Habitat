@@ -32,3 +32,6 @@ it('a link that starts the app may ask for its page before the way begins', () =
   const { h } = browser(), t = new Trail({ open: () => open, close: () => { open-- } }, true, () => y); open = 1; t.opened(); t.go('friends'); t.begin({ tab: 'home', y: 0 }, to => { seen.push(to.tab) })
   expect(seen).toEqual(['friends']); h.back(); expect(open).toBe(0); expect(seen).toEqual(['friends']); h.back(); expect(seen.pop()).toBe('home')
 })
+it('stays on the page when signing in empties the address', () => {
+  const { h, at } = browser(); h.pushState(null); const t = make(true), is = at(); h.pushState(null); h.go(0); expect(at()).toBe(is + 1); expect(seen).toEqual([]); t.go('stats'); t.back('home'); expect(seen.pop()).toBe('<home@0'); expect(at()).toBe(is + 1)
+})

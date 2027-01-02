@@ -17,7 +17,10 @@
 .going { display: grid; } .going li + li { border-top: 1px solid var(--line); } .going button { width: 100%; min-height: 54px; padding: 8px 0; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 0 10px; align-items: center; text-align: left; } .going span { font-weight: 600; overflow-wrap: anywhere; } .going b { font: 700 1.0625rem var(--head); } .going .pctbar { grid-column: 2 / -1; margin-top: 4px; }
 
 /* On the rows of Today and Your habits. */
-.habit > .more { width: 30px; min-height: 44px; margin: 0 -6px 0 -4px; display: grid; place-items: center; flex: none; color: var(--ink-2); } .answer ~ .more { margin-left: auto; } .answer { display: flex; flex-wrap: wrap; gap: 6px; } .held { display: grid; gap: 10px; }
+.habit > .more { width: 30px; min-height: 44px; margin: 0 -6px 0 -4px; display: grid; place-items: center; flex: none; color: var(--ink-2); } .answer ~ .more { margin-left: auto; }
+/* The arrow keeps its edge of the row, so large letters push a button to the next line and never the arrow. */
+@media (max-width: 999px) { .habit:has(> .more) { position: relative; padding-right: 32px; } .habit > .more { position: absolute; right: 0; top: 0; bottom: 0; margin: 0 -6px 0 0; } .habit:has(> .more) > .undo { margin-left: auto; } }
+ .answer { display: flex; flex-wrap: wrap; gap: 6px; } .held { display: grid; gap: 10px; }
 .hcard { position: relative; } .hinfo h2 button { font: inherit; color: inherit; text-align: left; overflow-wrap: anywhere; } .hinfo h2 button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; } .hcard .hacts { position: relative; z-index: 1; }
 .leave { display: grid; gap: 4px; margin-top: -8px; } .leave .check { min-height: 44px; font-weight: 500; } .ways .pick button { display: grid; place-items: center; } .ways .pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .two-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 10px; align-items: end; }
 

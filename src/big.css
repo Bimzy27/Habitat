@@ -18,7 +18,7 @@ html[data-big] {
   /* The game */
   .stage .acts:has(button) { position: static; padding: 10px; } /* below the fight, or they lie on what the boss needs */
   .fed { grid-template-columns: minmax(0, 1fr); } .fed span { height: auto; min-height: 28px; }
-  .might strong { font-size: min(2.8rem, calc((100vw - 190px) / var(--n, 9) / .52 / var(--big))); }
+  .might strong { font-size: min(2.8rem, calc((calc(100 * var(--vw)) - 190px) / var(--n, 9) / .52 / var(--big))); }
   .sides { flex-direction: column; } .sides button { flex: none; }
   .woods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -19,15 +19,18 @@ const PAGES: [Tab, string, string][] = [['home', 'sun', tr('Today')], ['habits',
 /** Food and Body are only there for who keeps track of them. */
 const has = (s: State, id: Tab) => id === 'food' ? tracks(s, 'food') : id !== 'body' || tracks(s, 'weight') || tracks(s, 'workouts')
 
-/** Every feature of the game, in the order of the camp. What is still locked stands in its place and says on a click what opens it. */
+/** What the game is made of, sorted by what somebody wants to do. A feature that is missing here stands at the end of the third group. */
+const GROUPS: [string, string[]][] = [[tr('Your hero'), ['stats', 'gear', 'talents', 'spells', 'pets', 'oath']], [tr('Upgrade'), ['train', 'feathers', 'trades', 'keep']], [tr('Explore'), ['journey', 'daily', 'weekly', 'dungeons', 'march', 'book']], [tr('Players'), ['ranks', 'clans', 'invite']]]
+const LISTED = FEATURES.filter(f => f.group && !f.in), groupOf = (id: string) => Math.max(0, GROUPS.findIndex(([, l]) => l.includes(id)) + 1 || 3) - 1
+
+/** Every feature of the game. What is still locked stands together at the end, in the shade, and says on a click what opens it. */
 function GameLines({ s, at, go }: { s: State; at: Tab; go: Go }) {
-  const { g, v, now, daily } = useToday(s, true), far = farOff(g, v)
-  const line = (f: (typeof FEATURES)[number]) => {
-    const x = noteOf(f, g, v, now, { daily: daily.length > 0, packs: false }), name = f.door ?? f.name
-    if (x.shut) return <li key={f.id}><Locked v={v} name={name} wave={opening(f)} what={f.what} brings={f.brings} className="line shut"><i>{face(f, v)}</i><span>{name}</span><small>{tr('Wave {n}', { n: opening(f) })}</small></Locked></li>
-    return <Line key={f.id} id={f.id as Tab} at={homeOf(at) as Tab} go={go} art={face(f, v)} end={x.badge ? <em className={x.ready ? 'gold' : ''}>{x.badge}</em> : x.ready && <i className="ping" role="img" aria-label={tr('Something is ready')} />}>{name}</Line>
-  }
-  return <>{([['upgrade', tr('Upgrade')], ['explore', tr('Explore')]] as const).map(([k, name]) => <section key={k}><h3>{name}</h3><ul>{FEATURES.filter(f => f.group === k && !f.in && !far.includes(f.id)).map(line)}</ul></section>)}</>
+  const { g, v, now, daily } = useToday(s, true), far = farOff(g, v), notes = LISTED.filter(f => !far.includes(f.id)).map(f => ({ f, name: f.door ?? f.name, ...noteOf(f, g, v, now, { daily: daily.length > 0, packs: false }) }))
+  const shut = notes.filter(x => x.shut).sort((a, b) => opening(a.f) - opening(b.f)), place = (id: string) => GROUPS[groupOf(id)][1].indexOf(id) >>> 0
+  return <><ul><Line id="hero" at={at} go={go} art={<Token name="tab-hero" />}>{tr('Camp')}</Line></ul>
+    {GROUPS.map(([name], k) => <section key={name}><h3>{name}</h3><ul>{notes.filter(x => !x.shut && groupOf(x.f.id) === k).sort((a, b) => place(a.f.id) - place(b.f.id)).map(x =>
+      <Line key={x.f.id} id={x.f.id as Tab} at={homeOf(at) as Tab} go={go} art={face(x.f, v)} end={x.badge ? <em className={x.ready ? 'gold' : ''}>{x.badge}</em> : x.ready && <i className="ping" role="img" aria-label={tr('Something is ready')} />}>{x.name}</Line>)}</ul></section>)}
+    {shut.length > 0 && <section className="tobe"><h3>{tr('Still to come')}</h3><div>{shut.map(x => <Locked key={x.f.id} v={v} name={x.name} wave={opening(x.f)} what={x.f.what} brings={x.f.brings} className="shut"><i>{face(x.f, v)}</i></Locked>)}</div></section>}</>
 }
 
 /** The way around on a desktop: both sides of the app at the top, and every page of the one that is open under it, so nothing is more than a click away. */

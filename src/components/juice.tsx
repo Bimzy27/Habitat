@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type CSSProperties } from 'react'
 import { sfx } from '../lib/sound'
 import { touch } from '../lib/touch'
+import { boxOf, room } from '../lib/desk'
 /* Sparkle and bounce for the whole app. Everything here is decoration: it never takes a tap, never moves the layout,
    and does nothing at all when the person or their phone asks for less motion. */
 
@@ -20,8 +21,8 @@ export interface BurstOptions { colors?: string[]; n?: number; reach?: number; r
 /** Sparkles that fly out of an element, with an optional wave around it. */
 export function burst(el: Element | null, { colors = ['#ffd45c', '#fff6d0', '#5ff0da'], n = 12, reach = 58, ring, ms = 700, up, size = 15 }: BurstOptions = {}) {
   if (!el || isStill()) return
-  const b = el.getBoundingClientRect(); if (!b.width || b.bottom < 0 || b.top > innerHeight) return
-  const l = layer(el, ms), o = l.getBoundingClientRect(), x = b.left - o.left + b.width / 2, y = b.top - o.top + b.height / 2, from = Math.min(b.width, b.height) * .34
+  const b = boxOf(el); if (!b.width || b.bottom < 0 || b.top > room().h) return
+  const l = layer(el, ms), o = boxOf(l), x = b.left - o.left + b.width / 2, y = b.top - o.top + b.height / 2, from = Math.min(b.width, b.height) * .34
   if (ring) for (const [k, w] of [[0, 5], [90, 2.5]]) { const c = piece('dot', b.height, colors[0]); c.style.background = 'none'; c.style.border = `${w}px solid`; c.style.boxSizing = 'border-box'; l.append(c); c.animate([{ transform: `translate(${x}px, ${y}px) scale(.8)`, opacity: .95 }, { transform: `translate(${x}px, ${y}px) scale(${1.9 + k / 200})`, opacity: 0 }], { duration: ms * .75, delay: k, easing: 'cubic-bezier(.1, .7, .3, 1)', fill: 'both' }) }
   for (let i = 0; i < n; i++) {
     const a = up ? r(-Math.PI * .92, -Math.PI * .08) : (i + r(-.3, .3)) / n * Math.PI * 2, d = reach * r(.6, 1.15), s = size * r(.6, 1.25), p = piece(i % 4 === 3 ? 'dot' : 'star', i % 4 === 3 ? s * .45 : s, colors[i % colors.length]); l.append(p)
@@ -43,7 +44,7 @@ export const flash = (el: Element | null, ms = 620) => { if (el && !isStill()) e
 /** Everything for today is done: a shower of stars and confetti over the page. */
 export function party(near: Element | null = null) {
   if (isStill()) return
-  const l = layer(near, 2500), W = innerWidth, H = innerHeight, C = ['#ffd45c', '#5ff0da', '#93a0e0', '#ff6f8c', '#ffffff', '#ff9a3a'], n = Math.min(90, 46 + W / 18)
+  const l = layer(near, 2500), { w: W, h: H } = room(), C = ['#ffd45c', '#5ff0da', '#93a0e0', '#ff6f8c', '#ffffff', '#ff9a3a'], n = Math.min(90, 46 + W / 18)
   for (let i = 0; i < n; i++) {
     const star = i % 3 === 0, s = star ? r(14, 28) : r(7, 12), p = piece(star ? 'star' : i % 3 === 1 ? 'chip' : 'dot', s, C[i % C.length]), side = i % 2 ? 1 : -1, x0 = side > 0 ? -20 : W + 20, x1 = W / 2 + r(-.52, .52) * W, y1 = r(.04, .42) * H; if (!star && i % 3 === 1) p.style.height = `${s * .6}px`; l.append(p)
     p.animate([{ transform: `translate(${x0}px, ${H * .8}px) rotate(0) scale(.6)`, opacity: 1, easing: 'cubic-bezier(.1, .75, .4, 1)' }, { transform: `translate(${x1}px, ${y1}px) rotate(${r(-300, 300)}deg) scale(1.1)`, opacity: 1, offset: .36, easing: 'cubic-bezier(.45, .05, .8, .6)' }, { transform: `translate(${x1 + r(-60, 60)}px, ${H * r(.75, 1.05)}px) rotate(${r(-900, 900)}deg) scale(.7)`, opacity: 0 }], { duration: r(1700, 2400), delay: r(0, 160), fill: 'both' })

@@ -1,5 +1,6 @@
 import { isStill } from '../../components/juice'
 import type { Kind } from '../rules/types'
+import { boxOf, room } from '../../lib/desk'
 /* The link between a habit and the hero: a link of the teal chain leaves the row that was ticked, flies up into his weapon and winds round it. Then he strikes (art/moments.js). */
 
 /** Where his weapon is on the stage, as a share of its width and height: see hx and GY in art/fight.js. */
@@ -10,8 +11,8 @@ const SHAPE = '<svg viewBox="0 0 40 24" width="40" height="24" style="display:bl
 
 /** Sends a link from a row (or whatever else was tapped) to the stage, and calls done() as it arrives. Without a row in sight, or with less motion, it arrives at once. */
 export function sendLink(from: Element | null | undefined, stage: Element, done: () => void) {
-  const a = from?.getBoundingClientRect(), b = stage.getBoundingClientRect(); if (!a || !a.width || isStill() || a.top > innerHeight || a.bottom < 0) return done()
-  const l = document.createElement('div'); l.className = 'fx flylink'; l.setAttribute('aria-hidden', 'true'); document.body.append(l); const o = l.getBoundingClientRect(), x0 = a.left + a.width / 2 - o.left, y0 = a.top + a.height / 2 - o.top, x1 = b.left + b.width * HAND[0] - o.left, y1 = b.top + b.height * HAND[1] - o.top, side = x0 < o.width / 2 ? 1 : -1
+  const a = from && boxOf(from), b = boxOf(stage); if (!a || !a.width || isStill() || a.top > room().h || a.bottom < 0) return done()
+  const l = document.createElement('div'); l.className = 'fx flylink'; l.setAttribute('aria-hidden', 'true'); document.body.append(l); const o = boxOf(l), x0 = a.left + a.width / 2 - o.left, y0 = a.top + a.height / 2 - o.top, x1 = b.left + b.width * HAND[0] - o.left, y1 = b.top + b.height * HAND[1] - o.top, side = x0 < o.width / 2 ? 1 : -1
   // Three links behind each other on one bow, the first one leads. They stretch as they set off and turn as they fly.
   const way = Array.from({ length: 9 }, (_, i) => { const u = i / 8, bow = Math.sin(Math.PI * u) * Math.min(90, Math.abs(y1 - y0) * .3 + 24), x = x0 + (x1 - x0) * u + side * bow, y = y0 + (y1 - y0) * u; return { x, y } })
   for (let n = 0; n < 3; n++) {

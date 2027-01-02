@@ -2,6 +2,7 @@
    Rewards.tsx decides what happens when, this only shows it. Shapes are flat and hard-edged like the rest of the art. Big soft pictures are made once and then reused,
    and nothing waits for a drawing while it plays. */
 import { BOX, type Grade, type Layers, layers } from './chest'
+import { fine, isDesk } from '../../lib/desk'
 
 const TAU = Math.PI * 2, INK = '#0b0814', r = (a: number, b: number) => a + Math.random() * (b - a), clamp = (v: number) => Math.max(0, Math.min(1, v)), out = (t: number) => 1 - (1 - clamp(t)) ** 3
 const noise = (n: number) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s) }
@@ -23,7 +24,7 @@ export class Trove {
   stop() { this.gone = true; cancelAnimationFrame(this.id); for (const c of [this.cv, ...this.pics.values()]) c.width = c.height = 0; this.pics.clear() }
   /** The size of the screen, and where the chest stands: the middle of its foot and its width. It glides there. */
   place(w: number, h: number, x: number, y: number, size: number) {
-    const d = Math.min(1.75, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H }
+    const d = Math.min(1.75, fine()), W = Math.round(w * d), H = Math.round(h * d); if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H }
     this.w = w; this.h = h; this.d = d; this.to = { x, y, w: Math.max(60, size), a: size < 70 ? 0 : 1 }; if (!this.set || this.still) { this.at = { ...this.to }; this.set = true } if (this.still) this.draw()
   }
   /** Where the light comes out, in pixels of the screen. */
@@ -82,8 +83,8 @@ export class Trove {
   /** A picture that is made once. */
   private pic(key: string, w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) { let c = this.pics.get(key); if (!c) { c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')!); this.pics.set(key, c) } return c }
   /** Rays with hard sides that lose themselves in the distance. */
-  private fan(c: string) { return this.pic('fan' + c, 480, 480, g => { g.translate(240, 240); const f = g.createRadialGradient(0, 0, 20, 0, 0, 240); f.addColorStop(0, c); f.addColorStop(.45, c + 'b0'); f.addColorStop(1, c + '00'); g.fillStyle = f; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, s = i % 2 ? .07 : .13; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - s) * 240, Math.sin(a - s) * 240); g.lineTo(Math.cos(a + s) * 240, Math.sin(a + s) * 240); g.fill() } }) }
-  private glow(c: string) { return this.pic('glow' + c, 128, 128, g => { const f = g.createRadialGradient(64, 64, 0, 64, 64, 64); f.addColorStop(0, c); f.addColorStop(.4, c + '80'); f.addColorStop(1, c + '00'); g.fillStyle = f; g.fillRect(0, 0, 128, 128) }) }
+  private fan(c: string) { const n = isDesk() ? 1200 : 480; return this.pic('fan' + c, n, n, g => { g.scale(n / 480, n / 480); g.translate(240, 240); const f = g.createRadialGradient(0, 0, 20, 0, 0, 240); f.addColorStop(0, c); f.addColorStop(.45, c + 'b0'); f.addColorStop(1, c + '00'); g.fillStyle = f; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, s = i % 2 ? .07 : .13; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - s) * 240, Math.sin(a - s) * 240); g.lineTo(Math.cos(a + s) * 240, Math.sin(a + s) * 240); g.fill() } }) }
+  private glow(c: string) { const n = isDesk() ? 384 : 128; return this.pic('glow' + c, n, n, g => { g.scale(n / 128, n / 128); const f = g.createRadialGradient(64, 64, 0, 64, 64, 64); f.addColorStop(0, c); f.addColorStop(.4, c + '80'); f.addColorStop(1, c + '00'); g.fillStyle = f; g.fillRect(0, 0, 128, 128) }) }
   private gem(i: number) { return this.pic('gem' + i, 64, 64, g => { const k = [1, .78, .42, .2][i], f = (l: number[][], c: string) => { g.fillStyle = c; g.beginPath(); for (const [x, y] of l) g.lineTo(32 + x * k, 32 + y); g.fill() }; f([[-17, -27], [17, -27], [32, -6], [0, 30], [-32, -6]], INK); f([[-14, -22], [14, -22], [26, -5], [0, 24], [-26, -5]], '#d61f56'); f([[-26, -5], [-11, -5], [0, 24]], '#8a0f3e'); f([[-14, -22], [14, -22], [11, -5], [-11, -5]], '#ff5c86'); f([[14, -22], [26, -5], [11, -5]], '#ffb3c6') }) }
   private coin(i: number) { if (this.gems) return this.gem(i); return this.pic('coin' + i, 64, 64, g => { const k = [1, .78, .42, .16][i], e = (rx: number, ry: number, c: string, x = 32) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, 32, rx, ry, 0, 0, TAU); g.fill() }; e(30 * k + 2, 31, INK); e(26 * k, 26, '#a4611a'); e(25 * k, 25, '#f0ae2e', 32 + 1.5 * k); if (i < 3) { e(17 * k, 17, '#ffe07a', 32 + 1.5 * k); e(11 * k, 11, '#f0ae2e', 32 + 1.5 * k) } }) }
 
@@ -93,7 +94,7 @@ export class Trove {
     const fall = this.phase === 'drop' ? (1 - clamp(this.since / (DROP / 1000)) ** 2) : 0, y = A.y - fall * (A.y + u * .3), near = 1 - fall
     // the light behind it
     const big = open ? out(this.since / .25) : k * .75, soft = open ? Math.max(.42, 1 - this.since * .5) : k
-    if (big > 0) { const F = this.fan(c), R = u * (1.5 + this.rank * .12) * big; for (const [n, m] of [[1, 1], [-.6, .72]]) { g.save(); g.translate(A.x, my); g.rotate(this.t * .22 * n); g.globalAlpha = A.a * soft * m; g.drawImage(F, -R, -R, R * 2, R * 2); g.restore() } g.globalAlpha = A.a * soft * .8; const q = u * 1.1 * big; g.drawImage(this.glow(c), A.x - q, my - q, q * 2, q * 2) }
+    if (big > 0) { const F = this.fan(c), R = (isDesk() ? Math.max(u * 1.5, Math.min(w * .5, h * 1.05)) * (.8 + this.rank * .09) : u * (1.5 + this.rank * .12)) * big; for (const [n, m] of [[1, 1], [-.6, .72]]) { g.save(); g.translate(A.x, my); g.rotate(this.t * .22 * n); g.globalAlpha = A.a * soft * m; g.drawImage(F, -R, -R, R * 2, R * 2); g.restore() } g.globalAlpha = A.a * soft * .8; const q = u * 1.1 * big; g.drawImage(this.glow(c), A.x - q, my - q, q * 2, q * 2) }
     // the shadow under it
     g.globalAlpha = A.a * (.25 + near * .5); g.fillStyle = '#05040c'; g.beginPath(); g.ellipse(A.x, A.y - 2, u * .47 * (.5 + near * .5), u * .075 * (.5 + near * .5), 0, 0, TAU); g.fill()
     for (const q of this.rings) if (q.t > 0) this.ring(q, A.y - u * .04)

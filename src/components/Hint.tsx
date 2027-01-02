@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { hasMouse } from '../lib/desk'
+import { boxOf, hasMouse, room } from '../lib/desk'
 import { labelled } from '../lib/lab'
 import { onBack } from './ui'
 
@@ -15,9 +15,9 @@ export function Beside({ at, className = '', children }: { at: HTMLElement; clas
   const ref = useRef<HTMLDivElement>(null), [place, setPlace] = useState<CSSProperties>({ visibility: 'hidden' })
   useLayoutEffect(() => {
     const d = ref.current!; d.showPopover?.()
-    const a = at.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, right = a.right + 12 + w < innerWidth - 8, left = a.left - 12 - w > 8, below = a.bottom + 12 + h < innerHeight - 8
-    const x = right ? a.right + 12 : left ? a.left - 12 - w : Math.max(12, Math.min(innerWidth - w - 12, a.left + a.width / 2 - w / 2)), y = right || left ? a.top + a.height / 2 - h / 2 : below ? a.bottom + 12 : a.top - 12 - h
-    setPlace({ left: x, top: Math.max(12, Math.min(innerHeight - h - 12, y)) })
+    const a = boxOf(at), w = d.offsetWidth, h = d.offsetHeight, right = a.right + 12 + w < room().w - 8, left = a.left - 12 - w > 8, below = a.bottom + 12 + h < room().h - 8
+    const x = right ? a.right + 12 : left ? a.left - 12 - w : Math.max(12, Math.min(room().w - w - 12, a.left + a.width / 2 - w / 2)), y = right || left ? a.top + a.height / 2 - h / 2 : below ? a.bottom + 12 : a.top - 12 - h
+    setPlace({ left: x, top: Math.max(12, Math.min(room().h - h - 12, y)) })
   }, [])
   return <div ref={ref} popover="manual" role="tooltip" className={'pop readout ' + className} style={place}><div className="pop-in">{children}</div></div>
 }
@@ -27,7 +27,7 @@ function Pop({ at, label, onClose, children }: { at: HTMLElement; label: string;
   close.current = onClose
   useLayoutEffect(() => {
     const d = ref.current!; if (!d.open) d.showModal()
-    const css = getComputedStyle(d), top = parseFloat(css.scrollMarginTop) + 12, low = innerHeight - parseFloat(css.scrollMarginBottom) - 12, a = at.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, mid = a.left + a.width / 2, left = Math.max(12, Math.min(innerWidth - w - 12, mid - w / 2)), up = a.bottom + h + 13 > low && a.top - h - 13 > top
+    const css = getComputedStyle(d), top = parseFloat(css.scrollMarginTop) + 12, low = room().h - parseFloat(css.scrollMarginBottom) - 12, a = boxOf(at), w = d.offsetWidth, h = d.offsetHeight, mid = a.left + a.width / 2, left = Math.max(12, Math.min(room().w - w - 12, mid - w / 2)), up = a.bottom + h + 13 > low && a.top - h - 13 > top
     setPlace({ left, top: up ? a.top - h - 13 : Math.max(top, Math.min(a.bottom + 13, low - h)), up, ['--at' as string]: `${Math.max(22, Math.min(w - 22, mid - left))}px` })
     addEventListener('resize', onClose); return () => removeEventListener('resize', onClose)
   }, [])

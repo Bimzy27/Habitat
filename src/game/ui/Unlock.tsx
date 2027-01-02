@@ -1,3 +1,4 @@
+import { scenery } from '../../components/World'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import type { State } from '../../lib/types'
@@ -16,6 +17,7 @@ import { useArt, useToday } from './useGame'
 import { tr } from '../../lib/words'
 import { sfx } from '../../lib/sound'
 import './unlock.css'
+import { boxOf, isDesk } from '../../lib/desk'
 
 // One at a time: after one was told, the next waits for the next visit, or until the page of the last one was seen.
 let last = '', gone = 0
@@ -40,8 +42,8 @@ function Opened({ id, v, onClose }: { id: string; v: View; onClose: (show: boole
   const [still] = useState(isStill), [there, setThere] = useState(still), art = useArt(), box = useRef<HTMLDialogElement>(null), spot = useRef<HTMLDivElement>(null), far = useRef<HTMLCanvasElement>(null), back = useRef<HTMLCanvasElement>(null), front = useRef<HTMLCanvasElement>(null), close = useRef(onClose), { name, what, art: picture, icon } = newsOf(id, v); close.current = onClose
   useLayoutEffect(() => { const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current(false)) }, [])
   useEffect(() => {
-    const d = box.current!, el = spot.current!, s = new Summon(far.current!, back.current!, front.current!, { own: '#45579f', deep: '#141b40', light: '#ffd45c', hues: ['#ffd45c', '#fff3c0', '#93a0e0'] }, 0, realmStill(v.realm), still)
-    const fit = () => { const b = el.getBoundingClientRect(), o = d.getBoundingClientRect(); s.place(d.clientWidth, d.clientHeight, b.left - o.left + b.width / 2, b.bottom - o.top, b.width * 1.15) }
+    const d = box.current!, el = spot.current!, s = new Summon(far.current!, back.current!, front.current!, { own: '#45579f', deep: '#141b40', light: '#ffd45c', hues: ['#ffd45c', '#fff3c0', '#93a0e0'] }, 0, realmStill(v.realm), still, art && isDesk() ? scenery(art, v.realm) : undefined)
+    const fit = () => { const b = boxOf(el), o = boxOf(d); s.place(d.clientWidth, d.clientHeight, b.left - o.left + b.width / 2, b.bottom - o.top, b.width * 1.15) }
     const watch = new ResizeObserver(fit); watch.observe(d); watch.observe(el); fit(); sfx(still ? 'found-3' : 'forge'); if (still) s.arrive()
     const h = still ? 0 : setTimeout(() => { setThere(true); s.arrive(); sfx('found-3') }, GATHER)
     return () => { clearTimeout(h); watch.disconnect(); s.stop() }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { App as Native } from '@capacitor/app'
 import { SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core'
+import type { State } from './lib/types'
 import { setSaveErrorHandler, useStore } from './lib/store'
 import { isAndroid, isPhone } from './lib/native'
 import { syncAll } from './lib/sync'
@@ -9,8 +10,10 @@ import { today } from './lib/dates'
 import { Token } from './components/tokens'
 import { TimeKeeper } from './components/Timer'
 import { Side } from './components/Side'
+import { Dock } from './components/Dock'
+import { World } from './components/World'
 import { Upgrade } from './components/Upgrade'
-import { freeKeys, isDesk, tickNth, useDesk } from './lib/desk'
+import { freeKeys, isDesk, tickNth, useDesk, useDock } from './lib/desk'
 import { closeTopSheet, lying, toast, Toasts } from './components/ui'
 import { Home } from './screens/Home'
 import { Calendar, Trends } from './screens/Trends'
@@ -43,7 +46,7 @@ import { Story } from './game/ui/Story'
 import { Return } from './game/ui/Return'
 import { PackNews } from './game/ui/Patron'
 import { useGlints } from './components/juice'
-import { Keeper } from './game/ui/useGame'
+import { Keeper, useToday } from './game/ui/useGame'
 import { Milestones } from './game/ui/Milestone'
 import { Secure } from './screens/Secure'
 import { isCalm } from './lib/extras'
@@ -73,9 +76,12 @@ const kept = (): Tab => { const t = history.state?.tab; return !isPhone && isDes
 const which = (): string | undefined => kept() === 'habit' ? history.state?.start : undefined
 const trail = new Trail({ open: lying.count, close: closeTopSheet }); lying.opened = () => trail.opened()
 
+/** Behind the game on a computer: the realm he fights in. */
+const Scene = ({ s }: { s: State }) => <World realm={useToday(s).v.realm} />
+
 export function App() {
   useGlints()
-  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), start: which(), n: 0 })), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), [making, setMaking] = useState(false), create = (s.onboarded || making) && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
+  const desk = useDesk(), wide = useDock(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), start: which(), n: 0 })), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), [making, setMaking] = useState(false), create = (s.onboarded || making) && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
   const given = useRef<Given>(undefined), go: Go = (tab, start, g) => { given.current = g; trail.go(tab, start) }, back = () => { trail.back(game && at.tab !== 'hero' ? 'hero' : 'home') }
   way.go = (tab, start) => go(tab as Tab, start); way.back = back
   useEffect(() => trail.begin({ tab: kept(), start: which(), y: 0 }, (to, returns) => {
@@ -102,9 +108,9 @@ export function App() {
   const live = s.onboarded && !create
   useEffect(() => {
     if (!desk || !live) return
-    const key = (e: KeyboardEvent) => { if (!freeKeys(e)) return; const k = e.key.toLowerCase(); if (k === 'h') go('home'); else if (k === 'g') go('hero'); else if (at.tab === 'home' && /^[1-9]$/.test(k)) tickNth(+k - 1); else return; e.preventDefault() }
+    const key = (e: KeyboardEvent) => { if (!freeKeys(e)) return; const k = e.key.toLowerCase(); if (k === 'h') go('home'); else if (k === 'g') go('hero'); else if ((at.tab === 'home' || wide) && /^[1-9]$/.test(k)) tickNth(+k - 1); else return; e.preventDefault() }
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
-  }, [desk, live, at.tab])
+  }, [desk, wide, live, at.tab])
   useFrom(s.game.race ?? '', day); useOpens(s.game.race ?? '', s.game.start, day); useSteps(s, day)
   useEffect(() => { if (LAB) return; const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
   useEffect(() => { const r = document.documentElement, light = s.settings.theme === 'light' && !game; r.dataset.theme = s.settings.theme === 'light' ? 'light' : 'dark'
@@ -128,7 +134,9 @@ export function App() {
   if (create) return <><Safe quiet onBad={() => setSkip(true)}><CreateHero s={s} onBack={s.onboarded ? undefined : () => setMaking(false)} /></Safe><AccountPrompts /><Toasts /></>
   if (!s.onboarded) return <><Welcome s={s} onHero={s.game.race || skip ? undefined : () => setMaking(true)} /><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`, calm = isCalm(s) && !game
-  return <div className="app" key={day}>
+  const dock = desk && wide && !calm
+  return <div className={'app' + (dock ? ' docked' : '')} key={day}>
+    {desk && game && <Scene s={s} />}
     {desk ? <Side s={s} at={at.tab} game={game} go={go} /> : <nav className={STORE ? 'three' : undefined} aria-label={tr('Main')}><img className="brand" src="./logo.png" alt="Streakbound" />
       <button className="side" aria-current={!game && at.tab !== 'settings' ? 'page' : undefined} onClick={() => go('home')}><Token name="tab-habits" />{tr('Habits')}</button>
       <button className="side" aria-current={game && at.tab !== 'store' ? 'page' : undefined} onClick={() => go('hero')}><Token name="tab-hero" />{tr('Game')}<Safe quiet><GameDot s={s} /></Safe></button>
@@ -136,19 +144,20 @@ export function App() {
       <button className="side only-wide" aria-current={at.tab === 'settings' ? 'page' : undefined} onClick={() => go('settings')}><Token name="tab-settings" />{tr('Settings')}</button></nav>}
     <main>
       <Safe quiet><Upgrade quiet={!!at.given || !!at.start} /></Safe>
-      {at.tab === 'home' && <Home s={s} go={go} />}
+      {at.tab === 'home' && <Home s={s} go={go} dock={dock} />}
       {at.tab === 'habits' && <Habits key={k} s={s} go={go} start={at.start} />}
       {at.tab === 'habit' && <HabitPage key={k} s={s} id={at.start} />}
       {at.tab === 'calendar' && <Calendar s={s} go={go} />}
       {at.tab === 'trends' && <Trends s={s} go={go} />}
       {at.tab === 'chronicle' && <Safe><Chronicle key={k} s={s} start={at.start} /></Safe>}
       {at.tab === 'friends' && <Safe><Friends s={s} go={go} /></Safe>}
-      {at.tab === 'hero' && <Safe><Camp s={s} go={go} /></Safe>}
+      {at.tab === 'hero' && <Safe><Camp s={s} go={go} desk={desk} /></Safe>}
       {game && at.tab !== 'hero' && <Safe><FeaturePage key={k} s={s} id={at.tab} onBack={back} go={go} /></Safe>}
       {at.tab === 'food' && <Food key={k} s={s} go={go} start={at.start} given={at.given} />}
       {at.tab === 'body' && <Body key={k} s={s} go={go} start={at.start} />}
       {at.tab === 'settings' && <Settings s={s} onBack={back} />}
     </main>
+    {dock && <Dock s={s} at={at.tab} game={game} go={go} />}
     <TimeKeeper s={s} />
     <Safe><Keeper s={s} /></Safe><Safe quiet><Scribe s={s} /></Safe>
     {game && <Safe quiet><Music s={s} craft={at.tab === 'trades'} /></Safe>}

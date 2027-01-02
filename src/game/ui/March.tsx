@@ -1,3 +1,4 @@
+import { Far } from '../../components/World'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { toHeading } from '../../lib/access'
@@ -101,7 +102,7 @@ function Gates({ s, v, onClose }: { s: State; v: View; onClose: () => void }) {
   useLayoutEffect(() => { const p = pit.current, a = box.current?.querySelector<HTMLElement>('.bout'); if (!p || !a) return; const fit = () => setTop(p.offsetTop + p.offsetHeight - a.offsetHeight), eye = new ResizeObserver(fit); fit(); eye.observe(p); eye.observe(a); eye.observe(box.current!); return () => eye.disconnect() }, [end, done])
   const fighting = !!end && !done; useEffect(() => { if (fighting) return borrow('boss') }, [fighting])
   return <dialog ref={box} className={`game delve gates ${end ? done ? 'is-over' : 'is-fight' : 'is-choose'}`} aria-label={fort.name} onCancel={e => { e.preventDefault(); onClose() }}>
-    <img className="far" src={realmStill(fort.realm)} alt="" />
+    <Far realm={fort.realm} />
     <div className="in">
       <Arena s={s} v={v} realm={fort.realm} label={holderOf(fort)} hits={hits} over={over} at={at} top={top} onHit={n => setAt(a => Math.max(a, n))} onOver={() => { setAt(blows.length); setOver(true) }} />
       <header><div><h2>{done ? tr('{place} has fallen', { place: fort.name }) : end ? holderOf(fort) : fort.name}</h2></div><button className="icon-btn" onClick={onClose} aria-label={tr('Close')}><X size={22} /></button></header>

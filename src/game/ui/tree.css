@@ -1,6 +1,6 @@
 /* The skill tree of Ascension (Tree.tsx). Metal that is cut, flat tones, and gold for what is his. */
 .webbox { position: relative; margin: 0 -4px; border-radius: var(--cut); corner-shape: bevel; overflow: hidden; background: #0b0d18; box-shadow: 0 0 0 3px var(--ink3); }
-.web { height: clamp(260px, 46dvh, 620px); overflow: auto; scrollbar-width: none; touch-action: pan-x pan-y; } .web::-webkit-scrollbar { display: none; } .web > div { overflow: hidden; margin: auto; } .web:focus-visible { outline: 3px solid #ffd45c; outline-offset: -3px; }
+.web { height: clamp(260px, calc(46 * var(--vh)), 620px); overflow: auto; scrollbar-width: none; touch-action: pan-x pan-y; } .web::-webkit-scrollbar { display: none; } .web > div { overflow: hidden; margin: auto; } .web:focus-visible { outline: 3px solid #ffd45c; outline-offset: -3px; }
 .web-in { position: relative; transform-origin: 0 0; } .web-in svg { display: block; } .web-in button, .heart { position: absolute; display: grid; place-items: center; } .heart { inset: 0; margin: auto; width: 64px; height: 64px; pointer-events: none; }
 .web-in button { border-radius: 50%; } .web-in button .item { transition: filter .3s; } .web-in button:not(.own) .item { filter: grayscale(.55) brightness(.72); } .web-in [aria-pressed='true']:not(.own) .item { filter: none; }
 .under { stroke: #05060c; stroke-width: 13; } .link { stroke: #3a4064; stroke-width: 6; } .link.next { stroke: #dfe6ff; stroke-dasharray: 9 7; } .link.own { stroke: #ffc83c; }

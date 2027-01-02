@@ -13,6 +13,7 @@ import { Bar, Coin, ItemIcon, RARITY, RealmArt } from './bits'
 import { useArt } from './useGame'
 import { num, pct, tr } from '../../lib/words'
 import './bestiary.css'
+import { fine } from '../../lib/desk'
 
 const H = TUNING.hunt
 /** The enemy as it stands in the fight. It is drawn once and then stands still. */
@@ -20,7 +21,7 @@ function Beast({ x, realm }: { x: FoeView; realm: number }) {
   const ref = useRef<HTMLCanvasElement>(null), art = useArt()
   useEffect(() => {
     const c = ref.current; if (!c || !art) return
-    const size = new ResizeObserver(() => { const n = Math.round(c.clientWidth * Math.min(3, devicePixelRatio || 1)); if (!n || c.width === n) return; c.width = c.height = n; art.drawFoe(c, x.foe.id, realm).catch(e => console.warn(e)) })
+    const size = new ResizeObserver(() => { const n = Math.round(c.clientWidth * Math.min(3, fine())); if (!n || c.width === n) return; c.width = c.height = n; art.drawFoe(c, x.foe.id, realm).catch(e => console.warn(e)) })
     size.observe(c); return () => { size.disconnect(); c.width = c.height = 0 }
   }, [art, x.foe.id, realm])
   return <span className="beast"><RealmArt i={realm} /><canvas ref={ref} aria-hidden /></span>

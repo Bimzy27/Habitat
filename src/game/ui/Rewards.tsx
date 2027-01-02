@@ -94,7 +94,9 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
     soon('chest-drop', 'chest-shake', 'chest-burst', 'coin', 'gem', ...CHIME); const d = box.current!, el = nook.current!; if (!d.open) d.showModal(); const t = trove.current = new Trove(cv.current!, still), off = onBack(() => close.current())
     const fit = () => {
       // Only a list that is really too tall scrolls. Its own height counts, never the light: the rays of a legend turn far past it, and used to bring up a scroll bar with nothing below.
-      const ul = show.current!.firstElementChild as HTMLElement | null; d.classList.toggle('long', !!ul && d.classList.contains('at-done') && ul.offsetHeight > show.current!.clientHeight + 1)
+      const ul = show.current!.firstElementChild as HTMLElement | null; const tall = !!ul && d.classList.contains('at-done') && ul.offsetHeight > show.current!.clientHeight + 1
+      // Where only a slit would be left for the list (small phone, large letters, a long language), the whole page scrolls instead.
+      if (tall && show.current!.clientHeight < 240) d.classList.add('tight'); d.classList.toggle('long', tall && !d.classList.contains('tight'))
       const w = d.clientWidth, h = d.clientHeight, b = el.getBoundingClientRect(), o = d.getBoundingClientRect(), size = Math.min(b.width * .74, b.height / 1.04, 330)
       // It stands a little above the bottom where there is room to spare, so the way up to its find is short.
       t.place(w, h, b.left - o.left + b.width / 2, b.bottom - o.top - 8 - Math.max(0, b.height - 8 - size * BOX.floor / BOX.w) * .6, size); d.style.setProperty('--mouth', `${t.mouth().y - prizeAt().y}px`) }

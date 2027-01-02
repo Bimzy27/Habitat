@@ -86,7 +86,7 @@ own('mino', 1.35, { hips: .86, cw: 1.55, ch: 1.2, arm: 14, leg: 11.8, wrist: 9.6
 own('stone', 1.42, { hips: .75, cw: 1.66, ch: 1.16, arm: 14.5, leg: 8.3, wrist: 10, hx: .9, hy: -1.4, skull: .96 }); own('stone2', 1.15, { hips: .7, cw: 1.28, ch: 1.08, arm: 13, leg: 9.2, wrist: 9, hx: .5, hy: .5, skull: .92 })
 own('thorn', .9, { hips: .7, cw: .94, ch: 1.08, arm: 15.5, leg: 16.2, hx: -.6, hy: -4.9, skull: .9 }); own('thorn2', .88, { hips: .8, cw: .92, ch: 1.06, arm: 15, leg: 16, wrist: 8, hx: .9, hy: -.8, skull: .9 })
 own('mouse', .88, { hips: .85, cw: .9, ch: .94, arm: 11, leg: 10.8, hx: 1.2, hy: .5, skull: .96 }); own('mouse2', .84, { hips: .72, cw: .84, ch: .92, arm: 11, leg: 10.8, wrist: 8, hx: 1.3, hy: 2.2, skull: .94 })
-own('troll', 1.05, { hips: .85, cw: 1.12, ch: 1.1, arm: 18, leg: 15.8, wrist: 9, pad: 7, hx: -1.4, hy: -12.6, skull: .92 }); own('troll2', .98, { hips: .82, cw: 1.02, ch: 1.06, arm: 17, leg: 15.8, hx: -2.7, hy: -6.3, skull: .94 })
+own('troll', 1.05, { hips: .85, cw: 1.12, ch: 1.1, arm: 18, leg: 15.8, wrist: 9, pad: 7, hx: -.6, hy: -9.1, skull: .98 }); own('troll2', .98, { hips: .82, cw: 1.02, ch: 1.06, arm: 17, leg: 15.8, hx: -.7, hy: -6, skull: .95 })
 own('hollow', .9, { cw: .98, ch: 1.08, arm: 12.4, leg: 12.4, hx: .2, hy: -.6, skull: .95 }); own('hollow2', .84, { hips: .6, cw: .88, ch: 1.04, arm: 12.2, leg: 12.4, wrist: 8, hx: -1.3, hy: -1.5, skull: .94 })
 /** The head that goes under this helmet, or under none. */
 const headOf = (me, hat) => { const flat = me.n + '-flat'; return me.n + (!hat ? '-head' : OPEN.has(hat) && T[flat] ? '-flat' : '-bald') }

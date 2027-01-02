@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { FastForward } from 'lucide-react'
 import { boonOf } from '../rules/artifact'
 import { lookOf } from '../rules/wardrobe'
 import { coins, COINS, inPurse } from '../rules/coin'
 import type { State } from '../../lib/types'
-import { today } from '../../lib/dates'
+import { friendly, today } from '../../lib/dates'
 import { push } from '../../lib/notes'
 import { touch } from '../../lib/touch'
 import { burst, punch } from '../../components/juice'
+import { lateDone } from '../rules/signals'
 import { bossAt, retry } from '../rules/game'
 import { REALMS } from '../rules/items'
 import { each, held, weakAt } from '../rules/stances'
@@ -41,6 +42,10 @@ const tell = (says: string) => push({ says, game: true })
 const SEEN = labelled('streakbound-cast')
 const readSeen = (): string[] => { try { const x = JSON.parse(localStorage.getItem(SEEN) ?? ''); return x.d === today() ? x.ids : [] } catch { return [] } }
 const saveSeen = (ids: string[]) => { try { localStorage.setItem(SEEN, JSON.stringify({ d: today(), ids })) } catch { /* only costs a repeat */ } }
+
+// The same for earlier days that were ticked late. Without a note nothing is late yet, or a new device would celebrate the whole week.
+const LATE = labelled('streakbound-late')
+const readLate = (): string[] | null => { try { const x = JSON.parse(localStorage.getItem(LATE) ?? 'null'); return Array.isArray(x) ? x : null } catch { return null } }
 
 // How many hunts the stage has shown already, and in which realm. What came in while nobody looked is still to be seen.
 const HUNTS = labelled('streakbound-hunts')
@@ -106,8 +111,15 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   const done = deeds.filter(d => d.done).map(d => d.id).join()
   useEffect(() => {
     const had = readSeen(), fresh = deeds.filter(d => d.done && !had.includes(d.id)); saveSeen(done ? done.split(',') : []); if (fresh.length) { surge.current = true; sfx('done') /* one soft sound, whatever the habit */ }
-    for (const d of fresh) { const label = tr('{what} +{n} XP', { what: d.name, n: d.xp }); if (still || !seen.current) tell(label) ; else fight.current?.moment('cast', d.kind, label) }
+    for (const d of fresh) { const label = tr('{what} +{n} XP', { what: d.name, n: d.xp }); if (still || !seen.current) tell(label); else fight.current?.moment('cast', d.kind, label) }
   }, [done])
+  // An earlier day that is ticked late gets the same moment, with its name.
+  const late = useMemo(() => lateDone(s), [s]), lates = late.map(d => d.key).join()
+  useEffect(() => {
+    const had = readLate(), fresh = had && g.start ? late.filter(d => !had.includes(d.key)) : []; try { localStorage.setItem(LATE, JSON.stringify([...late.map(d => d.key), ...(done ? done.split(',') : []).map(id => `${today()}/${id}`)])) } catch { /* only costs a repeat */ }
+    if (!fresh.length) return; surge.current = true; sfx('done')
+    for (const d of fresh.slice(-4)) { const label = tr('{day}: {what}', { day: friendly(d.day), what: d.name }); if (still || !seen.current) tell(label); else fight.current?.moment('cast', d.kind, label) }
+  }, [lates, done])
   // What the habits brought from this realm falls from the next enemies that live here.
   const hunts = g.hunt?.e[here] ?? 0
   useEffect(() => {

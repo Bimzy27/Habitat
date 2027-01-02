@@ -183,11 +183,17 @@ const streakChests: Source = (f, streaks) => {
     left.set(n, free - 1); return free > 0
   })
 }
+/** A streak built up again after a break, which is no record and would bring nothing. Each length pays once in a while, for whichever habit got there first. */
+const comebackChests: Source = (f, streaks) => T.comeback.days.flatMap(([n]) => {
+  const far = (a: DateKey, b: DateKey) => range(...([a, b].sort() as [DateKey, DateKey])).length > T.comeback.every, paid = Object.keys(f.g.loot).filter(id => id.startsWith('back-') && id.endsWith(`-${n}`)).map(id => id.slice(5, 15))
+  const r = streaks.flatMap(s => (s.back ?? []).filter(b => b.n >= n && b.was >= n && b.from >= (f.g.start ?? '') && b.from > addDays(f.day, -T.comeback.back)).map(b => ({ ...b, name: s.name }))).sort((a, b) => a.from < b.from ? -1 : 1).find(b => paid.every(d => far(d, b.from)))
+  return r ? [{ id: `back-${r.from}-${n}`, grade: 'streak' as const, title: tr('Comeback chest'), why: tr('{habit}: {n} days in a row again', { habit: r.name, n }) }] : []
+})
 /** Every boss that falls for good, the first time it does. On a later climb the ones he has beaten before only pay gold on the way past. */
 const bossChests: Source = f => [...f.g.tops, f.g.run.wave].flatMap((wave, climb, all) => Array.from({ length: fallsBefore(wave) }, (_, i) => i).slice(fallsBefore(Math.max(1, ...all.slice(0, climb)))).map(i => ({ id: `b${climb}-${i + 1}`, grade: 'boss' as const, title: bossAt(i + 1), why: tr('Wave {n}', { n: (i + 1) * T.wave.perFall }) })))
 /** What a full chapter leaves behind. */
 const chapterChests: Source = f => (f.g.chapters ?? []).filter(c => isFull(c)).map(c => ({ id: `chapter-${c.c}`, grade: 'streak' as const, title: tr('Spoils of ascension {n}', { n: c.c + 1 }), why: tr('{n} feather|{n} feathers', { n: c.f }) }))
-export const SOURCES: Source[] = [heroChest, f => raidChests(f.g), f => warChests(f.g), chapterChests, bossChests, effortChests, streakChests]
+export const SOURCES: Source[] = [heroChest, f => raidChests(f.g), f => warChests(f.g), chapterChests, bossChests, effortChests, streakChests, comebackChests]
 const PER = T.wave.fallsPerRealm
 export const realmAt = (n: number) => Math.floor((n - 1) / PER) % REALMS.length
 export const bossAt = (n: number) => REALMS[realmAt(n)].bosses[(n - 1) % PER]
@@ -225,6 +231,7 @@ export function roll(r: Reward, g: Game, now: number): Loot {
     const left = ITEMS.filter(i => i.realm === realmAt(n) && !owned.has(i.id)), own = left.filter(i => PIECES[(n - 1) % PER].includes(i.slot)), piece = one(least(own.length ? own : left))
     return { items: piece ? [piece.id] : [], relic: RELICS[r.id === 'b0-1' ? 0 : Math.floor(rnd() * RELICS.length)].id, gold: Math.round(T.bossGold * T.bossGoldGrows ** n * rich), gems: T.gems.boss, at: now, v: 3 }
   }
+  if (r.id.startsWith('back-')) { const b = T.comeback.days.find(([d]) => d === n)![1]; return { items: [], gold: b.gold * rich, gems: b.gems, mats: goods({ g, level: levelNow(g) }, b.hours), at: now, v: 3 } }
   // A chapter's chest is a streak chest of the best kind, with a relic on top.
   const told = r.id.startsWith('chapter-'), more = 1 + gift(g, 'trunk'), gold = rich * (told ? T.chapter.gold * more : r.grade === 'streak' ? T.streakGold : T.chestGold), luck = Object.values(g.loot).filter(l => l.relic === 'clover').length * charmed(g), know = { g, level: levelNow(g) }
   if (!told && r.grade === 'streak' && n < T.streakFind) return { items: [], gold, mats: goods(know, T.chestHours.streak), at: now, v: 3 }

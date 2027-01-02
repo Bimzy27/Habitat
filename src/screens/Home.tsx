@@ -2,18 +2,19 @@ import type { ReactNode } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import type { State } from '../lib/types'
 import { fmt, lastDays, today } from '../lib/dates'
-import { isDone, isDue, streak, wanted } from '../lib/streaks'
+import { isDone, isDue, isSkipped, keptLately, streak, wanted } from '../lib/streaks'
 import { timed } from '../lib/timer'
 import { latestWeight, plan, sum } from '../lib/nutrition'
 import { isCalm, tracks } from '../lib/extras'
 import { useFriends } from '../lib/friends'
+import { Care } from '../components/Care'
 import { HabitRow } from '../components/HabitRow'
 import { Glyph } from '../components/Glyph'
 import { useParty } from '../components/juice'
 import { HabitIcon } from '../components/ui'
 import { PowerUp } from '../game/ui/PowerUp'
 import { DayDone } from '../game/ui/DayDone'
-import { DailyReady, StreakCare } from '../game/ui/Store'
+import { DailyReady } from '../game/ui/Store'
 import { Stage } from '../game/ui/Stage'
 import { Safe } from '../game/ui/bits'
 import { useToday } from '../game/ui/useGame'
@@ -28,19 +29,19 @@ const Tile = ({ art, name, big, small, onClick, children }: { art: string; name:
 function Tiles({ s, go }: { s: State; go: Go }) {
   const f = useFriends()
   const t = today(), kcal = sum(s.foods.filter(f => f.date === t)).kcal, kg = latestWeight(s), target = plan(s.profile, kg).target, live = s.habits.filter(h => !h.archived), week = lastDays(7)
-  const best = live.map(h => streak(s, h, t)).sort((a, b) => b.current * (b.unit === 'week' ? 7 : 1) - a.current * (a.unit === 'week' ? 7 : 1))[0], done = week.map(d => live.filter(h => isDone(s, h, d)).length), most = Math.max(1, ...done)
+  const long = (k: { unit: string }, n: number) => n * (k.unit === 'week' ? 7 : 1), top = live.map(h => ({ h, k: streak(s, h, t) })).sort((a, b) => long(b.k, b.k.current) - long(a.k, a.k.current) || long(b.k, b.k.best) - long(a.k, a.k.best))[0], best = top?.k, lately = top && keptLately(s, top.h, t), done = week.map(d => live.filter(h => isDone(s, h, d)).length), most = Math.max(1, ...done)
   const w = [...s.weights].sort((a, b) => a.date.localeCompare(b.date)).slice(-12).map(x => x.kg), weighs = tracks(s, 'weight'), trains = tracks(s, 'workouts'), lo = Math.min(...w), high = Math.max(...w) - lo || 1
   return <div className="tiles">
     {tracks(s, 'food') && <Tile art="food" name={tr('Food@diary')} big={kcal.toLocaleString(locale)} small={target ? tr('of {n} kcal', { n: target }) : tr('kcal')} onClick={() => go('food')}>{target && <i className="fill"><i style={{ width: `${Math.min(100, kcal / target * 100)}%` }} /></i>}</Tile>}
     {(weighs || trains) && <Tile art="gym" name={tr('Body')} big={kg && weighs ? num(kg, 1) : ''} small={!weighs ? tr('Workouts') : kg ? s.profile.goalKg ? tr('kg, goal {n}', { n: s.profile.goalKg }) : tr('kg') : trains ? tr('Weight, workouts') : tr('Weight')} onClick={() => go('body')}>{weighs && w.length > 1 && <svg viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden><polyline points={w.map((x, i) => `${i / (w.length - 1) * 100},${14 - (x - lo) / high * 12}`).join(' ')} /></svg>}</Tile>}
-    <Tile art="tab-today" name={tr('Calendar')} big={String(best?.current ?? 0)} small={best?.unit === 'week' ? tr('week streak') : tr('day streak')} onClick={() => go('calendar')}><i className="week">{done.map((n, i) => <i key={i} className={n ? 'on' : ''} />)}</i></Tile>
+    <Tile art="tab-today" name={tr('Calendar')} big={String(best?.current ?? 0)} small={best?.unit === 'week' ? tr('week streak') : tr('day streak')} onClick={() => go('calendar')}>{best && best.best > 2 && <p>{[best.best > best.current && tr('Best {n}', { n: best.best }), lately.n > 2 && (best.unit === 'week' ? tr('{k} of {n} weeks kept', { k: lately.k, n: lately.n }) : tr('{k} of {n} days kept', { k: lately.k, n: lately.n }))].filter(Boolean).join(' · ')}</p>}<i className="week">{done.map((n, i) => <i key={i} className={n ? 'on' : ''} />)}</i></Tile>
     <Tile art="star" name={tr('Trends')} big={String(done.reduce((a, n) => a + n, 0))} small={tr('done in 7 days')} onClick={() => go('trends')}><i className="week bars">{done.map((n, i) => <i key={i} className={n ? 'on' : ''} style={{ height: `${20 + n / most * 80}%` }} />)}</i></Tile>
     <Tile art="tab-friends" name={tr('Friends')} big={String(f.asking.length || f.friends.length || '')} small={f.asking.length ? tr('wants to be friends|want to be friends', { n: f.asking.length }) : f.friends.length ? tr('friend|friends', { n: f.friends.length }) : tr('Keep going together')} onClick={() => go('friends')} />
   </div>
 }
 
 export function Home({ s, go }: { s: State; go: Go }) {
-  const t = today(), calm = isCalm(s), { g, deeds } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => wanted(s, h, t)), rest = all.filter(h => isDue(h, t) && !due.includes(h)), done = due.filter(h => isDone(s, h, t)).length
+  const t = today(), calm = isCalm(s), { g, deeds } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => wanted(s, h, t)), planned = all.filter(h => due.includes(h) || isSkipped(s, h, t) && isDue(h, t)), rest = all.filter(h => isDue(h, t) && !planned.includes(h)), done = due.filter(h => isDone(s, h, t)).length
   // Until something was ever written down, the first habit says how it is finished.
   const first = done || Object.values(s.logs).some(l => Object.keys(l).length) ? undefined : due.find(h => h.source.kind === 'manual' && !timed(h))?.id
   const soon = !due.length && all.length > 0 && !Object.values(s.logs).some(l => Object.keys(l).length)
@@ -54,8 +55,8 @@ export function Home({ s, go }: { s: State; go: Go }) {
     <div className={'today-page' + (calm ? ' calm' : '')}>
       {!calm && <div className="arena"><Safe><Stage s={s} onHero={() => go('stats', 'home')} />{due.length > 0 && <PowerUp done={done} of={due.length} hours={deeds.reduce((a, d) => a + (d.done ? d.hours : 0), 0)} onClick={() => go('hero')} />}</Safe></div>}
       <section aria-label={tr("Today's habits")}>
-        <Safe quiet><StreakCare s={s} /><SmallThing s={s} due={due} /></Safe>
-        {due.length ? <ul className="habits">{due.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} first={h.id === first} gives={calm ? undefined : deeds.find(d => d.id === h.id)} />)}</ul>
+        <Safe quiet><Care s={s} /><SmallThing s={s} due={due} /></Safe>
+        {planned.length ? <ul className="habits">{planned.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} first={h.id === first} gives={calm ? undefined : deeds.find(d => d.id === h.id)} />)}</ul>
           : !rest.length && <div className="empty art">{soon ? <Upcoming s={s} all={all} /> : <><HabitIcon name="star" size={84} /><p>{all.length ? tr('Nothing is planned for today.') : tr('Add your first habit to start a streak.')}</p></>}<button className="btn" onClick={() => go('habits', 'new')}><Plus size={17} />{tr('Add a habit')}</button></div>}
         {rest.length > 0 && <><h2 className="reached">{tr('Done for this week')}</h2><ul className="habits">{rest.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} />)}</ul></>}
         {!calm && <Safe quiet>{due.length > 0 && done === due.length && <DayDone g={g} deeds={deeds} />}<DailyReady s={s} /><Offers s={s} /></Safe>}

@@ -16,7 +16,7 @@ const text = (i: number, foe: string) => ({ title: [tr('{foe} is waiting', { foe
 const away = (i: number, foe: string) => [{ title: tr('Your hero fought on'), body: tr('Come and see how far. Nothing you earned is lost.') }, { title: tr('{foe} is still there', { foe }), body: tr('Pick it up again whenever it suits you.') }, { title: tr('Your hero is here when you are'), body: tr('This was the last reminder. Everything stays as you left it.') }][i]
 /** Something of this day asks to be done, and nothing else rings for it within the hour. */
 function open(s: State, day: string, at: Date) {
-  const left = new Set(deedsOn(s, day).filter(d => d.part < 1 && !d.free).map(d => d.id)); if (!left.size || isGuarded(s, day)) return false
+  const left = new Set(deedsOn(s, day).filter(d => d.part < 1 && !d.free && !d.skip).map(d => d.id)); if (!left.size || isGuarded(s, day)) return false
   return !s.habits.some(h => left.has(h.id) && h.reminder && Math.abs(+momentOf(day, h.reminder) - +at) < NEAR)
 }
 export function calls(s: State, now: number): { id: number; title: string; body: string; at: Date }[] {

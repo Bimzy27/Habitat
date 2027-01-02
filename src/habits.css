@@ -8,6 +8,9 @@
 .made .blob, .called .blob { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--c) 24%, var(--surface)); }
 .onward { position: sticky; bottom: 0; z-index: 1; margin: auto -16px 0; padding: 12px 16px calc(var(--bottom) + 12px); background: var(--page); border-top: 2px solid var(--rim); }
 
+.skips { display: grid; gap: 6px; justify-items: start; } .resting .care { margin: 0; }
+.today-page .habit { -webkit-touch-callout: none; user-select: none; } .skipped .tick, .skipped strong { opacity: .6; }
+.late-gain { min-height: 1.5em; text-align: center; color: var(--accent); } .late-gain:empty { min-height: 0; }
 .ideas .areas { display: flex; flex-wrap: wrap; gap: 6px; } .areas button { min-height: 40px; padding: 0 13px; border-radius: var(--cut-s); corner-shape: bevel; background: var(--surface); font-size: .9375rem; font-weight: 500; } .areas [aria-checked='true'] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .ideas .from { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(9.6em, 40%)), 1fr)); gap: 8px; } .from button { min-height: 56px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 600; line-height: 1.15; background: var(--surface); border: 2.5px solid var(--rim); border-radius: var(--cut); corner-shape: bevel; } .from span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .from svg { color: var(--ink-2); }
 /* What can be kept track of beside habits: one card, a line for each. */

@@ -26,7 +26,7 @@ const LINK = 85
 
 /** Watches for a streak that reaches one of its milestones by what was just ticked. The third day is a card, the later ones take the whole screen, and in the calm view it is one line. */
 export function Milestones({ s }: { s: State }) {
-  const d = today(), now = useMemo(() => Object.fromEntries(s.habits.filter(h => !h.archived).map(h => [h.id, streak(s, h, d)])) as Record<string, StreakInfo>, [s.habits, s.logs, s.workouts, s.foods, s.daily, s.appUsage, s.game.guards, d]), was = useRef(now), [up, setUp] = useState<(Mile & { name: string; also: string[] }) | null>(null)
+  const d = today(), now = useMemo(() => Object.fromEntries(s.habits.filter(h => !h.archived).map(h => [h.id, streak(s, h, d)])) as Record<string, StreakInfo>, [s.habits, s.logs, s.workouts, s.foods, s.daily, s.appUsage, s.game.guards, s.skips, d]), was = useRef(now), [up, setUp] = useState<(Mile & { name: string; also: string[] }) | null>(null)
   useEffect(() => {
     const l = reachedNow(was.current, now); was.current = now; if (!l.length || had(d)) return
     const name = (id: string) => s.habits.find(h => h.id === id)?.name ?? '', top = { ...l[0], name: name(l[0].id), also: l.slice(1, 4).map(x => name(x.id)) }

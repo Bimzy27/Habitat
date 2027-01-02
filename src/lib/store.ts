@@ -18,7 +18,7 @@ export const WIDGETS: Record<string, string> = {
 export const blank = (): State => ({
   version: 1, onboarded: false,
   profile: { sex: null, age: null, heightCm: null, activity: 1.375, goalKg: null, pace: 0.5, manualTarget: null },
-  habits: [], logs: {}, timers: {}, foods: [], scans: [], weights: [], workouts: [], daily: {}, appUsage: {},
+  habits: [], logs: {}, skips: {}, timers: {}, foods: [], scans: [], weights: [], workouts: [], daily: {}, appUsage: {},
   widgets: Object.keys(WIDGETS).map(id => ({ id, on: true })), game: blankGame(),
   settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', call: null, motion: true, sound: SOUND, touch: true, lastBackup: null, lastSync: null }
 })
@@ -115,9 +115,12 @@ export const setLog = (d: DateKey, id: string, v: number | null) => set(s => {
   const { [id]: t, ...timers } = s.timers
   return { ...s, logs: { ...s.logs, [d]: day }, ...(t?.d === d ? { timers } : {}) }
 })
+/** Leaves a habit out for one day, or takes that back. */
+export const setSkip = (d: DateKey, id: string, on: boolean) => set(s => { const { [id]: _, ...rest } = s.skips[d] ?? {}; return { ...s, skips: { ...s.skips, [d]: on ? { ...rest, [id]: 1 } : rest } } })
 export const saveHabit = (h: Habit) => set(s => change(s, h))
+const without = <T,>(days: Record<DateKey, Record<string, T>>, id: string) => Object.fromEntries(Object.entries(days).map(([d, l]) => { const { [id]: _, ...rest } = l; return [d, rest] }))
 /** Takes a habit and everything ticked for it away. What it earned in the game stays. */
-export const dropHabit = (id: string) => set(s => ({ ...s, habits: s.habits.filter(h => h.id !== id), logs: Object.fromEntries(Object.entries(s.logs).map(([d, l]) => { const { [id]: _, ...rest } = l; return [d, rest] })) }))
+export const dropHabit = (id: string) => set(s => ({ ...s, habits: s.habits.filter(h => h.id !== id), logs: without(s.logs, id), skips: without(s.skips, id) }))
 export const nextColor = (hs: Habit[]) => { for (let i = 1; i <= 8; i++) if (!hs.some(h => !h.archived && h.color === i)) return i; return (hs.length % 8) + 1 }
 export const patchSettings = (p: Partial<State['settings']>) => set(s => ({ ...s, settings: { ...s.settings, ...p } }))
 

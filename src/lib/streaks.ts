@@ -1,4 +1,5 @@
 import type { DateKey, Habit, Rules, State } from './types'
+import { TUNING } from '../game/rules/tuning'
 import { addDays, range, today as now, weekday, weekStart } from './dates'
 
 /** The habit as it was on a day. Whoever changes a habit keeps the days before under the rules they were lived by. */
@@ -30,8 +31,8 @@ export const stepOf = (h: Habit) => h.target >= 1000 ? 500 : h.target >= 100 ? 1
 
 export const isDue = (habit: Habit, d: DateKey) => { const { schedule: x } = on(habit, d); return x.type !== 'days' || x.days.includes(weekday(d)) }
 
-/** Whether a day still asks for a habit: it is planned, and if it is so many times a week, this week's goal is not reached yet or this day is part of it. Everything that counts the habits of a day or calls for one goes by this. */
-export const wanted = (s: State, habit: Habit, d: DateKey) => { const { schedule: x } = on(habit, d); return isDue(habit, d) && (x.type !== 'weekly' || isDone(s, habit, d) || weekCount(s, habit, weekStart(d)) < x.times) }
+/** Whether a day still asks for a habit: it is planned, nobody skipped it, and if it is so many times a week, this week's goal is not reached yet or this day is part of it. Everything that counts the habits of a day or calls for one goes by this. */
+export const wanted = (s: State, habit: Habit, d: DateKey) => { const { schedule: x } = on(habit, d); return isDue(habit, d) && !isSkipped(s, habit, d) && (x.type !== 'weekly' || isDone(s, habit, d) || weekCount(s, habit, weekStart(d)) < x.times) }
 
 export function firstDay(s: State, h: Habit): DateKey {
   let first = h.created
@@ -68,17 +69,27 @@ export function change(s: State, next: Habit, today = now()): State {
   return { ...after, logs }
 }
 
+const halved = (n: number, times: number) => Math.floor(n / 2 ** Math.max(0, times))
 export interface StreakInfo { current: number; best: number; unit: 'day' | 'week'; runs: DateKey[][] }
 
-/** A shield or a pause was spent on this day, so no streak breaks on it. */
+/** A shield, a pause or planned rest lies on this day, so no streak breaks on it. */
 export const isGuarded = (s: State, d: DateKey) => !!s.game.guards[d]
+/** Left out on purpose. A habit that was done after all is simply done. */
+export const isSkipped = (s: State, h: Habit, d: DateKey) => !!s.skips[d]?.[h.id] && !isDone(s, h, d)
+/** What a missed day does to a streak: false breaks it, true holds it, and half is a day of a gap that the shields did not reach (mend in purse.ts). */
+export type Hold = boolean | 'half'
+export const holds = (s: State, h: Habit, d: DateKey): Hold => isSkipped(s, h, d) || (s.game.guards[d]?.k === 'half' ? 'half' : isGuarded(s, d))
+/** A day nobody expected anything of: skipped, paused or planned as rest. One that a shield covers was a missed one. */
+export const isFree = (s: State, h: Habit, d: DateKey) => isSkipped(s, h, d) || s.game.guards[d]?.k === 'rest' || s.game.guards[d]?.k === 'pause'
+/** How often a habit can still be skipped in the month of a day. */
+export const skipsLeft = (s: State, h: Habit, d: DateKey) => Math.max(0, TUNING.skip - Object.keys(s.skips).filter(x => x.slice(0, 7) === d.slice(0, 7) && isSkipped(s, h, x)).length)
 
 /**
  * Walks every day once. A run is a list of completed days joined by an unbroken streak.
  * Today never breaks a streak until it is over, and neither does the week in progress.
- * kept: days that break nothing although they were missed. They hold a streak together, but never make it longer.
+ * kept: days that break nothing although they were missed. They hold a streak together, but never make it longer. A half one costs half of it.
  */
-export function streakOf(h: Habit, done: (d: DateKey) => boolean, first: DateKey, today: DateKey, kept: (d: DateKey) => boolean = () => false): StreakInfo {
+export function streakOf(h: Habit, done: (d: DateKey) => boolean, first: DateKey, today: DateKey, kept: (d: DateKey) => Hold = () => false): StreakInfo {
   const runs: DateKey[][] = []
   let run: DateKey[] = []
   const close = () => { if (run.length) runs.push(run); run = [] }
@@ -91,7 +102,8 @@ export function streakOf(h: Habit, done: (d: DateKey) => boolean, first: DateKey
       // A week from before the goal was changed is held to the goal it had.
       const was = on(h, w).schedule, times = was === h.schedule ? h.schedule.times : was.type === 'weekly' ? was.times : Math.min(h.schedule.times, was.type === 'days' ? was.days.length : 7)
       if (days.length >= times) { run.push(...days); current++ }
-      else if (inProgress || days.length + week.filter(d => !done(d) && kept(d)).length >= times) run.push(...days)
+      else if (inProgress) run.push(...days)
+      else if (days.length + week.filter(d => !done(d) && kept(d)).length >= times) { run.push(...days); current = halved(current, times - days.length - week.filter(d => !done(d) && kept(d) === true).length) }
       else { close(); if (days.length) runs.push(days); current = 0 }
       best = Math.max(best, current)
     }
@@ -103,17 +115,25 @@ export function streakOf(h: Habit, done: (d: DateKey) => boolean, first: DateKey
   const due = (d: DateKey) => on(h, d).schedule.type === 'weekly' ? !range(addDays(d, -6), d).some(done) : isDue(h, d)
   for (const d of range(first, today)) {
     if (done(d)) { run.push(d); current++ }
-    else if (due(d) && d !== today && !kept(d)) { close(); current = 0 }
+    else if (due(d) && d !== today) { const k = kept(d); if (!k) { close(); current = 0 } else if (k === 'half') current = halved(current, 1) }
     best = Math.max(best, current)
   }
   close()
   return { current, best, unit: 'day', runs }
 }
 
-/** The streak as the person sees it, with missed days that a shield or a pause covers. */
-export const streak = (s: State, h: Habit, t = now()) => streakOf(h, d => isDone(s, h, d), firstDay(s, h), t, d => isGuarded(s, d))
+/** The streak as the person sees it, with missed days that a shield, a pause, planned rest or a skip covers. */
+export const streak = (s: State, h: Habit, t = now()) => streakOf(h, d => isDone(s, h, d), firstDay(s, h), t, d => holds(s, h, d))
 /** The streak from habits alone. Everything that gives Power, chests or a place on the leaderboard reads this one, so none of it can be bought. */
 export const earnedStreak = (s: State, h: Habit, t = now()) => streakOf(h, d => isDone(s, h, d), firstDay(s, h), t)
+
+/** How many of the planned days of the last thirty were kept, or of the last four weeks of a weekly goal. What was skipped, paused or planned as rest is left out, and so is today while it is open. */
+export function keptLately(s: State, h: Habit, t = now()): { k: number; n: number } {
+  const first = firstDay(s, h)
+  if (h.schedule.type === 'weekly') { const { times } = h.schedule, weeks = [4, 3, 2, 1].map(n => addDays(weekStart(t), -7 * n)).filter(w => addDays(w, 6) >= first && !range(w, addDays(w, 6)).some(d => isFree(s, h, d))); return { k: weeks.filter(w => weekCount(s, h, w) >= times).length, n: weeks.length } }
+  const days = range(addDays(t, -29), t).filter(d => d >= first && isDue(h, d)), k = days.filter(d => isDone(s, h, d)).length
+  return { k, n: k + days.filter(d => d < t && !isDone(s, h, d) && !isFree(s, h, d)).length }
+}
 
 export type DayMark = { state: 'done' | 'bridge'; left: boolean; right: boolean }
 /** Per-day drawing instructions for the streak calendar. */

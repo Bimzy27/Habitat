@@ -1,17 +1,21 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { State } from '../../lib/types'
+import { today } from '../../lib/dates'
 import { get } from '../../lib/store'
 import { labelled } from '../../lib/lab'
 import { HabitIcon, Sheet } from '../../components/ui'
 import { TOPIC } from '../rules/workshop'
 import { coins, inPurse } from '../rules/coin'
 import { PET, type PetId } from '../rules/pets'
+import { cameBack, oneHabit, proud } from '../rules/back'
+import { lookOf } from '../rules/wardrobe'
 import { AWAY, glimpse, type Glimpse, since } from '../rules/since'
 import { TRADE } from '../rules/trades'
-import { Chest, Coin, Count, ItemIcon, PixelButton, realmStill, span, tint } from './bits'
+import { Chest, Coin, Count, ItemIcon, PixelButton, Portrait, realmStill, span, tint } from './bits'
 import { newsOf } from './news'
 import { useArt, useToday } from './useGame'
-import { short, tr } from '../../lib/words'
+import type { Go } from '../../App'
+import { short, num, spell, tr } from '../../lib/words'
 
 // The hero as this device last showed him. It never leaves the device.
 const SEEN = labelled('streakbound-last')
@@ -23,23 +27,39 @@ let open: Glimpse | null = null
 export const forgetLast = () => { open = null; try { localStorage.removeItem(SEEN) } catch { /* nothing to forget */ } }
 
 /** What happened since the app was last open, once per return. quiet: the person came for something else, such as a photo from the widget. */
-export function Return({ s, quiet }: { s: State; quiet: boolean }) {
+export function Return({ s, quiet, go }: { s: State; quiet: boolean; go: Go }) {
   const [was, setWas] = useState(open), hush = useRef(quiet); hush.current = quiet
   useEffect(() => {
     const look = () => { const last = read(); if (last && Date.now() - last.at >= AWAY && !hush.current) setWas(open = last); write() }
     look(); const h = setInterval(() => { if (!document.hidden) write() }, 10_000), flip = () => { if (document.hidden) write(); else look() }
     document.addEventListener('visibilitychange', flip); return () => { clearInterval(h); document.removeEventListener('visibilitychange', flip) }
   }, [])
-  return was && !quiet ? <Report key={was.at} s={s} was={was} onClose={() => setWas(open = null)} /> : null
+  return was && !quiet ? <Report key={was.at} s={s} was={was} onClose={() => setWas(open = null)} go={go} /> : null
 }
 const Row = ({ art, name, children }: { art: ReactNode; name: string; children: ReactNode }) => <li><span className="art">{art}</span><b className="wide">{name}</b><em>{children}</em></li>
 const Step = ({ by: [a, b] }: { by: [number, number] }) => <><s>{short(a)}</s><Count from={a} to={b} /></>
-function Report({ s, was, onClose }: { s: State; was: Glimpse; onClose: () => void }) {
+/** For whoever was gone for two days or more: the hero waves, what was reached stays, and one habit is enough. What went down is not held against anybody. */
+function Welcome({ s, hours, away }: { s: State; hours: number; away: number }) {
+  const { g, v } = useToday(s), art = useArt(), [joy, setJoy] = useState(0), best = proud(s, today()), one = useMemo(() => oneHabit(s, Date.now()), [s.habits, s.logs])
+  useEffect(() => { const h = setTimeout(() => setJoy(1), 900); return () => clearTimeout(h) }, [])
+  return <div className="game itemview welcome-back" style={tint(art, v.realm)}>
+    <Portrait className="big-hero" worn={lookOf(g)} race={g.race} realm={v.realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero')} cheer={joy} />
+    <ul className="rows">
+      {best.map(({ h, k }) => <Row key={h.id} art={<HabitIcon name={h.icon} size={34} />} name={h.name}>{k.current > 2 ? spell(k.current, k.unit) : tr('Best {n}', { n: k.best })}</Row>)}
+      {one && <Row art={<HabitIcon name="star" size={34} />} name={tr('One habit today')}><i className="teal">{one.times >= 1.05 ? tr('Power x{n}', { n: num(one.times, 1) }) : tr('+{n} wave|+{n} waves', { n: one.waves })}</i></Row>}
+    </ul>
+    {hours > away && <p>{tr('Your hero fought for {n} hours, then waited for you.', { n: Math.round(away) })}</p>}
+  </div>
+}
+function Report({ s, was, onClose, go }: { s: State; was: Glimpse; onClose: () => void; go: Go }) {
   // It keeps up with what the phone hands in a moment later, such as steps.
   const { v } = useToday(s), art = useArt(), now = glimpse(s, Date.now()), news = now && since(was, now)
-  useEffect(() => { if (!news) onClose() }, [!news]); if (!news) return null
-  return <Sheet title={tr('While you were away')} onClose={onClose} foot={<div className="game prow"><PixelButton main onClick={onClose}>{tr('Carry on')}</PixelButton></div>}>
-    <div className="game itemview back" style={tint(art, v.realm)}>
+  // It stays a welcome while it is open, also when something from those days comes in late.
+  const [back] = useState(() => cameBack(s, was, today())), none = !news && !back
+  useEffect(() => { if (none) onClose() }, [none]); if (none) return null
+  return <Sheet title={back ? tr('Welcome back') : tr('While you were away')} onClose={onClose} foot={<div className="game prow">{back ? <PixelButton main onClick={() => { onClose(); go('home') }}>{tr("Today's habits")}</PixelButton> : <PixelButton main onClick={onClose}>{tr('Carry on')}</PixelButton>}</div>}>
+    {back && <Welcome s={s} hours={(Date.now() - was.at) / 3600_000} away={v.away} />}
+    {news && <div className="game itemview back" style={tint(art, v.realm)}>
       <header><img src={realmStill(v.realm)} alt="" /><div><small>{span(news.hours * 3600)}</small>{news.wave ? <strong>{tr('+{n} wave|+{n} waves', { n: news.wave[1] - news.wave[0] })}</strong> : <strong>{tr('Wave {n}', { n: now!.wave })}</strong>}{news.wave && <span><Step by={news.wave} /></span>}</div></header>
       <ul className="rows">
         {news.opened.map(id => { const n = newsOf(id, v); return <Row key={id} art={n.art} name={n.name}><i className="new">{tr('New@found')}</i></Row> })}
@@ -53,5 +73,5 @@ function Report({ s, was, onClose }: { s: State; was: Glimpse; onClose: () => vo
         {news.pets.map(p => <Row key={p.id} art={<ItemIcon id={`pet-${p.id}`} size={34} />} name={PET[p.id as PetId].name}><Step by={p.level} /></Row>)}
         {v.rewards.length > 0 && <Row art={<Chest grade={v.rewards[0].grade} size={34} />} name={tr('Chests to open')}>{v.rewards.length}</Row>}
       </ul>
-    </div></Sheet>
+    </div>}</Sheet>
 }

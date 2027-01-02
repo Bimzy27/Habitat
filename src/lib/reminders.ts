@@ -16,7 +16,7 @@ export const allowReminders = async () => {
 export const ringsOnTime = async () => !isAndroid || (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === 'granted'
 export const askToRing = () => LocalNotifications.changeExactNotificationSetting()
 
-/** Books the next seven days one by one, leaving out days already done, the rest of a week whose goal is reached and days of a streak pause, and the end of every running timer. */
+/** Books the next seven days one by one, leaving out days already done, the rest of a week whose goal is reached and days of a streak pause or planned rest, and the end of every running timer. */
 export async function scheduleReminders(s: State) {
   if (!isPhone) return
   const now = Date.now(), list = s.habits.filter(h => !h.archived && h.reminder).flatMap((h, i) =>

@@ -35,6 +35,9 @@ export interface Facts {
 }
 export const bestWave = (g: Game) => Math.max(g.run.wave, ...g.tops)
 
+/** How much more his relics count for, by a vow and the skill tree. */
+export const charmed = (g: Game) => (sworn(g, 'giants') ? T.vows.giants.relics : 1) * (1 + gift(g, 'relics'))
+
 export function gather(g: Game, day: DateKey): Facts {
   const relics: Record<string, number> = {}
   for (const l of Object.values(g.loot)) if (l.relic) relics[l.relic] = (relics[l.relic] ?? 0) + 1
@@ -51,7 +54,7 @@ export function gather(g: Game, day: DateKey): Facts {
   let level = 1, into = xp
   while (into >= T.xpToNext(level)) into -= T.xpToNext(level++)
   const mastery = Object.fromEntries(Object.entries(points).map(([k, p]) => { let n = 0; while (p >= T.mastery.step * (n + 1)) p -= T.mastery.step * ++n; return [k, { level: n, into: p, need: T.mastery.step * (n + 1) }] })) as Facts['mastery']
-  return { g, day, level, into, effort, active, flame, best: bestWave(g), feast: (g.days[day]?.e ?? 0) > 0, owned: allItems(g), relics: Object.fromEntries(Object.entries(relics).map(([k, n]) => [k, n * (sworn(g, 'giants') ? T.vows.giants.relics : 1) * (1 + gift(g, 'relics'))])), held: relics, mastery }
+  return { g, day, level, into, effort, active, flame, best: bestWave(g), feast: (g.days[day]?.e ?? 0) > 0, owned: allItems(g), relics: Object.fromEntries(Object.entries(relics).map(([k, n]) => [k, n * charmed(g)])), held: relics, mastery }
 }
 
 /** What all layers add up to, before it becomes a character sheet. */

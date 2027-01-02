@@ -11,11 +11,13 @@ export const REALMS = [
 export const p = (n: number) => ({ p: pct(n / 100) })
 /** The same said with signs: how much, and what it is good for (`GIFTS` in ui/Signs.tsx). */
 export const up = (each: number, ...to: Gift[]) => (n: number) => ({ by: `+${pct(n * each / 100)}`, to })
-/** Relics fall from bosses. A second one of the same kind raises its level. */
+/** How much likelier an Iron Clover makes each quality than the one below it, in the chests from habits. */
+export const CLOVER = .08
+/** Relics fall from bosses. A second one of the same kind raises its level. note: the small line under what it does. */
 export const RELICS = [
   { id: 'heart', name: tr('Ember Heart'), short: up(2.5, 'attrs'), effect: (n: number) => tr('+{p} all attributes', p(n * 2.5)) }, { id: 'stone', name: tr('Whetstone'), short: up(3, 'gear'), effect: (n: number) => tr('+{p} stats from gear', p(n * 3)) }, { id: 'tooth', name: tr("Giant's Tooth"), short: up(10, 'boss'), effect: (n: number) => tr('+{p} power against bosses', p(n * 10)) },
   { id: 'horn', name: tr('War Horn'), short: up(1.5, 'attrs', 'fullday'), effect: (n: number) => tr('+{p} attributes on a full day', p(n * 1.5)) }, { id: 'glass', name: tr('Hourglass'), short: up(10, 'habits', 'push'), effect: (n: number) => tr('Habits push you {p} further', p(n * 10)) }, { id: 'quill', name: tr('Owl Quill'), short: up(4, 'xp'), effect: (n: number) => tr('+{p} XP', p(n * 4)) },
-  { id: 'coin', name: tr("Miser's Coin"), short: up(10, 'gold'), effect: (n: number) => tr('+{p} gold', p(n * 10)) }, { id: 'lantern', name: tr('Camp Lantern'), short: (n: number) => ({ by: `+${tr('{n} h', { n: Math.min(24, n * 2) })}`, to: ['away'] as Gift[] }), effect: (n: number) => tr('Fights alone {n} hours longer', { n: Math.min(24, n * 2) }) }, { id: 'clover', name: tr('Iron Clover'), short: (n: number) => ({ by: `+${n}`, to: ['odds'] as Gift[] }), effect: (n: number) => tr('Better odds in chests, step {n}', { n }) }
+  { id: 'coin', name: tr("Miser's Coin"), short: up(10, 'gold'), effect: (n: number) => tr('+{p} gold', p(n * 10)) }, { id: 'lantern', name: tr('Camp Lantern'), short: (n: number) => ({ by: `+${tr('{n} h', { n: Math.min(24, n * 2) })}`, to: ['away'] as Gift[] }), effect: (n: number) => tr('Fights alone {n} hours longer', { n: Math.min(24, n * 2) }) }, { id: 'clover', name: tr('Iron Clover'), short: up(CLOVER * 100, 'odds'), effect: () => tr('Chests from your habits hold better items more often'), note: (n: number) => tr('+{p} for each quality above common', p(n * CLOVER * 100)) }
 ]
 /** Which attribute each kind of habit builds, for good. */
 export const BUILDS_UP: Record<Kind, Attr> = { gym: 'str', stretch: 'agi', move: 'sta', food: 'sta', focus: 'int', water: 'spi', rest: 'spi' }

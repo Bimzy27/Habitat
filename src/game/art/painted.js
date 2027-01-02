@@ -114,7 +114,7 @@ const RIGS = {}, rigOf = me => RIGS[me.n] ||= new Rig(build(T, { who: { ...me, c
 /** Every picture this hero can need in this gear, whatever he does. */
 export function heroPieces(hero, gear = {}) {
   const me = WHO[hero], { n } = me, l = limbs(me), G = gear, own = id => id?.slice(3), hat = art(G.head), chest = SLEEVE.includes(G.body) ? 'sleeve-' + G.body : l + '-arm'
-  return [headOf(me, hat), hat && l + '-ear', hat && hat + '-in', n + '-tail', `${n}-body`, `${l}-leg`, chest, chest + '0', ...(art(G.hands) ? [G.hands, 'hb-' + own(G.hands)] : names(RegExp(`^${l}-(near|far)-`))), hat, G.body, G.shoulder, G.waist, G.neck, G.wrist, G.feet, G.back, 'leg-' + own(G.legs), 'seat-' + own(G.legs), 'w-' + armed(G), G.off, 'w-' + G.off].filter(k => T[k])
+  return [headOf(me, hat), hat && l + '-ear', hat && hat + '-in', n + '-tail', `${n}-body`, `${l}-leg`, chest, chest + '0', ...(art(G.hands) ? [G.hands, 'hb-' + own(G.hands)] : names(RegExp(`^${l}-(near|far)-`))), hat, G.body, G.shoulder, G.waist, G.neck, G.wrist, G.feet, G.back, 'leg-' + own(G.legs), 'seat-' + own(G.legs), 'w-' + armed(G), G.off, 'w-' + G.off].map(k => T[k + '+' + l] ? k + '+' + l : k).filter(k => T[k])
 }
 /** The soldiers of the other side: who they are and what they wear in this realm. */
 const BODY = ['bark', 'tidemail', 'nomad', 'spore', 'wolf', 'molten', 'starrobe']

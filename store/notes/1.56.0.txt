@@ -1,0 +1,126 @@
+<en-US>
+• A boss for every day: each habit breaks a piece off, and a full day brings it down.
+• Every habit you finish flies into your hero's weapon as a link of a chain, and bosses now tower over you.
+• One card says what to do next, and "Make camp" does every chore with one tap.
+• New rhythms: every few days, or so many times a month. You can also track what you want to leave out.
+• Cheer for your friends and share an oath with one of them.
+• Build a stronghold on a hill of your own.
+</en-US>
+<de-DE>
+• Jeden Tag ein Boss: Jede Gewohnheit bricht ein Stück heraus, ein voller Tag bringt ihn zu Fall.
+• Jede erledigte Gewohnheit fliegt als Kettenglied in die Waffe deines Helden, und Bosse überragen dich jetzt.
+• Eine Karte sagt, was als Nächstes dran ist. „Lager aufschlagen“ erledigt alles Übrige mit einem Tipp.
+• Neue Rhythmen: alle paar Tage oder so oft im Monat. Auch was du weglassen willst, kannst du verfolgen.
+• Feuere deine Freunde an und teile mit ihnen einen Schwur.
+</de-DE>
+<es-ES>
+• Un jefe cada día: cada hábito le arranca un trozo y un día completo lo derriba.
+• Cada hábito cumplido vuela como un eslabón al arma de tu héroe, y los jefes ahora son gigantes.
+• Una tarjeta te dice qué sigue, y «Acampar» hace todas las tareas con un toque.
+• Nuevos ritmos: cada pocos días o tantas veces al mes. También puedes seguir lo que quieres dejar.
+• Anima a tus amigos y comparte un juramento.
+• Construye una fortaleza en tu propia colina.
+</es-ES>
+<fr-FR>
+• Un boss chaque jour : chaque habitude lui arrache un morceau, une journée complète le fait tomber.
+• Chaque habitude accomplie file dans l’arme de ton héros comme un maillon de chaîne, et les boss sont désormais immenses.
+• Une carte te dit quoi faire ensuite, et « Monter le camp » règle toutes les corvées d’un geste.
+• Nouveaux rythmes : tous les quelques jours ou tant de fois par mois. Tu peux aussi suivre ce que tu veux arrêter.
+• Encourage tes amis et partage un serment.
+</fr-FR>
+<it-IT>
+• Un boss ogni giorno: ogni abitudine ne stacca un pezzo, una giornata piena lo abbatte.
+• Ogni abitudine completata vola nell’arma del tuo eroe come un anello di catena, e ora i boss sono giganteschi.
+• Una carta ti dice cosa fare adesso, e «Fai il campo» sbriga tutto con un tocco.
+• Nuovi ritmi: ogni tot giorni o tot volte al mese. Puoi seguire anche ciò che vuoi evitare.
+• Incita i tuoi amici e condividi un giuramento.
+• Costruisci una fortezza sulla tua collina.
+</it-IT>
+<pt-BR>
+• Um chefe por dia: cada hábito arranca um pedaço, e um dia completo o derruba.
+• Cada hábito cumprido voa como um elo de corrente para a arma do seu herói, e os chefes agora são gigantes.
+• Um cartão diz o que fazer agora, e "Montar acampamento" faz todas as tarefas com um toque.
+• Novos ritmos: a cada poucos dias ou tantas vezes por mês. Dá para acompanhar também o que você quer evitar.
+• Torça pelos amigos e compartilhe um juramento.
+• Construa uma fortaleza na sua própria colina.
+</pt-BR>
+<pl-PL>
+• Boss na każdy dzień: każdy nawyk odłupuje kawałek, a pełny dzień go powala.
+• Każdy wykonany nawyk wpada do broni bohatera jak ogniwo łańcucha, a bossowie są teraz ogromni.
+• Jedna karta mówi, co dalej, a „Rozbij obóz” załatwia wszystkie drobiazgi jednym dotknięciem.
+• Nowe rytmy: co kilka dni albo kilka razy w miesiącu. Możesz też śledzić to, z czego rezygnujesz.
+• Dopinguj znajomych i złóżcie wspólną przysięgę.
+• Zbuduj twierdzę na własnym wzgórzu.
+</pl-PL>
+<ru-RU>
+• Босс на каждый день: каждая привычка откалывает кусок, а полный день валит его.
+• Каждая выполненная привычка влетает в оружие героя звеном цепи, а боссы теперь огромны.
+• Одна карточка подскажет, что дальше, а «Разбить лагерь» сделает все мелкие дела одним касанием.
+• Новые ритмы: раз в несколько дней или столько-то раз в месяц. Можно следить и за тем, от чего хочешь отказаться.
+• Подбадривай друзей и дай с ними общую клятву.
+• Построй крепость на своём холме.
+</ru-RU>
+<tr-TR>
+• Her güne bir patron: her alışkanlık ondan bir parça koparır, dolu bir gün onu devirir.
+• Tamamladığın her alışkanlık bir zincir halkası olarak kahramanının silahına uçar, patronlar da artık devasa.
+• Tek bir kart sırada ne olduğunu söyler, "Kamp kur" bütün işleri tek dokunuşla yapar.
+• Yeni ritimler: birkaç günde bir ya da ayda birkaç kez. Bırakmak istediklerini de takip edebilirsin.
+• Arkadaşlarını destekle ve ortak bir yemin et.
+• Kendi tepende bir kale kur.
+</tr-TR>
+<id>
+• Bos setiap hari: tiap kebiasaan mematahkan satu bagian, hari penuh menjatuhkannya.
+• Tiap kebiasaan yang selesai melesat ke senjata pahlawanmu sebagai mata rantai, dan bos kini menjulang tinggi.
+• Satu kartu memberi tahu langkah berikutnya, dan "Berkemah" membereskan semua tugas dengan sekali ketuk.
+• Ritme baru: tiap beberapa hari atau sekian kali sebulan. Kamu juga bisa melacak hal yang ingin kamu hindari.
+• Semangati temanmu dan ucapkan sumpah bersama.
+• Bangun benteng di bukitmu sendiri.
+</id>
+<vi>
+• Mỗi ngày một trùm: mỗi thói quen đánh vỡ một mảnh, một ngày trọn vẹn hạ gục nó.
+• Mỗi thói quen hoàn thành bay vào vũ khí của anh hùng như một mắt xích, và trùm giờ cao sừng sững.
+• Một thẻ cho biết việc tiếp theo, và "Dựng trại" làm hết việc vặt chỉ với một chạm.
+• Nhịp mới: cách vài ngày một lần hoặc vài lần mỗi tháng. Bạn cũng có thể theo dõi điều muốn từ bỏ.
+• Cổ vũ bạn bè và cùng lập lời thề chung.
+• Xây thành trì trên ngọn đồi của riêng bạn.
+</vi>
+<hi-IN>
+• हर दिन एक बॉस: हर आदत उसका एक टुकड़ा तोड़ती है, और पूरा दिन उसे गिरा देता है।
+• पूरी की गई हर आदत ज़ंजीर की कड़ी बनकर आपके नायक के हथियार में समा जाती है, और बॉस अब विशाल हैं।
+• एक कार्ड बताता है कि आगे क्या करें, और "पड़ाव डालें" एक टैप में सारे काम कर देता है।
+• नई लय: हर कुछ दिन में या महीने में कुछ बार। जो छोड़ना चाहते हैं, उस पर भी नज़र रखें।
+• दोस्तों का हौसला बढ़ाएँ और साझा शपथ लें।
+• अपनी पहाड़ी पर गढ़ बनाएँ।
+</hi-IN>
+<ja-JP>
+• 毎日ひとりのボス：習慣をこなすたびに体力が砕け、全部やれば倒せます。
+• 達成した習慣が鎖の輪になってヒーローの武器へ飛び込みます。ボスも見上げるほど大きくなりました。
+• 次にやることをカードがお知らせ。「野営する」で雑務はワンタップ。
+• 新しいリズム：数日おき、または月に何回か。やめたいことも記録できます。
+• 友だちを応援して、ふたりの誓いを立てましょう。
+• 自分の丘に砦を建てよう。
+</ja-JP>
+<ko-KR>
+• 매일 새로운 보스: 습관마다 한 조각씩 부서지고, 하루를 다 채우면 쓰러집니다.
+• 완료한 습관이 사슬 고리가 되어 영웅의 무기로 날아갑니다. 보스도 훨씬 거대해졌습니다.
+• 카드 한 장이 다음 할 일을 알려 주고, '야영하기'가 잔일을 한 번에 끝냅니다.
+• 새로운 주기: 며칠마다 또는 한 달에 몇 번. 끊고 싶은 것도 기록할 수 있습니다.
+• 친구를 응원하고 함께하는 맹세를 맺으세요.
+• 나만의 언덕에 요새를 지으세요.
+</ko-KR>
+<zh-CN>
+• 每天一位首领：每完成一个习惯就击碎一块，全部完成就能击倒它。
+• 每完成一个习惯，就有一节锁链飞入英雄的武器，首领也变得高大威猛。
+• 一张卡片告诉你下一步，“扎营”一键完成所有杂务。
+• 新的节奏：每隔几天，或每月几次。想戒掉的事也能记录。
+• 为好友加油，并与其中一位立下共同誓约。
+• 在自己的山丘上建造要塞。
+</zh-CN>
+<zh-TW>
+• 每天一位首領：每完成一個習慣就擊碎一塊，全部完成就能擊倒它。
+• 每完成一個習慣，就有一節鎖鏈飛入英雄的武器，首領也變得高大威猛。
+• 一張卡片告訴你下一步，「紮營」一鍵完成所有雜務。
+• 新的節奏：每隔幾天，或每月幾次。想戒掉的事也能記錄。
+• 為好友加油，並與其中一位立下共同誓約。
+• 在自己的山丘上建造要塞。
+</zh-TW>

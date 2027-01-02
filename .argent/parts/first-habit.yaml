@@ -20,19 +20,27 @@ steps:
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
   # A big push is played in stops first, and the chests come after it.
   - await: { visible: { text: Open 2 chests }, timeout: 90000 }
-  # The button rises into place. Tapped too early, the plate below it is hit, which leads to the game.
-  - wait: 2000
+  # The button rises into place. Tapped too early, the plate below it is hit, which leads to the game. In 1.55 it also steps aside while the camera is close to the hero.
+  - wait: 7000
   - tap: { text: Open 2 chests }
   - wait: 5000
   - when: { hidden: { text: { equals: Open the chest } } }
     steps:
       - echo: The tap got lost, tapping again
+      # Chests that wait for 20 seconds no longer hold back the news of what has opened.
+      - when: { visible: { text: { equals: Show me } } }
+        steps:
+          - tap: { text: { equals: Later } }
+          - await: { hidden: { text: { equals: Show me } }, timeout: 45000 }
       - tap: { text: Open 2 chests }
   - await: { visible: { text: { equals: Open the chest } }, timeout: 60000 }
   - tap: { text: { equals: Open the chest } }
   - await: { visible: { text: Ember Heart }, timeout: 120000 }
-  - await: { visible: { text: Open next (1) }, timeout: 120000 }
-  - tap: { text: Open next (1) }
+  # Since 1.56 one tap opens all of them. Before, each one asked for the next.
+  - await: { visible: { text: { matches: '^(Open next \(1\)|Keep in bag|Done)$' } }, timeout: 120000 }
+  - when: { visible: { text: Open next (1) } }
+    steps:
+      - tap: { text: Open next (1) }
   # Since 1.54 the first finds go on by themselves. Before, there was a button for it.
   - await: { visible: { text: { matches: '^(Keep in bag|Done)$' } }, timeout: 120000 }
   - when: { visible: { text: Keep in bag } }

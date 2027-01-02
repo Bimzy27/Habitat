@@ -1,6 +1,6 @@
 {
   "name": "streakbound",
-  "version": "1.56.0",
+  "version": "1.57.0",
   "description": "Idle hack-and-slash game driven by your daily habits, for web and Android",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
     "store": "node tools/store.mjs",
     "trailer": "node tools/trailer.mjs",
     "press": "node tools/press.mjs",
+    "tour": "node tools/tour.mjs",
     "art": "node tools/art.mjs",
     "db": "bash tools/db.sh",
     "bots": "node tools/bots.mjs",

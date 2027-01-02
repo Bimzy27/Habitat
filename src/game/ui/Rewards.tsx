@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 import type { State } from '../../lib/types'
 import { onBack } from '../../components/ui'
@@ -26,7 +26,8 @@ import { sfx, soon } from '../../lib/sound'
 import { touch } from '../../lib/touch'
 import { knows, SPELL, TEACHES } from '../rules/spells'
 import { STANCES } from '../rules/stances'
-import { hasMouse } from '../../lib/desk'
+import { boxOf, hasMouse, isDesk, room, useDesk } from '../../lib/desk'
+import { World } from '../../components/World'
 
 /** Ore, timber and fish that came with the gold, the most first. */
 const matsIn = (from: Loot[]) => TRADES.map(t => ({ t, n: Math.round(from.reduce((a, l) => a + (l.mats?.[t.id] ?? 0), 0)) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n)
@@ -72,7 +73,7 @@ const SINGLY = 4
 /** Opens every chest of the list with one tap, one after another, over the whole screen, and shows at the end what was in all of them. The list may grow meanwhile. What is inside is saved the moment the lock gives way, so closing early loses nothing.
  *  wait: the chest stands there. charge: it strains and light gets out. out: each find on its own. done: everything together, and what to do with it. */
 export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: Reward[]; realm: number; onClose: () => void; picture?: string }) {
-  const [turn, setTurn] = useState({ i: 0, n: 1, from: 0 }), [phase, setPhase] = useState<'wait' | 'charge' | 'out' | 'done'>('wait'), [at, setAt] = useState(0), art = useArt(), { v } = useToday(s), level = v.level, still = isStill()
+  const [turn, setTurn] = useState({ i: 0, n: 1, from: 0 }), [phase, setPhase] = useState<'wait' | 'charge' | 'out' | 'done'>('wait'), [at, setAt] = useState(0), art = useArt(), { v } = useToday(s), level = v.level, still = isStill(), desk = useDesk()
   const box = useRef<HTMLDialogElement>(null), cv = useRef<HTMLCanvasElement>(null), nook = useRef<HTMLDivElement>(null), show = useRef<HTMLDivElement>(null), trove = useRef<Trove | null>(null), timer = useRef(0), landed = useRef(0), close = useRef(onClose), rush = useRef(() => {}), aim = useRef(() => {}), bag = useRef<string[]>([]), [rose, setRose] = useState({ i: -1, n: 0 }); close.current = onClose
   // from: where this run began. At its end everything since then is shown together.
   const now = list.slice(phase === 'done' ? turn.from : turn.i, turn.i + turn.n), r = now[0], many = now.length > 1, more = list.length - turn.i - turn.n, opened = phase !== 'wait', finds = opened ? findsIn(s, now) : [], items = finds.flatMap(f => 'item' in f ? f.item : [])
@@ -82,14 +83,14 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   const dress = (ids: string[], seen = true) => {
     const day = today(), { game: g } = get(), score = trying(g, day), next = don(g, ids, day), n = score(next.worn) - score(g.worn); if (n <= 0) return; if (seen) setRose({ i: turn.i, n })
     const on = [...new Set(ids)].filter(id => Object.values(next.worn).includes(id) && !Object.values(g.worn).includes(id)).slice(0, 4); if (!seen || !dons() || !on.length) return equip(g => don(g, ids, day))
-    setFly({ ids: on, was: g.worn, from: on.map(id => show.current?.querySelector(`[data-item="${id}"] .prize`)?.getBoundingClientRect()) }); play(g => don(g, ids, day))
+    setFly({ ids: on, was: g.worn, from: on.map(id => { const e = show.current?.querySelector(`[data-item="${id}"] .prize`); return e ? boxOf(e) : undefined }) }); play(g => don(g, ids, day))
   }
   // What is put on here flies onto the hero, large. It is saved first, so leaving early loses nothing.
   const [fly, setFly] = useState<{ ids: string[]; from: (DOMRect | undefined)[]; was: State['game']['worn'] } | null>(null), arm = STANCES.find(x => items.some(i => ITEM[i].slot === x.arm))?.id
   const later = (f: () => void, ms: number) => { clearTimeout(timer.current); rush.current = f; timer.current = window.setTimeout(f, ms) }
 
   /** The middle of the find on show, in pixels of the screen: it leaps there from the mouth of the chest, and its burst opens round it. */
-  const prizeAt = () => { const q = (show.current!.querySelector('.single .prize') ?? show.current!).getBoundingClientRect(), o = box.current!.getBoundingClientRect(); return { x: q.left - o.left + q.width / 2, y: q.top - o.top + q.height / 2 } }
+  const prizeAt = () => { const q = boxOf(show.current!.querySelector('.single .prize') ?? show.current!), o = boxOf(box.current!); return { x: q.left - o.left + q.width / 2, y: q.top - o.top + q.height / 2 } }
   useLayoutEffect(() => {
     soon('chest-drop', 'chest-shake', 'chest-burst', 'coin', 'gem', ...CHIME); const d = box.current!, el = nook.current!; if (!d.open) d.showModal(); const t = trove.current = new Trove(cv.current!, still), off = onBack(() => close.current())
     const fit = () => {
@@ -97,7 +98,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
       const ul = show.current!.firstElementChild as HTMLElement | null; const tall = !!ul && d.classList.contains('at-done') && ul.offsetHeight > show.current!.clientHeight + 1
       // Where only a slit would be left for the list (small phone, large letters, a long language), the whole page scrolls instead.
       if (tall && show.current!.clientHeight < 240) d.classList.add('tight'); d.classList.toggle('long', tall && !d.classList.contains('tight'))
-      const w = d.clientWidth, h = d.clientHeight, b = el.getBoundingClientRect(), o = d.getBoundingClientRect(), size = Math.min(b.width * .74, b.height / 1.04, 330)
+      const w = d.clientWidth, h = d.clientHeight, b = boxOf(el), o = boxOf(d), size = Math.min(b.width * .74, b.height / 1.04, isDesk() ? h * .44 : 330)
       // It stands a little above the bottom where there is room to spare, so the way up to its find is short.
       t.place(w, h, b.left - o.left + b.width / 2, b.bottom - o.top - 8 - Math.max(0, b.height - 8 - size * BOX.floor / BOX.w) * .6, size); d.style.setProperty('--mouth', `${t.mouth().y - prizeAt().y}px`) }
     aim.current = fit
@@ -130,15 +131,17 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   }, [s.game.worn, s.game.loot, turn.i, phase]), on = !better, wears = (id: string) => Object.values(s.game.worn).includes(id), rise = better || (rose.i === turn.i ? rose.n : 0)
   const gain = (id: string) => many ? undefined : score(wear(s.game, id).worn) - power, gold = now.reduce((a, x) => a + (s.game.loot[x.id]?.gold ?? 0), 0), gems = now.reduce((a, x) => a + (s.game.loot[x.id]?.gems ?? 0), 0), goods = matsIn(now.flatMap(x => s.game.loot[x.id] ?? []))
   const card = (f: Find, size: number, i: number) => 'item' in f ? <Thing key={f.item + i} id={f.item} level={level} i={i} by={phase === 'out' && items.length === 1 ? better : items.length > 1 ? gain(f.item) : undefined} fresh={!!TEACHES[f.item] && !fresh.has(TEACHES[f.item])} on={!many && wears(f.item)} size={size} open={phase === 'done'} /> : 'relic' in f ? <Relic key={f.relic} s={s} id={f.relic} i={i} size={size} open={phase === 'done'} /> : 'gems' in f ? <Gems key="gems" n={f.gems} size={size} i={i} /> : <Goods key="gold" mats={f.mats} size={size} i={i} />
-  const title = many ? tr('{n} chest opened|{n} chests opened', { n: now.length }) : r.grade === 'boss' ? tr('{foe} falls', { foe: r.title }) : r.title, size = finds.length > 4 ? 60 : finds.length > 1 ? 76 : 120
-  return <dialog ref={box} className={`game trove at-${phase}`} aria-label={title} style={tint(art, realm)} onCancel={e => { e.preventDefault(); onClose() }}>
-    {picture && <img className="far" src={picture} alt="" />}
+  /** Space and Enter go on, whatever was clicked last: the gold button, once everything lies there. */
+  const press = (e: KeyboardEvent<HTMLDialogElement>) => { if (e.key !== 'Enter' && e.key !== ' ' || (e.target as Element).closest('button')) return; e.preventDefault(); if (phase !== 'done') tap(); else box.current!.querySelector<HTMLButtonElement>('footer .pbtn.main')?.click() }
+  const title = many ? tr('{n} chest opened|{n} chests opened', { n: now.length }) : r.grade === 'boss' ? tr('{foe} falls', { foe: r.title }) : r.title, size = desk ? finds.length > 9 ? 72 : finds.length > 4 ? 92 : finds.length > 1 ? 120 : 190 : finds.length > 4 ? 60 : finds.length > 1 ? 76 : 120
+  return <dialog ref={box} className={`game trove at-${phase}`} aria-label={title} style={tint(art, realm)} onCancel={e => { e.preventDefault(); onClose() }} onKeyDown={press}>
+    {desk ? <World realm={realm} className="far" /> : picture && <img className="far" src={picture} alt="" />}
     <div className="in">
       <canvas ref={cv} aria-hidden />
       {phase !== 'done' && <button className="tap" onClick={tap} aria-label={opened ? tr('Go on') : tr('Open the chest')} />}
       <header><div><h2>{title}</h2>{phase === 'done' && first ? <p className="first" style={{ color: RARITY[first].color }}>{tr('Your first find of this quality: {quality}', { quality: RARITY[first].name })}</p> : <p>{many ? tr('All at once') : r.why}</p>}</div><button className="icon-btn" onClick={onClose} aria-label={tr('Close')}><X size={22} /></button></header>
       <div className="show" ref={show} aria-live="polite">
-        {one && <ul className="single" key={`${turn.i}/${at}`}>{card(one, innerHeight > 720 ? 168 : 120, 0)}</ul>}
+        {one && <ul className="single" key={`${turn.i}/${at}`}>{card(one, desk ? Math.round(Math.max(130, Math.min(240, room().h * .24))) : room().h > 720 ? 168 : 120, 0)}</ul>}
         {phase === 'done' && <ul className={finds.length > 6 ? 'many calm' : finds.length > 1 ? 'many' : 'one'}>{[...finds].reverse().map((f, i) => card(f, size, i))}</ul>}
       </div>
       <div className="nook" ref={nook}>{phase === 'wait' && turn.i === 0 && <b>{hasMouse() ? tr('Click to open') : tr('Tap to open')}</b>}{one && stars.length > 1 && <span className="togo" aria-hidden>{stars.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</span>}</div>

@@ -45,7 +45,8 @@ function Tiles({ s, go }: { s: State; go: Go }) {
   </div>
 }
 
-export function Home({ s, go }: { s: State; go: Go }) {
+/** dock: on a wide window the fight stands beside the page (components/Dock.tsx). */
+export function Home({ s, go, dock }: { s: State; go: Go; dock?: boolean }) {
   const t = today(), calm = isCalm(s), { g, v, deeds, daily } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => wanted(s, h, t)), planned = all.filter(h => due.includes(h) || isSkipped(s, h, t) && isDue(h, t)), rest = all.filter(h => isDue(h, t) && !planned.includes(h) && on(h, t).schedule.type !== 'monthly'), later = all.filter(h => anyDay(s, h, t)), done = due.filter(h => isDone(s, h, t)).length
   const boss = calm ? null : dayBoss(s, t), over = boss?.open === 0, share = useShare(s), raised = useRaised(s, deeds, calm), gives = (id: string) => { const d = calm ? undefined : deeds.find(d => d.id === id); return d && { ...d, raised: raised[id], ...(boss && { foe: boss.name, of: boss.of }) } }
   // Until something was ever written down, the first habit says how it is finished.
@@ -59,7 +60,7 @@ export function Home({ s, go }: { s: State; go: Go }) {
       <button className="icon-btn only-phone" aria-label={tr('Settings')} onClick={() => go('settings')}><Glyph name="settings" /></button>
     </header>
     <div className={'today-page' + (calm ? ' calm' : '')}>
-      {!calm && <div className="arena"><Safe><Stage s={s} onHero={() => go('stats', 'home')} />{boss && <BossBar boss={boss} share={share} onClick={() => go('hero')} />}</Safe></div>}
+      {!calm && !dock && <div className="arena"><Safe><Stage s={s} onHero={() => go('stats', 'home')} />{boss && <BossBar boss={boss} share={share} onClick={() => go('hero')} />}</Safe></div>}
       <section aria-label={tr("Today's habits")}>
         <Safe quiet><Care s={s} /><SmallThing s={s} due={due} /></Safe>
         {planned.length ? <ul className="habits">{planned.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} first={h.id === first} gives={gives(h.id)} />)}</ul>

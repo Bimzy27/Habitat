@@ -10,6 +10,7 @@ import type { StanceId } from '../rules/stances'
 import { ItemIcon, Portrait, RARITY } from './bits'
 import { useArt } from './useGame'
 import './donning.css'
+import { boxOf } from '../../lib/desk'
 
 /** Where each thing sits on him, as a share of the picture from the top, and how far to the side. */
 const SITS: Partial<Record<ItemSlot, [number, number]>> = { head: [.34, .5], neck: [.5, .5], shoulder: [.5, .44], back: [.56, .4], body: [.58, .5], hands: [.66, .58], wrist: [.63, .56], waist: [.68, .5], legs: [.76, .5], feet: [.85, .5] }
@@ -19,7 +20,7 @@ export function Donning({ s, items, from, was, now, stance, realm, tier, onEnd }
   const box = useRef<HTMLDivElement>(null), art = useArt(), [on, setOn] = useState(false), end = useRef(onEnd); end.current = onEnd
   useEffect(() => {
     if (!art) return; const el = box.current!, hero = el.querySelector('canvas')!, flying = [...el.querySelectorAll<HTMLElement>('.flies')]; let over = false; const t: number[] = [], run = () => {
-      if (over) return; const o = el.getBoundingClientRect(), h = hero.getBoundingClientRect()
+      if (over) return; const o = boxOf(el), h = boxOf(hero)
       flying.forEach((e, i) => {
         const a = from[i], [y, x] = SITS[ITEM[items[i]].slot as ItemSlot] ?? [.6, .62], x1 = h.left - o.left + h.width * x, y1 = h.top - o.top + h.height * y, x0 = a ? a.left - o.left + a.width / 2 : x1, y0 = a ? a.top - o.top + a.height / 2 : -60
         e.animate([{ transform: `translate(${x0}px, ${y0}px) scale(.9)`, opacity: 1, easing: 'cubic-bezier(.2, .7, .4, 1)' }, { transform: `translate(${(x0 + x1) / 2}px, ${Math.min(y0, y1) - 46}px) rotate(-10deg) scale(1.35)`, opacity: 1, offset: .5, easing: 'cubic-bezier(.6, 0, .9, .5)' }, { transform: `translate(${x1}px, ${y1}px) rotate(4deg) scale(.5)`, opacity: 1, offset: .98 }, { transform: `translate(${x1}px, ${y1}px) scale(.4)`, opacity: 0 }], { duration: FLY, delay: i * GAP, fill: 'both' })

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Minus, Plus } from 'lucide-react'
-import { isDesk } from '../../lib/desk'
+import { boxOf, isDesk, spotOf } from '../../lib/desk'
 import type { Game, View } from '../rules/types'
 import { tokensOf } from '../rules/purse'
 import { TUNING as T } from '../rules/tuning'
@@ -38,10 +38,10 @@ export function Tree({ g, v }: { g: Game; v: View }) {
     const b = box.current!; let from = 0, was = 1; const apart = (e: TouchEvent) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
     const down = (e: TouchEvent) => { if (e.touches.length === 2) { from = apart(e); was = at.current } }, move = (e: TouchEvent) => { if (e.touches.length === 2 && from) { e.preventDefault(); to(was * apart(e) / from) } }
     // With a mouse the wheel zooms to where it points, and the web is dragged along.
-    const wheel = (e: WheelEvent) => { if (!isDesk()) return; e.preventDefault(); const z = Math.max(LEAST, Math.min(MOST, at.current * Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)))), k = z / at.current, r = b.getBoundingClientRect(), one = (p: number, scroll: number, size: number, room: number) => (scroll + p) / size + (room / 2 - p) / (size * k); if (k === 1) return
-      keep.current = [one(e.clientX - r.left, b.scrollLeft, b.scrollWidth, b.clientWidth), one(e.clientY - r.top, b.scrollTop, b.scrollHeight, b.clientHeight)]; flushSync(() => setZoom(z)) }
+    const wheel = (e: WheelEvent) => { if (!isDesk()) return; e.preventDefault(); const z = Math.max(LEAST, Math.min(MOST, at.current * Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)))), k = z / at.current, r = boxOf(b), one = (p: number, scroll: number, size: number, room: number) => (scroll + p) / size + (room / 2 - p) / (size * k); if (k === 1) return
+      keep.current = [one(spotOf(e).x - r.left, b.scrollLeft, b.scrollWidth, b.clientWidth), one(spotOf(e).y - r.top, b.scrollTop, b.scrollHeight, b.clientHeight)]; flushSync(() => setZoom(z)) }
     let held: [number, number] | null = null
-    const grab = (e: PointerEvent) => { if (e.pointerType !== 'mouse' || e.button ) return; if (!(e.target as Element).closest('button')) e.preventDefault(); held = [e.clientX + b.scrollLeft, e.clientY + b.scrollTop] }, drag = (e: PointerEvent) => { if (!held) return; if (!b.classList.contains('held')) { if (Math.hypot(held[0] - e.clientX - b.scrollLeft, held[1] - e.clientY - b.scrollTop) < 6) return /* still a click on a node */; b.setPointerCapture(e.pointerId); b.classList.add('held') } { b.scrollLeft = held[0] - e.clientX; b.scrollTop = held[1] - e.clientY } }, drop = () => { held = null; b.classList.remove('held') }
+    const grab = (e: PointerEvent) => { if (e.pointerType !== 'mouse' || e.button ) return; if (!(e.target as Element).closest('button')) e.preventDefault(); const p = spotOf(e); held = [p.x + b.scrollLeft, p.y + b.scrollTop] }, drag = (e: PointerEvent) => { if (!held) return; const p = spotOf(e); if (!b.classList.contains('held')) { if (Math.hypot(held[0] - p.x - b.scrollLeft, held[1] - p.y - b.scrollTop) < 6) return /* still a click on a node */; b.setPointerCapture(e.pointerId); b.classList.add('held') } { b.scrollLeft = held[0] - p.x; b.scrollTop = held[1] - p.y } }, drop = () => { held = null; b.classList.remove('held') }
     b.addEventListener('wheel', wheel, { passive: false }); b.addEventListener('pointerdown', grab); b.addEventListener('pointermove', drag); b.addEventListener('pointerup', drop); b.addEventListener('pointercancel', drop)
     b.addEventListener('touchstart', down, { passive: true }); b.addEventListener('touchmove', move, { passive: false })
     return () => { b.removeEventListener('touchstart', down); b.removeEventListener('touchmove', move); b.removeEventListener('wheel', wheel); b.removeEventListener('pointerdown', grab); b.removeEventListener('pointermove', drag); b.removeEventListener('pointerup', drop); b.removeEventListener('pointercancel', drop) }

@@ -10,6 +10,7 @@ import { short, spell, tr, tx } from '../../lib/words'
 import { sfx } from '../../lib/sound'
 import { touch } from '../../lib/touch'
 import { fault } from '../../lib/faults'
+import { fine } from '../../lib/desk'
 
 /** Keeps a fault in the game from ever getting in the way of the habits around it. */
 export class Safe extends Component<{ children: ReactNode; quiet?: boolean; onBad?: () => void }, { bad: boolean }> {
@@ -25,7 +26,7 @@ export function ItemIcon({ id, size = 64, hidden }: { id: string; size?: number;
   const ref = useRef<HTMLCanvasElement>(null), art = useArt()
   useEffect(() => {
     const c = ref.current; if (!c || !art) return
-    const n = Math.round(size * Math.min(3, devicePixelRatio || 1)), k = `${id}/${n}`; c.width = c.height = n
+    const n = Math.round(size * Math.min(3, fine())), k = `${id}/${n}`; c.width = c.height = n
     let p = cache.get(k), over = false; if (!p) { const own = document.createElement('canvas'); own.width = own.height = n; p = art.drawItem(own, id).then(() => own); p.catch(() => cache.delete(k)); cache.set(k, p) }
     p.then(p => { if (!over) c.getContext('2d')!.drawImage(p, 0, 0) }, () => {}); return () => { over = true }
   }, [id, size, art])
@@ -41,7 +42,7 @@ export function Portrait({ worn: all, stance, race, realm, tier, part, floor, be
     const c = ref.current; if (!c || !art) return
     let over = false; const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches; let f: ReturnType<Art['stand']> | null = null, id = 0, last = 0, busy = 0, seen = true
     // A sheet has no size until it has opened, so wait for one.
-    const size = new ResizeObserver(() => { if (over) return; const d = Math.min(3, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f?.dispose(); f = art.stand(c, { worn, race, realm, tier, part, floor, beside }) }); art.dress(race, worn).then(() => { if (!over) size.observe(c) }, e => console.warn(e))
+    const size = new ResizeObserver(() => { if (over) return; const d = Math.min(3, fine()), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (!w || !h || (f && c.width === w && c.height === h)) return; c.width = w; c.height = h; f?.dispose(); f = art.stand(c, { worn, race, realm, tier, part, floor, beside }) }); art.dress(race, worn).then(() => { if (!over) size.observe(c) }, e => console.warn(e))
     if (still) return () => { over = true; size.disconnect(); f?.dispose() }
     const sight = new IntersectionObserver(l => { seen = l[l.length - 1].isIntersecting }); sight.observe(c)
     const tick = (t: number) => { id = requestAnimationFrame(tick); if (!f || t - last < (busy > 0 ? 16 : 45) || document.hidden || !seen) return; if (joy.current) { joy.current = false; f.cheer(); busy = 1.6 } busy -= (t - last) / 1000; f.idle(Math.min(.08, (t - last) / 1000)); last = t; f.draw() }

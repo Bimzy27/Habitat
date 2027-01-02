@@ -1,3 +1,4 @@
+import { Far } from '../../components/World'
 import { useEffect, useRef, useState } from 'react'
 import type { State } from '../../lib/types'
 import type { Tab } from '../../App'
@@ -9,7 +10,7 @@ import { raceOf } from '../rules/races'
 import { BEGINS, freed, lineOf, storyOf, swears, tellStory } from '../rules/story'
 import type { Game } from '../rules/types'
 import { lookOf } from '../rules/wardrobe'
-import { PixelButton, Portrait, realmStill } from './bits'
+import { PixelButton, Portrait } from './bits'
 import { calm, remember } from './news'
 import { foe } from './Road'
 import { useToday } from './useGame'
@@ -28,7 +29,7 @@ function Told({ realm, g, tier, onClose }: { realm: number | null; g: Game; tier
   useEffect(() => { const d = box.current!; d.showModal(); const off = onBack(() => close.current()); return () => { off(); d.close() } }, [])
   const name = realm === null ? REALMS[ENEMY].name : REALMS[realm].bosses[2]
   return <dialog ref={box} className="game delve is-choose story" aria-label={name} onCancel={e => { e.preventDefault(); onClose() }} onClick={e => { if (!(e.target as Element).closest('button') && performance.now() - born.current > 500) onClose() }}>
-    <img className="far" src={realmStill(realm ?? ENEMY)} alt="" />
+    <Far realm={realm ?? ENEMY} />
     <div className="in">{realm === null ? <Portrait className="big-hero dark" worn={lookOf(g)} race={g.race} realm={ENEMY} tier={tier} motion={false} label={REALMS[ENEMY].name} /> : <><blockquote>{lineOf(side, realm)}</blockquote><img className="speaks" src={foe(realm)} alt="" /></>}
       <h2>{name}</h2>{realm === null ? <><p>{BEGINS}</p><p className="vowed">{swears(side)}</p></> : <p className="vowed">{tr('{realm} has its light back', { realm: REALMS[realm].name })}</p>}
       <div className="prow"><PixelButton main onClick={onClose}>{tr('Carry on')}</PixelButton></div></div></dialog>

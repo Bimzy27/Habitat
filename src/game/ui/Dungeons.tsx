@@ -1,3 +1,4 @@
+import { Far } from '../../components/World'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, X } from 'lucide-react'
 import { toHeading } from '../../lib/access'
@@ -33,6 +34,7 @@ import { play, useArt } from './useGame'
 import { pct, short, spell, tr } from '../../lib/words'
 import { borrow, sfx, soon } from '../../lib/sound'
 import './dungeons.css'
+import { fine } from '../../lib/desk'
 
 const D = TUNING.delve
 
@@ -98,7 +100,7 @@ const less = (a: Haul, b: Haul): Haul => ({ gold: a.gold - b.gold, mats: Object.
 /** The enemy that stands in a room, as in the fight. */
 function Guard({ id, realm }: { id: string; realm: number }) {
   const ref = useRef<HTMLCanvasElement>(null), art = useArt()
-  useEffect(() => { const c = ref.current; if (!c || !art) return; c.width = c.height = Math.round(c.clientWidth * Math.min(3, devicePixelRatio || 1)) || 1; art.drawFoe(c, id, realm).catch(e => console.warn(e)); return () => { c.width = c.height = 0 } }, [art, id, realm])
+  useEffect(() => { const c = ref.current; if (!c || !art) return; c.width = c.height = Math.round(c.clientWidth * Math.min(3, fine())) || 1; art.drawFoe(c, id, realm).catch(e => console.warn(e)); return () => { c.width = c.height = 0 } }, [art, id, realm])
   return <canvas ref={ref} aria-hidden />
 }
 /** What kind of room it is, as one sign: on the way there and for what was taken. */
@@ -140,7 +142,7 @@ function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: D
       {o.kind === 'gift' ? <li className="safe"><Check size={17} strokeWidth={4} aria-hidden /><span>{tr('No risk')}</span></li> : minus(o.kind === 'guard' ? tr('1 blow less if you lose') : o.kind === 'loot' ? tr('No help against the boss') : tr('1 blow less'))}</ul></button> }
   const told = took && (took.kind === 'guard' ? last!.w ? tr('You beat {name}', { name: guardOf(door, took).name }) : tr('{name} was too strong: 1 blow less', { name: guardOf(door, took).name }) : took.kind === 'loot' ? tr('The treasure is yours') : took.kind === 'altar' ? tr('Every blow {n} stronger', { n: `+${pct(altarOf(g))}` }) : BOON[took.boon!].says), bad = took?.kind === 'guard' && !last!.w
   return <dialog ref={box} className={`game delve ${end ? done ? 'is-over' : 'is-fight' : 'is-choose'}`} aria-label={door.name} onCancel={e => { e.preventDefault(); onClose() }}>
-    <img className="far" src={realmStill(end ? realm : door.realm)} alt="" />
+    <Far realm={end ? realm : door.realm} />
     <div className="in">
       <Arena key={turn} s={s} v={v} realm={realm} label={raidBoss(week)} hits={hits} over={over} at={at} top={top} onHit={n => setAt(a => Math.max(a, n))} onOver={() => { setAt(end?.blows.length ?? 0); setOver(true) }} />
       <header>{!end && <Ask say={tr('How the rooms work')} title={tr('How the rooms work')} what={tr('Each room offers two things. You take one')} tip={<Gives list={[{ art: <ItemIcon id="ax-doom" size={44} />, big: tr('Win a fight'), small: tr('for a gift and one more blow. Your best stance wins more often') }, { art: <Chest grade="chest" size={48} />, big: tr('Take the treasure'), small: tr('it is yours, however the boss fight goes') }, { art: <ItemIcon id="of-skull" size={44} />, big: tr('Give up a blow'), small: tr('at a dark altar. All the others hit harder') }]} />} />}<div><h2>{end ? raidBoss(week) : door.name}</h2>{!end && <p>{tr('Room {n} of {max}', { n: Math.min(ROOMS, room + (beat ? 0 : 1)), max: ROOMS })}</p>}</div><button className="icon-btn" onClick={onClose} aria-label={tr('Close')}><X size={22} /></button></header>

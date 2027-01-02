@@ -22,6 +22,10 @@ import { LanguagePick } from '../components/Language'
 import { locale, tr } from '../lib/words'
 import { Invited } from '../game/ui/Invite'
 import { warm } from '../game/ui/Nameplate'
+import { Portrait, Safe } from '../game/ui/bits'
+import { lookOf } from '../game/rules/wardrobe'
+import { STARTER } from '../game/rules/items'
+import { useDesk } from '../lib/desk'
 
 /** The first visit: hello, the hero, the person's own habits, and a calorie target only for those who want to log food. Nothing is ever picked for them.
  *  The hero comes before the habits, asked for by the owner: it makes people want to play, and habits take some thought. onHero: the way there, for who has none yet. */
@@ -54,7 +58,7 @@ function Hello({ hero, onNext }: { hero: boolean; onNext: () => void }) {
 }
 
 function Choose({ s, have, onBack, onNext }: { s: State; have: Habit[]; onBack: () => void; onNext: () => void }) {
-  const [edit, setEdit] = useState<Habit | null>(null), [name, setName] = useState(''), had = useRef(have.length), [when, setWhen] = useState<Habit | null>(null)
+  const [edit, setEdit] = useState<Habit | null>(null), [name, setName] = useState(''), had = useRef(have.length), [when, setWhen] = useState<Habit | null>(null), desk = useDesk(), g = s.game
   // Only the very first habit is asked about.
   useEffect(() => { if (!had.current && have.length === 1 && asksWhen(have[0])) setWhen(have[0]); had.current = have.length }, [have.length])
   return <main className="welcome picking">
@@ -65,6 +69,7 @@ function Choose({ s, have, onBack, onNext }: { s: State; have: Habit[]; onBack: 
         <button className="btn solid" aria-label={tr('New habit')}><Plus size={22} strokeWidth={2.8} /></button>
       </form>
       {have.length > 0 && <ul className="made" aria-label={tr('Your habits')}>{have.map(h => <li key={h.id}><button aria-label={tr('Change {what}', { what: h.name })} style={{ ['--c' as string]: `var(--s-${h.color})` }} onClick={() => setEdit(h)}><span className="blob"><HabitIcon name={h.icon} size={36} /></span><span><b>{h.name}</b><small>{describe(h)}</small></span><Pencil size={17} aria-hidden /></button></li>)}</ul>}
+      {desk && g.race && <Safe quiet><Portrait className="waiting" worn={Object.keys(g.worn).length ? lookOf(g) : { ...STARTER, as: g.as }} race={g.race} realm={0} tier={1} motion={s.settings.motion} label={tr('Your hero')} cheer={have.length} /></Safe>}
     </section>
     <div className="more"><Ideas s={s} onPick={setEdit} /><Extras s={s} /></div>
     <div className="onward">{have.length ? <button className="btn solid full" onClick={onNext}>{tr('Continue')}</button> : <button className="btn full" onClick={onNext}>{tr('Skip for now')}</button>}</div>

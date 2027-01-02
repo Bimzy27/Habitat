@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { Table2, ChartColumn } from 'lucide-react'
 import { locale, tr } from '../lib/words'
+import { boxOf, spotOf } from '../lib/desk'
 
 export interface Point { key: string; label: string; short: string; value: number | null }
 interface Props { title: string; points: Point[]; unit: string; color: string; target?: { value: number; label: string }; height?: number; /** Where the scale ends, whatever the values: 100 for a share. */ top?: number; empty: ReactNode }
@@ -34,8 +35,8 @@ function Frame({ title, points, unit, color, target, height = 150, top: ends, em
   const bw = Math.min(24, Math.max(3, band - 4))
   const every = Math.ceil(points.length / Math.max(2, Math.floor(iw / 44)))
   const move = (e: PointerEvent<SVGSVGElement>) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    setAt(Math.max(0, Math.min(points.length - 1, Math.floor((e.clientX - r.left - L) / band))))
+    const r = boxOf(e.currentTarget)
+    setAt(Math.max(0, Math.min(points.length - 1, Math.floor((spotOf(e).x - r.left - L) / band))))
   }
   const key = (e: KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return

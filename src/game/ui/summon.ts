@@ -2,6 +2,7 @@
    Far: the realm it belongs to, in the one colour it stands out from, painted once. Behind: shafts of light, a circle on the ground and the back of a turning column of light.
    In front: the near half of that column and of everything that circles it. So the light goes round the pet, where flat rays only stood behind it.
    Shapes have hard edges like the rest of the art. Big pictures are made once and then reused. Pets.tsx decides what happens when, this only shows it. */
+import { fine } from '../../lib/desk'
 const TAU = Math.PI * 2, r = (a: number, b: number) => a + Math.random() * (b - a), clamp = (v: number) => Math.max(0, Math.min(1, v)), out = (t: number) => 1 - (1 - clamp(t)) ** 3
 /** How flat a circle on the ground looks from where we stand. */
 const FLAT = .27
@@ -16,16 +17,17 @@ const MOST = 110
 
 export class Summon {
   private b: CanvasRenderingContext2D; private f: CanvasRenderingContext2D; private w = 0; private h = 0; private d = 1; private x = 0; private y = 0; private u = 200; private id = 0; private last = 0; private t = 0
-  private since = 0; private phase: 'gather' | 'there' = 'gather'; private motes: Mote[] = []; private waves: Wave[] = []; private pics = new Map<string, HTMLCanvasElement>(); private due = 0; private gone = false; private scene: HTMLImageElement | null = null
+  private since = 0; private phase: 'gather' | 'there' = 'gather'; private motes: Mote[] = []; private waves: Wave[] = []; private pics = new Map<string, HTMLCanvasElement>(); private due = 0; private gone = false; private scene: HTMLImageElement | HTMLCanvasElement | null = null
   /** rank: 0 for a pet that was found, 1 and 2 for its greater forms, which bring more light. */
-  constructor(private far: HTMLCanvasElement, private back: HTMLCanvasElement, private front: HTMLCanvasElement, private is: Hues, private rank: number, still: string, private calm: boolean) {
+  constructor(private far: HTMLCanvasElement, private back: HTMLCanvasElement, private front: HTMLCanvasElement, private is: Hues, private rank: number, still: string, private calm: boolean, wide?: Promise<HTMLCanvasElement>) {
     this.b = back.getContext('2d')!; this.f = front.getContext('2d')!; if (calm) this.phase = 'there'
-    const i = new Image(); i.onload = () => { if (this.gone) return; this.scene = i; this.paint() }; i.src = still; if (!calm) this.id = requestAnimationFrame(this.tick)
+    const i = new Image(), take = (x: HTMLImageElement | HTMLCanvasElement) => { if (this.gone) return; this.scene = x; this.paint() }; i.onload = () => { if (!(this.scene instanceof HTMLCanvasElement)) take(i) }; i.src = still; wide?.then(take, () => {}) // on a computer the small still is there first and the sharp one follows
+    if (!calm) this.id = requestAnimationFrame(this.tick)
   }
   stop() { this.gone = true; cancelAnimationFrame(this.id); for (const c of [this.far, this.back, this.front, ...this.pics.values()]) c.width = c.height = 0; this.pics.clear() }
   /** The size of the screen, the spot on the ground where the pet stands, and how wide the pet is. */
   place(w: number, h: number, x: number, y: number, size: number) {
-    const d = Math.min(1.5, devicePixelRatio || 1); if (w === this.w && h === this.h && x === this.x && y === this.y && size === this.u) return
+    const d = Math.min(1.5, fine()); if (w === this.w && h === this.h && x === this.x && y === this.y && size === this.u) return
     Object.assign(this, { w, h, x, y, d, u: size }); for (const c of [this.far, this.back, this.front]) { c.width = Math.round(w * d); c.height = Math.round(h * d) } this.paint(); this.draw()
   }
   /** It is there: the ground shakes off a wave of light, and everything that was drawn in flies out again, some of it past us. */

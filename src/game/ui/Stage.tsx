@@ -40,6 +40,7 @@ import { get } from '../../lib/store'
 import { labelled } from '../../lib/lab'
 import { sfx, soon } from '../../lib/sound'
 import { pct, tr } from '../../lib/words'
+import { fine } from '../../lib/desk'
 
 // What the fight cannot say itself, because it stands still or nobody sees it. News of the game, so it lets a tap go first.
 const tell = (says: string) => push({ says, game: true })
@@ -92,8 +93,8 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   // The fight itself runs beside the page (live.ts). From here it is only told what changed.
   useEffect(() => {
     const el = cv.current; if (!el) return
-    const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: devicePixelRatio || 1, top: Math.max(0, (hud.current?.offsetHeight ?? 0) - 12) }), f = fight.current = start(el, { look, size: size(), wave: scene, still }, () => setReady(true), (x, what) => { if (what === 'paid') landed.current(+x); else if (what === 'scene' && box.current) box.current.dataset.scene = x; else if (what === 'acting') acting.current = !!x })
-    let on = true; const see = peek.current = () => { const now = seen.current && !document.hidden && !covered.current; if (now !== on) f.see(on = now) }
+    const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: fine(), top: Math.max(0, (hud.current?.offsetHeight ?? 0) - 12) }), f = fight.current = start(el, { look, size: size(), wave: scene, still }, () => setReady(true), (x, what) => { if (what === 'paid') landed.current(+x); else if (what === 'scene' && box.current) box.current.dataset.scene = x; else if (what === 'acting') acting.current = !!x })
+    let on = true; const see = peek.current = () => { const now = seen.current && !document.hidden && !covered.current && !document.querySelector(':is(.trove, .delve, .moment)[open]'); if (now !== on) f.see(on = now) }
     // Some WebViews say too late, or never, that the stage is on screen again. So it also looks for itself now and then, or the fight would rest in plain sight.
     const here = () => { const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight }, check = setInterval(() => { if (!document.hidden && seen.current !== here()) { note(`stage was taken for ${seen.current ? 'visible' : 'hidden'}`); seen.current = here() } see() }, 1000)
     const fit = new ResizeObserver(() => f.resize(size())), eye = new IntersectionObserver(e => { seen.current = e[e.length - 1].isIntersecting; see() }); fit.observe(el); if (hud.current) fit.observe(hud.current); eye.observe(el); document.addEventListener('visibilitychange', see)

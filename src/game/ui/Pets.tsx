@@ -1,3 +1,4 @@
+import { scenery } from '../../components/World'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import type { State } from '../../lib/types'
@@ -23,6 +24,7 @@ import { play, useArt } from './useGame'
 import { num, pct, tr } from '../../lib/words'
 import { sfx } from '../../lib/sound'
 import './pets.css'
+import { boxOf, fine, isDesk } from '../../lib/desk'
 
 /** How much wider than the pet its canvas is. */
 const ROOM = 1.5, P = TUNING.pets, facts = (g: Game) => gather(g, today())
@@ -40,7 +42,7 @@ function Alive({ id, size: wide = '100%' as number | string, joy = 0, calm }: { 
     const p = new art.Pal(id, { calm }), still = isStill(), beat = calm ? 45 : 30; let over = false, cost = 0, frame = 0, last = 0, seen = false
     // On a device that finds the drawing hard work, it is shown less often instead of holding up the page.
     const paint = () => p.draw(c, ROOM * 100)
-    const size = new ResizeObserver(() => { const n = Math.round(c.clientWidth * Math.min(2.5, devicePixelRatio || 1)); if (over || !n || c.width === n) return; c.width = c.height = n; paint() })
+    const size = new ResizeObserver(() => { const n = Math.round(c.clientWidth * Math.min(2.5, fine())); if (over || !n || c.width === n) return; c.width = c.height = n; paint() })
     const tick = (t: number) => { frame = requestAnimationFrame(tick); if (!seen || document.hidden || t - last < Math.max(beat, cost * 7, calm ? rest() : 0)) return; p.step(Math.min(.15, (t - last) / 1000)); last = t; const a = performance.now(); paint(); cost += (Math.min(40, performance.now() - a) - cost) * .1; if (calm) COSTS.set(p, cost) }
     const sight = new IntersectionObserver(l => { seen = l[l.length - 1].isIntersecting; if (!seen) COSTS.delete(p) })
     p.ready().then(() => { if (over) return; pal.current = p; size.observe(c); if (!still) { sight.observe(c); frame = requestAnimationFrame(tick) } }, e => console.warn(e))
@@ -60,8 +62,8 @@ function Moment({ p, title, look, was, size, rank, onDone, foot, children }: { p
   useLayoutEffect(() => { const d = box.current!; if (!d.open) d.showModal(); return onBack(() => close.current()) }, [])
   useEffect(() => {
     if (!art) return
-    const d = box.current!, el = spot.current!, { foot, light, hues } = art.traits(look), [own, deep] = PLACE[p.pet.id], s = scene.current = new Summon(far.current!, back.current!, front.current!, { own, deep, light, hues }, rank, realmStill(HOME[p.pet.id]), still)
-    const fit = () => { const b = el.getBoundingClientRect(), o = d.getBoundingClientRect(); s.place(d.clientWidth, d.clientHeight, b.left - o.left + b.width / 2, b.top - o.top + b.height * (foot - .015), b.width) }
+    const d = box.current!, el = spot.current!, { foot, light, hues } = art.traits(look), [own, deep] = PLACE[p.pet.id], s = scene.current = new Summon(far.current!, back.current!, front.current!, { own, deep, light, hues }, rank, realmStill(HOME[p.pet.id]), still, art && isDesk() ? scenery(art, HOME[p.pet.id]) : undefined)
+    const fit = () => { const b = boxOf(el), o = boxOf(d); s.place(d.clientWidth, d.clientHeight, b.left - o.left + b.width / 2, b.top - o.top + b.height * (foot - .015), b.width) }
     const watch = new ResizeObserver(fit); watch.observe(d); watch.observe(el); fit(); sfx(still ? 'legend' : 'forge'); if (still) s.arrive()
     // Its picture is fetched while the light gathers, so it is there when the light bursts.
     if (!still) art.drawItem(document.createElement('canvas'), `pet-${look}`).catch(() => {})

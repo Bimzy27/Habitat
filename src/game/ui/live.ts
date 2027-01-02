@@ -17,7 +17,7 @@ export interface Look { realm: number; /** The sky of a later lap (rules/laps.ts
 export interface Size { w: number; h: number; d: number; top?: number }
 export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean, weak?: StanceId, foe?: string, /** In the middle of a big push: bosses come and fall without the camera coming close. */ brisk?: boolean]
 /** What they look like is in art/moments.js. */
-export type Moment = ['cast', Kind, string, { first?: boolean; wound?: Wound }?] | ['wound', Wound] | ['worn'] | ['shout', string] | ['levelup', text: string, brings?: string] | ['surge', number] | ['fell', string]
+export type Moment = ['cast', Kind, string, { first?: boolean; wound?: Wound }?] | ['wound', Wound] | ['newGear'] | ['shout', string] | ['levelup', text: string, brings?: string] | ['surge', number] | ['fell', string]
 /** begin: the damage of each blow, as it is shown, and whether it is the hardest. skip: straight to the end. bring: spoils that habits have earned, for the next ones to fall. */
 export type Act = ['begin', { text: string; top: boolean }[]] | ['skip'] | ['calmly'] | ['signed'] | ['bring', { k: string; id: string; n: number; name: string }[]]
 export interface Opening { look: Look; size: Size; wave: Wave; still: boolean; /** The fight at the end of a dungeon (art/duel.js), which waits for act('begin'). */ duel?: boolean }

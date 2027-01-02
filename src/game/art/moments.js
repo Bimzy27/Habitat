@@ -18,7 +18,7 @@ import { tr } from '../../lib/words'
          name  written over the health
          realm whose boss it is, 0 to 6, when it is not the one of this realm. Whoever is not standing there steps in for the blow and leaves again
          last  it falls, in close-up
-     moment('worn')                                  he has something new on.
+     moment('newGear')                               he has something new on.
      act('calmly')                                   the person taps: the camera goes back at once.
    The fight answers with told('scene', 'near' | 'wound' | '')  the camera is close, and the readouts step aside,
    and with told('wounded', left)  at the very moment the blow lands. */

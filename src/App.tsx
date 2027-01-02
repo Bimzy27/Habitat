@@ -87,9 +87,11 @@ export function App() {
   const wish = (w: Wish) => { if (w.what === 'photo') go('food', 'photo', { photo: w.with || undefined }); else if (w.what === 'voice') go('food', 'voice', { text: w.with || undefined }); else if (w.what === 'workout') go('body', 'workout'); else go(w.what === 'food' ? 'food' : 'home') }
   useEffect(() => {
     setSaveErrorHandler(() => toast(tr('This device would not save your last change. Free up some space and try again.')))
-    const wake = () => { if (document.hidden) return; setDay(today()); if (!LAB) syncAll() }
+    // A new day begins the page afresh. Not while somebody is writing or a sheet is open, though, or at midnight it would all be gone: then as soon as they are done.
+    const turn = () => { if (!lying.count() && !document.querySelector('dialog[open]') && !(document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio], [type=range])') && (document.activeElement as HTMLInputElement).value)) setDay(today()) }
+    const wake = () => { if (document.hidden) return; turn(); if (!LAB) syncAll() }
     wake(); document.addEventListener('visibilitychange', wake)
-    const tick = setInterval(() => setDay(today()), 60_000)
+    const tick = setInterval(turn, 5000); lying.closed = turn
     return () => { document.removeEventListener('visibilitychange', wake); clearInterval(tick) }
   }, [])
   useEffect(() => {

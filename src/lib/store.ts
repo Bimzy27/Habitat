@@ -39,29 +39,34 @@ export function migrate(raw: Partial<State>): State {
 const open = (name = labelled('streakbound')) => new Promise<IDBDatabase>((ok, no) => {
   const r = indexedDB.open(name, 1)
   r.onupgradeneeded = () => r.result.createObjectStore('kv')
-  r.onsuccess = () => ok(r.result)
+  // A browser may close it by itself, mostly after a long time in the background. Whoever asks next opens it again.
+  r.onsuccess = () => { r.result.onclose = () => { dbp = null }; ok(r.result) }
   r.onerror = () => no(r.error)
 })
 let dbp: Promise<IDBDatabase> | null = null
-const db = () => (dbp ??= open())
-const read = async () => { const d = await db(); return new Promise<{ s?: Partial<State>; m: Meta | null }>((ok, no) => { const t = d.transaction('kv'), o = t.objectStore('kv'), s = o.get('state'), m = o.get('meta'); t.oncomplete = () => ok({ s: s.result, m: m.result ?? null }); t.onerror = () => no(t.error) }) }
+const db = () => (dbp ??= open().catch(e => { dbp = null; throw e }))
+/** iPhones also lose the connection without a word: then everything that is asked of it fails, for good. So it is opened anew, once, before anybody hears of it. */
+const held = <T,>(f: (d: IDBDatabase) => Promise<T>) => db().then(f).catch(() => { dbp?.then(d => d.close(), () => {}); dbp = null; return db().then(f) })
+const read = () => held(d => new Promise<{ s?: Partial<State>; m: Meta | null }>((ok, no) => { const t = d.transaction('kv'), o = t.objectStore('kv'), s = o.get('state'), m = o.get('meta'); t.oncomplete = () => ok({ s: s.result, m: m.result ?? null }); t.onerror = () => no(t.error); t.onabort = () => no(t.error) }))
 // Data and sync notes go in one transaction. If they ever disagreed, a sync could mistake missing data for a deletion.
-const write = async (s: State, m: Meta | null) => { const d = await db(); return new Promise<void>((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(s, 'state'); t.objectStore('kv').put(m, 'meta'); t.oncomplete = () => ok(); t.onerror = () => no(t.error); t.onabort = () => no(t.error) }) }
+const write = (s: State, m: Meta | null) => held(d => new Promise<void>((ok, no) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(s, 'state'); t.objectStore('kv').put(m, 'meta'); t.oncomplete = () => ok(); t.onerror = () => no(t.error); t.onabort = () => no(t.error); t.commit?.() /* or a page that goes away now takes it along */ }))
 
 let state = blank(), meta: Meta | null = null
 const subs = new Set<() => void>()
 const emit = () => subs.forEach(f => f())
 const chan = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(labelled('streakbound'))
-let timer: ReturnType<typeof setTimeout> | undefined, dirty = false
+let timer: ReturnType<typeof setTimeout> | undefined, dirty = false, last = 0
 let onSaveError: (e: unknown) => void = () => {}
 export const setSaveErrorHandler = (f: typeof onSaveError) => { onSaveError = f }
 
 export async function flush() {
   clearTimeout(timer)
   if (!dirty) return
-  dirty = false
+  dirty = false; last = Date.now()
   try { await write(state, meta); chan?.postMessage(1); keepCopy() } catch (e) { dirty = true; onSaveError(e) }
 }
+/** The first change after a while is written at once, because a page that is closed right after a tick has no time left for it. Of many in a row only every so often one is. */
+const soon = () => { clearTimeout(timer); const ago = Date.now() - last; if (ago < 0 || ago > 200) queueMicrotask(flush); else timer = setTimeout(flush, 200) }
 /** The second copy (safe.ts), at most twice a minute, and at once when the app goes out of sight. */
 const EVERY = 30_000
 let copyTimer: ReturnType<typeof setTimeout> | undefined
@@ -85,7 +90,7 @@ export async function load() {
   navigator.storage?.persist?.().catch(() => {})
   document.addEventListener('visibilitychange', () => { if (document.hidden) flush().then(() => { if (copyTimer) keepCopy() }) })
   addEventListener('pagehide', () => flush())
-  if (chan) chan.onmessage = async () => { if (dirty) return; const r = await read(); if (r.s) { state = migrate(r.s); meta = r.m; emit() } }
+  if (chan) chan.onmessage = async () => { if (dirty) return; const was = state, r = await read(); if (r.s && !dirty && state === was /* or a tick made meanwhile would be gone */) { state = migrate(r.s); meta = r.m; emit() } }
   emit()
 }
 export const get = () => state
@@ -100,12 +105,12 @@ export const getMeta = () => meta
 export function setBoth(s: State, m: Meta | null) {
   const changed = s !== state
   state = s; meta = m; dirty = true; if (changed) emit()
-  clearTimeout(timer); timer = setTimeout(flush, 200)
+  soon()
 }
 export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export function set(f: (s: State) => State) {
   state = f(state); dirty = true; emit()
-  clearTimeout(timer); timer = setTimeout(flush, 200)
+  soon()
 }
 export const useStore = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, get, get)
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)

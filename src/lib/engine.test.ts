@@ -82,7 +82,8 @@ describe('joining an account from a device that already has data', () => {
   it('combines without duplicate habits or lost ticks', async () => {
     const c = cloud(), phone = device(start()); await syncOnce(phone.l, c.server)
     const web: State = { ...blank(), onboarded: true, habits: [habit('w1', 'gym '), habit('w2', 'Meditate')], logs: { '2026-12-25': { w1: 1 }, '2026-12-24': { w2: 1 } }, foods: [food('w3')], weights: [{ date: '2026-12-25', kg: 90, from: 'manual' }] }
-    const r = combine(web, 'u', [...c.rows.values()]), d = device(r.s, r.m)
+    web.timers = { w1: { d: '2026-12-25', at: 1, was: 0 } as never }; const r = combine(web, 'u', [...c.rows.values()]), d = device(r.s, r.m)
+    expect(Object.keys(r.s.timers)).toEqual(['b']) // one that runs goes on under the habit it is now
     await syncOnce(d.l, c.server); await syncOnce(phone.l, c.server)
     for (const x of [d, phone]) {
       expect(x.s.habits.map(h => h.name).sort()).toEqual(['Gym', 'Meditate', 'Read'])

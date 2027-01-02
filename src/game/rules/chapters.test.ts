@@ -71,3 +71,8 @@ describe('since last time', () => {
   it('names what opened', () => { const a = glimpse(s, T0)!; expect(since(a, { ...a, at: T0 + 5 * HOUR, open: [...a.open, 'mine'] })!.opened).toEqual(['mine']) })
 })
 it('spreads what comes later', () => { for (let i = 1; i < LATER.length; i++) { const by = T.opens[LATER[i].id] - T.opens[LATER[i - 1].id]; expect(by).toBeGreaterThanOrEqual(200); expect(by).toBeLessThanOrEqual(500) } })
+it('lists everything a wave opens before it is open, and nothing after', () => {
+  const all = [...Object.values(T.opens), ...Object.values(T.train.drills).map(d => d[0])].sort((a, b) => a - b), waves = (n: number) => see(hero(n, 9)).ahead.map(x => x.wave)
+  expect(waves(1)).toEqual(all); expect(waves(102)).toEqual(all.filter(n => n > 102)); expect(waves(2001)).toEqual([])
+  expect(see(hero(102, 9)).ahead.slice(0, 4).map(x => x.id)).toEqual(['weekly', 'dungeons', 'mine', 'spells'])
+})

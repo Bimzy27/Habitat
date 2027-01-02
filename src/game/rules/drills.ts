@@ -35,5 +35,3 @@ const RULES: Partial<Record<Gift, Drill>> = Object.fromEntries(TRACKS.filter(t =
 export const drilled = (g: Has, k: Gift): number => { const t = RULES[k]; return t ? learned(g, t) : 0 }
 /** Whether the trainer teaches it yet. The best wave ever counts, so an ascension closes nothing. */
 export const teaches = (g: Pick<Game, 'run' | 'tops'>, t: Drill) => Math.max(g.run.wave, ...g.tops) >= t.opens
-/** The next one to come. */
-export const nextDrill = (best: number) => TRACKS.find(t => t.opens > best)

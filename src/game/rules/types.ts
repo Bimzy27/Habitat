@@ -186,6 +186,7 @@ export interface View {
   ascend: number // feathers waiting if he sets out again now
   full: number; told: number // full days of habits so far, and in this chapter
   next: { id: string; name: string; wave: number } | null // what opens next
+  ahead: { id: string; name: string; wave: number; drill?: true }[] // everything his best wave has not opened yet, lessons of the trainer too, the nearest first
   ready: Record<string, boolean> // layers where the person can do something right now
 }
 /** What happened while nobody was looking. */

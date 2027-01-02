@@ -1,10 +1,16 @@
 import { Gives, Hint } from '../../components/Hint'
 import { HabitIcon } from '../../components/ui'
-import { nextDrill } from '../rules/drills'
+import type { ReactNode } from 'react'
+import { VOW } from '../rules/chapters'
+import { TRACK } from '../rules/drills'
+import { REALMS } from '../rules/items'
+import { TRADES } from '../rules/trades'
 import { STANCE, weakAt } from '../rules/stances'
 import { TUNING } from '../rules/tuning'
 import type { View } from '../rules/types'
-import { Bar, Chest, Count, ItemIcon } from './bits'
+import { Bar, Chest, Count, ItemIcon, RealmArt } from './bits'
+import { face } from './Camp'
+import { FEATURES } from './Features'
 import { Weak } from './Stances'
 import { locale, tr, tx } from '../../lib/words'
 
@@ -15,13 +21,16 @@ const Face = ({ realm, on, gone }: { realm: number; on?: boolean; gone?: boolean
 /** Power as short as it can be while two that are close can still be told apart. */
 const short = (n: number) => n < 1e6 ? n.toLocaleString(locale) : new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 4 }).format(n)
 
-/** The five times a boss is met before it falls for good, and what lies behind it. */
+/** The picture of what a wave opens: the one of its tile, or its own where it has none. */
+const pictured = ({ id, drill }: View['ahead'][number], v: View) => { const f = drill ? undefined : FEATURES.find(f => f.opens === id && f.id === id); return f ? face(f, v) : <ItemIcon id={drill ? TRACK[id].icon : TRADES.find(t => t.id === id)?.icon ?? VOW[id]?.icon ?? 'ascension'} size={34} /> }
+/** The five times a boss is met before its chest, and everything that lies behind it: each feature, each lesson of the trainer, the nearest first. */
 function Ahead({ v }: { v: View }) {
-  const start = Math.floor((v.wave - 1) / W.perFall) * W.perFall, next = Math.ceil(v.wave / W.perBoss) * W.perBoss, realm = W.perFall * W.fallsPerRealm, after = (Math.floor((v.wave - 1) / realm) + 1) * realm + 1
-  const signs: [number, string][] = [[start + W.perFall, tr('Falls for good')], [after, tr('Next realm')]]; if (v.next?.wave && v.next.wave > v.best) signs.push([v.next.wave, v.next.name]); const drill = nextDrill(v.best); if (drill) signs.push([drill.opens, tr('Trainer: {what}', { what: drill.name })]); signs.sort((a, b) => a[0] - b[0])
+  const start = Math.floor((v.wave - 1) / W.perFall) * W.perFall, next = Math.ceil(v.wave / W.perBoss) * W.perBoss, realm = W.perFall * W.fallsPerRealm, lands = Math.floor((v.wave - 1) / realm) + 1
+  const signs: { at: number; name: string; art: ReactNode }[] = [{ at: start + W.perFall, name: tr('Boss chest'), art: <Chest grade="boss" size={34} /> }, { at: lands * realm + 1, name: tr('Next realm'), art: <RealmArt i={lands % REALMS.length} /> },
+    ...v.ahead.map(x => ({ at: x.wave, name: x.drill ? tr('Trainer: {what}', { what: x.name }) : x.name, art: pictured(x, v) }))].sort((a, b) => a.at - b.at)
   return <><ul className="weak"><Weak to={weakAt(v.at.wave)}>{tr('Weakness of this wave')}</Weak>{!v.boss && <Weak to={weakAt(next)}>{tr('Weakness of {foe}', { foe: v.foe })}</Weak>}</ul><ol className="meets">{Array.from({ length: W.perFall / W.perBoss }, (_, i) => { const at = start + (i + 1) * W.perBoss, last = at === start + W.perFall
-    return <li key={at} aria-current={at === next || undefined}>{last ? <Chest grade="boss" size={44} /> : <Face realm={v.realm} on={at === next} gone={at < next} />}<b>{at.toLocaleString(locale)}</b><span className="sr">{last ? tr('Falls for good') : at < next ? tr('Beaten') : at === next ? tr('Next') : tr('Comes back')}</span></li> })}</ol>
-    <ul className="signs">{signs.map(([n, name]) => <li key={name}><span>{tr('Wave {n}', { n })}</span><b>{name}</b></li>)}</ul></>
+    return <li key={at} aria-current={at === next || undefined}>{last ? <Chest grade="boss" size={44} /> : <Face realm={v.realm} on={at === next} gone={at < next} />}<b>{at.toLocaleString(locale)}</b><span className="sr">{last ? tr('Boss chest') : at < next ? tr('Beaten') : at === next ? tr('Next') : tr('Comes back')}</span></li> })}</ol>
+    <section className="tocome"><h4>{tr('Still to come')}</h4><ul tabIndex={0} aria-label={tr('Still to come')}>{signs.map(x => <li key={x.name}><span className="shows">{x.art}</span><b>{x.name}</b><span>{tr('Wave {n}', { n: x.at })}</span></li>)}</ul></section></>
 }
 /** Where he is on the way to the next boss, and how he stands against it. */
 export function Road({ v }: { v: View }) {

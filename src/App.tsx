@@ -27,7 +27,7 @@ import { CreateHero, SwapNews } from './game/ui/Allegiance'
 import { Opening, wantsOpening } from './game/ui/Opening'
 import { Camp, GameDot } from './game/ui/Camp'
 import { FeaturePage } from './game/ui/Features'
-import { Herald } from './game/ui/Ranks'
+import { Herald, NameCall } from './game/ui/Ranks'
 import { Envoy } from './game/ui/Invite'
 import { ClanCall } from './game/ui/Clans'
 import { RaidRunner } from './game/ui/Dungeons'
@@ -156,7 +156,7 @@ export function App() {
     <Safe quiet><Return s={s} go={go} quiet={!!at.given || !!at.start || calm} /></Safe>
     <Safe quiet><Unlock s={s} at={at.start ? 'settings' : at.tab} go={go} /></Safe>
     <Safe quiet><Story s={s} at={at.start ? 'settings' : at.tab} /></Safe>
-    {!calm && <Safe quiet><SwapNews s={s} /></Safe>}
+    {!calm && <Safe quiet><SwapNews s={s} />{cloudReady && <NameCall s={s} />}</Safe>}
     <Safe quiet><Milestones s={s} /><Secure s={s} /></Safe>
     {game && <Safe quiet><PackNews s={s} go={go} /></Safe>}
     {cloudReady && <Safe><Herald s={s} /><Envoy s={s} /><RaidRunner s={s} /><WarRunner s={s} /></Safe>}

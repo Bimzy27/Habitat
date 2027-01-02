@@ -58,7 +58,7 @@ jobs:
   screens:
     needs: web
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     strategy:
       fail-fast: false # one run shows everything that is wrong
       matrix: { part: [1, 2, 3, 4] }

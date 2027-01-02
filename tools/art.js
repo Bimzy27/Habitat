@@ -100,15 +100,17 @@ const SHOWS = {
   },
   /** Everybody as the page Gear shows him, then the parts an item is shown on. Fails when somebody small looks small there, or a weapon is cut off. */
   fills: async () => {
-    const wrong = [], body = ({ weapon, off, ...w }) => w, KITS = { rags: STARTER, sword: SET(5), bow: { ...body(SET(1)), weapon: 'bo-long' }, staff: { ...body(SET(3)), weapon: 'aw-staff-4' }, axe: { ...body(SET(2)), weapon: 'aw-axe-4' } }
+    const wrong = [], far = new Set(), body = ({ weapon, off, ...w }) => w, KITS = { rags: STARTER, sword: SET(5), bow: { ...body(SET(1)), weapon: 'bo-long' }, staff: { ...body(SET(3)), weapon: 'aw-staff-4' }, axe: { ...body(SET(2)), weapon: 'aw-axe-4' } }
     for (const race of ['human', 'dwarf', 'elf', 'orc', 'goblin', 'ogre', 'stoneborn', 'whisker', 'thornwood', 'minotaur', 'troll', 'hollow']) for (const as of ['m', 'f']) {
       for (const [name, kit] of Object.entries(KITS)) {
         const worn = { ...kit, as }, c = mk(324, 330); await ART.dress(race, worn); const f = ART.stand(c, { race, worn }), high = 105 * ART.sizeOf(race, worn) * f.shot[0] / 320; f.P = []; f.glory = f.shadow = () => {}; f.draw()
         const d = c.getContext('2d').getImageData(0, 0, 324, 330).data, at = (x, y) => d[(y * 324 + x) * 4 + 3] > 60; let cut = false; for (let x = 0; x < 324; x++) cut ||= at(x, 0) || at(x, 329); for (let y = 0; y < 330; y++) cut ||= at(0, y) || at(323, y)
         if (high < .5) wrong.push(`${race} ${as} with ${name} is only ${Math.round(high * 100)}% as high as the picture`); if (cut) wrong.push(`${race} ${as} with ${name} is cut off at the edge`)
       }
+      for (const [w, h] of [[336, 196], [170, 190]]) for (const name of ['rags', 'sword']) { const worn = { ...KITS[name], as }, c = mk(w, h); far.add(`${h}: ${ART.stand(c, { race, worn, beside: true }).shot[0].toFixed(2)}`) }
       for (const k of ['head', 'body', 'hands', 'feet']) { const worn = { ...SET(1), as }; const c = mk(180, 130); c.style.alignSelf = 'start'; ART.stand(c, { race, worn, part: FOCUS[k] }) }
     }
+    if (far.size !== 2) wrong.push(`peoples next to each other are not shown from equally far away: ${[...far].join(', ')}`)
     if (wrong.length) throw Error(wrong.join('\n'))
   },
   /** From the first day to the last: rags, one outfit for each quality, then the last realms. */

@@ -33,23 +33,23 @@ const dress = (race, worn) => need(heroPieces(figure(race, worn), worn))
 /** How much larger than others somebody is in the world. On a page of his own nobody is small, so there it is taken back out. */
 const sizeOf = (race, worn) => HEROES[figure(race, worn)].rig.z
 /** How high the body of somebody of size 1 is, how much of a picture it fills at most, and how high the head of a human is. */
-const BODY = 105, FILLS = .72, HEAD = 66, AIR = 5
+const BODY = 105, FILLS = .72, HEAD = 66, AIR = 5, TALLEST = Math.max(...Object.values(HEROES).map(h => h.rig.z)), BESIDE = .625
 /** What he takes up with everything he wears and holds, from his feet: left, top, right, bottom. Read from a small picture, because the boxes of turned pieces are too wide. */
 const extent = f => {
   const k = .6, L = 200, T = 260, w = 260, h = 200, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), was = f.g; c.width = w; c.height = h; g.setTransform(k, 0, 0, k, (L - f.hx) * k, (T - GY) * k); f.g = g; f.man(f.pose()); f.g = was
   const d = g.getImageData(0, 0, w, h).data; let a = w, b = h, x1 = 0, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { if (x < a) a = x; if (x > x1) x1 = x; if (y < b) b = y; if (y > y1) y1 = y } c.width = c.height = 0
   return [a / k - L - AIR, b / k - T - AIR, (x1 + 1) / k - L + AIR, (y1 + 1) / k - T + AIR]
 }
-/** The shot that shows him whole and as large as there is room, whatever his size. His body fills about the same in every stance, and only what is longer than the picture makes him step back. floor: how far down he stands. */
-const whole = (f, z, cv, floor) => {
-  const [l, t, r, b] = extent(f), q = Math.min(cv.height * FILLS / (BODY * z), cv.width / (r - l), cv.height * floor / -t, cv.height / (b - t)), half = cv.width / q / 2, all = cv.height / q, over = Math.max(0, b - all * (1 - floor))
+/** The shot that shows him whole and as large as there is room, whatever his size. His body fills about the same in every stance, and only what is longer than the picture makes him step back. floor: how far down he stands. beside: for where peoples are compared, as large as he is next to the others: the tallest fills the picture, and everybody is shown from equally far away. */
+const whole = (f, z, cv, floor, beside) => {
+  const [l, t, r, b] = extent(f), q = Math.min(cv.height * (beside ? BESIDE / TALLEST : FILLS / z) / BODY, cv.width / (r - l), cv.height * floor / -t, cv.height / (b - t)), half = cv.width / q / 2, all = cv.height / q, over = Math.max(0, b - all * (1 - floor))
   return [H / all, Math.min(Math.max(0, r - half), l + half), all * (.5 - floor) + over]
 }
 /** The hero standing still, once dress() is done. Returns the figure, so it can be animated with idle() and draw().
-    shot: zoom and middle, in the units of the world. part: the same as it would be for a human, moved to where that is on him. Without either he is shown whole. */
-const stand = (cv, { realm = 0, tier = 1, worn, race, shot, part, floor = .9 }) => {
+    shot: zoom and middle, in the units of the world. part: the same as it would be for a human, moved to where that is on him. Without either he is shown whole. beside: see whole(). */
+const stand = (cv, { realm = 0, tier = 1, worn, race, shot, part, beside, floor = beside ? .95 : .9 }) => {
   const f = new Fight(cv, { fixed: 1, app: true, realm, tier, gear: worn, race, shot: shot ?? [1, 0, 0] }); f.E = []; f.P = []; f.word = null; const w = f.way; f.c.sw = w === 'bow' ? .35 : f.holdAt; f.c.re = w === 'bow' ? 16 : w === 'staff' ? 15 : 9; f.t = 2; for (let i = 0; i < 60; i++) f.idle(1 / 60); f.blink = 2
-  if (!shot) { const z = sizeOf(race, worn); if (part) { const p = f.pose(), [x, y] = f.spot(p, p.hd), up = (GY - y) / HEAD; f.shot = [part[0] / z, part[1] * z + (x - f.hx) * -part[2] / HEAD, part[2] * up] } else f.shot = whole(f, z, cv, floor) }
+  if (!shot) { const z = sizeOf(race, worn); if (part) { const p = f.pose(), [x, y] = f.spot(p, p.hd), up = (GY - y) / HEAD; f.shot = [part[0] / z, part[1] * z + (x - f.hx) * -part[2] / HEAD, part[2] * up] } else f.shot = whole(f, z, cv, floor, beside) }
   f.draw(); return f
 }
 /** The scenery of a realm as a still, over the whole canvas. s: how large, feet: how far down the ground is on which somebody can stand. Painted at less than its full size and given back at once, because a phone has no room for more. */

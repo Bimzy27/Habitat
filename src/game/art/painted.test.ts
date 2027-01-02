@@ -87,3 +87,20 @@ it('stands on a staff and does not hold it out', () => {
   }
   expect(wrong).toEqual([])
 })
+
+/** The six newest peoples are built their own way, and a stretched painting looks it beside the rest. One that is missing falls back to the stretched one without a word. */
+it('has every chest, leg armor and pair of boots painted for everyone built their own way', () => {
+  const T = JSON.parse(readFileSync('src/game/art/pieces.json', 'utf8')) as Record<string, unknown>
+  const own = ['stone', 'mouse', 'thorn', 'mino', 'troll', 'hollow'].flatMap(n => [n, n + '2'])
+  const worn = Object.keys(T).filter(k => !k.includes('+') && (/^(leg|fe)-/.test(k) || ART[k]?.slot === 'body')), fitted = worn.flatMap(k => own.map(n => `${k}+${n}`))
+  expect(worn.filter(k => ART[k]?.slot === 'body').length).toBeGreaterThan(20)
+  expect(fitted.filter(k => !T[k] || !existsSync(`src/assets/pieces/${k}.webp`))).toEqual([])
+})
+
+/** Everybody on the stage is one class on top of another. A new method with the name of an older one silently takes its place: `worn()` once did, and heroes with something in the other hand cheered without end. */
+it('no moment of the fight hides a method of the figure it is drawn with', async () => {
+  // @ts-expect-error plain JavaScript without types
+  const { Fight } = await import('./fight.js'), twice: string[] = [], mine = Object.getOwnPropertyNames(Fight.prototype)
+  for (let p = Object.getPrototypeOf(Fight.prototype); p && p !== Object.prototype; p = Object.getPrototypeOf(p)) for (const k of Object.getOwnPropertyNames(p)) if (k !== 'constructor' && k !== 'levelup' /* on purpose: the fight's is the larger one */ && mine.includes(k)) twice.push(k)
+  expect(twice).toEqual([])
+})

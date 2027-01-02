@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { addDays, midnight } from '../../lib/dates'
-import { bank, become, begin, blankGame, fillGame, forgeOf, freeSwap, open, ownedItems, reconcile, settle, takeOff, toldSwap, trainAll, trying, turn, view, wear, wearBest } from './game'
+import { bank, become, begin, blankGame, fillGame, forgeOf, freeSwap, freeTurn, open, ownedItems, reconcile, settle, takeOff, toldSwap, trainAll, trying, turn, view, wear, wearBest } from './game'
 import { tokensOf } from './purse'
 import { itemPoints, itemStats, rankOf } from './gear'
 import { gather, layersOf, powerOf } from './layers'
@@ -110,14 +110,22 @@ describe('who you are', () => {
   it('is changed once for free by whoever played before the six new peoples came, and by nobody who starts now', () => {
     const old = game({ race: 'orc', ledger: { x: { p: 1, at: 1 } } }), e = become(old, 'stoneborn', 5, 'f'); expect(freeSwap(old)).toBe(true); expect(e).toMatchObject({ race: 'stoneborn', as: 'f', remade: 1 }); expect(tokensOf(e, 'pause')).toBe(1); expect(freeSwap(e)).toBe(false)
     const paid = become(e, 'troll', 6); expect(paid).toMatchObject({ race: 'troll', remade: 2 }); expect(tokensOf(paid, 'pause')).toBe(0); expect(become(paid, 'elf', 7)).toBe(paid)
-    expect(become(old, 'orc', 5)).toBe(old); expect(freeSwap(turn(old, 'f'))).toBe(true); expect(freeSwap(toldSwap(old, 5))).toBe(true); expect(freeSwap(become(game(), 'elf', 1))).toBe(false); expect(freeSwap(game())).toBe(false)
+    expect(become(old, 'orc', 5)).toBe(old); expect(freeSwap(turn(old, 'f', 5))).toBe(true); expect(freeSwap(toldSwap(old, 5))).toBe(true); expect(freeSwap(become(game(), 'elf', 1))).toBe(false); expect(freeSwap(game())).toBe(false)
     // Used on one phone, it is used on the other as well.
     expect(reconcile(game({ race: 'orc', acted: 9 }), { ...e, acted: 2 })).toMatchObject({ race: 'stoneborn', as: 'f' }); expect(freeSwap({ ...old, ledger: { ...old.ledger, ...e.ledger } })).toBe(false)
   })
-  it('is a man or a woman, free to change at any time, and only to look at', () => {
-    const g = become(game(), 'orc', 1, 'f'), m = turn(g, 'm'); expect(g.as).toBe('f'); expect(m).toEqual({ ...g, as: 'm' }); expect(layersOf(gather(m, D), 1)).toEqual(layersOf(gather(g, D), 1)); expect(become(game(), 'ogre', 1).as).toBe('f')
-    const poor = { ...g, ledger: {} }; expect(turn(poor, 'm').as).toBe('m'); expect(reconcile({ ...m, acted: 2 }, { ...g, acted: 1 }).as).toBe('m')
+  it('is a man or a woman, changed for a streak shield, and only to look at', () => {
+    const g = { ...become(game(), 'orc', 1, 'f'), ledger: { swap: { at: 1 }, x: { s: 1, at: 1 } } }, m = turn(g, 'm', 5); expect(g.as).toBe('f'); expect(m).toEqual({ ...g, as: 'm', turned: 1, ledger: { ...g.ledger, 'turn-1': { s: -1, at: 5 } } }); expect(tokensOf(m, 'shield')).toBe(0); expect(turn(m, 'f', 6)).toBe(m); expect(turn(g, 'f', 6)).toBe(g); expect(layersOf(gather(m, D), 1)).toEqual(layersOf(gather(g, D), 1)); expect(become(game(), 'ogre', 1).as).toBe('f')
+    expect(reconcile({ ...m, acted: 2 }, { ...g, acted: 1 }).as).toBe('m')
     const paid = game({ race: 'elf', as: 'f', remade: 1, acted: 1 }); expect(reconcile(game({ race: 'orc', as: 'm', acted: 9 }), paid)).toMatchObject({ race: 'elf', as: 'f' })
+  })
+  it('is asked once for free whether he is a man or a woman, when there was no choice before', () => {
+    const old = game({ race: 'orc', ledger: { swap: { at: 1 }, x: { s: 1, at: 1 } } }), f = turn(old, 'f', 5); expect(freeTurn(old)).toBe(true); expect(f).toMatchObject({ as: 'f', turned: 1 }); expect(tokensOf(f, 'shield')).toBe(1); expect(freeTurn(f)).toBe(false); expect(tokensOf(turn(f, 'm', 6), 'shield')).toBe(0); expect(freeTurn(become(game(), 'orc', 1))).toBe(false)
+  })
+  it('keeps man or woman where it was paid for, whichever device was used last, and another people brings it along', () => {
+    const g = game({ race: 'orc', as: 'm', acted: 9, ledger: { swap: { at: 1 }, x: { s: 2, p: 1, at: 1 } } }), f = { ...turn(g, 'f', 5), acted: 2 }; for (const [x, y] of [[g, f], [f, g]]) expect(reconcile(x, y)).toMatchObject({ as: 'f', turned: 1 })
+    const both = turn({ ...g }, 'f', 7); expect(tokensOf({ ...f, ledger: { ...f.ledger, ...both.ledger } }, 'shield')).toBe(1)
+    const e = become(g, 'elf', 8, 'f'); expect(tokensOf(e, 'shield')).toBe(2); expect(tokensOf(e, 'pause')).toBe(0); expect(reconcile(f, e)).toMatchObject({ race: 'elf', as: 'f', remade: 1 })
   })
   it('costs one pause when two devices both change it', () => { const g = game({ race: 'orc', ledger: { swap: { at: 1 }, x: { p: 2, at: 1 } } }), a = become(g, 'elf', 5), b = become(g, 'dwarf', 9); expect(tokensOf({ ...a, ledger: { ...a.ledger, ...b.ledger } }, 'pause')).toBe(1) })
   it('stays changed when an older device was used last', () => { const old = game({ race: 'orc', acted: 9 }), now = game({ race: 'elf', remade: 1, acted: 2 }); for (const [x, y] of [[old, now], [now, old]]) expect(reconcile(x, y)).toMatchObject({ race: 'elf', remade: 1 }) })

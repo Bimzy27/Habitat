@@ -160,6 +160,7 @@ export interface Game {
   race?: string // who he is, chosen once when the hero is created. Without it the app asks before anything else
   as?: As // man or woman. Without it, whichever the people began with (bornAs in races.ts)
   remade?: number // how often he became someone else, each time for a streak pause
+  turned?: number // how often he changed between man and woman, each time for a streak shield
   reset?: number // when everything was wiped to start over. Tells records from before apart from the new hero, on every device
 }
 export interface Reward { id: string; title: string; why: string; grade: 'chest' | 'streak' | 'boss' | 'daily' | 'raid' }

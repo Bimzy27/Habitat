@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 import type { State } from '../lib/types'
 import { connectHealth, syncAll } from '../lib/sync'
 import { AppUsage, isAndroid, isIOS, isPhone } from '../lib/native'
+import { table } from '../lib/history'
 import { exportJson, flush, importJson, patchSettings, set } from '../lib/store'
 import { CONTACT, openUrl, PRIVACY, RULES } from '../lib/links'
 import { AI, checkForUpdate, HEALTH, PLAY, STORED, REPO, VERSION, type Update } from '../lib/update'
@@ -124,18 +125,19 @@ function Reset({ onBackup, onDone }: { onBackup: () => Promise<void>; onDone: ()
 
 export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
   const account = useAccount().user, file = useRef<HTMLInputElement>(null), [pending, setPending] = useState('')
-  const backup = async () => {
-    const name = `streakbound-backup-${today()}.json`, data = exportJson()
+  /** Hands a file to the phone's share sheet, or saves it in a browser. */
+  const hand = async (name: string, data: string, type: string, title: string) => {
     try {
       if (isPhone) {
         const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache, encoding: Encoding.UTF8 })
-        await Share.share({ title: tr('Streakbound backup'), files: [uri] })
+        await Share.share({ title, files: [uri] })
       } else {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
       }
-      patchSettings({ lastBackup: new Date().toISOString() })
-    } catch (e) { if (!/cancel/i.test(String(e))) toast(tr('The backup could not be shared. Try again.')) }
+      return true
+    } catch (e) { if (!/cancel/i.test(String(e))) toast(tr('The file could not be shared. Try again.')); return false }
   }
+  const backup = async () => { if (await hand(`streakbound-backup-${today()}.json`, exportJson(), 'application/json', tr('Streakbound backup'))) patchSettings({ lastBackup: new Date().toISOString() }) }
   return <>
     <header className="top"><Back onClick={onBack} /><div><h1>{tr('Settings')}</h1><p>{LAB ? tr('Test lab') : account ? tr('Synced with your account') : tr('Everything is stored on this device')}</p></div></header>
     <div className="board plain">
@@ -151,6 +153,7 @@ export function Settings({ s, onBack }: { s: State; onBack: () => void }) {
         <div className="row"><button className="btn small solid" onClick={backup}>{tr('Save backup')}</button><button className="btn small" onClick={() => file.current?.click()}>{tr('Restore backup')}</button></div>
         {pending && <div className="callout"><p>{account ? tr('Restoring replaces everything on this device and in your account.') : tr('Restoring replaces everything on this device.')}</p><div className="row"><button className="btn small danger" onClick={() => { try { importJson(pending); toast(tr('Backup restored')) } catch (e) { toast((e as Error).message) } setPending('') }}>{tr('Replace my data')}</button><button className="btn small" onClick={() => setPending('')}>{tr('Keep what I have')}</button></div></div>}
         {s.settings.lastBackup && <p className="note">{tr('Last backup {date}', { date: new Date(s.settings.lastBackup).toLocaleDateString(locale) })}</p>}
+        {s.habits.length > 0 && <button className="link" onClick={() => hand(`streakbound-habits-${today()}.csv`, table(s), 'text/csv', tr('My habits as a table'))}>{tr('Save my habits as a table (CSV)')}</button>}
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setPending(await f.text()) }} />
       </Card></div>}
       {!LAB && <div className="w"><Reset onBackup={backup} onDone={onBack} /></div>}

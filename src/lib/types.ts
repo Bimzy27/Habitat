@@ -4,6 +4,10 @@ export type Schedule =
   | { type: 'daily' }
   | { type: 'days'; days: number[] } // 0 = Monday … 6 = Sunday
   | { type: 'weekly'; times: number }
+  // The days in these three are only for older versions (lib/rhythm.ts, which also makes them).
+  | { type: 'monthly'; times: number; days: number[] }
+  | { type: 'every'; n: number; from: DateKey; days: number[] } // every n days, counted from one of them
+  | { type: 'dates'; dates: number[]; days: number[] } // days of the month, 1 to 31
 export type WorkoutGroup = 'gym' | 'stretch' | 'cardio' | 'any'
 export type Source =
   | { kind: 'manual' }
@@ -27,6 +31,7 @@ export interface Habit {
   created: DateKey
   archived?: boolean
   share?: boolean // friends may see it and take it over. Nobody else, and only when it was ticked for them (lib/together.ts)
+  avoid?: boolean // something to leave out. The person says in the evening how it went, and 0 in the log is a slip they told (components/Avoid.tsx)
   eased?: DateKey // when it was asked whether this habit should be smaller. That is asked once (lib/easier.ts)
   past?: (Rules & { to: DateKey })[] // earlier rules, oldest first, each up to and including a day. Read through on() in streaks.ts
 }
@@ -111,6 +116,7 @@ export interface State {
   habits: Habit[]
   logs: Record<DateKey, Record<string, number>> // hand-entered values, which win over synced ones
   skips: Record<DateKey, Record<string, 1>> // habits left out for a day on purpose. They hold a streak, and count for nothing else
+  notes: Record<DateKey, Record<string, string>> // a line about a habit on a day, for nobody but the person
   timers: Record<string, Timer> // running ones by habit. They stay on this device, only the minutes sync
   foods: FoodEntry[]
   scans: Scan[]

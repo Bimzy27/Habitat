@@ -49,7 +49,7 @@ export class Trail {
     if (this.over.open() && !jumps) { this.over.close(); setTimeout(() => { if (this.over.open()) this.opened() }, 60); if (same) return }
     else if (same) { if (!x.sheet) { this.jumps = jumps; history.back() } return } // what had stood over the page is gone already, so this step would do nothing
     const here = this.list[this.i], back = i < this.i; if (here) here.y = this.y(); this.i = i
-    const to = this.list[i] ?? { tab: x.tab ?? 'home', start: undefined, y: x.y ?? 0 }; this.list[i] = to; this.show?.(to, back || to.y > 0)
+    const to = this.list[i] ?? { tab: x.tab ?? 'home', start: x.tab === 'habit' ? x.start : undefined, y: x.y ?? 0 }; this.list[i] = to; this.show?.(to, back || to.y > 0)
   }
 }
 

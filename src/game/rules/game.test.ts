@@ -12,6 +12,8 @@ import { LAYERS } from './layers'
 import { TEACHES } from './spells'
 import { fight, isBoss, mustHave, place, seconds } from './waves'
 import { deedsOn, kindOf } from './signals'
+import { fullDay } from './purse'
+import { dates, every, monthly } from '../../lib/rhythm'
 import { TUNING } from './tuning'
 import type { Deed, Game } from './types'
 
@@ -51,6 +53,19 @@ describe('effort', () => {
       for (let i = 0; i < 400; i++) { const did: Record<string, number[]> = {}, habits = Array.from({ length: 1 + rnd(5) }, (_, k) => { const id = `h${k}`, times = 1 + rnd(7), days = some(times), type = rnd(3); did[id] = type ? days : all; return type === 2 ? plan(id, days) : type ? weekly(id, times) : habit(id) }); expect(week(habits, did), JSON.stringify(habits.map(h => h.schedule))).toBeLessThanOrEqual(most) }
     })
     it('never pays less for a session on top', () => { for (const habits of [[habit('a'), habit('b'), weekly('g', 3)], [weekly('g', 3), weekly('r', 2)], [plan('a', [0, 1]), weekly('g', 6)]]) for (const a of [0, 1]) for (const b of [0, 1]) { const on = (g: number) => effortOf(deedsOn(app(habits, { [D]: { a, b, r: b, g } }), D)); expect(on(1)).toBeGreaterThan(on(0)) } })
+  })
+  describe('of a month', () => {
+    const from = '2027-01-01', month = Array.from({ length: 31 }, (_, i) => addDays(from, i)), run = (habits: Habit[], did: Record<string, number[]>) => { const logs: State['logs'] = {}; for (const id in did) for (const i of did[id]) (logs[month[i]] ??= {})[id] = 1; const s = app(habits.map(h => ({ ...h, created: from })), logs); return month.map(d => effortOf(deedsOn(s, d))) }, sum = (l: number[]) => l.reduce((a, b) => a + b, 0), full = 31 * TUNING.fullDay, all = month.map((_, i) => i)
+    it('pays every few days and days of the month exactly like set days', () => {
+      const three = all.filter(i => i % 3 === 0); expect(run([habit('e', { schedule: every(3, from) })], { e: all })).toEqual(all.map(i => i % 3 ? 0 : 100)); expect(run([habit('m', { schedule: dates([1, 15]) })], { m: [0, 3, 14] }).filter(Boolean)).toEqual([100, 100])
+      const beside = run([habit('a'), habit('e', { schedule: every(3, from) })], { a: all, e: three }); expect(new Set(beside)).toEqual(new Set([100])); expect(run([habit('a'), habit('e', { schedule: every(3, from) })], { a: all })[0]).toBe(50)
+    })
+    it('pays so many times a month like a session, never past the goal, and never much more than full days', () => {
+      expect(run([habit('g', { schedule: monthly(2) })], { g: [3, 4, 5] }).filter(Boolean)).toEqual([150, 150]); expect(run([habit('a'), habit('g', { schedule: monthly(1) })], { a: all, g: [9] })[9]).toBe(125)
+      for (let t = 1; t <= 27; t++) for (const early of [true, false]) { const g = early ? all.slice(0, t) : all.filter(i => i % Math.floor(31 / t) === 0).slice(0, t); expect(sum(run([habit('a'), habit('g', { schedule: monthly(t) })], { a: all, g })), `${t}`).toBeLessThanOrEqual(full * 1.05); expect(sum(run([habit('g', { schedule: monthly(t) })], { g }))).toBeLessThan(full) }
+    })
+    it('asks for nothing until the month runs short, so it never stands in the way of a full day', () => { const s = app([habit('g', { created: from, schedule: monthly(2) })], {}), at = (i: number) => deedsOn(s, month[i])[0]; expect(at(0).free).toBe(true); expect(at(28).free).toBe(true); expect(at(29).free).toBeUndefined(); expect(fullDay([deed('a'), at(5)])).toBe(true); expect(fullDay([deed('a'), at(29)])).toBe(false) })
+    it('pays a tick that is moved through the month only as often as the goal asks', () => { const s = (i: number) => app([habit('g', { created: from, schedule: monthly(1) })], { [month[i]]: { g: 1 } }); let g = begin(blankGame(), from, midnight(from).getTime()); for (let i = 0; i < 20; i++) g = settle(g, d => deedsOn(s(i), d), month[i], midnight(month[i]).getTime() + 20 * HOUR); expect(Object.values(g.days).reduce((a, d) => a + d.e, 0)).toBe(150) })
   })
   it('pays a weekly goal once for each of its days, however often a tick is moved', () => {
     const s = (day: number) => app([habit('g', { schedule: { type: 'weekly', times: 3 } })], { [addDays(D, day)]: { g: 1 } }); let g = game(); for (let i = 0; i < 7; i++) g = settle(g, d => deedsOn(s(i), d), addDays(D, i), midnight(addDays(D, i)).getTime() + 20 * HOUR)
@@ -173,7 +188,7 @@ describe('rewards', () => {
     for (let i = 0; i < n; i++) g = open(g, { id: `chest-${i}`, title: '', why: '', grade: 'chest' }, 1)
     expect(ownedItems(g).size).toBe(n); const more = roll({ id: 'chest-99', title: '', why: '', grade: 'chest' }, g, 1); expect(more.items).toEqual([]); expect(more.gold).toBeGreaterThan(TUNING.chestGold)
   })
-  it('rewards streaks', () => expect(view(bare(), [{ id: 'a', name: 'Read', best: 7, unit: 'day' }], D).rewards.map(r => r.why)).toEqual(['Read: 3 days in a row', 'Read: 7 days in a row']))
+  it('rewards streaks', () => expect(view(bare(), [{ id: 'a', name: 'Read', best: 7, unit: 'day', per: 1 }], D).rewards.map(r => r.why)).toEqual(['Read: 3 days in a row', 'Read: 7 days in a row']))
   it('hands over a set one piece at a time, with a relic from every boss', () => {
     let g: Game = at(151); const bosses = view(g, [], D).rewards.filter(r => r.grade === 'boss'); expect(bosses.map(r => r.id)).toEqual(['b0-1', 'b0-2', 'b0-3']); expect(view(at(150), [], D).rewards.filter(r => r.grade === 'boss')).toHaveLength(2)
     for (const r of bosses) g = open(g, r, 1); expect(bosses.map(r => g.loot[r.id].items.length)).toEqual([1, 1, 1]); expect(bosses.every(r => g.loot[r.id].relic)).toBe(true); expect(g.loot['b0-1'].relic).toBe('heart'); expect(bosses.every(r => ITEM[g.loot[r.id].items[0]].realm === 0)).toBe(true)
@@ -202,7 +217,7 @@ describe('fits the rest of the app', () => {
     for (let boss = 0; boss < 7; boss++) for (let pose = 0; pose < 12; pose++) expect(pieces.has(`boss${boss}-${pose}`), `boss ${boss}, pose ${pose}`).toBe(true)
   })
   it('draws every item as grand as its quality', () => { for (const i of Object.values(ITEM)) expect((ART as Record<string, { g?: number }>)[i.id].g, i.id).toBe(RARITIES.indexOf(i.rarity)) })
-  it('loads data saved before the game existed, with the hero on top', () => { const { game: _, ...old } = app([]), s = migrate({ ...old, widgets: [{ id: 'calendar', on: true }, { id: 'today', on: false }] }); expect(s.game).toEqual(blankGame()); expect(s.widgets.slice(0, 3)).toEqual([{ id: 'hero', on: true }, { id: 'calendar', on: true }, { id: 'today', on: false }]) })
+  it('loads data saved before the game existed, with the new charts on top', () => { const { game: _, ...old } = app([]), s = migrate({ ...old, widgets: [{ id: 'calendar', on: true }, { id: 'today', on: false }] }); expect(s.game).toEqual(blankGame()); expect(s.widgets.slice(0, 7).map(w => [w.id, w.on])).toEqual([['kept', true], ['weeks', true], ['holds', true], ['weekdays', true], ['hero', true], ['calendar', true], ['today', false]]) })
   it('carries over a hero from before there were waves', () => {
     const old = { start: D, gold: 300, at: T0, worn: { weapon: 'thorn' }, look: { hair: 'braid', skin: 2, lock: 0 }, days: { [D]: { e: 100, p: 120 } }, loot: { 'boss-0': { items: ['thorn', 'antler', 'bark', 'leaf'], gold: 200, at: 1 } }, forge: { thorn: 1 } }
     const g = settle(fillGame(old), () => [deed('a')], D, T0); expect('look' in g).toBe(false); expect(g.run.wave).toBeGreaterThan(5); expect([...ownedItems(g)].filter(i => ITEM[i].rarity !== 'poor')).toHaveLength(4); expect(begin(g, D, T0)).toMatchObject({ rules: 5, worn: { weapon: 'thorn', head: 'antler', body: 'bark', back: 'leaf' } }); expect(g.gold).toBeGreaterThanOrEqual(300); expect(g.days[D].k).toEqual({ focus: 100 })

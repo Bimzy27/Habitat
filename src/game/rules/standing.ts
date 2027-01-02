@@ -26,7 +26,7 @@ export function bestStreak(s: State, today: DateKey) {
   let days = 0, best = 0, ends = today
   for (const h of s.habits) {
     if (h.archived) continue
-    const first = firstDay(s, h), at = (d: DateKey) => streakOf(h, x => isDone(s, h, x), first, d), k = at(today), each = k.unit === 'week' ? 7 : 1; best = Math.max(best, k.best * each)
+    const first = firstDay(s, h), at = (d: DateKey) => streakOf(h, x => isDone(s, h, x), first, d), k = at(today), each = k.per; best = Math.max(best, k.best * each)
     if (!k.current || k.current * each < days) continue
     let end = today; for (let n = 1; n <= 14; n++) { end = addDays(today, n); if (at(end).current < k.current) break }
     if (k.current * each > days || end > ends) { days = k.current * each; ends = end }

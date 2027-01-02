@@ -1,6 +1,7 @@
 import type { Habit, State, Weight, Workout } from './types'
 import type { Game } from '../game/rules/types'
 import { noPicks } from '../game/rules/game'
+import { allWidgets } from './store'
 
 /** Splits the app's data into small records, so that two devices can change different things at once. */
 export function flatten(s: State): Map<string, unknown> {
@@ -11,6 +12,7 @@ export function flatten(s: State): Map<string, unknown> {
   if (s.habits.length) m.set('order', s.habits.map(h => h.id))
   for (const d in s.logs) for (const id in s.logs[d]) m.set(`log/${d}/${id}`, s.logs[d][id])
   for (const d in s.skips) for (const id in s.skips[d]) m.set(`skip/${d}/${id}`, 1)
+  for (const d in s.notes) for (const id in s.notes[d]) m.set(`note/${d}/${id}`, s.notes[d][id])
   for (const f of s.foods) m.set(`food/${f.id}`, f)
   for (const x of s.scans) m.set(`scan/${x.id}`, x)
   for (const w of s.weights) m.set(`weight/${w.date}`, w)
@@ -27,12 +29,12 @@ export function flatten(s: State): Map<string, unknown> {
   for (const d in guards) m.set(`guard/${d}`, guards[d])
   return m
 }
-export const KNOWN = /^(habit|log|skip|food|scan|weight|workout|daily|usage|gday|loot|forge|ledger|guard)\/|^(order|profile|widgets|onboarded|hero|reset)$/
+export const KNOWN = /^(habit|log|skip|note|food|scan|weight|workout|daily|usage|gday|loot|forge|ledger|guard)\/|^(order|profile|widgets|onboarded|hero|reset)$/
 
 /** Puts records back. A null value removes the record. */
 export function apply(s: State, changes: Map<string, unknown>): State {
   if (!changes.size) return s
-  const n: State = { ...s, logs: { ...s.logs }, skips: { ...s.skips }, daily: { ...s.daily }, appUsage: { ...s.appUsage }, game: { ...s.game, days: { ...s.game.days }, loot: { ...s.game.loot }, forge: { ...s.game.forge }, ledger: { ...s.game.ledger }, guards: { ...s.game.guards } } }
+  const n: State = { ...s, logs: { ...s.logs }, skips: { ...s.skips }, notes: { ...s.notes }, daily: { ...s.daily }, appUsage: { ...s.appUsage }, game: { ...s.game, days: { ...s.game.days }, loot: { ...s.game.loot }, forge: { ...s.game.forge }, ledger: { ...s.game.ledger }, guards: { ...s.game.guards } } }
   const slot = <T,>(m: Record<string, T>, k: string, v: unknown) => { if (v === null) delete m[k]; else m[k] = v as T }
   const habits = new Map(s.habits.map(h => [h.id, h])), foods = new Map(s.foods.map(f => [f.id, f])), scans = new Map(s.scans.map(x => [x.id, x]))
   const weights = new Map(s.weights.map(w => [w.date, w])), workouts = new Map(s.workouts.map(w => [w.id, w]))
@@ -48,11 +50,12 @@ export function apply(s: State, changes: Map<string, unknown>): State {
       case 'workout': put<Workout>(workouts, key.slice(8), v); break
       case 'log': { const day = { ...n.logs[a] }; if (v === null) delete day[b]; else day[b] = v as number; if (Object.keys(day).length) n.logs[a] = day; else delete n.logs[a]; break }
       case 'skip': { const day = { ...n.skips[a] }; if (v === null) delete day[b]; else day[b] = 1; if (Object.keys(day).length) n.skips[a] = day; else delete n.skips[a]; break }
+      case 'note': { const day = { ...n.notes[a] }; if (v === null) delete day[b]; else day[b] = String(v); if (Object.keys(day).length) n.notes[a] = day; else delete n.notes[a]; break }
       case 'daily': if (v === null) delete n.daily[a]; else n.daily[a] = v as State['daily'][string]; break
       case 'usage': { const use = { ...n.appUsage[a] }; if (v === null) delete use[b]; else use[b] = v as number; n.appUsage[a] = use; break }
       case 'order': order = v as string[] | null; break
       case 'profile': if (v) n.profile = { ...s.profile, ...(v as State['profile']) }; break
-      case 'widgets': if (v) { const w = v as State['widgets']; const miss = s.widgets.filter(x => !w.some(y => y.id === x.id)); n.widgets = [...miss.filter(x => x.id === 'hero'), ...w, ...miss.filter(x => x.id !== 'hero')] } break
+      case 'widgets': if (v) n.widgets = allWidgets(v as State['widgets'], s.widgets); break
       case 'hero': if (v) { const h: Partial<Game> = noPicks(v as Partial<Game>), mine = s.game.start; n.game = { ...n.game, ...h, start: mine && h.start && mine < h.start ? mine : h.start ?? mine } } break
       case 'reset': if (v) n.game = { ...n.game, reset: v as number }; break
       case 'gday': slot(n.game.days, a, v); break

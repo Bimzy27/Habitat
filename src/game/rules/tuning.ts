@@ -38,6 +38,7 @@ export const TUNING = {
   chestHours: { streak: 48, empty: 48 }, // goods in a streak chest, and in one with nothing left to find, in hours of work
   streakDays: [3, 7, 21, 50, 100, 200, 365],
   streakWeeks: [2, 5, 10, 20, 40],
+  streakMonths: [2, 4, 8, 12],
   streakMost: 10, // how many chests each of these lengths gives in all, however many habits someone makes
   // The comeback chest: a streak built up again after a break pays a little at these lengths, though it is no record. Each at most once in `every` days, and less than one missed day costs, so nobody gains by breaking one. back: how long such a chest waits.
   comeback: { every: 28, back: 60, days: [[3, { gold: 20, gems: 3, hours: 4 }], [7, { gold: 30, gems: 5, hours: 8 }]] as [number, { gold: number; gems: number; hours: number }][] },

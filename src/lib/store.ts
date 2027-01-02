@@ -12,20 +12,23 @@ import { isIOS } from './native'
 import { readCopy, writeCopy } from './safe'
 
 export const WIDGETS: Record<string, string> = {
+  kept: tr('This month'), weeks: tr('Week by week'), holds: tr('Habit by habit'), weekdays: tr('Your week'),
   hero: tr('Your hero'), today: tr("Today's habits"), calendar: tr('Streak calendar'), calories: tr('Calories today'), eaten: tr('Calories eaten'),
   streaks: tr('Streaks'), gym: tr('Gym visits'), bend: tr('Linked apps'), burned: tr('Calories burned'), weight: tr('Weight'), steps: tr('Steps')
 }
 export const blank = (): State => ({
   version: 1, onboarded: false,
   profile: { sex: null, age: null, heightCm: null, activity: 1.375, goalKg: null, pace: 0.5, manualTarget: null },
-  habits: [], logs: {}, skips: {}, timers: {}, foods: [], scans: [], weights: [], workouts: [], daily: {}, appUsage: {},
+  habits: [], logs: {}, skips: {}, notes: {}, timers: {}, foods: [], scans: [], weights: [], workouts: [], daily: {}, appUsage: {},
   widgets: Object.keys(WIDGETS).map(id => ({ id, on: true })), game: blankGame(),
   settings: { provider: 'none', claudeKey: '', claudeModel: 'claude-haiku-5-5', geminiKey: '', aiCap: 2, aiUse: { month: '', calls: 0, usd: 0, free: 0 }, health: false, theme: 'auto', call: null, motion: true, sound: SOUND, battle: false, touch: true, lastBackup: null, lastSync: null }
 })
 /** Everything gone, as on a new phone. Settings and keys stay. The moment is kept, so that no other device brings the old life back. */
 export const wipe = (s: State, at: number): State => ({ ...blank(), settings: s.settings, game: { ...blankGame(), reset: at } })
-/** Adds widgets that a saved list has never heard of. The hero goes on top, anything else at the end. */
-export const allWidgets = (saved: State['widgets'], known: State['widgets']) => { const miss = known.filter(w => !saved.some(x => x.id === w.id)); return [...miss.filter(w => w.id === 'hero'), ...saved, ...miss.filter(w => w.id !== 'hero')] }
+/** What stands first on a list that has never heard of it: how the habits go. */
+const FIRST = ['kept', 'weeks', 'holds', 'weekdays', 'hero']
+/** Adds widgets that a saved list does not know yet. Habits go on top, anything else at the end. */
+export const allWidgets = (saved: State['widgets'], known: State['widgets']) => { const miss = known.filter(w => !saved.some(x => x.id === w.id)); return [...miss.filter(w => FIRST.includes(w.id)), ...saved, ...miss.filter(w => !FIRST.includes(w.id))] }
 /** Fills in anything a newer app version added, so old data and backups keep working. */
 export function migrate(raw: Partial<State>): State {
   const b = blank()
@@ -117,10 +120,12 @@ export const setLog = (d: DateKey, id: string, v: number | null) => set(s => {
 })
 /** Leaves a habit out for one day, or takes that back. */
 export const setSkip = (d: DateKey, id: string, on: boolean) => set(s => { const { [id]: _, ...rest } = s.skips[d] ?? {}; return { ...s, skips: { ...s.skips, [d]: on ? { ...rest, [id]: 1 } : rest } } })
+/** A line about a habit on one day. An empty one takes it away. */
+export const setNote = (d: DateKey, id: string, text: string) => set(s => { const { [id]: _, ...rest } = s.notes[d] ?? {}, t = text.trim(); return { ...s, notes: { ...s.notes, [d]: t ? { ...rest, [id]: t } : rest } } })
 export const saveHabit = (h: Habit) => set(s => change(s, h))
 const without = <T,>(days: Record<DateKey, Record<string, T>>, id: string) => Object.fromEntries(Object.entries(days).map(([d, l]) => { const { [id]: _, ...rest } = l; return [d, rest] }))
 /** Takes a habit and everything ticked for it away. What it earned in the game stays. */
-export const dropHabit = (id: string) => set(s => ({ ...s, habits: s.habits.filter(h => h.id !== id), logs: without(s.logs, id), skips: without(s.skips, id) }))
+export const dropHabit = (id: string) => set(s => ({ ...s, habits: s.habits.filter(h => h.id !== id), logs: without(s.logs, id), skips: without(s.skips, id), notes: without(s.notes, id) }))
 export const nextColor = (hs: Habit[]) => { for (let i = 1; i <= 8; i++) if (!hs.some(h => !h.archived && h.color === i)) return i; return (hs.length % 8) + 1 }
 export const patchSettings = (p: Partial<State['settings']>) => set(s => ({ ...s, settings: { ...s.settings, ...p } }))
 
@@ -149,9 +154,14 @@ export const TEMPLATES: T[] = [
   { name: tr('Study'), icon: 'book', schedule: { type: 'days', days: [0, 1, 2, 3, 4] }, target: 30, unit: tr('minutes'), timer: true, source: { kind: 'manual' } },
   { name: tr('Tidy up'), icon: 'star', schedule: { type: 'daily' }, target: 10, unit: tr('minutes'), timer: true, source: { kind: 'manual' } },
   { name: tr('Call someone'), icon: 'heart', schedule: { type: 'weekly', times: 1 }, target: 1, source: { kind: 'manual' } },
-  { name: tr('Plan the day'), icon: 'pen', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } }
+  { name: tr('Plan the day'), icon: 'pen', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
+  // To leave out. Never anything about eating less or weight: that is no game.
+  { name: tr('No cigarettes'), icon: 'heart', schedule: { type: 'daily' }, target: 1, avoid: true, source: { kind: 'manual' } },
+  { name: tr('No alcohol'), icon: 'water', schedule: { type: 'daily' }, target: 1, avoid: true, source: { kind: 'manual' } },
+  { name: tr('No social media'), icon: 'calm', schedule: { type: 'daily' }, target: 1, avoid: true, source: { kind: 'manual' } },
+  { name: tr('No impulse buys'), icon: 'star', schedule: { type: 'daily' }, target: 1, avoid: true, source: { kind: 'manual' } }
 ]
-const [stretch, gym, foodLog, water, walk, reading, sleep, calm, journal, vitamins, music, outside, bike, draw, run, greens, cook, bed, language, study, tidy, call, planning] = TEMPLATES
+const [stretch, gym, foodLog, water, walk, reading, sleep, calm, journal, vitamins, music, outside, bike, draw, run, greens, cook, bed, language, study, tidy, call, planning, smoke, drink, feeds, spree] = TEMPLATES
 /** The ideas that are a workout. */
 export const TRAINING = [gym, run, bike]
 /** The same ideas, by what part of life they are for. */
@@ -161,7 +171,8 @@ export const AREAS: { name: string; ideas: T[] }[] = [
   { name: tr('Rest@area of life'), ideas: [sleep, bed, calm, outside] },
   { name: tr('Learn@area of life'), ideas: [reading, language, study] },
   { name: tr('Create@area of life'), ideas: [music, draw, journal] },
-  { name: tr('Home and people'), ideas: [tidy, call, planning] }
+  { name: tr('Home and people'), ideas: [tidy, call, planning] },
+  { name: tr('Leave out@area of life'), ideas: [smoke, drink, feeds, spree] }
 ]
 /** Whether someone already has a habit like this one, also under a longer name such as "Evening walk". */
 export const hasLike = (hs: Habit[], t: { name: string }) => hs.some(h => !h.archived && ` ${h.name.toLowerCase()} `.includes(` ${t.name.toLowerCase()} `))

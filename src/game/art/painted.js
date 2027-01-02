@@ -21,7 +21,7 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 /** A painting that need() has brought, or nothing. */
 export const painting = picture
 /** The same painting with a colour laid over it, inside its own outline. */
-export const wash = (b, how, colour, al = 1) => { const c = canvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: THRIFT.soft }); g.drawImage(b, 0, 0); g.globalCompositeOperation = how; g.globalAlpha = al; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return c }
+export const wash = (b, how, colour, al = 1) => { const c = canvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: THRIFT.soft }); for (let i = 0; i < 6; i++) g.drawImage(b, 0, 0) /* again and again, or whatever is half clear takes on the colour itself and shines */; g.globalCompositeOperation = how; g.globalAlpha = al; g.fillStyle = colour; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(b, 0, 0); return c }
 // How much of a realm's colour its monsters take on. Fire is at home in Cinder, so there it keeps its own.
 const TINT = { wolf: .42, spider: .5, bat: .45, skeleton: .22, ghost: .4, golem: .34, elemental: .85 }
 const FAR = [[/^(human|dwarf|elf)-/, '#ecd6d2'], [/^(thorn|mino|mouse)2?-/, '#dccac6'], [/^hollow2?-/, '#d2cebc'], [/^(orc|goblin)-/, '#ccd6b8'], [/^darkelf-/, '#cfc4e2'], [/./, '#a9a6c4']]
@@ -86,7 +86,7 @@ own('mino', 1.35, { hips: .86, cw: 1.55, ch: 1.2, arm: 14, leg: 11.8, wrist: 9.6
 own('stone', 1.42, { hips: .75, cw: 1.66, ch: 1.16, arm: 14.5, leg: 8.3, wrist: 10, hx: .9, hy: -1.4, skull: .96 }); own('stone2', 1.15, { hips: .7, cw: 1.28, ch: 1.08, arm: 13, leg: 9.2, wrist: 9, hx: .5, hy: .5, skull: .92 })
 own('thorn', .9, { hips: .7, cw: .94, ch: 1.08, arm: 15.5, leg: 16.2, hx: -.6, hy: -4.9, skull: .9 }); own('thorn2', .88, { hips: .8, cw: .92, ch: 1.06, arm: 15, leg: 16, wrist: 8, hx: .9, hy: -.8, skull: .9 })
 own('mouse', .88, { hips: .85, cw: .9, ch: .94, arm: 11, leg: 10.8, hx: 1.2, hy: .5, skull: .96 }); own('mouse2', .84, { hips: .72, cw: .84, ch: .92, arm: 11, leg: 10.8, wrist: 8, hx: 1.3, hy: 2.2, skull: .94 })
-own('troll', 1.05, { hips: .85, cw: 1.12, ch: 1.1, arm: 18, leg: 15.8, wrist: 9, pad: 7, hx: -.6, hy: -9.1, skull: .98 }); own('troll2', .98, { hips: .82, cw: 1.02, ch: 1.06, arm: 17, leg: 15.8, hx: -.7, hy: -6, skull: .95 })
+own('troll', 1.05, { hips: .85, cw: 1.12, ch: 1.1, arm: 18, leg: 15.8, wrist: 9, pad: 7, hx: -.4, hy: -13, skull: .94 }); own('troll2', .98, { hips: .82, cw: 1.02, ch: 1.06, arm: 17, leg: 15.8, hx: -1.3, hy: -8.2, skull: .95 })
 own('hollow', .9, { cw: .98, ch: 1.08, arm: 12.4, leg: 12.4, hx: .2, hy: -.6, skull: .95 }); own('hollow2', .84, { hips: .6, cw: .88, ch: 1.04, arm: 12.2, leg: 12.4, wrist: 8, hx: -1.3, hy: -1.5, skull: .94 })
 /** The head that goes under this helmet, or under none. */
 const headOf = (me, hat) => { const flat = me.n + '-flat'; return me.n + (!hat ? '-head' : OPEN.has(hat) && T[flat] ? '-flat' : '-bald') }
@@ -104,8 +104,10 @@ const art = id => T[id] ? id : '', armed = gear => T['w-' + gear.weapon] ? gear.
     Everything longer stands upright in front of him (FRONT), beside his face and never over it. LEAN: the widest ones lean a little further away. */
 export const LOW = new Set(['da-shiv', 'da-viper'])
 const REAR = [-2.93, -13, 23], FRONT = [-1.2, 32, 24], LEAN = { anchor: -1.1, 'ax-doom': -1.1 }
-/** A staff is stood on, not held out: its foot is on the ground, the far hand rests high on it with the elbow bent, and the near arm hangs. Its angle, and where that hand is from the shoulder (lower with longer arms). A WAND takes one hand, held up before him. */
-const WAND = [-1.2, 23, 6], PLANT = [-1.47, 28, 3], SPIKE = /^st-(crown|hour|lamp|claw|crook|raven)$/ // these are gripped a little above their real foot
+/** A staff is stood on, not held out: its foot is on the ground, the far hand rests on it at the height of the hips, with the upper arm hanging and the wrist straight, and the near arm hangs. Its angle, and where that hand is from the shoulder (lower with longer arms). A WAND takes one hand, held up before him. */
+const WAND = [-1.2, 23, 6], PLANT = [-1.47, 28], SPIKE = /^st-(crown|hour|lamp|claw|crook|raven)$/ // these are gripped a little above their real foot
+/** How far below the shoulder that hand is: where the upper arm hangs and the lower one lies nearly level, so the wrist is straight. Any higher and the arm folds up, with the wrist bent over its end. */
+const level = me => { const L = me.arm || 11.6, x = PLANT[1] - 7 * (me.cw || 1) - me.wrist; return 3 + .9 * Math.sqrt(Math.max(0, L * L - (x - L) ** 2)) }
 /** How far the near shoulder comes forward with a long reach. More, and the arm leaves the sleeve of what he wears and grows out of his chest. */
 const TURN = 3
 /** Where a cape is tied, from the nape. */
@@ -150,7 +152,7 @@ export class Painted extends Figure {
   /** Both hands on it in a fight, one while he rests: nobody leans on a staff with a shield or a lamp in the other hand. */
   get planted() { return STAFF(armed(this.gear)) && !ART[this.gear.off]?.held }
   pose(...a) {
-    const w = this.way, at = this.atk, low0 = LOW.has(armed(this.gear)), pole = STAFF(armed(this.gear)), [rest0, hx, hy] = low0 ? REAR : pole ? [PLANT[0], PLANT[1], PLANT[2] + Math.max(0, (WHO[this.hero].arm || 11.6) - 11.6) * 2.5] : w === 'staff' ? WAND : [this.holdAt, FRONT[1], FRONT[2]], from0 = this.holdAt; let c = a[0] || this.c, under = 0
+    const w = this.way, at = this.atk, low0 = LOW.has(armed(this.gear)), pole = STAFF(armed(this.gear)), [rest0, hx, hy] = low0 ? REAR : pole ? [PLANT[0], PLANT[1], level(WHO[this.hero])] : w === 'staff' ? WAND : [this.holdAt, FRONT[1], FRONT[2]], from0 = this.holdAt; let c = a[0] || this.c, under = 0
     // From the carry into a move that starts in front or below, the blade comes round under him, close past the ground. Over the top it would sweep through his face.
     if (at && low0) { const k = at.m.k[0], u = clamp(at.t / k[0]); if (u < 1 && k[1].sw > -1 && Math.abs((at.from?.sw ?? -2.45) + 2.45) < .6) { under = 1 - u * u * (3 - 2 * u); c = { ...c, sw: mix(k[1].sw - TAU, rest0, under) }; if (c.sw < -Math.PI) c.sw += TAU } }
     const p = super.pose(c, ...a.slice(1))
@@ -216,8 +218,10 @@ export class Painted extends Figure {
     const tilted = {}, hold = (side, x, y, handle, sh, open) => { const key = side === 'near' ? 'near' : 'far', arm = a => Rig.arm(sh, [x - Math.cos(a) * me.wrist, y - Math.sin(a) * me.wrist], me.arm); let a = Math.atan2(y - sh[1], x - sh[0]), flip = 1, grip = 'fist'
       // An empty fist carries on where the lower arm points. Round a handle there are four ways to close it, two across the arm and two along it: the one that bends the wrist least.
       if (handle === null) for (let i = 0; i < 6; i++) a += wrap(arm(a)[1] - a) * .5
-      else { let best = 9; for (const [t, f, k, c] of [[Math.PI / 2, 1, 'hammer', 0], [-Math.PI / 2, -1, 'hammer', 0], [0, 1, 'thrust', .2], [Math.PI, 1, 'thrust', .4]]) { const q = handle + t, off = Math.abs(wrap(q - arm(q)[1])) + c; if (off < best) { best = off; a = q; flip = f; grip = k } } }
-      tilted[key] = arm(a)[0]
+      else { let best = 9, a0; for (const [t, f, k, c] of [[Math.PI / 2, 1, 'hammer', 0], [-Math.PI / 2, -1, 'hammer', 0], [0, 1, 'thrust', .2], [Math.PI, 1, 'thrust', .4]]) { const q = handle + t, off = Math.abs(wrap(q - arm(q)[1])) + c; if (off < best) { best = off; a = a0 = q; flip = f; grip = k } }
+        // A wrist gives only so much. What is over half a radian the fist takes back by sitting a little askew on the handle.
+        let least = 9; for (let d = -.9; d < .95; d += .1) { const q = a0 + d, cost = Math.max(0, Math.abs(wrap(arm(q)[1] - q)) - .5) + Math.abs(d) * .15 + Math.max(0, Math.abs(d) - .5) * .6; if (cost < least - 1e-6) { least = cost; a = q } } }
+      tilted[key] = arm(a)[0]; (this.bends ||= {})[key] = wrap(arm(a)[1] - a)
       const b = into(sh); R.set('shoulder-' + key, b[0], b[1]); R.set('wrist-' + key, -me.wrist, 0); R.set('hand-' + key, x, y, a, 1, flip); const glove = art(G.hands), back = glove && 'hb-' + glove.slice(3); R.wear('hand-' + key, key === 'near' ? (back || grip) : glove || grip); R.wear('arm-' + key, (SLEEVE.includes(G.body) ? 'sleeve-' + G.body : limbs(me) + '-arm') + ((open || y < sh[1] - 4) && (!G.body || G.body === 'rags' || SLEEVE.includes(G.body)) ? '' : '0')); R.wear('cuff-' + key, art(G.wrist)) }
     const N = S(...sn), F = S(...sf), pull = 10 + p.pl * 16, rest = p.plant || 0, swing = Math.sin(this.run * TAU) * this.pace, idle = rest ? this.dangle(N, p.sh[0] - 12 - swing * 7, p.sh[1] + 21 - Math.abs(swing) * 3, me) : N; idle[1] = Math.min(idle[1], GY - 19); const h1 = loose ? [p.sh[0] + 24, p.sh[1] + 6] : bow ? [p.hand[0] - p.dx * pull, Math.max(p.hand[1] - p.dy * pull, Math.min(p.hand[1] + 26, p.hd[1] + 22))] : [mix(p.hand[0], idle[0], rest), mix(p.hand[1], idle[1], rest)]
     hold('near', h1[0], h1[1], loose || rest > .5 ? null : bow ? aim - Math.PI / 2 : aim, N)

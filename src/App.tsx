@@ -24,6 +24,7 @@ import { Settings } from './screens/Settings'
 import { Leave, LEAVING } from './screens/Leave'
 import { Welcome } from './screens/Welcome'
 import { CreateHero, SwapNews } from './game/ui/Allegiance'
+import { Opening, wantsOpening } from './game/ui/Opening'
 import { Camp, GameDot } from './game/ui/Camp'
 import { FeaturePage } from './game/ui/Features'
 import { Herald } from './game/ui/Ranks'
@@ -75,7 +76,7 @@ const trail = new Trail({ open: lying.count, close: closeTopSheet }); lying.open
 
 export function App() {
   useGlints()
-  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), start: which(), n: 0 })), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), [making, setMaking] = useState(false), create = (s.onboarded || making) && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
+  const desk = useDesk(), s = useStore(), [at, setAt] = useState<{ tab: Tab; start?: string; given?: Given; n: number }>(() => ({ tab: kept(), start: which(), n: 0 })), [day, setDay] = useState(today()), [skip, setSkip] = useState(false), [making, setMaking] = useState(false), [intro, setIntro] = useState(false), create = (s.onboarded || making) && !s.game.race && !skip, game = create || (s.onboarded && inGame(at.tab))
   const given = useRef<Given>(undefined), go: Go = (tab, start, g) => { given.current = g; trail.go(tab, start) }, back = () => { trail.back(game && at.tab !== 'hero' ? 'hero' : 'home') }
   way.go = (tab, start) => go(tab as Tab, start); way.back = back
   useEffect(() => trail.begin({ tab: kept(), start: which(), y: 0 }, (to, returns) => {
@@ -125,8 +126,8 @@ export function App() {
 
   if (LEAVING) return <><Leave /><Toasts /></>
   // Everyone creates their hero once, a new player before choosing any habits. A fault in there must never keep anyone from their habits.
-  if (create) return <><Safe quiet onBad={() => setSkip(true)}><CreateHero s={s} onBack={s.onboarded ? undefined : () => setMaking(false)} /></Safe><AccountPrompts /><Toasts /></>
-  if (!s.onboarded) return <><Welcome s={s} onHero={s.game.race || skip ? undefined : () => setMaking(true)} /><AccountPrompts /><Toasts /></>
+  if (create) return <>{intro && <Safe quiet onBad={() => setIntro(false)}><Opening onDone={() => setIntro(false)} /></Safe>}<Safe quiet onBad={() => setSkip(true)}><CreateHero s={s} onBack={s.onboarded ? undefined : () => setMaking(false)} /></Safe><AccountPrompts /><Toasts /></>
+  if (!s.onboarded) return <><Welcome s={s} onHero={s.game.race || skip ? undefined : () => { setIntro(wantsOpening()); setMaking(true) }} /><AccountPrompts /><Toasts /></>
   const k = `${at.tab}${at.n}`, calm = isCalm(s) && !game
   return <div className="app" key={day}>
     {desk ? <Side s={s} at={at.tab} game={game} go={go} /> : <nav className={STORE ? 'three' : undefined} aria-label={tr('Main')}><img className="brand" src="./logo.png" alt="Streakbound" />

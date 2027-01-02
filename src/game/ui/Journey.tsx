@@ -4,8 +4,10 @@ import { REALMS } from '../rules/items'
 import { lapName, lawOf, type Twist, twistOf, veilOf } from '../rules/laps'
 import { TUNING } from '../rules/tuning'
 import type { Game, View } from '../rules/types'
-import { Bar, ItemIcon, RealmArt } from './bits'
+import { Bar, ItemIcon, PixelButton, RealmArt } from './bits'
 import { Said } from './Story'
+import { Opening } from './Opening'
+import { useState } from 'react'
 import { tr } from '../../lib/words'
 import './journey.css'
 
@@ -23,10 +25,11 @@ function Law({ lap, wave }: { lap: number; wave?: number }) {
 }
 /** The seven realms, where he is among them, and what is different this time round (rules/laps.ts). */
 export function Journey({ g, v }: { g: Game; v: View }) {
-  const base = v.lap * PER * REALMS.length, next = Math.ceil(v.wave / TUNING.wave.perFall) * TUNING.wave.perFall, veil = veilOf(v.lap)
+  const [film, setFilm] = useState(false), base = v.lap * PER * REALMS.length, next = Math.ceil(v.wave / TUNING.wave.perFall) * TUNING.wave.perFall, veil = veilOf(v.lap)
   return <>{v.lap > 0 && <Law lap={v.lap} />}{v.best > TUNING.wave.perFall && <section className="law panel three"><Days v={v} soon /></section>}
     <ol className="realms">{REALMS.map((r, i) => { const twist = twistOf(v.lap, i); return <li key={r.name} className={i < v.realm ? 'past' : i === v.realm ? 'here' : 'next'} aria-current={i === v.realm ? 'step' : undefined}>
       <RealmArt i={i} veil={veil} /><div><h3>{r.name}</h3>{i === v.realm ? <><Bar kind="wave" value={(v.wave - 1) % PER + v.part} max={PER} label={tr('Way through {realm}', { realm: r.name })} /><p>{tr('{foe}, wave {n}', { foe: v.foe, n: next })}</p></> : <p>{i < v.realm ? tr('Cleared') : tr('Wave {n}, {set} set', { n: base + i * PER + 1, set: r.set })}</p>}
         {twist && i >= v.realm && <Rule is={twist} />}<Said realm={i} best={v.best} race={g.race} /></div></li> })}</ol>
-    <Law lap={v.lap + 1} wave={base + PER * REALMS.length + 1} /></>
+    <Law lap={v.lap + 1} wave={base + PER * REALMS.length + 1} />
+    <PixelButton onClick={() => setFilm(true)}>{tr('Watch the opening')}</PixelButton>{film && <Opening again onDone={() => setFilm(false)} />}</>
 }

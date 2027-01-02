@@ -64,7 +64,7 @@ const own = async () => { await type(page.getByLabel('Make your own'), 'Read'); 
 const ACTS = [
   { id: 'first', name: 'Day one', says: 'A new player, from the first start', ready: async () => { await page.goto(url); await calm(false); await page.locator('.welcome').waitFor(); await wait(800) }, steps: [
     ['First start', async () => { await wait(1600) }],
-    ['Create a hero', async () => { await tap('Create your hero', 700); await page.getByRole('heading', { name: 'Create your hero' }).waitFor(); await wait(900); await tap(page.getByRole('radio', { name: /Relentless/ }), 900); await tap(page.getByRole('radio', { name: 'Orc' }), 1000); await tap(/^Create an? /, 600); await tap(/^Fight as an? /, 0); await page.locator('.picking').waitFor(); await wait(300) }],
+    ['Create a hero', async () => { await tap('Create your hero', 700); /* a glimpse of the opening, which is a film of its own */ await wait(6000); await tap('Skip the opening', 700); await page.getByRole('heading', { name: 'Create your hero' }).waitFor(); await wait(900); await tap(page.getByRole('radio', { name: /Relentless/ }), 900); await tap(page.getByRole('radio', { name: 'Orc' }), 1000); await tap(/^Create an? /, 600); await tap(/^Fight as an? /, 0); await page.locator('.picking').waitFor(); await wait(300) }],
     ['Choose habits', async () => {
       const idea = async (area, name) => { await tap(page.getByRole('radio', { name: area, exact: true }), 350); await tap(page.locator('.from').getByRole('button', { name, exact: true }), 600); await tap('Add habit', 450) }
       await idea('Move', 'Stretch'); if (await dialog().getByText('When will you do it?').count()) { await wait(1200); await tap('Right now', 500) }

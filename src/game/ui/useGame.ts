@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { noteDeed } from '../rules/oath'
 import { noteWeek, THEMES } from '../rules/weekly'
 import type { State } from '../../lib/types'
@@ -14,7 +14,8 @@ import { MARKS } from '../rules/deeds'
 import { LOOK_MARKS } from '../rules/wardrobe'
 import { discover, PETS } from '../rules/pets'
 import { gather } from '../rules/layers'
-import { QUESTS, seek } from '../rules/quests'
+import { gives, QUESTS, seek } from '../rules/quests'
+import { SETS, wholeSets } from '../rules/chase'
 import { credit, dailyChests, tokensOf } from '../rules/purse'
 import type { Game, Reward, View } from '../rules/types'
 import { pct, tr } from '../../lib/words'
@@ -77,6 +78,13 @@ export function Keeper({ s }: { s: State }) {
     const h = setTimeout(() => { const x = get(), now = Date.now(), g = bank(x.game, now).game, n = seek(gather(g, day), () => streaksOf(x), now); if (n === g) return; set(y => y.game === x.game ? { ...y, game: n } : y); const won = QUESTS.filter(q => n.finds?.[q.id] && !g.finds?.[q.id]); if (!won.length || get().game !== n) return; toast(won.length > 1 ? tr('{n} new items', { n: won.length }) : tr('New item: {name}', { name: won[0].name })); sfx('found-3') }, 900)
     return () => clearTimeout(h)
   }, [s, day, beat])
+  // A set he has just found the last item of: said a moment after the item itself, because its bonus is for good.
+  const sets = wholeSets(s.game), had = useRef(s.onboarded ? sets : null)
+  useEffect(() => {
+    if (!s.onboarded) return
+    const was = had.current; had.current = sets; const won = was && sets.filter(x => !was.includes(x)); if (won?.length !== 1) return
+    const h = setTimeout(() => { toast(tr('{name} is complete: {what}', { name: SETS[won[0]].name, what: gives(won[0]).join(', ') })); sfx('found-3') }, 4200); return () => clearTimeout(h)
+  }, [sets.join(), s.onboarded])
   // A deed for the Oath Weapon is written down, because dungeon runs are forgotten after some weeks.
   useEffect(() => { if (noteDeed(s.game) === s.game) return; const h = setTimeout(() => { set(y => ({ ...y, game: noteDeed(y.game) })); toast(tr('Your deed for the Oath Weapon is done')) }, 700); return () => clearTimeout(h) }, [s.game])
   // The weekly challenge is won the moment its goal is reached. Looked for again on a new day, because phone data can come in late.

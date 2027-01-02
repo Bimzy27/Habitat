@@ -21,7 +21,7 @@ const down = (g: Game) => descend(open(g, 'down'))
 describe('items that are chased', () => {
   it('are never in a chest, are his once they are found, and a look is still only a look', () => {
     expect(HUNTED).toHaveLength(152); expect(ITEMS.some(i => HUNTED.includes(i))).toBe(false); const g = hero(), all = chaseAll(g, true); expect(chasedOf(all).size).toBe(152); expect(chasedOf(g).size).toBe(0); expect([...ownedItems(all)]).toEqual([...ownedItems(g)]); expect(allItems(all).size).toBe(ownedItems(g).size + 152); expect(give(g, ['he-vein'])).toBe(g)
-    expect(power(all)).toBe(power(g)); const on = dress(dress(all, 'head', 'he-vein'), 'ranged', 'bo-wreck'); expect(lookOf(on)).toMatchObject({ head: 'he-vein', ranged: 'bo-wreck' }); expect(power(on)).toBe(power(all)); expect(dress(g, 'head', 'he-vein')).toBe(g); expect(looksOf(all, new Set()).size).toBe(152)
+    expect(power(chaseAll({ ...g, finds: {} }, false))).toBe(power(g)); expect(power(all) / power(g)).toBeLessThan(1.5); const on = dress(dress(all, 'head', 'he-vein'), 'ranged', 'bo-wreck'); expect(lookOf(on)).toMatchObject({ head: 'he-vein', ranged: 'bo-wreck' }); expect(power(on)).toBe(power(all)); expect(dress(g, 'head', 'he-vein')).toBe(g); expect(looksOf(all, new Set()).size).toBe(152)
   })
   it('mining: a piece lies on the next floor, the numbers count it, and one left behind waits below', () => {
     const g = hero(); expect(faceOf(g, 4)).not.toContain('piece'); const a = down(g), at = faceOf(a, 5).indexOf('piece'), was = faceOf({ ...a, dig: { ...a.dig!, due: undefined } }, 5); expect(at).toBeGreaterThan(-1); expect(was[at]).toBe('rock'); expect(faceOf(a, 5).filter((b, i) => b !== was[i])).toEqual(['piece'])

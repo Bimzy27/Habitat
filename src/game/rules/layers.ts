@@ -19,6 +19,7 @@ import { helping } from './pets'
 import { isOpen, sworn, told, vowsKept } from './chapters'
 import { marked } from './deeds'
 import { looked } from './wardrobe'
+import { wholeBoost } from './chase'
 import { gift } from './tree'
 import { type Fight, KITS } from './kits'
 import { learned, TRACKS } from './drills'
@@ -90,7 +91,7 @@ export const LAYERS: Layer[] = [
   { id: 'wood', name: tr('Woodcutting'), opens: T.opens.wood, does: (t, f) => { t.mods.tough *= skill(f, 'wood') * totemBoost(f.g, 'bear'); t.mods.off *= totemBoost(f.g, 'wolf'); t.mods.surge *= totemBoost(f.g, 'raven'); t.mods.all *= keepsakes(f, 'wood') * (1 + keep(f, 'hall') * T.halls.all); t.mods.boss *= 1 + keep(f, 'war') * T.halls.boss; t.mods.gold *= 1 + keep(f, 'bank') * T.halls.gold } },
   { id: 'fish', name: tr('Fishing'), opens: T.opens.fish, does: (t, f) => { t.mods.rec *= skill(f, 'fish'); t.mods.all *= keepsakes(f, 'fish') * bookBoost(f.g); if (!f.feast) return; const on = (d: string) => served(f.g, d), n = (d: string) => f.g.dishes[d] ?? 0; if (on('stew')) t.mods.all *= 1 + dish('all', n('stew')) * (1 + gift(f.g, 'cook')); if (on('roast')) t.mods.boss *= 1 + dish('boss', n('roast')) * (1 + gift(f.g, 'cook')); if (on('plate')) t.mods.gold *= 1 + dish('gold', n('plate')) * (1 + gift(f.g, 'cook')) } },
   { id: 'artifact', name: tr('Artifact weapon'), opens: T.opens.artifact }, // it lifts the finished stances, see sums
-  { id: 'book', name: tr('Book of Deeds'), opens: 1, does: (t, f) => { t.mods.all *= 1 + marked(f.g, 'all'); t.mods.gold *= 1 + marked(f.g, 'gold') } }, // faster professions: workBy in chapters.ts
+  { id: 'book', name: tr('Book of Deeds'), opens: 1, does: (t, f) => { t.mods.all *= (1 + marked(f.g, 'all')) * (1 + wholeBoost(f.g)); t.mods.gold *= 1 + marked(f.g, 'gold') } }, // faster professions: workBy in chapters.ts
   { id: 'wardrobe', name: tr('Wardrobe'), opens: 1, does: (t, f) => { t.mods.all *= 1 + looked(f.g, 'all') } } // what is worn over the gear counts for nothing, only how much was found. Fuller chests and the push from habits: game.ts
 ]
 const tradeLevel = (f: Facts, id: TradeId) => levelOf(f.g.trades[id]?.w ?? 0, f.level), skill = (f: Facts, id: TradeId) => 1 + tradeLevel(f, id) * T.trades.skill * (1 + gift(f.g, 'masters')), keepsakes = (f: Facts, id: TradeId) => 1 + findsAt(tradeLevel(f, id)) * T.trades.find * (1 + gift(f.g, 'finds')), keep = (f: Facts, id: string) => (f.g.halls[id] ?? 0) * (1 + gift(f.g, 'keep'))

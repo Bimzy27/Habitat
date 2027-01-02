@@ -14,16 +14,24 @@ import { answerFriend, askFriend, blockPlayer, clearFriends, dropFriend, findPla
 import { byHand, hasHabit, leaves, takeOver, type Theirs } from '../lib/together'
 import { Back, Field, HabitIcon, Sheet, toast } from '../components/ui'
 import { WeekLine } from '../components/WeekLine'
-import { calling, days, Face, Flame } from '../game/ui/Nameplate'
+import { calling, days, Face, Flame, Joined } from '../game/ui/Nameplate'
 import { NamePicker, Poster } from '../game/ui/Ranks'
 import type { Player } from '../game/rules/standing'
 import { SignIn } from './Account'
 import { describe } from './HabitEditor'
+import { CheerNews, OathKeeper, OathOffer, OathPart, PalActs } from './Bonds'
+import { bondsNow, useBonds } from '../lib/bonds'
 import { spell, tr } from '../lib/words'
 import '../friends.css'
 
 const oops = (e: unknown) => toast((e as Error).message)
 const told = (name: string, now: 'asked' | 'friends') => toast(now === 'friends' ? tr('You and {name} are friends now', { name }) : tr('{name} has been asked', { name }))
+
+/** What becoming friends means, wherever somebody is about to. The privacy policy says the same: keep them in step. */
+const Before = () => <p className="note">{tr('Friends see your hero, your streak and how many habits you kept each day. Which ones stays private unless you show them. They can cheer for you.')}</p>
+
+/** Whether the server knows oaths at all. */
+const offers = () => bondsNow().on
 
 let followed = 0 // links that opened the app and were followed here already
 /** Keeps the list of friends fresh, sends what this player shows, and asks about a link that somebody sent. */
@@ -39,9 +47,10 @@ export function FriendsKeeper({ s, go }: { s: State; go: Go }) {
   useEffect(() => { if (!f.at) return; const h = setTimeout(tell, Math.max(4000, nextTell())); return () => clearTimeout(h) }, [s, f])
   const me = useBoard().me?.name, known = !!from && (from.toLowerCase() === me?.toLowerCase() || f.friends.some(p => p.name.toLowerCase() === from.toLowerCase()))
   useEffect(() => { if (known && f.at) letGo('friend') }, [known, f.at])
-  if (!from || !f.at || known) return null
-  const yes = async () => { try { told(from, await askFriend(from)) } catch (e) { oops(e) } letGo('friend') }
-  return <Sheet title={tr('Friends')} onClose={() => letGo('friend')} foot={<button className="btn solid full" onClick={yes}>{tr('Be friends')}</button>}><p>{tr('You followed a link from {name}. Do you want to be friends?', { name: from })}</p></Sheet>
+  const [pal, setPal] = useState(''), rest = <><CheerNews s={s} /><OathKeeper />{pal && <OathOffer s={s} name={pal} onClose={() => setPal('')} />}</>
+  if (!from || !f.at || known) return rest
+  const yes = async () => { try { const now = await askFriend(from); if (now === 'friends' && offers()) setPal(from); else told(from, now) } catch (e) { oops(e) } letGo('friend') }
+  return <>{rest}<Sheet title={tr('Friends')} onClose={() => letGo('friend')} foot={<button className="btn solid full" onClick={yes}>{tr('Be friends')}</button>}><p>{tr('You followed a link from {name}. Do you want to be friends?', { name: from })}</p><Before /></Sheet></>
 }
 
 /** On anybody's profile. */
@@ -67,18 +76,20 @@ function Find({ me, onClose }: { me: string; onClose: () => void }) {
     {err && <p className="callout" role="alert">{err}</p>}
     <div role="status">{list && !list.length && <p className="note">{isCode(n) ? tr('Nobody has that code. Look at it once more.') : tr('Nobody has that name. Check how it is written.')}</p>}</div>
     {!!list?.length && <ul className="pals">{list.map(p => <li key={p.name}><div className="palrow"><Who p={p} /></div><AddFriend p={p} /></li>)}</ul>}
+    <Before />
     {mine && <p className="owncode">{tr('Your code')} <b>{mine}</b></p>}
   </Sheet>
 }
 
 /** What friends see: the week in numbers, and each habit only when it is ticked here. */
 function Shows({ s, onClose }: { s: State; onClose: () => void }) {
-  const live = s.habits.filter(h => !h.archived), [late, setLate] = useState(false)
+  const live = s.habits.filter(h => !h.archived), [late, setLate] = useState(false), oaths = useBonds().oaths.some(o => !o.ended)
   // A choice about what others see holds at once, and it says so when it could not be sent.
   const pick = (f: (x: State) => State) => { set(f); setLate(false); tellNow().catch(() => setLate(true)) }
   const share = (h: Habit, on: boolean) => pick(x => ({ ...x, habits: x.habits.map(y => y.id === h.id ? { ...y, share: on || undefined } : y) }))
   return <Sheet title={tr('What friends see')} onClose={onClose}>
     {late && <p className="callout" role="alert">{tr('Saved here. It reaches your friends when you are connected again.')}</p>}
+    {s.profile.showWeek === false && oaths && <p className="callout" role="status">{tr('Without these numbers your shared oaths get no more links.')}</p>}
     <div className="extras"><ul><li><label className="check"><HabitIcon name="tab-today" size={34} /><span>{tr('How my week goes')}<small>{tr('Only how many habits you kept. Your clans see it too.')}</small></span><input type="checkbox" checked={s.profile.showWeek !== false} onChange={e => { const on = e.target.checked; pick(x => ({ ...x, profile: { ...x.profile, showWeek: on } })) }} /></label></li></ul></div>
     <h3>{tr('Habits friends can see and copy')}</h3>
     {live.length ? <div className="extras"><ul>{live.map(h => <li key={h.id}><label className="check"><HabitIcon name={h.icon} size={34} /><span>{h.name}{!byHand(h) && <small>{tr('Without your progress, because it is linked')}</small>}</span><input type="checkbox" checked={!!h.share} onChange={e => share(h, e.target.checked)} /></label></li>)}</ul></div> : <p className="note">{tr('You have no habits yet.')}</p>}
@@ -111,6 +122,7 @@ function FriendSheet({ s, p, onClose }: { s: State; p: Friend; onClose: () => vo
   return <Sheet title={p.name} onClose={onClose} foot={p.habits.length > 0 && <button className="btn solid full" onClick={() => setCopy(true)}>{tr('Copy habits')}</button>}>
     <div className={'game ranks profile ' + p.side}><Poster s={s} p={p} /></div>
     <div className="palstats"><p><Flame />{tr('Streak')} <b>{days(p.streak)}</b></p>{p.week && <WeekLine week={p.week} />}</div>
+    <OathPart s={s} p={p} />
     {p.habits.length ? <ul className="shown">{p.habits.map(h => <li key={h.name} style={{ ['--c' as string]: `var(--s-${h.color})` }}><span className="blob"><HabitIcon name={h.icon} size={36} /></span><div><b>{h.name}</b><small>{describe({ ...h, source: { kind: 'manual' } } as unknown as Habit)}</small>
       {h.days && <span className="strip" role="img" aria-label={tr('Done on {k} of the last 7 days', { k: h.days.filter(Boolean).length })}>{h.days.map((d, i) => <i key={i} className={d ? 'on' : d === null ? 'gap' : ''} />)}</span>}</div>{h.run > 0 && <span className="run"><Flame />{spell(h.run, h.weeks ? 'week' : 'day')}</span>}</li>)}</ul>
       : <p className="note">{tr('{name} shows no habits yet.', { name: p.name })}</p>}
@@ -122,9 +134,9 @@ function FriendSheet({ s, p, onClose }: { s: State; p: Friend; onClose: () => vo
 
 export function Friends({ s, go }: { s: State; go: Go }) {
   const user = useAccount().user?.id, b = useBoard(), f = useFriends(), from = useCarried('friend'), [enter, setEnter] = useState(false), [open, setOpen] = useState<'name' | 'find' | 'shows' | null>(null), [who, setWho] = useState<string | null>(null), [busy, setBusy] = useState(false)
-  const me = b.me?.name, seen = f.friends.find(p => p.name === who)
+  const me = b.me?.name, seen = f.friends.find(p => p.name === who), bonds = useBonds(), swears = f.friends.filter(p => bonds.asking.includes(p.name)), [pal, setPal] = useState('')
   useEffect(() => { if (user && me) loadFriends(user) }, [user, me])
-  const act = async (x: () => Promise<unknown>) => { setBusy(true); try { await x() } catch (e) { oops(e) } setBusy(false) }
+  const act = async (x: () => Promise<unknown>) => { setBusy(true); try { await x() } catch (e) { oops(e) } setBusy(false) }, met = (name: string) => offers() ? setPal(name) : told(name, 'friends')
   return <div className="friends">
     <header className="top"><Back onClick={way.back} /><div><h1>{tr('Friends')}</h1><p>{f.friends.length ? tr('{n} friend|{n} friends', { n: f.friends.length }) : tr('Keep going together')}</p></div>{me && <button className="btn solid" onClick={() => setOpen('find')}><Plus size={18} />{tr('Add@friend')}</button>}</header>
     {LAB ? <p className="callout">{tr('Friends are off in the test lab, so nothing from here can reach other players.')}</p>
@@ -132,8 +144,9 @@ export function Friends({ s, go }: { s: State; go: Go }) {
         {user ? <button className="btn solid" onClick={() => setOpen('name')}>{tr('Choose your name')}</button> : <button className="btn solid" onClick={() => setEnter(true)}>{tr('Sign in or create account')}</button>}</div>
       : <>
         {(f.error || b.error) && <div className="callout" role="alert"><p>{f.error || b.error}</p></div>}
-        {f.asking.length > 0 && <section><h2>{tr('Want to be friends')}</h2><ul className="pals">{f.asking.map(p => <li key={p.name}><div className="palrow"><Who p={p} /><button className="icon-btn" disabled={busy} aria-label={tr('Decline {name}', { name: p.name })} onClick={() => act(() => answerFriend(p.name, false))}><X size={20} /></button><button className="btn small solid" disabled={busy} aria-label={tr('Accept {name}', { name: p.name })} onClick={() => act(async () => { await answerFriend(p.name, true); told(p.name, 'friends') })}>{tr('Accept')}</button></div></li>)}</ul></section>}
-        {f.friends.length > 0 ? <ul className="pals">{f.friends.map(p => <li key={p.name}><button onClick={() => setWho(p.name)}><Who p={p}>{p.week && <WeekLine week={p.week} />}</Who><span className="run"><Flame />{days(p.streak)}</span></button></li>)}</ul>
+        {f.asking.length > 0 && <section><h2>{tr('Want to be friends')}</h2><ul className="pals">{f.asking.map(p => <li key={p.name}><div className="palrow"><Who p={p} /><button className="icon-btn" disabled={busy} aria-label={tr('Decline {name}', { name: p.name })} onClick={() => act(() => answerFriend(p.name, false))}><X size={20} /></button><button className="btn small solid" disabled={busy} aria-label={tr('Accept {name}', { name: p.name })} onClick={() => act(async () => { await answerFriend(p.name, true); met(p.name) })}>{tr('Accept')}</button></div></li>)}</ul><Before /></section>}
+        {swears.length > 0 && <section><h2>{tr('Want to share an oath')}</h2><ul className="pals">{swears.map(p => <li key={p.name}><button onClick={() => setWho(p.name)}><Who p={p} /><Joined at="30" size={34} /></button></li>)}</ul></section>}
+        {f.friends.length > 0 ? <ul className="pals">{f.friends.map(p => <li key={p.name}><button onClick={() => setWho(p.name)}><Who p={p}>{p.week && <WeekLine week={p.week} />}</Who><span className="run"><Flame />{days(p.streak)}</span></button><PalActs p={p} /></li>)}</ul>
           : f.at && !f.asking.length && <div className="empty art"><HabitIcon name="tab-friends" size={96} /><p>{tr('See how your friends are doing, and copy habits from each other.')}</p><button className="btn solid" onClick={() => setOpen('find')}><Plus size={17} />{tr('Add a friend')}</button></div>}
         {f.asked.length > 0 && <section><h2>{tr('Waiting for an answer')}</h2><ul className="plainlist">{f.asked.map(n => <li key={n}><span>{n}</span><button className="link" disabled={busy} aria-label={tr('Take back the question to {name}', { name: n })} onClick={() => act(() => dropFriend(n))}>{tr('Take back')}</button></li>)}</ul></section>}
         {f.at && <button className="btn full" onClick={() => setOpen('shows')}><Eye size={18} />{tr('What friends see')}</button>}
@@ -143,6 +156,7 @@ export function Friends({ s, go }: { s: State; go: Go }) {
     {open === 'name' && <NamePicker s={s} onClose={() => setOpen(null)} />}
     {open === 'find' && me && <Find me={me} onClose={() => setOpen(null)} />}
     {open === 'shows' && <Shows s={s} onClose={() => setOpen(null)} />}
+    {pal && <OathOffer s={s} name={pal} onClose={() => setPal('')} />}
     {seen && <FriendSheet s={s} p={seen} onClose={() => setWho(null)} />}
   </div>
 }

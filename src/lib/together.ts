@@ -11,7 +11,9 @@ export interface Week { day: DateKey; days: [number, number][] }
 /** A habit somebody shows their friends. days: the seven days up to `day`, 1 for kept. Without days it only says what the habit is. */
 export interface FriendHabit { name: string; icon: string; color: number; schedule: Schedule; target: number; unit?: string; timer?: boolean; day?: DateKey; days?: string; run?: number; weeks?: boolean; ends?: DateKey }
 
-export const weekOf = (s: State, today: DateKey): Week => ({ day: today, days: lastDays(7, today).map(d => { const all = deedsOn(s, d); return [all.filter(x => x.part >= 1).length, all.filter(x => x.part >= 1 || !x.free).length] }) })
+/** Nothing is asked of a day that is paused or planned as rest, or of a habit that is skipped: such a day reads as one without plans, which a shared oath counts as kept. A day a shield saved was missed. */
+const rests = (s: State, d: DateKey) => ['pause', 'rest'].includes(s.game.guards[d]?.k ?? '')
+export const weekOf = (s: State, today: DateKey): Week => ({ day: today, days: lastDays(7, today).map(d => { const all = deedsOn(s, d), off = rests(s, d); return [all.filter(x => x.part >= 1).length, all.filter(x => x.part >= 1 || !(x.free || off || 'skip' in x)).length] }) })
 /** Whether a habit is only ever ticked by hand. What the phone or a log ticked comes from health data, app use or food, and the privacy policy promises that nobody else learns of that. */
 export const byHand = (h: Habit) => h.source.kind === 'manual' && !h.past?.some(p => p.source.kind !== 'manual')
 export function showHabit(s: State, h: Habit, today: DateKey): FriendHabit {

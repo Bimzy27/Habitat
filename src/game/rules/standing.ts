@@ -13,6 +13,7 @@ import { lookOf } from './wardrobe'
 import { plateOf, readPlate } from './invite'
 import { readSigil, sigilOf } from './weekly'
 import { frameOf, readFrame } from './war'
+import { bondOf, readBond } from './bond'
 import type { Look, Slot } from './types'
 
 /** What other players see of a hero. Game facts only: no habit names, no food, no weight. */
@@ -37,9 +38,9 @@ export const sinceOf = (s: State, today: DateKey): DateKey => [s.game.start ?? t
 /** Before there were stances the way of fighting stood beside the name. The server still asks for one and older apps still show it, so everyone sends this. */
 const STYLE = 'heavy'
 export function standing(s: State, today: DateKey, now: number): Standing & { style: string } {
-  const g = bank(s.game, Math.max(now, s.game.at)).game, v = view(g, streaksOf(s), today), k = bestStreak(s, today), sigil = sigilOf(g), plate = plateOf(g), frame = frameOf(g)
+  const g = bank(s.game, Math.max(now, s.game.at)).game, v = view(g, streaksOf(s), today), k = bestStreak(s, today), sigil = sigilOf(g), plate = plateOf(g), frame = frameOf(g), bond = bondOf(g)
   // A day of grace: a habit that ticks itself is only seen the next time the app opens.
-  return { race: raceOf(g.race).id, style: STYLE, level: v.level, power: Math.min(MOST, v.power), wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: { ...lookOf(g), ...(sigil && { sigil }), ...(plate && { plate }), ...(frame && { frame: String(frame) }) }, book: g.deeds ?? 0, since: sinceOf(s, today) }
+  return { race: raceOf(g.race).id, style: STYLE, level: v.level, power: Math.min(MOST, v.power), wave: v.wave, streak: k.days, best: k.best, ends: midnight(addDays(k.ends, k.days ? 1 : 0)).toISOString(), worn: { ...lookOf(g), ...(sigil && { sigil }), ...(plate && { plate }), ...(frame && { frame: String(frame) }), ...(bond && { bond }) }, book: g.deeds ?? 0, since: sinceOf(s, today) }
 }
 
 /** The most Power the server takes (the check on `power`): a greater number would be refused, and with it everything else about him. */
@@ -57,6 +58,7 @@ export function readWorn(from: unknown): Look {
   const sigil = readSigil(x.sigil); if (sigil) worn.sigil = sigil
   const plate = readPlate(x.plate); if (plate) worn.plate = plate
   const frame = readFrame(x.frame); if (frame) worn.frame = frame
+  const bond = readBond(x.bond); if (bond) worn.bond = bond
   if (x.as === 'm' || x.as === 'f') worn.as = x.as
   return worn
 }

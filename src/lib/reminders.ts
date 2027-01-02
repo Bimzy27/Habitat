@@ -1,6 +1,7 @@
 import { LocalNotifications } from '@capacitor/local-notifications'
 import type { State } from './types'
 import { addDays, midnight, today } from './dates'
+import { battleCall, oneADay } from './battlecall'
 import { isAndroid, isPhone } from './native'
 import { isDone, isDue, isGuarded } from './streaks'
 import { ends, isRunning } from './timer'
@@ -26,7 +27,9 @@ export async function scheduleReminders(s: State) {
     }).filter(x => x.due)).map(({ due: _, ...x }) => x)
   // To the second, or the same timer would look like another one each time.
   ends(s, now).forEach(({ h, at }, i) => { if (at > now) list.push({ id: 90_000 + i, title: h.name, body: tr('Time is up. Well done!'), at: new Date(Math.round(at / 1000) * 1000) }) })
-  list.sort((a, b) => +a.at - +b.at).splice(60) // an iPhone keeps 64 at most, and drops the rest without a word
+  // Anything that is not about one habit counts as general, and of those one a day is enough.
+  const general = oneADay(battleCall(s, now)); list.sort((a, b) => +a.at - +b.at).splice(60 - general.length) // an iPhone keeps 64 at most, and drops the rest without a word
+  list.push(...general)
   // Asking for an exact time without being allowed to would open Android's settings in the middle of something. The editor asks instead.
   const exact = list.length > 0 && await ringsOnTime().catch(() => false), sig = JSON.stringify([list, exact])
   if (sig === last) return

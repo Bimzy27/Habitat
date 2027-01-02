@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { clearBonds, loadBonds } from './bonds'
 import { rpc } from './cloud'
 import { get } from './store'
 import { today } from './dates'
@@ -19,19 +20,19 @@ const subs = new Set<() => void>(), put = (p: Partial<Friends>) => { f = { ...f,
 export const useFriends = () => useSyncExternalStore(x => { subs.add(x); return () => subs.delete(x) }, () => f, () => f)
 
 const SAYS: Record<string, string> = { no_player: tr('Nobody has that name. Check how it is written.'), no_name: tr('Choose a player name first.'), too_many_friends: tr('That is as many friends as fit.'), sign_in: tr('Sign in first.') }
-const say = (e: unknown) => { const t = String((e as { message?: string })?.message ?? e); return new Error(Object.entries(SAYS).find(([k]) => t.includes(k))?.[1] ?? (/fetch|network|load failed|timeout/i.test(t) || !navigator.onLine ? tr('You are offline. Your friends come back when you are connected.') : tr('That did not work. Try again in a moment.'))) }
-const call = async (name: string, args: object = {}) => { try { return await rpc(name, args) } catch (e) { throw say(e) } }
+export const sayFriends = (e: unknown, more: Record<string, string> = {}) => { const t = String((e as { message?: string })?.message ?? e); return new Error(Object.entries({ ...SAYS, ...more }).find(([k]) => t.includes(k))?.[1] ?? (/fetch|network|load failed|timeout/i.test(t) || !navigator.onLine ? tr('You are offline. Your friends come back when you are connected.') : tr('That did not work. Try again in a moment.'))) }
+const call = async (name: string, args: object = {}) => { try { return await rpc(name, args) } catch (e) { throw sayFriends(e) } }
 const names = (x: unknown) => (Array.isArray(x) ? x : []).filter((n): n is string => typeof n === 'string' && /^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(n)), cards = (x: unknown) => (Array.isArray(x) ? x : []) as Record<string, unknown>[]
 
 export async function loadFriends(user: string) {
   if (f.user !== user) { f = none(); sent = '' }
-  const n = ++ask; put({ user, busy: true, error: '' })
+  const n = ++ask; put({ user, busy: true, error: '' }); loadBonds()
   try {
     const d = await call('friends') as Record<string, unknown> | null, t = today(); if (n !== ask) return
     put({ friends: cards(d?.friends).flatMap(c => { const p = readPlayer(c); return p ? [{ ...p, week: readWeek(c.week, t), habits: readHabits(c.habits, t) }] : [] }), asking: cards(d?.asking).map(readPlayer).filter(p => !!p), asked: names(d?.asked), blocked: names(d?.blocked), shares: d?.shares === true, at: Date.now(), busy: false })
   } catch (e) { if (n === ask) put({ busy: false, error: (e as Error).message }) }
 }
-export const clearFriends = () => { ask++; sent = ''; f = none(); subs.forEach(x => x()) }
+export const clearFriends = () => { ask++; clearBonds(); sent = ''; f = none(); subs.forEach(x => x()) }
 const then = async <T,>(p: Promise<T>) => { const r = await p; if (f.user) await loadFriends(f.user); return r }
 
 export const findPlayers = async (wanted: string) => cards(await call('find_players', { wanted })).map(readPlayer).filter(p => !!p)

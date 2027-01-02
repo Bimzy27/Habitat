@@ -26,6 +26,7 @@ import { isArm } from '../rules/stances'
 import { TUNING } from '../rules/tuning'
 import type { Game, ItemSlot, Kind } from '../rules/types'
 import { labNews } from '../../lib/news'
+import { BONDS, forgetBonds, settleBond } from '../rules/bond'
 import { forgetFriends } from '../rules/invite'
 import { ItemIcon, PixelButton, RARITY, tint } from './bits'
 import { forgetLast } from './Return'
@@ -91,6 +92,7 @@ function Hero({ s }: { s: State }) {
     <Part title="Artifact weapon">{ARTIFACTS.map(a => <div className="prow" key={a.id}>{[1, 12, 24, 35].map(n => <PixelButton key={n} main={g.artifact?.kind === a.id && v.artifact?.level === n} onClick={() => play(y => toArtifact(toWave(y, Math.max(y.run.wave, TUNING.opens.artifact)), d, a.id, n, Date.now(), true))}>{a.id} {n}</PixelButton>)}</div>)}
       <div className="prow"><PixelButton disabled={!g.artifact} onClick={() => play(y => toArtifact(y, d, y.artifact!.kind as 'axe', artifactLevel(y, d) + 1, Date.now(), false))}>One level more, empty tree</PixelButton><PixelButton onClick={() => play(y => ({ ...y, artifact: null }))}>Forget it</PixelButton></div></Part>
     <Part title="Weekly challenge"><div className="prow"><PixelButton onClick={() => play(y => toSigil(y, d))}>Win this week</PixelButton><PixelButton onClick={() => play(y => toSigil(y, d, true))}>All sigils</PixelButton></div></Part>
+    <Part title="Sign of a shared oath"><div className="prow">{BONDS.map(n => <PixelButton key={n} onClick={() => play(g => settleBond(g, n, Date.now())?.g ?? g)}>{n} days</PixelButton>)}<PixelButton onClick={() => play(forgetBonds)}>None</PixelButton></div></Part>
     <Part title="Invited friends"><div className="prow">{([[1, 3], [2, 7], [TUNING.invite.plate, 7], [TUNING.invite.friends, 30]] as const).map(([n, m]) => <PixelButton key={n} onClick={() => labNews(toFriends(n, m))}>{n} with {m} days</PixelButton>)}<PixelButton onClick={() => { labNews([]); play(forgetFriends) }}>None</PixelButton></div></Part>
     <Part title="Rivals"><div className="prow"><PixelButton onClick={() => play(y => toRival(y, d, 0))}>First rival</PixelButton><PixelButton onClick={() => play(y => toRival(y, d, y.rivals?.beat ?? 0, y.rivals?.wins ?? 0, true))}>Duel ready</PixelButton><PixelButton onClick={() => play(y => toRival(y, d, y.rivals?.beat ?? 0, 2, true))}>Third duel</PixelButton><PixelButton onClick={() => play(y => toRival(y, d, 6))}>All six</PixelButton></div></Part>
     <Part title="The Long March"><div className="prow"><PixelButton onClick={() => play(y => toCrafts(y, d, 20))}>20 steps</PixelButton><PixelButton onClick={() => play(y => toFort(y, d, y.march?.fort ?? 0, true))}>To the gates</PixelButton><PixelButton onClick={() => play(y => toFort(y, d, (y.march?.fort ?? 0) + 1))}>Next fortress</PixelButton><PixelButton onClick={() => play(y => toFort(y, d, 0))}>Start over</PixelButton></div></Part>

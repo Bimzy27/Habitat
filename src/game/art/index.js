@@ -40,10 +40,10 @@ const extent = f => {
   const d = g.getImageData(0, 0, w, h).data; let a = w, b = h, x1 = 0, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { if (x < a) a = x; if (x > x1) x1 = x; if (y < b) b = y; if (y > y1) y1 = y } c.width = c.height = 0
   return [a / k - L - AIR, b / k - T - AIR, (x1 + 1) / k - L + AIR, (y1 + 1) / k - T + AIR]
 }
-/** The shot that shows him whole and as large as there is room, whatever his size. His body fills about the same in every stance, and only what is longer than the picture makes him step back. floor: how far down he stands. beside: for where peoples are compared, as large as he is next to the others: the tallest fills the picture, and everybody is shown from equally far away. */
+/** The shot that shows him whole and as large as there is room, whatever his size. His body fills about the same in every stance, and only what is longer than the picture makes him step back. floor: how far down he stands. beside: for where peoples are compared, as large as he is next to the others: the tallest fills the picture, and everybody is shown from equally far away. In a narrow picture the end of a wide cape is left out then, never the weapon. */
 const whole = (f, z, cv, floor, beside) => {
-  const [l, t, r, b] = extent(f), q = Math.min(cv.height * (beside ? BESIDE / TALLEST : FILLS / z) / BODY, cv.width / (r - l), cv.height * floor / -t, cv.height / (b - t)), half = cv.width / q / 2, all = cv.height / q, over = Math.max(0, b - all * (1 - floor))
-  return [H / all, Math.min(Math.max(0, r - half), l + half), all * (.5 - floor) + over]
+  const [l, t, r, b] = extent(f), q = Math.min(cv.height * (beside ? BESIDE / TALLEST : FILLS / z) / BODY, beside ? 9 : cv.width / (r - l), cv.height * floor / -t, cv.height / (b - t)), half = cv.width / q / 2, all = cv.height / q, over = Math.max(0, b - all * (1 - floor))
+  return [H / all, beside ? Math.max(Math.min(0, l + half), r - half) : Math.min(Math.max(0, r - half), l + half), all * (.5 - floor) + over]
 }
 /** The hero standing still, once dress() is done. Returns the figure, so it can be animated with idle() and draw().
     shot: zoom and middle, in the units of the world. part: the same as it would be for a human, moved to where that is on him. Without either he is shown whole. beside: see whole(). */

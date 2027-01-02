@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 // @ts-ignore the art engine is plain JavaScript
 import { Duel } from './art/duel.js'
@@ -33,4 +33,11 @@ describe('who lives in a realm', () => {
     }
   })
   it('has a size, a sound and six paintings for everyone', () => { for (const k of new Set(lairs.flatMap(l => packs(l).flat()))) { expect(FOE).toHaveProperty(k); expect(CRY).toHaveProperty(k); if (!(k in (RIVALS as { dawn: object }).dawn)) for (let i = 0; i < 6; i++) expect(pieces).toHaveProperty(`${k}-${i}`) } })
+})
+
+it('has leg armor and boots painted for every figure of the six newest peoples', () => {
+  const T = JSON.parse(readFileSync('src/game/art/pieces.json', 'utf8')) as Record<string, object>, missing: string[] = []
+  const own = ['stone', 'mino', 'thorn', 'mouse', 'troll', 'hollow'].flatMap(n => [n, n + '2'])
+  for (const k of Object.keys(T).filter(k => /^(leg|fe)-[^+]+$/.test(k))) for (const n of own) if (!T[`${k}+${n}`] || !existsSync(`src/assets/pieces/${k}+${n}.webp`)) missing.push(`${k}+${n}`)
+  expect(missing).toEqual([])
 })

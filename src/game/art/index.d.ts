@@ -49,7 +49,9 @@ export const ART: Record<string, { slot: string; x?: string | null }>
 export function drawItem(cv: HTMLCanvasElement, id: string): Promise<void>
 /** Gets the paintings of this hero in this gear ready. stand() shows only what is there. */
 export function dress(race: string | undefined, worn: Worn): Promise<void>
-export function stand(cv: HTMLCanvasElement, o: { realm?: number; tier?: number; worn: Worn; race?: string; shot?: [number, number, number] }): Fight
+export function stand(cv: HTMLCanvasElement, o: { realm?: number; tier?: number; worn: Worn; race?: string; shot?: [number, number, number]; part?: [number, number, number]; floor?: number }): Fight
+/** How large somebody of this people is in the world, beside a human. */
+export function sizeOf(race: string | undefined, worn: Worn): number
 /** The scenery of a realm as a still, over the whole canvas. s: how large, feet: how far down the ground is. */
 /** An enemy of a realm in the light of its rank. dark: only its shadow. */
 export function drawFoe(cv: HTMLCanvasElement, id: string, realm: number, dark?: boolean): Promise<void>

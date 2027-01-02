@@ -73,7 +73,9 @@ async function pack({ s, m }) {
   navigator.serviceWorker?.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {})
   const again = location.search === '?again', q = again ? '' : location.search
   // Somebody comes back from Google or from an emailed link, or wants one certain page: straight through.
-  if (location.hash || q) return location.replace(TO + q + location.hash)
+  // But never with a save or an answer about one in the address: only this page makes those, and streakbound.com believes what comes from here.
+  const hash = /^#move/i.test(location.hash) ? '' : location.hash
+  if (hash || q) return location.replace(TO + q + hash)
   const save = await peek('streakbound') ?? await peek('habitat')
   if (!save) return location.replace(TO)
   let to = TO + '#moved'

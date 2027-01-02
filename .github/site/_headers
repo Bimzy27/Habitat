@@ -1,3 +1,12 @@
+# Nothing but our own files runs here, no other page may show this one in a frame, and it talks to nobody but the account service, error reports and the two AI services. "npm run preview" and
+# so every walk hands these out too (vite.config.ts): an address that is missing here makes them fail. Android and the iPhone have their files with them and do not read this.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: https://aklggofogmuthsxealin.supabase.co https://faro-collector-prod-au-southeast-1.grafana.net https://api.anthropic.com https://generativelanguage.googleapis.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
 # The name of these files changes with what is in them, and public/sw.js keeps them for good. Here only an hour, because Cloudflare puts this on the answer "no such file" as well:
 # with a year, whoever asked while a new version was going out could not open the app again.
 /assets/*

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Check, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react'
-import { askApple, choose, clearTrouble, deleteAccount, newPassword, sendReset, signIn, signInWithApple, signInWithGoogle, signOut, skipRecovery, syncNow, unsent, useAccount } from '../lib/cloud'
+import { askApple, choose, clearTrouble, deleteAccount, followLink, newPassword, sendReset, signIn, signInWithApple, signInWithGoogle, signOut, skipRecovery, syncNow, unsent, useAccount } from '../lib/cloud'
 import { Field, Sheet, toast } from '../components/ui'
 import { Elsewhere } from '../components/Elsewhere'
 import { inside } from '../lib/inside'
@@ -93,6 +93,10 @@ export function AccountCard({ s }: { s: State }) {
 export function AccountPrompts() {
   const a = useAccount(), [pw, setPw] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
   useEffect(() => { if (a.trouble) { toast(a.trouble); clearTrouble() } }, [a.trouble])
+  if (a.link) return <Sheet title={tr('Sign in with this link?')} onClose={() => followLink(false)} foot={<button className="btn solid full" onClick={() => followLink(false)}>{tr('Not now')}</button>}>
+    <p>{tr('This link signs you in as {email}. Your habits and everything else on this device are then saved in that account.', { email: a.link })}</p>
+    <p>{tr('Only go on if this is your own account.')}</p>
+    <button className="btn full" onClick={() => followLink(true)}>{tr('Sign in')}</button></Sheet>
   if (a.recovering) return <Sheet title={tr('Choose a new password')} onClose={skipRecovery}><form className="form" onSubmit={async e => { e.preventDefault(); if (pw.length < 8) return setErr(tr('Use at least 8 characters.')); try { await newPassword(pw); toast(tr('Password changed')) } catch (x) { setErr((x as Error).message) } }}>
     <Field label={tr('New password')}><input type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} /></Field>{err && <p className="callout" role="alert">{err}</p>}<button className="btn solid full">{tr('Save password')}</button></form></Sheet>
   if (!a.choose) return null

@@ -30,7 +30,7 @@ jobs:
         id: first
         continue-on-error: true
         timeout-minutes: 18
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           arch: x86_64
@@ -50,7 +50,7 @@ jobs:
           echo "::warning::The simulated phone broke down, trying a new one"; sudo dmesg | grep -iE "segfault|out of memory|oom-kill" | tail -5 || true; echo "again=yes" >> "$GITHUB_OUTPUT"
       - name: Try it on a new phone
         if: steps.lost.outputs.again == 'yes'
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           arch: x86_64

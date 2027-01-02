@@ -2,7 +2,7 @@
 import { REALMS } from './realms.js'
 import { ART } from './gear.js'
 import { figure, HEROES } from './heroes.js'
-import { foePieces, heroPieces, need } from './painted.js'
+import { foePieces, heroPieces, need, painting, wash } from './painted.js'
 import { Pal, traits } from './pets.js'
 import { Fight } from './fight.js'
 import { Show } from './show.js'
@@ -28,6 +28,16 @@ const drawFoe = async (cv, id, realm, dark) => {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, cv.width / 2, cv.height - 17 * k - GY * k); if (dark) g.filter = 'brightness(0) opacity(.55)'; g.imageSmoothingQuality = 'high'
   shared.g = g; shared.realm = realm; shared.t = .3; shared.creature(e, 0, 1, true); [shared.g, shared.realm] = was; g.filter = 'none'
 }
+/** The boss of a realm (0 to 6) as nothing but a shadow with its eyes alight, for one that is still to come. It stands on the lower edge and fills the canvas. */
+const drawShadow = async (cv, realm) => {
+  const n = `boss${realm}-4`; await need([n]); const b = painting(n); if (!b) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height, k = Math.min(W * .94 / b.width, H * .96 / b.height), w = b.width * k, h = b.height * k, x = (W - w) / 2, y = H - h, e = Math.max(1, W / 90)
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; for (const [c, dx, dy] of [[REALMS[realm].rim, e, -e], ['#0c0a1c', 0, 0]]) { const s = wash(b, 'source-in', c); g.globalAlpha = dx ? .7 : 1; g.drawImage(s, x + dx, y + dy, w, h); s.width = s.height = 0 } g.globalAlpha = 1
+  // Of the face only the eyes can be seen: two half moons under a brow that leans inwards.
+  const z = w / 370; g.fillStyle = ['#ffb02e', '#5ff0ff', '#5ff0ff', '#8cffcb', '#5ff0ff', '#ffd23c', '#ff9a2e'][realm]
+  EYES[realm].forEach(([X, Y], n) => { const d = n ? -1 : 1, r = 10 * z; g.save(); g.translate(x + X * z, y + Y * z); g.scale(d, 1); g.beginPath(); g.moveTo(-r, -r * .6); g.lineTo(r, r * .35); g.quadraticCurveTo(-r * .2, r * 1.1, -r, -r * .6); g.fill(); g.restore() })
+}
+/** Where the eyes of each boss are in its painting on guard, as if that were 370 wide. The last one is seen from the side. */
+const EYES = [[[125, 131], [160, 128]], [[112, 172], [167, 163]], [[145, 126], [185, 124]], [[146, 156], [180, 157]], [[114, 140], [153, 133]], [[138, 127], [169, 120]], [[62, 130]]]
 /** Gets everything ready to draw this hero in this gear. */
 const dress = (race, worn) => need(heroPieces(figure(race, worn), worn))
 /** How much larger than others somebody is in the world. On a page of his own nobody is small, so there it is taken back out. */
@@ -60,4 +70,4 @@ const backdrop = async (cv, realm, { s, feet }) => {
   for (const c of [...S.layers, ...S.floor]) over(c, -90, c.y, c.h); g.restore(); drop(S)
 }
 const palette = REALMS.map(r => ({ dark: r.body, panel: r.body2, rim: r.rim, hot: r.blade[2] }))
-export { ART, backdrop, Fight, Pal, traits, REEL, Show, dress, drawFoe, drawItem, palette, sizeOf, stand }
+export { ART, backdrop, Fight, Pal, traits, REEL, Show, dress, drawFoe, drawItem, drawShadow, palette, sizeOf, stand }

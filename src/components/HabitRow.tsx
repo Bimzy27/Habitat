@@ -54,7 +54,7 @@ export function HabitRow({ s, h: habit, d, plain, gives, first, go }: { s: State
   const sub = [first ? count ? tr('Tap here for each one') : tr('Tap here when done') : '', h.source.kind === 'app' ? mins > 0 ? tr('{n} min in {app}', { n: mins, app: h.source.appName }) : '' : isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? spell(k.current, k.unit) : ''].filter(Boolean)
   const taps = clock || (count ? hand && !done : !done || !isAuto(s, h, d))
   return (
-    <li className={'habit' + (done ? ' done' : first ? ' first' : '') + (taps ? ' taps' : '')} onClick={row} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
+    <li data-habit={h.id} className={'habit' + (done ? ' done' : first ? ' first' : '') + (taps ? ' taps' : '')} onClick={row} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
       <button ref={tick} className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={tap}>
         {(count || clock) && !done && <svg className="ring" viewBox="0 0 52 52" aria-hidden><circle cx="26" cy="26" r="24.5" pathLength="100" strokeDasharray={`${Math.min(100, (had / h.target) * 100)} 100`} /></svg>}
         <HabitIcon name={h.icon} size={36} />

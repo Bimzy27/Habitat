@@ -55,6 +55,8 @@ export function sizeOf(race: string | undefined, worn: Worn): number
 /** The scenery of a realm as a still, over the whole canvas. s: how large, feet: how far down the ground is. */
 /** An enemy of a realm in the light of its rank. dark: only its shadow. */
 export function drawFoe(cv: HTMLCanvasElement, id: string, realm: number, dark?: boolean): Promise<void>
+/** The boss of a realm (0 to 6) as a shadow, for one that is still to come. Resolves once it is drawn, filling the canvas. */
+export function drawShadow(cv: HTMLCanvasElement, realm: number): Promise<void>
 export function backdrop(cv: HTMLCanvasElement, realm: number, o: { s: number; feet: number }): Promise<void>
 export const palette: { dark: string; panel: string; rim: string; hot: string }[]
 /** One live fight with its own clock, see src/game/ui/live.ts for what it can be told. */

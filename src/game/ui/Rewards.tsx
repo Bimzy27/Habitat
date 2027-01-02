@@ -14,6 +14,7 @@ import { ITEM, RARITIES, RELICS } from '../rules/items'
 import { Coin, Count, Gem, ItemIcon, PixelButton, Portrait, Rank, RARITY, tint } from './bits'
 import { ItemSigns, RelicSigns } from './Signs'
 import { BOX } from './chest'
+import { Donning, dons } from './Donning'
 import { DROP, STEP, Trove } from './trove'
 import { TRADES } from '../rules/trades'
 import { TUNING } from '../rules/tuning'
@@ -40,7 +41,7 @@ function Relic({ s, id, size, i = 0, open }: { s: State; id: string; size: numbe
   const r = RELICS.find(x => x.id === id); if (!r) return null
   const n = relicLevel(s, id); return <li style={place('#7ff0c8', i)}><Prize id={`relic-${id}`} size={size} color={TEAL} level={2} /><strong>{r.name}</strong><RelicSigns r={r} n={n} open={open} kind /></li>
 }
-const Thing = ({ id, size, level, i = 0, by, on, open }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean; open?: boolean }) => <li style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong><ItemSigns item={ITEM[id]} n={itemLevel(ITEM[id], 0, level)} open={open} />{TEACHES[id] && <em className="teaches"><ItemIcon id={`spell-${TEACHES[id]}`} size={30} />{SPELL[TEACHES[id]].name}</em>}{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
+const Thing = ({ id, size, level, i = 0, by, on, open }: { id: string; size: number; level: number; i?: number; by?: number; on?: boolean; open?: boolean }) => <li data-item={id} style={place(RARITY[ITEM[id].rarity].color, i)}><Prize id={id} size={size} color={RARITY[ITEM[id].rarity].color} level={shine(id)} /><strong>{ITEM[id].name}</strong><ItemSigns item={ITEM[id]} n={itemLevel(ITEM[id], 0, level)} open={open} />{TEACHES[id] && <em className="teaches"><ItemIcon id={`spell-${TEACHES[id]}`} size={30} />{SPELL[TEACHES[id]].name}</em>}{on ? <em className="by">{tr('Worn')}</em> : by !== undefined && by > 0 && <em className="by">+{tr('{n} Power', { n: by })}</em>}</li>
 
 /** What each quality of find sounds like, from a plain one to a legend. */
 const CHIME = ['found-0', 'found-1', 'found-2', 'found-3', 'legend']
@@ -100,6 +101,9 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
 
   const before = Object.entries(s.game.loot).flatMap(([k, l]) => now.some(x => x.id === k) ? [] : l.items).filter(id => id in ITEM), top = Math.max(0, ...items.map(shine)), first = top > 0 && !before.some(id => shine(id) >= top) ? RARITIES[top + 1] : null
   const put = (g: State['game']) => many ? wearBest(g, today()) : items.reduce((x, id) => wear(x, id), g), key = (g: State['game']) => JSON.stringify(Object.entries(g.worn).sort()), on = key(put(s.game)) === key(s.game), wears = (id: string) => Object.values(s.game.worn).includes(id)
+  // What is put on here flies onto him, large. It is saved first, so leaving early loses nothing.
+  const [fresh, setFresh] = useState<{ ids: string[]; from: (DOMRect | undefined)[]; was: State['game']['worn'] } | null>(null), arm = STANCES.find(x => items.some(i => ITEM[i].slot === x.arm))?.id
+  const don = () => { const was = s.game.worn, next = put(s.game).worn, ids = [...new Set(items)].filter(id => Object.values(next).includes(id) && !Object.values(was).includes(id)).slice(0, 4); if (!dons() || !ids.length) return equip(put); setFresh({ ids, was, from: ids.map(id => show.current?.querySelector(`[data-item="${id}"] .prize`)?.getBoundingClientRect()) }); play(put) }
   const score = trying(s.game, today()), power = opened ? score(s.game.worn) : 0, gain = (id: string) => many ? undefined : score(wear(s.game, id).worn) - power, gold = now.reduce((a, x) => a + (s.game.loot[x.id]?.gold ?? 0), 0), gems = now.reduce((a, x) => a + (s.game.loot[x.id]?.gems ?? 0), 0), goods = matsIn(now.flatMap(x => s.game.loot[x.id] ?? []))
   const card = (f: Find, size: number, i: number) => 'item' in f ? <Thing key={f.item + i} id={f.item} level={level} i={i} by={gain(f.item)} on={!many && wears(f.item)} size={size} open={phase === 'done'} /> : 'relic' in f ? <Relic key={f.relic} s={s} id={f.relic} i={i} size={size} open={phase === 'done'} /> : 'gems' in f ? <Gems key="gems" n={f.gems} size={size} i={i} /> : <Goods key="gold" mats={f.mats} size={size} i={i} />
   const title = many ? tr('{n} chest opened|{n} chests opened', { n: turn.n }) : r.grade === 'boss' ? tr('{foe} falls', { foe: r.title }) : r.title, size = finds.length > 4 ? 60 : finds.length > 1 ? 76 : 120
@@ -115,17 +119,18 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
       </div>
       <div className="nook" ref={nook}>{phase === 'wait' && turn.i === 0 && <b>{hasMouse() ? tr('Click to open') : tr('Tap to open')}</b>}{one && stars.length > 1 && <span className="togo" aria-hidden>{stars.map((_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</span>}</div>
       {phase === 'done' && <footer>
-        {items.length > 0 && <div className="wearer"><Portrait worn={{ ...s.game.worn, as: s.game.as }} stance={STANCES.find(x => items.some(i => ITEM[i].slot === x.arm))?.id} race={s.game.race} realm={realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={on ? turn.i + 1 : 0} /><div><p>{tx('Power {n}', { n: <Count key="n" to={power} bump /> })}</p><Rank worn={s.game.worn} title={s.game.title} /></div></div>}
+        {items.length > 0 && <div className="wearer"><Portrait worn={{ ...s.game.worn, as: s.game.as }} stance={arm} race={s.game.race} realm={realm} tier={v.tier} motion={s.settings.motion} label={tr('Your hero in current gear')} cheer={on ? turn.i + 1 : 0} /><div><p>{tx('Power {n}', { n: <Count key="n" to={power} bump /> })}</p><Rank worn={s.game.worn} title={s.game.title} /></div></div>}
         {gold > 0 && <p className="gold"><Coin size={20} /><span>{tx('+{n} gold', { n: <Count key={turn.i} from={0} to={coins(gold)} show={inPurse} /> })}</span></p>}
         {!('gems' in finds[0]) && gems > 0 && <p className="gold ruby"><Gem size={20} /><span>{tr('+{n} gem|+{n} gems', { n: gems })}</span></p>}
         {!('gold' in finds[0]) && goods.length > 0 && <p className="haul">{goods.map(({ t, n }) => <span key={t.id}><ItemIcon id={t.icon} size={24} />+{short(n)} {t.stuff}</span>)}</p>}
         <div className="prow">
-          {items.length > 0 && !on && <PixelButton main={!more} onClick={() => equip(put)}>{many ? tr('Wear strongest') : items.length > 2 ? tr('Wear all') : items.length > 1 ? tr('Wear both') : tr('Wear it')}</PixelButton>}
+          {items.length > 0 && !on && <PixelButton main={!more} onClick={don}>{many ? tr('Wear strongest') : items.length > 2 ? tr('Wear all') : items.length > 1 ? tr('Wear both') : tr('Wear it')}</PixelButton>}
           {(more > 0 || on || !items.length) && <PixelButton main onClick={() => more ? next() : onClose()}>{more ? tr('Open next ({n})', { n: more }) : tr('Done')}</PixelButton>}
           {more > 1 && <PixelButton onClick={() => next(more)}>{tr('Open all')}</PixelButton>}
           {!more && !on && items.length > 0 && <PixelButton onClick={onClose}>{tr('Keep in bag')}</PixelButton>}
         </div>
       </footer>}
+      {fresh && <Donning s={s} items={fresh.ids} from={fresh.from} was={{ ...fresh.was, as: s.game.as }} now={{ ...s.game.worn, as: s.game.as }} stance={arm} realm={realm} tier={v.tier} onEnd={() => setFresh(null)} />}
     </div>
   </dialog>
 }

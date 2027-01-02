@@ -1,6 +1,6 @@
 import { TAU, GY, TOP, ZOOM, $r, mix, clamp, hash, EASE } from './util.js'
 import { oval, poly } from './brush.js'
-import { FOE } from './figure.js'
+import { FOE, midOf } from './figure.js'
 import { need, picture } from './painted.js'
 import { GLOW } from './gear.js'
 import T from './pieces.json'
@@ -111,7 +111,7 @@ export function artifactStep(f, dt) {
 export function artifactSwing(f, arc) { if (of(f) === 'axe') show(f, 'fan', arc.x, arc.y, .36, { ...arc, k: 'aw', id: 'fan', t: 0, life: .36 }) }
 /** One of his own blows has landed. After enough of them the weapon speaks. */
 export function artifactHit(f, e, crit) {
-  const k = of(f), a = f.aw; if (!k || !a || f.calm) return; const x = e.x, y = GY - e.z - FOE[e.k].h * e.s; a.up = Math.min(1, a.up + (crit ? .3 : .1))
+  const k = of(f), a = f.aw; if (!k || !a || f.calm) return; const x = e.x, y = GY - e.z - Math.min(84, midOf(e)); a.up = Math.min(1, a.up + (crit ? .3 : .1))
   if (a.rest <= 0 || crit) { a.rest = .16; if (k === 'axe') { show(f, 'gash', x, y, .3, { rot: $r(-.9, -.3), s: crit ? 1.35 : 1 }); show(f, 'geyser', x, GY + 2, .55, { s: crit ? 1.25 : .8 }) } else show(f, k === 'bow' ? 'moons' : 'swallow', x, y, k === 'bow' ? .42 : .5, { s: crit ? 1.35 : 1 }) }
   if (crit && k === 'axe' && has(f, 'axe-0-4') && !a.ghost) { a.ghost = 1; later(f, .2, () => { a.ghost = 0; show(f, 'ghost', f.hx + f.c.ox + 20, GY - 46, .42, { w: f.gear.weapon }); later(f, .16, () => { if (e.hp > 0) { f.ring('slam'); f.hurt(e, 1.6, { proc: 1, push: 120 }) } }) }) } // Second Argument
   if (k === 'bow' && e.hp <= 0 && has(f, 'bow-0-2')) { const next = f.E.find(o => o.hp > 0 && o.x > e.x && o.x < f.W + 40); if (next) f.shots.push({ k: 'arrow', x: e.x + 12, y: GY - 42, vx: 900, vy: 0, a: 0, t: 0, life: .7, d: 1.4, proc: 1, h: new Set([e]) }) } // Long Goodbye

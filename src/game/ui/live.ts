@@ -4,6 +4,7 @@ import type { Procs } from '../rules/procs'
 import type { Sheet } from '../rules/stats'
 import type { StanceId } from '../rules/stances'
 import type { Kind, Slot } from '../rules/types'
+import type { Wound } from './link'
 import { spoken } from '../../lib/words'
 import { labelled } from '../../lib/lab'
 import { fought } from '../../lib/sound'
@@ -12,11 +13,13 @@ import { fault } from '../../lib/faults'
 /** One of the three stances: what he wears and holds in it, how strong that is, and the spells its weapons taught him. procs: what his talents set loose in it. */
 export interface Arms { gear: Partial<Record<Slot, string>>; sheet: Sheet; spells: { id: string; name: string; stars: number; el?: string }[]; procs?: Procs }
 export interface Look { realm: number; tier: number; might: number; moves: string[]; kits: Record<StanceId, Arms>; race?: string; skills?: { id: string; name: string }[]; /** How far the kinds that live here have come in the bestiary. */ ranks?: Record<string, number>; /** Great talents of the artifact weapon that show in the fight. */ boon?: string[]; pet?: { id: string; level: number } | null; /** In a duel: somebody like him in place of the boss. */ champ?: { race: string; gear: Partial<Record<Slot, string>> } }
-export interface Size { w: number; h: number; d: number }
-export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean, weak?: StanceId]
-export type Moment = ['cast', Kind, string] | ['shout', string] | ['levelup', text: string, brings?: string] | ['surge', number] | ['fell', string]
+/** top: how far down the readouts of the page reach, so that words in the picture stay below them. */
+export interface Size { w: number; h: number; d: number; top?: number }
+export type Wave = [wave: number, part: number, boss: boolean, lost?: boolean, weak?: StanceId, foe?: string]
+/** What they look like is in art/moments.js. */
+export type Moment = ['cast', Kind, string, { first?: boolean; wound?: Wound }?] | ['wound', Wound] | ['worn'] | ['shout', string] | ['levelup', text: string, brings?: string] | ['surge', number] | ['fell', string]
 /** begin: the damage of each blow, as it is shown, and whether it is the hardest. skip: straight to the end. bring: spoils that habits have earned, for the next ones to fall. */
-export type Act = ['begin', { text: string; top: boolean }[]] | ['skip'] | ['bring', { k: string; id: string; n: number; name: string }[]]
+export type Act = ['begin', { text: string; top: boolean }[]] | ['skip'] | ['calmly'] | ['bring', { k: string; id: string; n: number; name: string }[]]
 export interface Opening { look: Look; size: Size; wave: Wave; still: boolean; /** The fight at the end of a dungeon (art/duel.js), which waits for act('begin'). */ duel?: boolean }
 /** What a screen can tell a running fight. It never answers, so it does not matter where it runs. */
 export interface Live { look(l: Look): void; wave(...w: Wave): void; /** The coins he has now, and how many come in a second. fresh: he has seen them already, so no foe carries them. 'paid' is what the fight answers. */ gold(coins: number, rate: number, fresh: boolean): void; moment(...m: Moment): void; act(...a: Act): void; resize(s: Size): void; see(on: boolean): void; stop(): void }
@@ -55,10 +58,10 @@ const verbs = ['look', 'wave', 'gold', 'moment', 'act', 'resize', 'see'] as cons
 
 /**
  * Starts a fight inside this box and calls on() with its first picture. It runs beside the page where the browser allows it. If that ever fails,
- * it starts again on the page itself, and what it was told last still holds. hear: what a duel has to say, 'blow 3' or 'over', and from any other fight how many coins he has once some have landed in the purse.
+ * it starts again on the page itself, and what it was told last still holds. hear: what it has to say and about what: 'duel' ('blow 3' or 'over'), 'paid' (how many coins he has once some have landed in the purse), 'scene' (the camera is 'near', on a 'wound', or back: '') and 'wounded' (how many pieces the boss has left, as the blow lands).
  */
-export function start(box: HTMLElement, o: Opening, on: () => void, hear?: (what: string) => void): Live {
-  const say: typeof told = (what, text, at) => what === 'duel' || what === 'paid' ? hear?.(text ?? '') : told(what, text, at)
+export function start(box: HTMLElement, o: Opening, on: () => void, hear?: (text: string, what: string) => void): Live {
+  const say: typeof told = (what, text, at) => what === 'duel' || what === 'paid' || what === 'scene' || what === 'wounded' ? hear?.(text ?? '', what) : told(what, text, at)
   const id = ++count, now = { ...o }; let seen = true; let cv: HTMLCanvasElement, old: HTMLCanvasElement | undefined, tell: (say: string, a: unknown[]) => void = () => {}, over = false
   const canvas = () => { old = cv; if (old) old.style.cssText = 'position: absolute; inset: 0' /* its last picture stays until the new one is there */; cv = document.createElement('canvas'); box.append(cv) }, shown = () => { if (!over) { cv.dataset.on = ''; if (old) setTimeout(() => old?.remove(), 300); on() } }
   const here = () => { canvas(); loadArt().then((art: Art) => { if (over) return; const show = new art.Show(cv, { ...now, started: shown, told: say }) as unknown as Record<string, (...a: unknown[]) => void>; tell = (say, a) => show[say](...a); if (!seen) tell('see', [false]); if (!now.still && !painter) hire(port => art.REEL.hire(port)) }).catch(e => { console.warn('The fight could not start', e); fault('fight', e) }) }

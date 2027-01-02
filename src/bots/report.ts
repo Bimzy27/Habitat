@@ -3,6 +3,7 @@ import { hangs, TOPIC, TOPICS } from '../game/rules/workshop'
 import type { DateKey, State } from '../lib/types'
 import { addDays, keyOf, range } from '../lib/dates'
 import { isDone, isDue, streakOf } from '../lib/streaks'
+import { isGoal } from '../lib/rhythm'
 import type { DayLine } from '../game/rules/dayline'
 import { effortOf, view } from '../game/rules/game'
 import { deedsOn } from '../game/rules/signals'
@@ -35,11 +36,11 @@ export interface Check { state: 'ok' | 'look' | 'early'; name: string; says: str
 
 const num = (n: number) => n < 1e5 ? Math.round(n).toLocaleString('en') : new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n), pct = (n: number) => `${Math.round(n * 100)}%`, times = (n: number) => `${n >= 10 ? num(n) : n.toFixed(1)}x`
 const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / (l.length || 1), rank = (n: number) => T.ranks[n]?.[0] ?? '?'
-/** The share of planned habits that got done, up to yesterday. Weekly goals count by finished week. */
+/** The share of planned habits that got done, up to yesterday. Goals of so many times count by finished week or month. */
 export function keptOf({ s }: Pick<Played, 's'>, today: DateKey): number {
   if (!s.game.start) return 0; let due = 0, done = 0
   for (const h of s.habits) {
-    if (h.schedule.type === 'weekly') { const n = Math.floor(range(s.game.start, addDays(today, -1)).length / 7) * h.schedule.times; due += n; done += Math.min(n, range(s.game.start, addDays(today, -1)).filter(d => isDone(s, h, d)).length) }
+    if (isGoal(h.schedule)) { const n = Math.floor(range(s.game.start, addDays(today, -1)).length / (h.schedule.type === 'weekly' ? 7 : 30)) * h.schedule.times; due += n; done += Math.min(n, range(s.game.start, addDays(today, -1)).filter(d => isDone(s, h, d)).length) }
     else for (const d of range(s.game.start, addDays(today, -1))) if (isDue(h, d)) { due++; if (isDone(s, h, d)) done++ }
   }
   return due ? done / due : 0
@@ -64,6 +65,7 @@ export function checks(all: Played[], today: DateKey, seen = all): Check[] {
   pair('Doing nothing gets you little', 'idle', 'perfect', (x, y, n) => [x.wave / y.wave < .3, `On day ${n}, ${by.idle.bot.name} is at wave ${num(x.wave)} without a single habit, ${pct(x.wave / y.wave)} of the best. Wanted: under 30%.`])
   pair('The number of habits does not decide', 'one', 'eight', (x, y, n) => [x.level / y.level > .7 && x.level / y.level < 1.3, `On day ${n}, one habit gives level ${x.level} and eight give level ${y.level}. Wanted: within 30%.`])
   pair('A weekly goal is worth keeping', 'gym-only', 'half', (x, y, n) => [x.level >= y.level * .7, `On day ${n}, three gym visits a week (all kept) give level ${x.level}. Half of five habits gives level ${y.level}. Wanted: at least 70% of that.`])
+  pair('Rarer habits and leaving something out count too', 'rhythms', 'one', (x, y, n) => [x.level >= y.level * .7 && x.level <= y.level * 1.3, `On day ${n}, no cigarettes, every third day and four times a month give level ${x.level}. One daily habit gives level ${y.level}. Wanted: within 30%.`])
   pair('Setting out again pays, but is not a must', 'perfect-climber', 'perfect', (x, y, n) => [x.wave / y.wave >= (n < 30 ? 1 : 1.05) && x.wave / y.wave <= 1.4, `On day ${n}, with the same habits, setting out again gets ${pct(x.wave / y.wave)} as far (wave ${num(x.wave)} against ${num(y.wave)}) with ${times(x.power / y.power)} the power. Wanted: 105 to 140% of the way, so it pays but nobody has to.`], [60, 45, 30, 21, 14])
   pair('Upgrades matter, but not too much', 'casual-gear', 'steady', (x, y, n) => [x.wave / y.wave > .38, `On day ${n}, wearing the best without any upgrades, and never setting out again, reaches wave ${num(x.wave)} against ${num(y.wave)}: ${pct(x.wave / y.wave)}. Wanted: over 38%.`])
 

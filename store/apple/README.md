@@ -22,7 +22,7 @@ These answers lead to 13+ by [Apple's table](https://developer.apple.com/help/ap
 | Cartoon or fantasy violence | Frequent | the fight never stops |
 | Contests | Frequent | leaderboard, weekly challenge, raid |
 | Health or wellness topics | Yes | calories, weight and training, for whoever wants them |
-| User-generated content | Yes | player and clan names, and habits shown to friends |
+| User-generated content | Yes | player and clan names (public clans are listed by name), and habits shown to friends |
 | Social media, messaging and chat | No | there is no feed and nobody can write to anybody |
 | Loot boxes | No | chests are only earned, never sold |
 | Gambling, simulated gambling | No | |
@@ -53,6 +53,6 @@ Nothing is used for tracking. The same list stands in `ios/App/App/PrivacyInfo.x
 >
 > An account is only needed to use a second device and for the leaderboard, friends and clans. Sign in with Apple and with Google are both offered. The account is deleted in Settings, under Account.
 >
-> Player names and clan names are checked against a list of barred words. Players can be reported from their profile, and friends can be blocked.
+> Player names and clan names are checked against a list of barred words. Players can be reported from their profile and clans from their own page, also those in the list of public clans. Any player can be hidden and friends can be blocked, and a clan you reported is no longer shown to you.
 >
 > Nothing is sold. Chests, gems and tokens are only earned by keeping habits.

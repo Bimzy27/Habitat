@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blankGame, roll } from './game'
 import { gather, powerOf } from './layers'
 import { FIRST, LISTS, missing, OPENS, PARTS, readFlag, saysFlag, TRIMS } from './banner'
-import { type Past, FROM, frameOf, RANKS, rankAt, readFrame, readFront, readRanked, readReplay, settleWar, warChests, weekFor } from './war'
+import { type Past, FROM, frameOf, RANKS, goalChests, rankAt, readFrame, readFront, readRanked, readReplay, settleGoal, settleWar, warChests, weekFor } from './war'
 import { TUNING as T } from './tuning'
 import type { Game } from './types'
 import { addDays } from '../../lib/dates'
@@ -39,6 +39,13 @@ describe('What battles bring', () => {
     expect(frameOf(last(W.faithful, 5).g)).toBe(5); expect(frameOf(hero())).toBe(0)
   })
   it('never Power', () => { const g = hero(3), after = settleWar(g, past(8, { rank: 5, end: 5 }), NOW)!.g, p = (x: Game) => powerOf(gather(x, MON)).power; expect(p(after)).toBe(p(g)) })
+})
+describe('The goal of a clan', () => {
+  it('brings one chest a week, less than a battle does, and never Power', () => {
+    const g = hero(3), a = settleGoal(g, [MON, MON], NOW)!; expect(goalChests(a)).toHaveLength(1); expect(settleGoal(a, [MON], NOW)).toBeNull(); expect(settleGoal(a, [], NOW)).toBeNull(); expect(warChests(a)).toEqual([])
+    const l = roll(goalChests(a)[0], a, NOW), w = settleWar(g, past(1, { won: false }), NOW)!.g, b = roll(warChests(w)[0], w, NOW); expect(l.items).toEqual([]); expect(l.gems ?? 0).toBe(0); expect(l.gold!).toBeGreaterThan(0); expect(l.gold!).toBeLessThan(b.gold!)
+    expect(powerOf(gather(a, MON)).power).toBe(powerOf(gather(g, MON)).power)
+  })
 })
 describe('What comes from the server', () => {
   it('is not taken as it is', () => {

@@ -7,7 +7,7 @@ create table private.clan_asks (
   state text not null default 'waiting' check (state in ('waiting', 'declined')), gone boolean not null default false, at timestamptz not null default now(), primary key (clan, user_id)
 );
 create index clan_asks_user on private.clan_asks (user_id, at);
--- How many full days somebody in a clan had in a week (from Monday), taken from the week they share with their clans anyway. Kept for five weeks.
+-- How many full days somebody in a clan had in a week (from Monday), taken from the week they share with their clans anyway. Kept for about six weeks.
 create table private.clan_days (user_id uuid not null references private.players (user_id) on delete cascade, week date not null, days smallint not null check (days between 0 and 7), primary key (user_id, week));
 create table private.clan_goals (clan uuid not null references private.clans (id) on delete cascade, week date not null, reached_at timestamptz not null default now(), primary key (clan, week));
 alter table private.clan_asks enable row level security; alter table private.clan_days enable row level security; alter table private.clan_goals enable row level security;

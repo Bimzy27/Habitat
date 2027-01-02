@@ -159,7 +159,7 @@ const whole = async () => { const r = await page.evaluate(() => { const e = docu
 /** Opens a feature of the game from its tile, takes a picture and goes back. */
 /** The tile a page of the game is behind, where several share one. */
 const DOOR = { Wardrobe: 'Gear', Trainer: 'Training', Workshop: 'Training', 'Oath Weapon': 'Weapon forge', 'Artifact weapon': 'Weapon forge', 'Weekly challenge': 'The Week', Rivals: 'The Week', Bestiary: 'Book of Deeds', Relics: 'Book of Deeds', 'Item sets': 'Book of Deeds' }
-const visit = async name => { await page.locator('.gtiles').getByRole('button', { name: new RegExp('^' + (DOOR[name] ?? name)) }).click(); await page.locator('.page').waitFor(); if (DOOR[name]) await page.locator('.part-tabs').getByRole('tab', { name }).click() }
+const visit = async name => { await page.locator('.gtiles').getByRole('button', { name: new RegExp('^' + (DOOR[name] ?? name)) }).click(); await page.locator('.page').waitFor(); if (!DOOR[name]) return; const t = page.locator('.part-tabs').getByRole('tab', { name }); if (await t.getAttribute('aria-selected') === 'true') return; await pause(700); await close() /* what the first tab explains by itself */; await t.click() }
 const feature = async (name, then) => { await visit(name); await pause(700); await then?.(); await button('Back').click(); await page.locator('.camp').waitFor() }, features = async (list, as = 'game') => { for (const t of list) await feature(t, () => look(`${as}-${t.toLowerCase()}`, true)) }
 /** Taps something that explains itself, takes a picture and closes it again. */
 /** The same three habits as settle(), found by where they are. */

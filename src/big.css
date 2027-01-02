@@ -32,6 +32,7 @@ html[data-big] {
   .versus > .hint .warflag { display: none; } .versus > .hint { display: block; } .versus > .hint.maw { text-align: right; }
   .element li { flex-wrap: wrap; } .element .wide { flex: 1 0 calc(100% - 62px); } .element li > .pbtn, .element li > em { margin-left: auto; }
   .beasts li { grid-template-columns: minmax(0, 1fr); } .beast { min-height: 190px; } .beast canvas { width: 190px; left: calc(50% - 95px); } .hunt header { flex-wrap: wrap; } .beasts .to { flex-wrap: wrap; }
+  .heroname input:not([type='checkbox']) { font-size: 1rem; padding-inline: 6px; }
   .newfolk { grid-template-columns: repeat(2, minmax(0, 1fr)); } .folk { grid-template-columns: minmax(0, 1fr); } .folk button { display: flex; justify-content: flex-start; align-items: center; gap: 12px; padding-left: 12px; }
   .keep-list .pick > img { width: 38px; height: 38px; } .keep-list .pick b { font-size: calc(1.25rem / var(--big)); }
   .panel.work { position: static; } .work header, .work .below, .work .now, .work li button { flex-wrap: wrap; } .work header > div, .work li span, .work .now > span { flex: 1 1 60%; } .works > button > b { font-size: calc(.875rem / var(--big)); }

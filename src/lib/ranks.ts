@@ -28,8 +28,7 @@ const SAYS: Record<string, string> = {
 const say = (e: unknown, more: Record<string, string> = {}) => { const t = String((e as { message?: string })?.message ?? e); return new Error([...Object.entries(more), ...Object.entries(SAYS)].find(([k]) => t.includes(k))?.[1] ?? (/fetch|network|load failed|timeout/i.test(t) || !navigator.onLine ? tr('You are offline. The leaderboard comes back when you are connected.') : tr('The leaderboard did not answer. Try again in a moment.'))) }
 /** Asks the server. Trouble comes back in words for the player, with `more` for what only one page can run into. */
 export const call = async (name: string, args: object, more?: Record<string, string>) => { try { return await rpc(name, args) } catch (e) { throw say(e, more) } }
-export const nameOk = (n: string) => /^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(n)
-export const nameRule = SAYS.name_shape
+export const nameRule = SAYS.name_shape, nameTaken = SAYS.name_taken
 
 /** Loads the board for the signed-in player. A slow answer to an older question is dropped. */
 export async function loadBoard(user: string, p: { sort?: Sort; side?: Side | null } = {}) {

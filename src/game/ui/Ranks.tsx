@@ -5,6 +5,10 @@ import { loadFriends, useFriends } from '../../lib/friends'
 import { monday, weekSum } from '../rules/rivals'
 import { rankAmong } from '../rules/clan'
 import type { Game } from '../rules/types'
+import { nameOk, nearName } from '../rules/naming'
+import { calm, remember } from './news'
+import { play } from './useGame'
+import { askTurn } from '../../lib/turn'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { namesOf } from '../rules/oath'
 import { sigilName } from '../rules/weekly'
@@ -14,7 +18,7 @@ import { today } from '../../lib/dates'
 import { get } from '../../lib/store'
 import { LAB } from '../../lib/lab'
 import { useDayLine } from '../../lib/analytics'
-import { claimName, clearBoard, hide, loadBoard, nameOk, nameRule, nextSend, report, sendHero, sendNow, showMe, type Sort, unhideAll, useAccount, useBoard } from '../../lib/ranks'
+import { claimName, clearBoard, hide, loadBoard, nameRule, nameTaken, nextSend, report, sendHero, sendNow, showMe, type Sort, unhideAll, useAccount, useBoard } from '../../lib/ranks'
 import { openUrl, RULES } from '../../lib/links'
 import { Ask, Gives, Hint } from '../../components/Hint'
 import { Field, HabitIcon, Sheet, toast } from '../../components/ui'
@@ -39,22 +43,31 @@ export function Herald({ s }: { s: State }) {
   return null
 }
 
-/** Choosing a name. */
+/** Choosing a name. It begins with the one the hero was given while being made, which others see only from here on. Without an account it is changed on this device alone. */
 export function NamePicker({ s, onClose }: { s: State; onClose: () => void }) {
-  const user = useAccount().user?.id, me = useBoard().me, [name, setName] = useState(me?.name ?? ''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), side = raceOf(s.game.race).side, mine = standing(s, today(), Date.now())
+  const user = useAccount().user?.id, me = useBoard().me, [name, setName] = useState(me?.name ?? s.game.name ?? ''), [near, setNear] = useState<string[]>([]), had = !!me || (!user && !!s.game.name), [err, setErr] = useState(''), [busy, setBusy] = useState(false), side = raceOf(s.game.race).side, mine = standing(s, today(), Date.now())
   const save = async (e?: FormEvent) => {
-    e?.preventDefault(); const n = name.trim(); if (!nameOk(n)) return setErr(nameRule); if (!user) return
-    setBusy(true); setErr(''); try { await claimName(user, n, standing(get(), today(), Date.now())); toast(me ? tr('Name changed') : tr('You are on the leaderboard')); onClose() } catch (x) { setErr((x as Error).message); setBusy(false) }
+    e?.preventDefault(); const n = name.trim(); if (!nameOk(n)) return setErr(nameRule); const keep = () => play(g => ({ ...g, name: n }))
+    if (!user) { keep(); if (had) toast(tr('Name changed')); return onClose() }
+    setBusy(true); setErr(''); setNear([]); try { await claimName(user, n, standing(get(), today(), Date.now())); keep(); toast(me ? tr('Name changed') : tr('You are on the leaderboard')); onClose() } catch (x) { const why = (x as Error).message; setErr(why); if (why === nameTaken) setNear(nearName(n)); setBusy(false) }
   }
-  return <Sheet title={me ? tr('Change your name') : tr('Choose your name')} onClose={onClose} foot={<button className="btn solid full" disabled={busy || !name.trim()} onClick={() => save()}>{busy ? tr('One moment…') : me ? tr('Save name') : tr('Join the leaderboard')}</button>}>
+  return <Sheet title={had ? tr('Change your name') : tr('Choose your name')} onClose={onClose} foot={<button className="btn solid full" disabled={busy || !name.trim()} onClick={() => save()}>{busy ? tr('One moment…') : me || !user ? tr('Save name') : tr('Join the leaderboard')}</button>}>
     <form className="form ranks" onSubmit={save}>
       <Nameplate p={{ ...mine, name: name.trim() || tr('Your name'), side, renown: renownOf(mine.power, mine.streak), place: me?.place ?? null, joined: '', me: true }} />
-      <Field label={tr('Username')} hint={nameRule}><input value={name} maxLength={16} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} onChange={e => { setName(e.target.value); setErr('') }} /></Field>
+      <Field label={tr('Username')} hint={nameRule}><input value={name} maxLength={16} autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} onChange={e => { setName(e.target.value); setErr(''); setNear([]) }} /></Field>
       {err && <p className="callout" role="alert">{err}</p>}
-      {!me && <p className="note">{tr('Everyone who is signed in can see your name, side, hero, gear, power, how long your streak is and how full your Book of Deeds is. Your email, your food and your weight stay private, and so do your habits unless you show some to friends. You can hide yourself at any time.')}</p>}
-      <p className="note">{tx('Pick a name that is fine for everyone. By joining you agree to the {rules}.', { rules: <button key="rules" type="button" className="link" onClick={() => openUrl(RULES)}>{tr('player rules')}</button> })}</p>
+      {near.length > 0 && <div className="chips near">{near.map(n => <button key={n} type="button" onClick={() => { setName(n); setErr(''); setNear([]) }}>{n}</button>)}</div>}
+      {user && !me && <p className="note">{tr('Everyone who is signed in can see your name, side, hero, gear, power, how long your streak is and how full your Book of Deeds is. Your email, your food and your weight stay private, and so do your habits unless you show some to friends. You can hide yourself at any time.')}</p>}
+      {user && <p className="note">{tx('Pick a name that is fine for everyone. By joining you agree to the {rules}.', { rules: <button key="rules" type="button" className="link" onClick={() => openUrl(RULES)}>{tr('player rules')}</button> })}</p>}
     </form>
   </Sheet>
+}
+
+/** Right after making an account, once: the name of the hero is there to take along or to change. Closing it is a fine answer too, then nobody sees them. */
+export function NameCall({ s }: { s: State }) {
+  const a = useAccount(), b = useBoard(), [open, setOpen] = useState(false), due = !LAB && !!a.user && !a.choose && b.user === a.user.id && !!b.at && !b.me && !!s.game.race && !!s.game.name && !s.game.ledger['name-told'] && !calm()
+  useEffect(() => { if (!due || open) return; return askTurn('name', () => { setOpen(true); remember(g => ({ ...g, ledger: { ...g.ledger, 'name-told': { at: Date.now() } } })) }, 900) }, [due, open])
+  return open ? <NamePicker s={s} onClose={() => setOpen(false)} /> : null
 }
 
 /** The hero between the banners of his side, with his name and what he is. On a profile and on the page about oneself. */

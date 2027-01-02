@@ -160,6 +160,7 @@ export interface Game {
   rules?: number // which rules dressed him last
   title?: number // the highest title an outfit has given him (TUNING.ranks). The strongest outfit is not always the rarest, and nothing earned is taken away
   race?: string // who he is, chosen once when the hero is created. Without it the app asks before anything else
+  name?: string // what the player calls the hero, chosen while making it (naming.ts). Only theirs to see: others see the one on the leaderboard
   as?: As // man or woman. Without it, whichever the people began with (bornAs in races.ts)
   remade?: number // how often he became someone else, each time for a streak pause
   reset?: number // when everything was wiped to start over. Tells records from before apart from the new hero, on every device

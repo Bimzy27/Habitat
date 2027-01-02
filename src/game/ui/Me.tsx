@@ -28,27 +28,27 @@ import { num, pct, tr } from '../../lib/words'
 import './me.css'
 
 type Props = { s: State; g: Game; v: View; go: Go }
-/** Who he is right now, in the shape the leaderboard shows. Place and name come from there, the rest is read here, so it is never a minute old. */
-export function useMe(s: State, v: View): { p: Player; named: boolean; known: boolean } {
+/** Who he is right now, in the shape the leaderboard shows. Place and name come from there, the rest is read here, so it is never a minute old. named: has a name there. called: has one at all, there or only here. */
+export function useMe(s: State, v: View): { p: Player; named: boolean; called: boolean; known: boolean } {
   const b = useBoard(), was = useMemo(() => standing(s, today(), Date.now()), [s]), me = b.me
-  return { named: !!me, known: b.at !== null, p: { ...was, level: v.level, power: v.power, wave: v.wave, name: me?.name ?? tr('Your hero'), side: raceOf(s.game.race).side, renown: renownOf(v.power, was.streak), place: me?.listed === false ? null : me?.place ?? null, joined: me?.joined ?? '', me: true, listed: me?.listed } }
+  return { named: !!me, called: !!(me || s.game.name), known: b.at !== null, p: { ...was, level: v.level, power: v.power, wave: v.wave, name: me?.name ?? s.game.name ?? tr('Your hero'), side: raceOf(s.game.race).side, renown: renownOf(v.power, was.streak), place: me?.listed === false ? null : me?.place ?? null, joined: me?.joined ?? '', me: true, listed: me?.listed } }
 }
 /** What others see of him: the hero between his banners, as on his profile, and his nameplate, as on the leaderboard. */
 export function Card({ s, v, go }: Props) {
-  const user = useAccount().user?.id, { p, named, known } = useMe(s, v), [open, setOpen] = useState(false), [naming, setNaming] = useState(false)
+  const user = useAccount().user?.id, { p, named, called, known } = useMe(s, v), [open, setOpen] = useState(false), [naming, setNaming] = useState(false)
   // His place among everyone, whatever the leaderboard was last ordered by.
   useEffect(() => { if (user && !LAB) loadBoard(user, { sort: 'renown', side: null }) }, [user])
   return <section className={'ranks profile seen ' + p.side}>
     <h2><HabitIcon name="tab-ranks" size={28} />{tr('What other players see')}</h2>
     <Poster s={s} p={p} />
     <Nameplate p={p} onClick={named ? () => setOpen(true) : undefined} />
-    <ShareHero p={p} named={named} realm={v.realm}>
+    <ShareHero p={p} named={called} realm={v.realm}>
       <Kin as={s.game.as ?? bornAs(s.game.race)} onAs={as => play(g => turn(g, as))} />
       {/* The leaderboard hears of it at once. If that fails, it goes along the next time his numbers are sent. */}
       <Reshape s={s} className="pbtn" full onDone={() => { if (user && named && !LAB) sendNow(user, standing(get(), today(), Date.now())).catch(() => {}) }} />
     </ShareHero>
     {named ? p.listed === false && <p className="callout">{tr('You are hidden, so nobody sees you on the board. Turn it back on in your profile.')}</p>
-      : cloudReady && !LAB && (!user || known) && <div className="unnamed"><p>{tr('Choose a name to join. Until you do, nobody can see you.')}</p><PixelButton main onClick={() => user ? setNaming(true) : go('ranks')}>{user ? tr('Choose your name') : tr('Take your place')}</PixelButton></div>}
+      : cloudReady && !LAB && (!user || known) && <div className="unnamed"><p>{called ? tr('Only you see your name until you join the leaderboard.') : tr('Choose a name to join. Until you do, nobody can see you.')}</p><div className="prow">{!user && <PixelButton onClick={() => setNaming(true)}>{called ? tr('Change name') : tr('Choose your name')}</PixelButton>}<PixelButton main onClick={() => user ? setNaming(true) : go('ranks')}>{user ? tr('Choose your name') : tr('Take your place')}</PixelButton></div></div>}
     {open && named && <Profile s={s} p={p} onClose={() => setOpen(false)} />}
     {naming && <NamePicker s={s} onClose={() => setNaming(false)} />}
   </section>

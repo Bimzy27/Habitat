@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Dices } from 'lucide-react'
 import type { State } from '../../lib/types'
 import { Gives, Hint } from '../../components/Hint'
 import { Back, onBack as backTo, Sheet, toast } from '../../components/ui'
@@ -9,6 +10,8 @@ import { lead, tokensOf } from '../rules/purse'
 import { STARTER } from '../rules/items'
 import { bornAs, RACES, SIDES, raceOf, type RaceId, type Side } from '../rules/races'
 import type { As } from '../rules/types'
+import { nameOdd, nameOk, someName } from '../rules/naming'
+import { nameRule } from '../../lib/ranks'
 import { TUNING } from '../rules/tuning'
 import { Bar, ItemIcon, PixelButton, Portrait } from './bits'
 import { Banner, Crest, Face } from './Nameplate'
@@ -23,27 +26,39 @@ const Sign = ({ as }: { as: As }) => <svg width="24" height="24" viewBox="0 0 24
 /** Man or woman. Only a look, so it can be changed at any time and costs nothing. */
 export const Kin = ({ as, onAs, className = '' }: { as: As; onAs: (as: As) => void; className?: string }) => <div className={'kin ' + className} role="radiogroup" aria-label={tr('Male or female')}>{(['m', 'f'] as As[]).map(k => <button key={k} role="radio" aria-checked={as === k} aria-label={k === 'm' ? tr('Male') : tr('Female')} onClick={() => onAs(k)}><Sign as={k} /></button>)}</div>
 
-/** Side and people, with the hero in the middle in what he wears now, or in what everyone starts with. */
-function Maker({ s, race, as, onRace, onAs }: { s: State; race: RaceId; as: As; onRace: (r: RaceId) => void; onAs: (as: As) => void }) {
+/** Side and people, with the hero in the middle in what he wears now, or in what everyone starts with. name: the field for what he is called, while he is made. */
+function Maker({ s, race, as, onRace, onAs, name }: { name?: ReactNode; s: State; race: RaceId; as: As; onRace: (r: RaceId) => void; onAs: (as: As) => void }) {
   const r = raceOf(race), side = r.side, worn = { ...(Object.keys(s.game.worn).length ? s.game.worn : STARTER), as }
   return <div className={'game maker ' + side}>
     <div className="sides" role="radiogroup" aria-label={tr('Side')}>{(Object.keys(SIDES) as Side[]).map(k => <button key={k} role="radio" aria-checked={side === k} className={k} onClick={() => { if (k !== side) onRace(RACES.find(x => x.side === k)!.id) }}><Crest side={k} size={48} /><span><b>{SIDES[k].name}</b><small>{SIDES[k].motto}</small></span></button>)}</div>
     <div className="folk" role="radiogroup" aria-label={tr('People')}>{RACES.filter(x => x.side === side).map(x => <button key={x.id} role="radio" aria-checked={race === x.id} onClick={() => onRace(x.id)}><Face race={x.id} as={as} size={54} /><b>{x.name}</b></button>)}</div>
-    <div className="who"><Banner side={side} className="left" /><Banner side={side} className="right" /><Portrait worn={worn} race={race} realm={side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} className="big-hero" beside label={tr('{people} hero', { people: r.name })} /><Kin as={as} onAs={onAs} /><div><h3>{r.name}</h3><p>{r.about}</p><p className="trait">{r.trait}</p></div></div>
+    <div className="who"><Banner side={side} className="left" /><Banner side={side} className="right" /><Portrait worn={worn} race={race} realm={side === 'dawn' ? 0 : 5} tier={1} motion={s.settings.motion} className="big-hero" beside label={tr('{people} hero', { people: r.name })} /><Kin as={as} onAs={onAs} />{name}<div><h3>{r.name}</h3><p>{r.about}</p><p className="trait">{r.trait}</p></div></div>
   </div>
+}
+
+/** What the hero is called. A name stands there already, so nobody has to think of one, and the first tap marks it, so typing puts one's own in its place. */
+function Naming({ name, given, bad, box, onName, onRoll }: { name: string; given: string; bad: boolean; box: React.RefObject<HTMLInputElement | null>; onName: (n: string) => void; onRoll: () => void }) {
+  return <div className="heroname"><label htmlFor="hero-name">{tr('Name your hero')}</label>
+    <div><input id="hero-name" ref={box} value={name} placeholder={given} maxLength={16} autoCapitalize="words" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="done" aria-invalid={bad} aria-describedby={bad ? 'hero-name-rule' : undefined} onFocus={e => { if (name === given) e.target.select() }} onChange={e => onName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+      <button type="button" aria-label={tr('Another name')} onClick={onRoll}><Dices size={24} aria-hidden /></button></div>
+    {bad && <p id="hero-name-rule" role="alert">{nameRule}</p>}</div>
 }
 
 /** The first thing a new player does, before choosing habits. It is asked once, and says so before it is settled. onBack: to the first page, for who has not begun yet. */
 export function CreateHero({ s, onBack }: { s: State; onBack?: () => void }) {
   const [race, setRace] = useState<RaceId>('human'), [as, setAs] = useState<As>('m'), [sure, setSure] = useState(false), r = raceOf(race)
+  // given: the name that was thought up for him. It stays until the player has one of their own, and comes back when the field is left empty.
+  const [given, setGiven] = useState(() => someName(r.side)), [name, setName] = useState(given), [tried, setTried] = useState(false), box = useRef<HTMLInputElement>(null), called = name.trim() || given, bad = nameOdd(name.trim()) || (tried && !nameOk(called))
+  const roll = (side: Side) => { const n = someName(side, given); setGiven(n); setName(n); setTried(false) }, pick = (to: RaceId) => { const side = raceOf(to).side; if (side !== r.side && called === given) roll(side); setRace(to) }
+  const ready = () => { if (nameOk(called)) return setSure(true); setTried(true); box.current?.focus() }
   useEffect(() => { scrollTo(0, 0); return onBack && backTo(onBack) }, [])
   return <main className="create">
     <header>{onBack && <Back onClick={onBack} />}<h1>{tr('Create your hero')}</h1></header>
-    <Maker s={s} race={race} as={as} onRace={setRace} onAs={setAs} />
-    <div className="game go"><PixelButton main onClick={() => setSure(true)}>{tr('Create {hero}', { hero: one(r.name) })}</PixelButton></div>
-    {sure && <Sheet title={tr('Ready to fight?')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race, Date.now(), as)); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
+    <Maker s={s} race={race} as={as} onRace={pick} onAs={setAs} name={<Naming name={name} given={given} bad={bad} box={box} onName={n => { setName(n); setTried(false) }} onRoll={() => roll(r.side)} />} />
+    <div className="game go"><PixelButton main onClick={ready}>{tr('Create {hero}', { hero: one(r.name) })}</PixelButton></div>
+    {sure && <Sheet title={tr('Ready to fight?')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => ({ ...become(x, race, Date.now(), as), name: called })); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
       <p className={'game cry ' + r.side}>{SIDES[r.side].cry}</p>
-      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short }, { art: <Face race={race} as={as} size={46} />, big: r.name }]} />
+      <Gives list={[{ art: <Face race={race} as={as} size={46} />, big: called, small: r.name }, { art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short }]} />
       <p className="tag keep"><ItemIcon id="pause" size={24} /><span>{tr('You can change this later, once you have kept a habit for {n} days', { n: TUNING.pause.every })}</span></p>
     </Sheet>}
   </main>

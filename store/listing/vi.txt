@@ -1,8 +1,8 @@
 Short description:
-Xây thói quen thật. Mỗi thói quen giúp anh hùng mạnh hơn trong RPG idle.
+Thói quen của bạn là sức mạnh của anh hùng. Theo dõi thói quen kèm RPG idle.
 
 Full description:
-Thói quen của bạn là nguồn sức mạnh.
+Thói quen của bạn là sức mạnh của anh hùng.
 
 Streakbound là game RPG idle giả tưởng vận hành bằng đời thật. Anh hùng của bạn tự chiến đấu hết đợt này đến đợt khác. Mỗi thói quen hoàn thành sẽ tung ra một phép thuật, làm đầy rương và đưa anh hùng tiến xa hơn.
 
@@ -12,16 +12,22 @@ Bạn bắt đầu với quần áo rách và một cây dùi cui gỗ. Những 
 CHỌN PHE
 Gia nhập Bất Khuất hoặc Bất Diệt trong vai một trong mười hai tộc, từ người lùn đến nhân ngưu. Mang theo vũ khí cận chiến, tầm xa và phép thuật, anh hùng sẽ tự cầm thứ mà mỗi kẻ địch yếu thế trước nó.
 
+THÚ CƯNG VÀ HẦM NGỤC
+Giữ chuỗi ngày và những thú cưng dữ dằn sẽ theo bạn, mỗi con giúp theo một cách riêng. Một số là bí mật cho đến khi bạn tìm thấy. Chuỗi ngày còn mở hầm ngục: ba căn phòng, rồi đến trùm của tuần mà cả phe bạn cùng nhau đánh bại.
+
+BANG VÀ BẠN BÈ
+Lập một bang. Mỗi tuần bang của bạn giao chiến với một bang khác, và thói quen của các thành viên quyết định kết quả. Thêm bạn bè, xem tuần của họ ra sao và chỉ chia sẻ những thói quen bạn chọn.
+
 THÓI QUEN HỢP VỚI BẠN
 Tạo bất kỳ thói quen nào với mục tiêu ngày hoặc tuần, chuỗi ngày, lời nhắc và ngày nghỉ không mất gì. Tự đánh dấu, hoặc để điện thoại đếm thời gian trong ứng dụng bạn chọn.
 
 ĂN UỐNG VÀ CƠ THỂ, NẾU BẠN MUỐN
-Ghi bữa ăn bằng cách gõ, nói hoặc chụp ảnh. Ước tính từ ảnh dùng khóa Claude hoặc Gemini của chính bạn. Trò chơi không bao giờ thưởng cho việc ăn quá ít hay tập quá sức.
+Ghi bữa ăn bằng cách gõ hoặc nói. Trò chơi không bao giờ thưởng cho việc ăn quá ít hay tập quá sức.
 
 LUÔN BÊN BẠN
 Tiện ích trên màn hình chính hiện trận đấu và thói quen của bạn. Đào mỏ, đốn gỗ và câu cá khi bạn vắng mặt. Leo bảng xếp hạng với cái tên bạn chọn, hoặc không tham gia.
 
 DỮ LIỆU LÀ CỦA BẠN
-Không quảng cáo. Dùng được mà không cần tài khoản. Đăng nhập để thấy cùng một anh hùng trên mọi thiết bị, và xóa tất cả bất cứ khi nào bạn muốn.
+Không quảng cáo. Không trả tiền để thắng. Dùng được mà không cần tài khoản. Đăng nhập để thấy cùng một anh hùng trên mọi thiết bị, và xóa tất cả bất cứ khi nào bạn muốn.
 
 Streakbound không phải thiết bị y tế và không chẩn đoán, chữa trị hay ngăn ngừa bệnh nào. Calo và mục tiêu chỉ là ước tính. Hãy hỏi bác sĩ hoặc chuyên gia dinh dưỡng để được tư vấn y tế.

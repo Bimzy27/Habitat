@@ -8,7 +8,7 @@ Promotional text:
 Real habits, real power. Finish one and your hero casts a spell, fills a chest and fights on.
 
 Description:
-Your habits are the source of power.
+Your habits are your hero's power.
 
 Streakbound is an idle fantasy RPG that runs on real life. Your hero fights wave after wave on their own. Every habit you finish sets off a spell, fills chests and pushes your hero further.
 
@@ -17,6 +17,12 @@ You begin in rags with a wooden club. Full days bring better chests, and gear yo
 
 PICK A SIDE
 Join the Unbroken or the Relentless as one of twelve peoples, from dwarf to minotaur. Carry a melee, a ranged and a magic weapon, and your hero takes up the one each enemy is weak to.
+
+WIN PETS, RAID DUNGEONS
+Keep a streak and fierce pets join you, each with its own way to help. Some stay secret until you find them. Streaks also open dungeons: three rooms, then the boss of the week, which your whole side wears down together.
+
+CLANS AND FRIENDS
+Found a clan. Every week it meets another clan in battle, and the habits of its members decide. Add friends, see how their week is going and share only the habits you choose.
 
 HABITS THAT FIT YOUR LIFE
 Make any habit you like, with daily or weekly goals, streaks, reminders, and rest days that cost you nothing. Tick them by hand, or start a timer and the habit finishes itself.
@@ -28,6 +34,6 @@ ALWAYS WITH YOU
 Mine, chop and fish while you are away. Climb the leaderboard with a name you choose, or stay out of it.
 
 YOUR DATA IS YOURS
-No ads. Works without an account. Sign in to see the same hero on every device, and delete everything whenever you like.
+No ads. No pay to win. Works without an account. Sign in to see the same hero on every device, and delete everything whenever you like.
 
 Streakbound is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Calories and targets are estimates. Ask a healthcare professional for medical advice.

@@ -1,6 +1,6 @@
 # The App Store page
 
-What goes into [App Store Connect](https://appstoreconnect.apple.com/apps), where the page is filled in by hand. The words are in `listing`, one file for each language (`npm test` checks the lengths, and that no other store or missing feature is named). The pictures are in `pictures`, in the size Apple asks for (1206 x 2622). `npm run store -- --iphone` takes them again, and once more in the largest size (1320 x 2868), which can be added. They are in English, and Apple shows them everywhere until another language has its own.
+What goes into [App Store Connect](https://appstoreconnect.apple.com/apps), where the page is filled in by hand. The words are in `listing`, one file for each language (`npm test` checks the lengths, and that no other store or missing feature is named). The pictures are in `pictures`, in the size Apple asks for (1206 x 2622). `npm run store -- --iphone --save` makes them again, and in `out/store/iphone` once more in the largest size (1320 x 2868), which can be added. They are in English, and Apple shows them everywhere until another language has its own: `--lang all` makes the same eight in all 16.
 
 | Field | Answer |
 |---|---|

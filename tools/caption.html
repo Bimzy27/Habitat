@@ -1,5 +1,34 @@
-<!doctype html><meta charset="utf-8"><style>@font-face{font-family:L;src:url(/node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2)}
-body{margin:0;width:1080px}section{width:1080px;height:1920px;position:relative;overflow:hidden;background:#0c1733}
-h1{font:400 92px/1.04 L;color:#fff;margin:0;height:308px;display:grid;place-content:center;text-align:center;background:linear-gradient(#1c3570 0 50%,#152a5c 50%);text-shadow:0 7px 0 #070d20;-webkit-text-stroke:14px #070d20;paint-order:stroke fill;position:relative}h1:before,h1:after{content:'';position:absolute;left:0;right:0;height:6px;top:22px;background:repeating-linear-gradient(90deg,#93a0e0 0 26px,transparent 26px 46px)}h1:after{top:auto;bottom:18px}h1 b{font-weight:400;color:#ffd45c}
-hr{margin:0;border:0;height:12px;background:linear-gradient(#ffd45c 0 50%,#b57a1c 50%)}img{display:block;width:1080px;height:1600px}
-/* iPhone, 1320 x 2868 */ .iphone{width:1320px;height:2868px}.iphone h1{height:375px;font-size:112px}.iphone hr{height:15px}.iphone img{width:1320px;height:2478px}</style>
+<!doctype html><meta charset="utf-8"><style>
+/* One picture for a store page, filled by store.mjs through window.show: a painting, or rays with the app's own screen on them, and the caption over it. */
+*{box-sizing:border-box;margin:0}body{background:#0c1733}
+.shot{--w:1080px;--h:1920px;--cap:356px;width:var(--w);height:var(--h);position:relative;overflow:hidden}
+.shot.iphone{--w:1320px;--h:2868px;--cap:560px}
+canvas{position:absolute;inset:0}
+h1{position:absolute;z-index:9;left:3.5%;right:3.5%;top:0;height:var(--cap);display:grid;place-content:center;justify-items:center;text-align:center;font-weight:400;line-height:1.06;color:#fff;white-space:nowrap}
+h1 span{display:block;width:max-content}h1 span+span{color:#ffd45c}/* The outline of both lines lies below the letters of both. */.edge span{-webkit-text-stroke:.19em #0a1024;text-shadow:0 .07em 0 #0a1024}
+/* Hard planes of light, as on the game's own straps. */
+.rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 4deg at 50% 46%,var(--a) 0 9deg,var(--b) 9deg 18deg)}
+.card{position:absolute;z-index:2;left:50%;top:var(--cap);width:88%;margin-left:-44%;border:14px solid #0a1024;border-radius:52px;overflow:hidden;background:#0a1024;box-shadow:0 0 0 7px #ffd45c,0 0 0 15px #0a1024}.card img{display:block;width:100%}
+.who{position:absolute;z-index:3;bottom:-1%}
+</style><body></body><script>
+const load = async src => { const i = new Image(); i.src = src; await i.decode(); return i }
+/** art: a painting over the whole picture. Or screen: the app, colors: of the rays, cut to what matters, who: [picture, how wide in %, left in %, lower in %] in front of it. */
+window.show = async ({ words, as, art, drop = 0, screen, colors, who, font }) => {
+  const s = document.createElement('section'); s.className = 'shot ' + as; document.body.replaceChildren(s); const W = s.clientWidth, H = s.clientHeight
+  if (art) { const i = await load(art), c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d'), h = W * i.height / i.width, gap = H - h + H * drop / 100; g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, gap, W, h)
+    // A taller phone gets more sky, and so does a caption that would touch something: the top of the painting is nothing else.
+    if (gap > 1) g.drawImage(i, 0, 0, i.width, i.height * .06, 0, 0, W, gap + h * .06 + 1)
+    s.append(c) }
+  if (screen) { const r = document.createElement('div'), p = document.createElement('div'); r.className = 'rays'; s.style.setProperty('--a', colors[0]); s.style.setProperty('--b', colors[1]); p.className = 'card'; p.append(await load(screen)); s.append(r, p) }
+  if (who) { const i = await load(who[0]); i.className = 'who'; const wide = as && who[1] < 60 ? who[1] * 1.35 : who[1]; i.style.width = wide + '%'; i.style.left = who[2] < 20 ? who[2] + '%' : who[2] + who[1] - wide + '%'; if (who[3] !== undefined) i.style.bottom = who[3] + '%'; s.append(i) }
+  const titles = ['edge', ''].map(c => { const h = document.createElement('h1'); h.className = c; h.style.fontFamily = font; for (const w of words) { const l = document.createElement('span'); l.textContent = w; h.append(l) } s.append(h); return h }), [h1] = titles
+  await document.fonts.load(`90px ${font}`, words.join('')); await document.fonts.ready
+  // As large as the longer line allows.
+  const wide = h1.clientWidth, size = z => titles.forEach(h => { h.style.fontSize = z + 'px' }); let z = h1.clientHeight * .9 / 2 / 1.06; size(z); const most = Math.max(...[...h1.children].map(l => l.offsetWidth)) + z * .2; if (most > wide) size(z *= wide / most)
+  return Math.round(z)
+}
+/** A wide picture: the painting and the logo. */
+window.banner = async (art, logo, [W, H], [x, y, w], kind) => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d'), a = await load(art), l = await load(logo), k = Math.max(W / a.width, H / a.height); g.imageSmoothingQuality = 'high'; g.drawImage(a, (W - a.width * k) / 2, (H - a.height * k) / 2, a.width * k, a.height * k); g.drawImage(l, x - w / 2, y, w, w * l.height / l.width); return c.toDataURL('image/' + kind, .88) }
+/** How light a picture is, 0 to 100: the store shows it beside bright ones. */
+window.light = async src => { const i = await load(src), c = Object.assign(document.createElement('canvas'), { width: 54, height: 96 }), g = c.getContext('2d'); g.drawImage(i, 0, 0, 54, 96); const d = g.getImageData(0, 0, 54, 96).data; let n = 0; for (let k = 0; k < d.length; k += 4) n += d[k] * .2126 + d[k + 1] * .7152 + d[k + 2] * .0722; return n / (54 * 96) / 2.55 }
+</script>

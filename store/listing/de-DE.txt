@@ -1,8 +1,8 @@
 Short description:
-Echte Gewohnheiten machen deinen Helden stärker. Ein Idle-Fantasy-RPG.
+Deine Gewohnheiten stärken deinen Helden. Habit-Tracker und Idle-RPG in einem.
 
 Full description:
-Deine Gewohnheiten sind die Quelle der Kraft.
+Deine Gewohnheiten sind die Kraft deines Helden.
 
 Streakbound ist ein Idle-Fantasy-RPG, das vom echten Leben angetrieben wird. Dein Held kämpft von allein Welle um Welle. Jede erledigte Gewohnheit löst einen Zauber aus, füllt Truhen und bringt deinen Helden weiter.
 
@@ -12,16 +12,22 @@ Du beginnst in Lumpen mit einer Holzkeule. Volle Tage bringen bessere Truhen und
 WÄHLE EINE SEITE
 Schließ dich den Ungebrochenen oder den Unerbittlichen an, als eines von zwölf Völkern, vom Zwerg bis zum Minotaurus. Nimm eine Nahkampf-, eine Fernkampf- und eine Magiewaffe mit, und dein Held greift zu der, gegen die der Gegner schwach ist.
 
+GEFÄHRTEN UND DUNGEONS
+Halte einen Streak und wilde Gefährten schließen sich dir an, jeder hilft auf seine eigene Art. Manche bleiben geheim, bis du sie findest. Streaks öffnen auch Dungeons: drei Räume, dann der Boss der Woche, den deine ganze Seite gemeinsam niederringt.
+
+CLANS UND FREUNDE
+Gründe einen Clan. Jede Woche trifft er in der Schlacht auf einen anderen, und die Gewohnheiten der Mitglieder entscheiden. Füge Freunde hinzu, sieh, wie ihre Woche läuft, und teile nur die Gewohnheiten, die du auswählst.
+
 GEWOHNHEITEN, DIE ZU DIR PASSEN
-Erstelle jede Gewohnheit, die du willst, mit Tages- oder Wochenzielen, Serien, Erinnerungen und Ruhetagen, die dich nichts kosten. Hake sie selbst ab oder lass dein Handy die Zeit in einer App zählen, die du auswählst.
+Erstelle jede Gewohnheit, die du willst, mit Tages- oder Wochenzielen, Streaks, Erinnerungen und Ruhetagen, die dich nichts kosten. Hake sie selbst ab oder lass dein Handy die Zeit in einer App zählen, die du auswählst.
 
 ESSEN UND KÖRPER, WENN DU MAGST
-Trage Mahlzeiten per Text, Sprache oder Foto ein. Schätzungen aus Fotos nutzen deinen eigenen Schlüssel für Claude oder Gemini. Das Spiel belohnt nie, zu wenig zu essen oder zu viel zu trainieren.
+Trage Mahlzeiten per Text oder Sprache ein. Das Spiel belohnt nie, zu wenig zu essen oder zu viel zu trainieren.
 
 IMMER DABEI
 Ein Widget auf dem Startbildschirm zeigt deinen Kampf und deine Gewohnheiten. Schürfe, fälle und angle, während du weg bist. Steig mit einem selbst gewählten Namen in der Rangliste auf oder bleib ihr fern.
 
 DEINE DATEN GEHÖREN DIR
-Keine Werbung. Funktioniert ohne Konto. Melde dich an, um denselben Helden auf jedem Gerät zu sehen, und lösche alles, wann immer du willst.
+Keine Werbung. Kein Pay-to-win. Funktioniert ohne Konto. Melde dich an, um denselben Helden auf jedem Gerät zu sehen, und lösche alles, wann immer du willst.
 
 Streakbound ist kein Medizinprodukt und diagnostiziert, behandelt, heilt oder verhindert keine Krankheit. Kalorien und Ziele sind Schätzungen. Frage für medizinischen Rat einen Arzt oder eine Ernährungsberatung.

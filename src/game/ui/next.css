@@ -10,4 +10,4 @@ html[data-big] .camped li { flex-wrap: wrap; } html[data-big] .camped .wide { ov
 
 /* Pages that hold several parts. */
 .top:has(> .part-tabs) { flex-wrap: wrap; } .slots.part-tabs { flex: 1 0 100%; grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr)); margin: 0; } .part-tabs button { position: relative; padding: 6px 8px; display: flex; align-items: center; justify-content: center; gap: 6px; } .part-tabs span { min-width: 0; overflow-wrap: anywhere; } .part-tabs .ping { position: absolute; top: 5px; right: 5px; }
-.page > .panel.opens { justify-items: center; text-align: center; } .page > .panel.opens > :is(.bar, .gives) { width: 100%; }
+.page > .panel.opens { justify-items: center; text-align: center; } .page > .panel.opens > :is(.gbar, .gives) { width: 100%; }

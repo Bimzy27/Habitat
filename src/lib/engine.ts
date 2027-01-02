@@ -123,7 +123,8 @@ export function combine(s: State, user: string, rows: Row[], now = Date.now()): 
       return [d, day]
     })),
     skips: Object.fromEntries(Object.entries(s.skips).map(([d, l]) => [d, Object.fromEntries(Object.keys(l).map(id => [map.get(id) ?? id, 1 as const]))])),
-    notes: Object.fromEntries(Object.entries(s.notes).map(([d, l]) => [d, Object.fromEntries(Object.entries(l).map(([id, t]) => [map.get(id) ?? id, t]))]))
+    notes: Object.fromEntries(Object.entries(s.notes).map(([d, l]) => [d, Object.fromEntries(Object.entries(l).map(([id, t]) => [map.get(id) ?? id, t]))])),
+    timers: Object.fromEntries(Object.entries(s.timers).map(([id, t]) => [map.get(id) ?? id, t])) // one that runs goes on under the habit it is now
   }
   const m = stamp(local, freshMeta(user), 0)
   for (const k in m.dirty) if (k.startsWith('log/')) { const [, d, id] = k.split('/'); if ((local.logs[d]?.[id] ?? 0) > Number(remote.get(k) ?? 0)) m.dirty[k] = { ...m.dirty[k], at: now } }

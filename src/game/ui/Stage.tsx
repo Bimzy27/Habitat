@@ -128,7 +128,7 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   const rewards = useRef(v.rewards); rewards.current = v.rewards; useEffect(() => onChests(() => { if (rewards.current.length) setList(rewards.current) }), [])
   useEffect(() => onStrike(x => { if (x.key) struck.current.add(x.key); send(x) }), [still])
   // Something new he has on is shown close by, once the stage is in sight again.
-  const outfit = JSON.stringify(g.worn); useEffect(() => { if (dressed && dressed !== outfit && !still) fight.current?.moment('worn'); dressed = outfit }, [outfit])
+  const outfit = JSON.stringify(g.worn); useEffect(() => { if (dressed && dressed !== outfit && !still) fight.current?.moment('newGear'); dressed = outfit }, [outfit])
   // The fight on screen follows the waves. A jump is announced: by a habit, or by a boss that falls.
   useEffect(() => {
     // On the way through a big push (stops.ts) the fight is only told where it stands. What it came to is said at its end.

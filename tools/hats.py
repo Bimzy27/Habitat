@@ -7,6 +7,8 @@ import numpy as np
 from PIL import Image
 A = 'src/game/art/'; T = json.load(open(A + 'pieces.json')); P = 'src/assets/pieces/'; OUT = A + 'hats.json'
 HEADS = [k[:-5] for k in T if k.endswith('-bald')]
+# The trolls' faces are longer than the one helmets were painted for: a helmet grows down with them, or it sits up there like a cap and the jaw hangs out.
+LONG = {'troll': (0, 2, 1.1, 1.25), 'troll2': (0, 1, 1.05, 1.13)}
 OPEN = {'icecrown', 'wizard', 'crown', 'rotcap'}
 gear = open(A + 'gear.js').read(); HATS = [w.split(':')[0] for w in re.search(r"head: '([^']+)'", gear)[1].split()]; HATS = [h for h in HATS if h in T]
 Z = 2; X0, Y0, X1, Y1 = -42, -50, 46, 34; W, H = (X1 - X0) * Z, (Y1 - Y0) * Z
@@ -44,15 +46,16 @@ def main(only):
         k = n + '-bald'; head = lay(alpha(k), T[k]); face = head & (gx > -16)
         # the skull the helmets were painted on, stretched over this one
         base, _ = search(lambda q: ((lay(plain, T['human-bald'], q) ^ head) & upper & (gx > -20)).sum() + 200 * abs(np.log(q[2] / q[3])), (0, 0, 1, 1), (2, 1, .5, .25))
-        out[n] = {}
+        out[n] = {}; skull = base
         for h, (a, t, o, f) in hm.items():
+            base = LONG[n] if n in LONG and h not in OPEN else skull; hold = 12 if base is not skull else 1
             hd = lay(alpha(n + '-flat'), T[n + '-flat']) if h in OPEN and n + '-flat' in T else head
             def cost(q):
                 if min(q[2:]) < .6: return 1e9
                 gap = lay(o, t, q) & ~hd; on = lay(a, t, q)
-                return gap.sum() + 1.5 * (gap & (gx > 5)).sum() + 4 * max(0, (on & eyes & head).sum() - hid[h] * .8) + 2.5 * max(0, (head & ~lay(f, t, q) & (gy < -3)).sum() - past[h]) + 900 * np.log(q[2] / q[3]) ** 2 + 500 * (np.log(q[2] / base[2]) ** 2 + np.log(q[3] / base[3]) ** 2) + 1.2 * ((q[0] - base[0]) ** 2 + (q[1] - base[1]) ** 2)
+                return gap.sum() + 1.5 * (gap & (gx > 5)).sum() + 4 * max(0, (on & eyes & head).sum() - hid[h] * .8) + 2.5 * max(0, (head & ~lay(f, t, q) & (gy < -3)).sum() - past[h]) + 900 * np.log(q[2] / q[3] * (base[3] / base[2] if n in LONG else 1)) ** 2 + 500 * hold * (np.log(q[2] / base[2]) ** 2 + np.log(q[3] / base[3]) ** 2) + (1.2 if hold == 1 else 8) * ((q[0] - base[0]) ** 2 + (q[1] - base[1]) ** 2)
             q, _ = search(cost, base, (1, .5, .25)); out[n][h] = [round(v, 2) for v in q]
         g0 = np.mean([(lay(o, t) & ~head).sum() for a, t, o, f in hm.values()]) / Z / Z; g1 = np.mean([(lay(o, t, out[n][h]) & ~head).sum() for h, (a, t, o, f) in hm.items()]) / Z / Z
-        print(f"{n:10} skull {[round(v, 2) for v in base]}  gap {g0:.0f} -> {g1:.0f}", flush=True)
+        print(f"{n:10} skull {[round(v, 2) for v in skull]}  gap {g0:.0f} -> {g1:.0f}", flush=True)
     json.dump(out, open(OUT, 'w'), separators=(',', ':'))
 main(sys.argv[1:])

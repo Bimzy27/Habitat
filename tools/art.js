@@ -8,7 +8,7 @@ import { champion } from '/src/game/art/champion.js'
 import { rivalsOf } from '/src/game/rules/rivals.ts'
 import { Poser } from '/src/game/art/poses.js'
 import PIECES from '/src/game/art/pieces.json'
-import { duelPieces, grip, heroPieces, lairPieces, LOW, foePieces, need, petPieces, picture, sideOf } from '/src/game/art/painted.js'
+import { duelPieces, grip, heroPieces, lairPieces, WHO, LOW, foePieces, need, petPieces, picture, sideOf } from '/src/game/art/painted.js'
 import { Rig } from '/src/game/art/rig.js'
 import { figure, HEROES } from '/src/game/art/heroes.js'
 import { ART as GEAR } from '/src/game/art/gear.js'
@@ -93,6 +93,17 @@ const SHOWS = {
       const gear = { ...bare, ...more }, hide = q.get('hide')?.split(',') || []; if (hide.length && !Rig.prototype.all) { const w = Rig.prototype.all = Rig.prototype.wear; Rig.prototype.wear = function (l, n) { w.call(this, l, hide.some(h => l.startsWith(h)) ? '' : n) } }
       const c = mk(W * zoom, (low - top) * zoom), g = c.getContext('2d'), f = new Poser(), j = jobs[at]; await need(heroPieces(who, gear)); f.g = g; Object.assign(f, { hero: who, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[j.pose](j); const p = f.pose(); g.fillStyle = '#8fa3b8'; g.fillRect(0, 0, c.width, c.height); g.setTransform(zoom, 0, 0, zoom, 42 * zoom, (108 - top) * zoom); g.translate(-p.x, -262); f.man(p); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillText(`${who} ${Object.values(gear)[0] || ''}`, 3, 10)
     }
+  },
+  /** All 24 figures on one sheet, a man and a woman of each people: bare with a staff, a sword and daggers and running, with --of sets in realm sets, with --of run through a round of steps. --who stone,mino2 --zoom 5 goes close. Fails when an elbow folds so far that a wide arm passes through itself. */
+  lineup: async () => {
+    const q = new URLSearchParams(location.search), all = ['wanderer', 'dwarf', 'elf', 'stone', 'mouse', 'thorn', 'orc', 'goblin', 'darkelf', 'mino', 'troll', 'hollow'].flatMap(k => [k, k + '2']), who = q.get('who')?.split(',') || all, of = q.get('of'), zoom = +q.get('zoom') || 2, W = 133, H = 138, wrong = []
+    const bare = [['st-oak', 'breath', .2], ['knight', 'breath', .2], ['da-viper', 'breath', .2], ['knight', 'steps', .15]].map(([weapon, pose, u]) => [{ weapon }, pose, u]), run = [.15, .4, .65, .9].map(u => [{ weapon: 'knight' }, 'steps', u])
+    const sets = n => (n % 2 ? [1, 3, 5, 6] : [0, 2, 4, 6]).map((i, c) => { const g = SET(i); if (c === 1) g.weapon = 'st-moon'; if (c === 3) g.weapon = n % 2 ? 'knight' : 'bo-long'; return [g, c === 2 ? 'steps' : 'breath', c === 2 ? .15 : .2] })
+    for (const [n, w] of who.entries()) for (const [gear, pose, u] of of === 'sets' ? sets(n) : of === 'run' ? run : bare) {
+      const c = mk(W * zoom, H * zoom), g = c.getContext('2d'), f = new Poser(); await need(heroPieces(w, gear)); f.g = g; Object.assign(f, { hero: w, gear, buff: { swift: 0, fuel: 0 }, tier: 1 }); f[pose]({ u }); const p = f.pose(); g.fillStyle = '#8fa3b8'; g.fillRect(0, 0, c.width, c.height); g.setTransform(zoom, 0, 0, zoom, 45 * zoom, (H - 8) * zoom); g.translate(-p.x, -262); f.man(p)
+      const me = WHO[w], arm = PIECES[(me.of || me.n) + '-arm']; if (pose === 'breath' && of !== 'sets') if (arm.w / 2 * Math.tan(f.folds.near / 2) > (me.arm || 11.6) * 1.2) wrong.push(`${w} ${gear.weapon} ${(f.folds.near * 57.3).toFixed()}°`)
+    }
+    if (wrong.length) throw Error('elbows fold into themselves: ' + wrong.join(', '))
   },
   /** Fails when a head is not where its helmet or its neck is: every painting of a head has its eyes in one place, and covers the top of every neck, standing and in motion. */
   aligned: async () => {

@@ -3,7 +3,7 @@
      npm run smoke:all -- --part 1/4   a quarter of it. The release checks run the four quarters on four computers */
 import { spawn } from 'node:child_process'
 import { arg } from './run.mjs'
-const DRAWN = ['stages', 'moments', 'foes', 'realms', 'aligned', 'fills', 'faces']
+const DRAWN = ['stages', 'moments', 'foes', 'realms', 'aligned', 'lineup', 'fills', 'faces']
 // Only one dev server can run in a folder, so two of these at once would share it, and the first one done would take it from the other.
 let drawing = Promise.resolve()
 const run = w => DRAWN.includes(w[0]) ? drawing = drawing.then(() => walkOne(w)) : walkOne(w)

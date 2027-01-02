@@ -18,7 +18,7 @@ import { held, poses } from '../game/rules/stances'
 /** Something the person asked for on the home screen. with: the path of a photo, or what they said. */
 export interface Wish { what: string; with: string }
 interface Info { placed: number; canAdd: boolean; width: number; height: number; density: number; key: string }
-const Widget = registerPlugin<{
+export const Widget = registerPlugin<{
   info(): Promise<Info>
   take(): Promise<{ queue: Tap[]; open?: Wish }>
   save(o: { snap: string; taken: string[] }): Promise<void>

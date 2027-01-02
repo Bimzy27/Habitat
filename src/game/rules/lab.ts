@@ -219,7 +219,7 @@ export const PROFILES: Profile[] = [
   { id: 'hoard', name: 'Nothing opened yet', says: '14 good days, no chest opened, no gold spent', about: 14, smart: false },
   { id: 'back', name: 'Back after a break', says: '30 good days, then 10 days away', about: 40, after: m => playDays(m, 10, false, 0) },
   { id: 'ascend', name: 'Ready to ascend', says: `A full climb, ${T.feathers.full} days or more`, about: 7, until: (v, days) => v.ascend > 0 && v.told >= T.feathers.full && days >= T.patron.days },
-  { id: 'second', name: 'Ascended once', says: 'Ascended under a vow, then 7 more days', about: 14, until: v => v.ascend > 0 && v.told >= T.feathers.full, after: m => playDays(on((g, d) => growAll(ascend(g, d, offers(g, g.climb + 1).slice(0, 1).map(x => x.id))))(m), 7) },
+  { id: 'second', name: 'Ascended once', says: 'Ascended under a vow, then 7 more days', about: 14, until: v => v.ascend > 0 && v.told >= T.feathers.full, after: m => playDays(on((g, d) => ({ ...growAll(ascend(g, d)), vow: offers(g, 2).slice(0, 1).map(x => x.id) }))(m), 7) },
   { id: 'end', name: 'Endgame', says: `Wave ${LAST - 2}, last boss of the last realm`, about: 27, ...before(LAST) },
   { id: 'max', name: 'Everything maxed', says: 'Level 60, every item, relic and upgrade', about: 9, after: on(maxed) }
 ]

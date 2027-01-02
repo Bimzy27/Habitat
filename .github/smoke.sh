@@ -161,7 +161,7 @@ wait_for "Your habits power your hero"; shot 1-welcome
 # Android starts the app again once it has told everyone that a new app is there, and the welcome then begins anew. So it goes by what is on screen.
 food=""; for _ in $(seq 30); do
   now=$(screen)
-  if grep -qF "0 of 3 habits done" <<< "$now"; then break; elif grep -qF "Locked once you begin" <<< "$now"; then tap_if "Fight as a human" 1 || true; elif grep -qF "Create a human" <<< "$now"; then tap_if "Create a human" 1 || true; elif grep -qF "Want a calorie target?" <<< "$now"; then tap_if "Skip for now" 1 || true; elif grep -qF '"Add habit"' <<< "$now"; then tap_if "Add habit" 1 || true; elif grep -qF "Your habits power your hero" <<< "$now"; then tap_if "Create your hero" 1 || true
+  if grep -qF "0 of 3 habits done" <<< "$now"; then break; elif grep -qF "Ready to fight?" <<< "$now"; then tap_if "Fight as a human" 1 || true; elif grep -qF "When will you do it?" <<< "$now"; then tap_if "Right now" 1 || true; elif grep -qF "Create a human" <<< "$now"; then tap_if "Create a human" 1 || true; elif grep -qF "Want a calorie target?" <<< "$now"; then tap_if "Skip for now" 1 || true; elif grep -qF '"Add habit"' <<< "$now"; then tap_if "Add habit" 1 || true; elif grep -qF "Your habits power your hero" <<< "$now"; then tap_if "Create your hero" 1 || true
   elif grep -qF "What do you want to keep up?" <<< "$now"; then next=Continue; for h in Walk Gym Stretch; do grep -qF "\"Change $h\"" <<< "$now" || next=$h; done
     # Food is only on the widget for who asked for it, so the phone with the widget does. The other phone leaves it off, as it is at first.
     if [ "$next" = Continue ] && [ "$PART" != app ] && [ -z "$food" ]; then if tap_if Food 1; then food=on; fi; else tap_if "$next" 1 || true; fi
@@ -225,14 +225,16 @@ wait_for "Log food with a photo"; wait_for "Log food by voice"; shot 7-widget
 adb shell am kill "$APP"; sleep 1; echo "running: $(adb shell pidof "$APP" || echo no)"
 tap "Stretch, Not done yet"; wait_for "Stretch, Done"; shot 7-ticked
 adb shell am start -W -n "$APP/.MainActivity"; wait_for "1 of 3 habits done"
-# The first habit pushes him past the first boss, so there are two chests: the boss's, then the one for the habit.
-wait_for "Open 2 chests"; sleep 5; shot 5-surge
-# The first chest waits for a tap, the next one opens by itself. Only the last chest offers "Keep in bag", whatever item is in it.
-tap "Open 2 chests"; go "Open the chest" "Ember Heart"; tap "Open next \(1\)"; wait_for "Keep in bag"; tap "Wear (it|both|all)"; tap "Done"
-tap 'Game[^"]*'; wait_for "Fed by your habits"; sleep 2; shot 5-hero
+# The first habit pushes him past the first boss, so there are three chests: the one for the hero, the boss's, then the one for the habit. A big push is played in stops before they show.
+wait_for "Open 3 chests"; sleep 5; shot 5-surge
+# The first chest waits for a tap, the next one opens by itself. What the first chests hold goes on without a button, so the last one only says "Done".
+tap "Open 3 chests"; go "Open the chest" "Open next (2)"; go "Open next \(2\)" "Ember Heart"; go "Open next \(1\)" '"Done"'; tap "Done"
+# What has opened says so a moment later, over the whole screen: once now, and the next one when the app is opened again.
+later() { sleep 8; tap_if "Later" 1 || true; sleep 2; }
+later; tap 'Game[^"]*'; wait_for "Fed by your habits"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
-adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; sleep 5; shot 6-start; fighting; whole
+adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; later; shot 6-start; fighting; whole
 # The app draws the moving pictures for the widget a few seconds after it starts, and only while it is open. This emulator needs anything from
 # 20 seconds to over a minute for that, so each visit is longer than the last. It goes on as soon as something moves.
 n=0; for i in 20 20 30 45 60; do

@@ -1,0 +1,546 @@
+{
+ "en-US": [
+  [
+   "Your habits are",
+   "your hero’s power"
+  ],
+  [
+   "Every habit",
+   "hits the boss"
+  ],
+  [
+   "Rise from rags",
+   "to legend"
+  ],
+  [
+   "Simple habits,",
+   "one tap each"
+  ],
+  [
+   "Two sides,",
+   "twelve peoples"
+  ],
+  [
+   "Streaks win",
+   "fierce pets"
+  ],
+  [
+   "Raid dungeons",
+   "with your side"
+  ],
+  [
+   "Keep every",
+   "streak alive"
+  ]
+ ],
+ "de-DE": [
+  [
+   "Deine Gewohnheiten",
+   "stärken deinen Helden"
+  ],
+  [
+   "Jede Gewohnheit",
+   "trifft den Boss"
+  ],
+  [
+   "Aus Lumpen",
+   "zur Legende"
+  ],
+  [
+   "Gewohnheiten",
+   "mit einem Tipp"
+  ],
+  [
+   "Zwei Seiten,",
+   "zwölf Völker"
+  ],
+  [
+   "Streaks bringen",
+   "wilde Gefährten"
+  ],
+  [
+   "Stürme Dungeons",
+   "mit deiner Seite"
+  ],
+  [
+   "Halte jeden",
+   "Streak am Leben"
+  ]
+ ],
+ "es-ES": [
+  [
+   "Tus hábitos son",
+   "el poder de tu héroe"
+  ],
+  [
+   "Cada hábito",
+   "golpea al jefe"
+  ],
+  [
+   "De los harapos",
+   "a la leyenda"
+  ],
+  [
+   "Hábitos sencillos,",
+   "un solo toque"
+  ],
+  [
+   "Dos bandos,",
+   "doce pueblos"
+  ],
+  [
+   "Tus rachas atraen",
+   "mascotas feroces"
+  ],
+  [
+   "Asalta mazmorras",
+   "con tu bando"
+  ],
+  [
+   "Mantén vivas",
+   "todas tus rachas"
+  ]
+ ],
+ "fr-FR": [
+  [
+   "Tes habitudes font",
+   "la force de ton héros"
+  ],
+  [
+   "Chaque habitude",
+   "frappe le boss"
+  ],
+  [
+   "Des haillons",
+   "à la légende"
+  ],
+  [
+   "Des habitudes simples,",
+   "un seul geste"
+  ],
+  [
+   "Deux camps,",
+   "douze peuples"
+  ],
+  [
+   "Tes séries attirent",
+   "des familiers féroces"
+  ],
+  [
+   "Pille les donjons",
+   "avec ton camp"
+  ],
+  [
+   "Garde chaque",
+   "série en vie"
+  ]
+ ],
+ "it-IT": [
+  [
+   "Le tue abitudini sono",
+   "la forza del tuo eroe"
+  ],
+  [
+   "Ogni abitudine",
+   "colpisce il boss"
+  ],
+  [
+   "Dagli stracci",
+   "alla leggenda"
+  ],
+  [
+   "Abitudini semplici,",
+   "basta un tocco"
+  ],
+  [
+   "Due fazioni,",
+   "dodici popoli"
+  ],
+  [
+   "Le serie attirano",
+   "famigli feroci"
+  ],
+  [
+   "Assalta i dungeon",
+   "con la tua fazione"
+  ],
+  [
+   "Tieni viva",
+   "ogni serie"
+  ]
+ ],
+ "pt-BR": [
+  [
+   "Seus hábitos são",
+   "a força do seu herói"
+  ],
+  [
+   "Cada hábito",
+   "acerta o chefe"
+  ],
+  [
+   "Dos trapos",
+   "à lenda"
+  ],
+  [
+   "Hábitos simples,",
+   "um só toque"
+  ],
+  [
+   "Dois lados,",
+   "doze povos"
+  ],
+  [
+   "Sequências atraem",
+   "mascotes ferozes"
+  ],
+  [
+   "Invada masmorras",
+   "com o seu lado"
+  ],
+  [
+   "Mantenha cada",
+   "sequência viva"
+  ]
+ ],
+ "pl-PL": [
+  [
+   "Twoje nawyki to",
+   "siła bohatera"
+  ],
+  [
+   "Każdy nawyk",
+   "uderza w bossa"
+  ],
+  [
+   "Od łachmanów",
+   "do legendy"
+  ],
+  [
+   "Proste nawyki,",
+   "jedno dotknięcie"
+  ],
+  [
+   "Dwie strony,",
+   "dwanaście ludów"
+  ],
+  [
+   "Serie przyciągają",
+   "groźne zwierzaki"
+  ],
+  [
+   "Szturmuj lochy",
+   "ze swoją stroną"
+  ],
+  [
+   "Podtrzymaj",
+   "każdą serię"
+  ]
+ ],
+ "tr-TR": [
+  [
+   "Alışkanlıkların",
+   "kahramanının gücü"
+  ],
+  [
+   "Her alışkanlık",
+   "boss’a vurur"
+  ],
+  [
+   "Paçavradan",
+   "efsaneye"
+  ],
+  [
+   "Basit alışkanlıklar,",
+   "tek dokunuş"
+  ],
+  [
+   "İki taraf,",
+   "on iki halk"
+  ],
+  [
+   "Seriler sana",
+   "vahşi yoldaşlar getirir"
+  ],
+  [
+   "Zindanlara gir",
+   "tarafınla savaş"
+  ],
+  [
+   "Her seriyi",
+   "canlı tut"
+  ]
+ ],
+ "id": [
+  [
+   "Kebiasaanmu adalah",
+   "kekuatan pahlawanmu"
+  ],
+  [
+   "Tiap kebiasaan",
+   "menghantam bos"
+  ],
+  [
+   "Dari compang-camping",
+   "jadi legenda"
+  ],
+  [
+   "Kebiasaan sederhana,",
+   "sekali ketuk"
+  ],
+  [
+   "Dua pihak,",
+   "dua belas bangsa"
+  ],
+  [
+   "Runtunan memikat",
+   "peliharaan ganas"
+  ],
+  [
+   "Serbu dungeon",
+   "bersama pihakmu"
+  ],
+  [
+   "Jaga setiap",
+   "runtunan"
+  ]
+ ],
+ "vi": [
+  [
+   "Thói quen của bạn là",
+   "sức mạnh anh hùng"
+  ],
+  [
+   "Mỗi thói quen",
+   "giáng vào trùm"
+  ],
+  [
+   "Từ rách rưới",
+   "thành huyền thoại"
+  ],
+  [
+   "Thói quen đơn giản,",
+   "một chạm là xong"
+  ],
+  [
+   "Hai phe,",
+   "mười hai tộc"
+  ],
+  [
+   "Chuỗi ngày mang về",
+   "thú cưng dữ dằn"
+  ],
+  [
+   "Đánh hầm ngục",
+   "cùng phe bạn"
+  ],
+  [
+   "Giữ mọi chuỗi",
+   "luôn sống"
+  ]
+ ],
+ "ru-RU": [
+  [
+   "Твои привычки —",
+   "сила героя"
+  ],
+  [
+   "Каждая привычка",
+   "бьёт по боссу"
+  ],
+  [
+   "Из лохмотьев",
+   "в легенды"
+  ],
+  [
+   "Простые привычки,",
+   "одно касание"
+  ],
+  [
+   "Две стороны,",
+   "двенадцать народов"
+  ],
+  [
+   "Серии приводят",
+   "грозных питомцев"
+  ],
+  [
+   "Штурмуй подземелья",
+   "со своей стороной"
+  ],
+  [
+   "Сохрани",
+   "каждую серию"
+  ]
+ ],
+ "hi-IN": [
+  [
+   "आपकी आदतें ही",
+   "नायक की ताकत हैं"
+  ],
+  [
+   "हर आदत",
+   "बॉस पर वार"
+  ],
+  [
+   "चिथड़ों से",
+   "महान बनने तक"
+  ],
+  [
+   "आसान आदतें,",
+   "बस एक टैप"
+  ],
+  [
+   "दो पक्ष,",
+   "बारह जातियाँ"
+  ],
+  [
+   "सिलसिले से पाएँ",
+   "खूंखार साथी"
+  ],
+  [
+   "कालकोठरी पर धावा",
+   "अपने पक्ष के साथ"
+  ],
+  [
+   "हर सिलसिला",
+   "बनाए रखें"
+  ]
+ ],
+ "ja-JP": [
+  [
+   "毎日の習慣が",
+   "ヒーローの力になる"
+  ],
+  [
+   "習慣ひとつが",
+   "ボスへの一撃"
+  ],
+  [
+   "ぼろ服から",
+   "伝説へ"
+  ],
+  [
+   "習慣はシンプル",
+   "タップで完了"
+  ],
+  [
+   "二つの陣営",
+   "十二の種族"
+  ],
+  [
+   "連続記録で",
+   "強い相棒が来る"
+  ],
+  [
+   "仲間とともに",
+   "ダンジョンへ"
+  ],
+  [
+   "連続記録を",
+   "つなげよう"
+  ]
+ ],
+ "ko-KR": [
+  [
+   "매일의 습관이",
+   "영웅의 힘이 된다"
+  ],
+  [
+   "습관 하나가",
+   "보스를 때린다"
+  ],
+  [
+   "누더기에서",
+   "전설까지"
+  ],
+  [
+   "간단한 습관",
+   "한 번만 탭"
+  ],
+  [
+   "두 진영",
+   "열두 종족"
+  ],
+  [
+   "연속 기록이",
+   "동료를 부른다"
+  ],
+  [
+   "진영과 함께",
+   "던전으로"
+  ],
+  [
+   "모든 연속 기록을",
+   "지켜라"
+  ]
+ ],
+ "zh-CN": [
+  [
+   "你的习惯",
+   "就是英雄的力量"
+  ],
+  [
+   "每个习惯",
+   "都在打击首领"
+  ],
+  [
+   "从破布衣",
+   "到传奇"
+  ],
+  [
+   "轻松的习惯",
+   "一点就完成"
+  ],
+  [
+   "两大阵营",
+   "十二个种族"
+  ],
+  [
+   "连续记录",
+   "带来强大伙伴"
+  ],
+  [
+   "和同阵营",
+   "一起打地下城"
+  ],
+  [
+   "让每个连续",
+   "都不中断"
+  ]
+ ],
+ "zh-TW": [
+  [
+   "你的習慣",
+   "就是英雄的力量"
+  ],
+  [
+   "每個習慣",
+   "都在打擊首領"
+  ],
+  [
+   "從破布衣",
+   "到傳奇"
+  ],
+  [
+   "輕鬆的習慣",
+   "一點就完成"
+  ],
+  [
+   "兩大陣營",
+   "十二個種族"
+  ],
+  [
+   "連續記錄",
+   "帶來強大夥伴"
+  ],
+  [
+   "和同陣營",
+   "一起打地下城"
+  ],
+  [
+   "讓每個連續",
+   "都不中斷"
+  ]
+ ]
+}

@@ -14,6 +14,7 @@ export async function spoken(page) {
 }
 /** Text that is too faint against what is really behind it: 4.5 to 1, or 3 to 1 for large letters. Compares the colour of the letters with a picture of the page without any. */
 export async function faint(page) {
+  const over = () => page.evaluate(() => document.querySelectorAll('dialog[open]').length), was = await over()
   const texts = await page.evaluate(() => {
     for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().endTime !== Infinity) try { a.finish() } catch { /* it never ends */ }
     const out = [], top = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body
@@ -31,6 +32,7 @@ export async function faint(page) {
   })
   await page.evaluate(id => document.head.append(Object.assign(document.createElement('style'), { id, textContent: '.lab-dock, .toasts { display: none !important } *, *::before, *::after { color: transparent !important; -webkit-text-stroke-color: transparent !important; text-shadow: none !important; transition: none !important } svg text { fill: transparent !important; stroke: transparent !important }' })), HIDE)
   const shot = (await page.screenshot({ scale: 'css' })).toString('base64'); await page.evaluate(id => document.getElementById(id).remove(), HIDE)
+  if (await over() !== was) return faint(page) // something opened or closed in between, so the picture shows another page than the one that was read
   return page.evaluate(async ([shot, texts]) => {
     const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + shot)).blob()), cv = new OffscreenCanvas(img.width, img.height), g = cv.getContext('2d', { willReadFrequently: true }), one = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0)
     const lum = c => { const [r, gr, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * gr + .0722 * b }, bad = []

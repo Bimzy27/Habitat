@@ -50,7 +50,7 @@ describe('whole sets against the best that chests hold', () => {
     T.quests.all = 0; const top = maxed({ ...hero(), artifact: null, worn: { ...STARTER } }, D, NOW), none = wearBest({ ...chaseAll(top, false), worn: { ...STARTER } }, D); g = chaseAll({ ...none }, true)
     best = trying(none, D)(none.worn); const fit = trying(g, D); by = Object.fromEntries(whole.map(k => [k.id, fit(inSet(g, k).worn) / best]))
   })
-  it('over the best of everything else, whatever a whole set takes away it gives back in its own way, and none falls far behind', () => { const l = Object.values(by); expect(Math.max(...l), JSON.stringify(by)).toBeLessThan(1); expect(Math.min(...l), JSON.stringify(by)).toBeGreaterThan(.6) })
+  it('over the best of everything else, whatever a whole set takes away it gives back in its own way, and none falls far behind', () => { const l = Object.values(by); expect(Math.max(...l), JSON.stringify(by)).toBeLessThan(1); expect(Math.min(...l), JSON.stringify(by)).toBeGreaterThan(.5) }) // .6 until his talents all went to the stance of his artifact weapon: what a set has for the other two now counts for less
   it('with the rest of the bag to go with it, every set is about as good as the others, and all of them together are not much better', () => {
     const bare = chaseAll(g, false), most = (ids: string[]) => { const x = { ...f(bare), owned: new Set([...allItems(bare), ...ids]) }; return fitting(x)(strongest(x)) / best }, l = Object.fromEntries(whole.map(k => [k.id, most(k.items)])), says = JSON.stringify(l)
     expect(Math.min(...Object.values(l)), says).toBeGreaterThan(.99); expect(Math.max(...Object.values(l)), says).toBeLessThan(1.25); expect(most(HUNTED.map(i => i.id)), says).toBeLessThan(1.35)

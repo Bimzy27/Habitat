@@ -38,8 +38,8 @@ export function NextCard({ s, g, v, daily, go }: Pick<Today, 'g' | 'v' | 'daily'
     feathers: v.ascend && timeToGo(g, v.told) ? { says: tr('You can ascend'), small: tr('Start the waves over and come back stronger'), act: see } : { says: tr('You have feathers to spend'), act: tr('Choose') },
     evolve: { says: tr('A pet can evolve'), act: see }, book: { says: tr('You can carve your item'), act: see },
     dungeons: { says: g.delve?.on ? tr('You are in the middle of a dungeon') : tr('{n} key for the dungeons|{n} keys for the dungeons', { n: v.keys }), act: see }, march: { says: tr('{n} step on the Long March|{n} steps on the Long March', { n: v.steps }), act: see }, keep: { says: tr('You have goods to build with'), act: see },
-    camp: { art: fire, says: tr('Time to make camp'), small: tr('Training, goods, pets and more, all at once'), act: tr('Make camp'), do: camp },
-    habits: { art: <HabitIcon name="tab-habits" size={54} />, says: tr('{n} habit is still open.|{n} habits are still open.', { n: open }), act: tr("Today's habits"), do: () => go('home') },
+    camp: { art: fire, says: tr('Time to make camp'), small: v.down ? tr('Training and upgrades for the fight against {foe}', { foe: v.foe }) : tr('Training, goods, pets and more, all at once'), act: tr('Make camp'), do: camp },
+    habits: { art: <HabitIcon name="tab-habits" size={54} />, says: tr('{n} habit is still open.|{n} habits are still open.', { n: open }), small: tr('Each one you finish makes your hero stronger'), act: tr("Today's habits"), do: () => go('home') },
     rest: { art: fire, says: tr('Your hero is set until tomorrow') }
   }
   const x = SAYS[n.id]

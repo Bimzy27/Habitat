@@ -1,6 +1,7 @@
 import type { DateKey, Habit, State } from '../../lib/types'
 import { addDays, range, weekday, weekStart } from '../../lib/dates'
 import { earnedStreak, isDone, isDue, on, valueOn } from '../../lib/streaks'
+import { smallOn } from './small'
 import type { Deed, Kind, Streak } from './types'
 
 /** What a habit feels like in the fight. Only affects which power is cast, never how much it is worth. */
@@ -15,7 +16,8 @@ export function kindOf(h: Habit): Kind {
  * Turns the person's day into deeds. Food counts when it is logged. How much was eaten is never looked at,
  * and nothing past a goal is reported, so the game cannot reward eating less or training too much.
  */
-export function deedsOn(s: State, d: DateKey): Deed[] {
+export const deedsOn = (s: State, d: DateKey): Deed[] => [...habitsOn(s, d), ...smallOn(s.game, d)]
+function habitsOn(s: State, d: DateKey): Deed[] {
   const deeds = s.habits.filter(h => !h.archived && (h.created <= d || s.logs[d]?.[h.id] !== undefined)).flatMap(now => {
     const h = on(now, d)
     const deed = (part: number, extra: boolean): Deed => ({ id: h.id, name: h.name, kind: kindOf(h), part, extra })

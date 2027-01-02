@@ -32,9 +32,11 @@ import { WarRunner } from './game/ui/War'
 import { cloudReady } from './lib/cloud'
 import { useFrom } from './lib/from'
 import { useOpens } from './lib/opens'
+import { useSteps } from './lib/steps'
 import { LAB } from './lib/lab'
 import { Safe } from './game/ui/bits'
 import { raceOf } from './game/rules/races'
+import { Unlock } from './game/ui/Unlock'
 import { Return } from './game/ui/Return'
 import { PackNews } from './game/ui/Patron'
 import { useGlints } from './components/juice'
@@ -92,7 +94,7 @@ export function App() {
     const key = (e: KeyboardEvent) => { if (!freeKeys(e)) return; const k = e.key.toLowerCase(); if (k === 'h') go('home'); else if (k === 'g') go('hero'); else if (at.tab === 'home' && /^[1-9]$/.test(k)) tickNth(+k - 1); else return; e.preventDefault() }
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
   }, [desk, live, at.tab])
-  useFrom(s.game.race ?? '', day); useOpens(s.game.race ?? '', s.game.start, day)
+  useFrom(s.game.race ?? '', day); useOpens(s.game.race ?? '', s.game.start, day); useSteps(s, day)
   useEffect(() => { if (LAB) return; const h = setTimeout(() => scheduleReminders(s).catch(() => {}), 1500); return () => clearTimeout(h) }, [s, day])
   useEffect(() => { const r = document.documentElement, light = s.settings.theme === 'light' && !game; r.dataset.theme = s.settings.theme === 'light' ? 'light' : 'dark'
     // Both sides are dark, habits in pine and the game in navy. Light is a choice, and only for the habits.
@@ -138,6 +140,7 @@ export function App() {
     <Safe><Keeper s={s} /></Safe>
     {game && <Safe quiet><Music s={s} craft={at.tab === 'trades'} /></Safe>}
     <Safe quiet><Return s={s} quiet={!!at.given || !!at.start} /></Safe>
+    <Safe quiet><Unlock s={s} at={at.start ? 'settings' : at.tab} go={go} /></Safe>
     {s.onboarded && <Safe quiet><SwapNews s={s} /></Safe>}
     {game && <Safe quiet><PackNews s={s} go={go} /></Safe>}
     {cloudReady && <Safe><Herald s={s} /><Envoy s={s} /><RaidRunner s={s} /><WarRunner s={s} /></Safe>}

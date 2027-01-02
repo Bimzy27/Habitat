@@ -1,10 +1,22 @@
-# Ticks the first habit and opens what it brings: the chest of the first boss and the one for the habit.
+# Ticks the first habit and opens what it brings: the chest of the first boss and the one for the habit. Since January 2027 there is one for the hero before that.
 version: 3
 executionPrerequisite: Today is open and nothing is done yet.
 steps:
+  - wait: 3000
+  - when: { visible: { text: { equals: Open chest } } }
+    steps:
+      - tap: { text: { equals: Open chest } }
+      - await: { visible: { text: { equals: Open the chest } }, timeout: 60000 }
+      - tap: { text: { equals: Open the chest } }
+      - await: { visible: { text: { equals: Wear it } }, timeout: 120000 }
+      - tap: { text: { equals: Wear it } }
+      - await: { visible: { text: { equals: Done } }, timeout: 45000 }
+      - tap: { text: { equals: Done } }
+      - await: { hidden: { text: { equals: Done } }, timeout: 45000 }
   - tap: { text: { equals: Stretch }, role: checkbox }
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }
-  - await: { visible: { text: Open 2 chests }, timeout: 30000 }
+  # A big push is played in stops first, and the chests come after it.
+  - await: { visible: { text: Open 2 chests }, timeout: 90000 }
   # The button rises into place. Tapped too early, the plate below it is hit, which leads to the game.
   - wait: 2000
   - tap: { text: Open 2 chests }
@@ -23,4 +35,5 @@ steps:
   - await: { visible: { text: { equals: Done } }, timeout: 45000 }
   - tap: { text: { equals: Done } }
   - await: { hidden: { text: { equals: Done } }, timeout: 45000 }
+  - run: news.yaml
   - await: { visible: { text: 1 of 3 habits done }, timeout: 45000 }

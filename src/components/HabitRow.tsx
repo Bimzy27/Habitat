@@ -11,6 +11,7 @@ import { isRunning, leftOf, timed } from '../lib/timer'
 import { Gives, Hint } from './Hint'
 import { Chest } from '../game/ui/bits'
 import type { Worth } from '../game/ui/useGame'
+import { planned } from '../lib/when'
 import { burst, punch } from './juice'
 import { locale, spell, tr } from '../lib/words'
 import { sfx } from '../lib/sound'
@@ -40,7 +41,7 @@ export function HabitRow({ s, h: habit, d, plain, gives, first, go }: { s: State
   const wk = h.schedule.type === 'weekly' ? tr('{k} of {n} this week', { k: weekCount(s, h, weekStart(d)), n: h.schedule.times }) : ''
   // Time in a linked app shows whether it ticks the habit or not.
   const mins = h.source.kind === 'app' ? Math.floor(s.appUsage[h.source.packageName]?.[d] ?? 0) : 0
-  const sub = [first ? tr('Tap the icon when done') : '', h.source.kind === 'app' ? mins > 0 ? tr('{n} min in {app}', { n: mins, app: h.source.appName }) : '' : isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? spell(k.current, k.unit) : ''].filter(Boolean)
+  const later = gives && !done ? planned(h, first) : '', sub = [first && !later ? tr('Tap the icon when done') : '', later, h.source.kind === 'app' ? mins > 0 ? tr('{n} min in {app}', { n: mins, app: h.source.appName }) : '' : isAuto(s, h, d) ? sourceNote(h) : '', wk, !plain && k.current > 0 ? spell(k.current, k.unit) : ''].filter(Boolean)
   return (
     <li className={'habit' + (done ? ' done' : first ? ' first' : '')} style={{ ['--c' as string]: `var(--s-${h.color})` }}>
       <button ref={tick} className="tick" role="checkbox" aria-checked={done} aria-label={h.name} onClick={() => toggle(s, habit, d)}>

@@ -2,13 +2,14 @@ version: 3
 requires: { platform: android }
 steps:
   - launch: com.bimzy27.streakbound
-  - await: { visible: { text: { matches: '1 of 3 habits done|Six new peoples' } }, timeout: 60000 }
+  - await: { visible: { text: { matches: '1 of 3 habits done|Six new peoples|Show me' } }, timeout: 60000 }
   # Whoever played before the six new peoples came is told about them once, a moment after the app opened, and nothing behind that sheet can be read.
   - wait: 6000
   - when: { visible: { text: Six new peoples } }
     steps:
       - tap: { text: { equals: Later } }
       - await: { hidden: { text: Six new peoples }, timeout: 45000 }
+  - run: ../../parts/news.yaml
   - await: { visible: { text: 1 of 3 habits done }, timeout: 60000 }
   - assert: { hidden: { text: The game hit a problem } }
   - tap: { text: { matches: '^Game' } }

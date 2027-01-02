@@ -40,9 +40,10 @@ export function CreateHero({ s, onBack }: { s: State; onBack?: () => void }) {
     <header>{onBack && <Back onClick={onBack} />}<h1>{tr('Create your hero')}</h1></header>
     <Maker s={s} race={race} as={as} onRace={setRace} onAs={setAs} />
     <div className="game go"><PixelButton main onClick={() => setSure(true)}>{tr('Create {hero}', { hero: one(r.name) })}</PixelButton></div>
-    {sure && <Sheet title={tr('Locked once you begin')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race, Date.now(), as)); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
+    {sure && <Sheet title={tr('Ready to fight?')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => become(x, race, Date.now(), as)); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
       <p className={'game cry ' + r.side}>{SIDES[r.side].cry}</p>
-      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short }, { art: <Face race={race} as={as} size={46} />, big: r.name }, { art: <ItemIcon id="pause" size={46} />, big: spell(TUNING.pause.every, 'day'), small: tr('in a row earn a pause, and a pause lets you change') }]} />
+      <Gives list={[{ art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short }, { art: <Face race={race} as={as} size={46} />, big: r.name }]} />
+      <p className="tag keep"><ItemIcon id="pause" size={24} /><span>{tr('You can change this later, once you have kept a habit for {n} days', { n: TUNING.pause.every })}</span></p>
     </Sheet>}
   </main>
 }

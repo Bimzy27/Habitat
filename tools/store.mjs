@@ -30,7 +30,7 @@ for (const [i, [race, profile, words, get, wave = 0]] of SHOTS.entries()) {
     const c = await b.newContext({ ...iphone ? { viewport: { width: 440, height: 826 }, deviceScaleFactor: 3 } : { viewport: { width: 432, height: 640 }, deviceScaleFactor: 2.5 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', colorScheme: 'light', locale: 'en-US' }), page = await c.newPage(); page.setDefaultTimeout(25000)
     page.on('pageerror', e => { bad++; console.log('error on the page:', e.message) }); await page.route(/api\.github\.com|supabase\.co|grafana\.net/, r => r.abort())
     // Nothing that waits behind a flag, such as the store, belongs in a picture for the store page.
-    await page.addInitScript(() => localStorage.setItem('streakbound-flags', 'none'))
+    await page.addInitScript(() => { localStorage.setItem('streakbound-flags', 'none'); localStorage.setItem('streakbound-calm', '1') })
     try {
       await page.goto(url + '?debug'); await page.getByRole('combobox', { name: 'People' }).selectOption(race); await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Load ' + profile, exact: true }).click()]); await wait(3500)
       // No other app's name in the store, and a boss to fight where one is asked for.

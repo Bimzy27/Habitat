@@ -43,6 +43,7 @@ export interface Deed {
   kind: Kind
   part: number // 0 to 1, never more. Going past the goal earns nothing extra.
   extra: boolean // done on a day it was not asked for, such as one of three gym days a week
+  small?: true // the one small thing of a new player's first visit (small.ts). No habit asked for it, so it never counts among those of the day
   week?: number // on a day with nothing else planned: how much the whole week asks for, in sessions and planned days
 }
 export interface Streak { id: string; name: string; best: number; unit: 'day' | 'week' }
@@ -144,6 +145,7 @@ export interface Game {
   rivals: Rivals | null // the champions of the other side
   weekly: Weekly | null // the weekly challenge and its sigils
   pets: Pets | null // empty until the first one is found
+  news?: Record<string, 1 | 2> // what of the game was announced or looked at (unlocks.ts). hero: made since there is a chest for it
   hunt: Hunt | null // the bestiary and what enemies of a realm leave behind
   focus: string; feast: string // the profession that works harder, and the dish on the table. Empty for the first one
   rules?: number // which rules dressed him last

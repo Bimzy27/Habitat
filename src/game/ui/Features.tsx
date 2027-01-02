@@ -58,6 +58,8 @@ import { unseen } from '../../lib/war'
 import { Daily, Store } from './Store'
 import { Pets } from './Pets'
 import { newFinds, Trades } from './Trades'
+import { isNew, visit } from '../rules/unlocks'
+import { remember } from './news'
 import { Spells, Stances, StanceTip } from './Stances'
 import type { StanceId } from '../rules/stances'
 import { equip, play, useArt, useToday } from './useGame'
@@ -88,7 +90,7 @@ export function PowerTip({ v }: { v: View }) {
 export const LevelTip = ({ v }: { v: View }) => <><Gives list={[
   { art: <ItemIcon id="of-tome" size={44} />, big: '+1', small: tr('talent point') }, { art: <ItemIcon id="layer-train" size={44} />, big: num(TUNING.cap.train(v.level + 1)), small: tr('trainer limit') }, { art: <ItemIcon id="layer-gear" size={44} />, big: `+${TUNING.cap.forge(v.level + 1)}`, small: tr('gear upgrade limit') }]} />
   <Tag art="tab-habits">{tr('{n} XP to go, from habits only', { n: v.need - v.into })}</Tag></>
-export const RestedTip = ({ v }: { v: View }) => <><p className="what">{tr('Fills up each day you do habits, and makes you stronger')}</p><Pips kind="teal" n={v.flame} of={TUNING.flame.max} label={tr('Rested, {n} of {max}', { n: v.flame, max: TUNING.flame.max })} />
+export const RestedTip = ({ v }: { v: View }) => <><p className="what">{tr('Fills up each day you do habits, and makes you stronger')}</p><Pips kind="teal" n={v.flame} of={TUNING.flame.max} label={tr('Momentum, {n} of {max}', { n: v.flame, max: TUNING.flame.max })} />
   <div className="plusminus"><b className="up">{tr('Day with a habit +1')}</b><b className="down">{tr('Missed day −{n}', { n: TUNING.flame.lose })}</b></div><div className="plusminus"><b>{tr('+{p} XP', { p: pct(v.flame * TUNING.flame.perDay) })}</b><b>{tr('+{p} attributes', { p: pct(v.flame * TUNING.spirit.perFlame) })}</b></div></>
 export const ChestTip = ({ v }: { v: View }) => <><p className="what">{tr('Chests hold gear, gold and goods')}</p><Gives list={[{ art: <Chest grade="chest" size={48} />, big: pct(chestAt(v) / 100), small: tr('filled by your habits') }, { art: <Chest grade="streak" size={48} />, big: tr('Streaks'), small: tr('long ones bring a chest') }, { art: <Chest grade="boss" size={48} />, big: tr('Bosses'), small: tr('every {n} waves', { n: TUNING.wave.perFall }) }]} /></>
 export const chestAt = (v: View) => Math.round((1 - v.toChest / TUNING.effortPerChest) * 100)
@@ -220,7 +222,7 @@ export const FEATURES: Feature[] = [
 const short = (ms: number) => ms > 3600e3 ? tr('{n} h', { n: Math.round(ms / 3600e3) }) : tr('{n} m@minutes', { n: Math.max(1, Math.ceil(ms / 60e3)) })
 
 export function FeaturePage({ s, id, onBack, go }: { s: State; id: string; onBack: () => void; go: Go }) {
-  const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!
+  const { g, v, now } = useToday(s, true), art = useArt(), f = FEATURES.find(x => x.id === id)!, fresh = isNew(g, id); useEffect(() => { if (fresh) remember(x => visit(x, id)) }, [fresh, id])
   return <div className={'game page p-' + id} style={tint(art, v.realm)}>
     <header className="top">{f.group && <Back onClick={onBack} />}<div><h1>{f.name}</h1></div>{f.group === 'upgrade' && <span className="purse"><Coin size={20} /><Count to={coins(g.gold)} show={inPurse} bump /></span>}{['store', 'daily', 'pets', 'invite'].includes(id) && <span className="purse" aria-label={tr('{n} gem|{n} gems', { n: gemsOf(g) })}><Gem size={20} /><Count to={gemsOf(g)} bump /></span>}</header>
     <Ascended g={g} page={id} /><Thanked g={g} page={id} />

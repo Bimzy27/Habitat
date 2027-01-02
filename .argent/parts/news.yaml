@@ -1,0 +1,9 @@
+# Since January 2027 whatever has opened says so over the whole screen, a moment after the app was opened: one thing each time, and the next once its page was seen. This leaves it for later.
+version: 3
+executionPrerequisite: The app was just opened, or a page of the game was just left.
+steps:
+  - wait: 5000
+  - when: { visible: { text: { equals: Show me } } }
+    steps:
+      - tap: { text: { equals: Later } }
+      - await: { hidden: { text: { equals: Show me } }, timeout: 45000 }

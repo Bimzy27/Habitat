@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { FastForward } from 'lucide-react'
 import { boonOf } from '../rules/artifact'
 import { lookOf } from '../rules/wardrobe'
 import { coins, COINS, inPurse } from '../rules/coin'
@@ -21,12 +22,15 @@ import { layers } from './chest'
 import { Road } from './Road'
 import { Rewards } from './Rewards'
 import { play, useArt, useToday } from './useGame'
+import { calm, newsOf } from './news'
+import { useStops } from './stops'
+import './unlock.css'
 import { start, type Live, type Look, type Moment, type Size, type Wave } from './live'
 import { note } from '../../lib/freezes'
 import { askForRating } from '../../lib/rating'
 import { get } from '../../lib/store'
 import { labelled } from '../../lib/lab'
-import { sfx } from '../../lib/sound'
+import { sfx, soon } from '../../lib/sound'
 import { tr } from '../../lib/words'
 
 // Which of today's habits have already had their moment on stage. Kept per device, so a gym session that synced while the app was shut still plays.
@@ -52,9 +56,10 @@ function Purse({ has, rate, of, still, fight, landed }: { has: number; rate: num
 
 /** The hero, fighting on his own. Finished habits fire their power here. Tapping his level opens the page about him. camp: on the front page of the game, where a lost fight can be taken up again. */
 export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?: boolean }) {
-  const { g, v, deeds } = useToday(s, true), art = useArt(), cv = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Live | null>(null), seen = useRef(true), level = useRef(v.level)
-  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), quiet = useRef(0), covered = useRef(false), landed = useRef<(n: number) => void>(() => {}), peek = useRef(() => {}), shown = useRef(v.realm)
-  const still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches, realm = REALMS[v.realm]
+  const { g, v: real, deeds, streaks } = useToday(s, true), [ready, setReady] = useState(false), art = useArt(), cv = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), fight = useRef<Live | null>(null), seen = useRef(true), quiet = useRef(0), covered = useRef(false), still = !s.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches
+  const { v, frame, gold, skip } = useStops(g, real, streaks, today(), () => !still && !calm() && seen.current && !document.hidden && !covered.current && performance.now() >= quiet.current, ready), level = useRef(v.level)
+  const lvl = useRef<HTMLElement>(null), [list, setList] = useState<Reward[] | null>(null), last = useRef({ wave: v.wave, climb: g.climb }), surge = useRef(false), landed = useRef<(n: number) => void>(() => {}), peek = useRef(() => {}), shown = useRef(v.realm)
+  const realm = REALMS[v.realm]
   const say = (text: string, ...m: Moment | []) => { if (still || !seen.current) { toast(text); if (m[0] === 'levelup') sfx('levelup'); else if (m[0] === 'fell') sfx('victory') } else fight.current?.moment(...(m.length ? m : ['shout', text]) as Moment) }
   // A boss shows the health it has left in this fight, everything else how far through the wave he is.
   const scene: Wave = [v.at.wave, v.duel ? 1 - v.duel.foe : v.at.part, v.boss, v.down, weakAt(v.at.wave)], was0 = useRef(v.down)
@@ -69,7 +74,7 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   // The fight itself runs beside the page (live.ts). From here it is only told what changed.
   useEffect(() => {
     const el = cv.current; if (!el) return
-    const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: devicePixelRatio || 1 }), f = fight.current = start(el, { look, size: size(), wave: scene, still }, () => {}, n => landed.current(+n))
+    const size = (): Size => ({ w: el.clientWidth, h: el.clientHeight, d: devicePixelRatio || 1 }), f = fight.current = start(el, { look, size: size(), wave: scene, still }, () => setReady(true), n => landed.current(+n))
     let on = true; const see = peek.current = () => { const now = seen.current && !document.hidden && !covered.current; if (now !== on) f.see(on = now) }
     // Some WebViews say too late, or never, that the stage is on screen again. So it also looks for itself now and then, or the fight would rest in plain sight.
     const here = () => { const r = el.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight }, check = setInterval(() => { if (!document.hidden && seen.current !== here()) { note(`stage was taken for ${seen.current ? 'visible' : 'hidden'}`); seen.current = here() } see() }, 1000)
@@ -79,16 +84,19 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   // Chests open over the whole screen, so the fight behind them can rest.
   useEffect(() => { covered.current = !!list; peek.current() }, [list])
   // A chest that waits to be opened is fetched ahead, or it would fall in unseen.
-  const waiting = [...new Set(v.rewards.map(r => r.grade))].join(); useEffect(() => { if (waiting) for (const g of waiting.split(',')) layers(g as Reward['grade']).catch(() => {}) }, [waiting])
+  const waiting = [...new Set(v.rewards.map(r => r.grade))].join(); useEffect(() => { if (!waiting) return; soon('chest-drop', 'chest-shake', 'chest-burst'); for (const g of waiting.split(',')) layers(g as Reward['grade']).catch(() => {}) }, [waiting])
   // The scenery waits while rewards are open, so the change is seen.
   useEffect(() => { shown.current = look.realm; fight.current?.look(look) }, [look.realm, v.tier, v.power, v.combos.length, s.game.worn, s.game.oath, lookOf(s.game).artifact, s.game.artifact, s.game.spells, s.game.runes, v.owned.size, s.game.tree, v.pal?.id, v.pal?.level, v.pal?.form, kinds.join()])
   // The fight on screen follows the waves. A jump is announced: by a habit, or by a boss that falls.
   useEffect(() => {
+    // On the way through a big push (stops.ts) the fight is only told where it stands. What it came to is said at its end.
+    if (frame) { fight.current?.wave(...scene); return }
     const f = fight.current, was = last.current, jump = g.climb === was.climb ? v.wave - was.wave : 0, fell = jump > 0 && fallsBefore(v.wave) > fallsBefore(was.wave); last.current = { wave: v.wave, climb: g.climb }
     f?.wave(...scene); if (!jump) { if (v.down && !was0.current && still) toast(tr('You have fallen')); was0.current = v.down; return } was0.current = v.down
     if (performance.now() < quiet.current) quiet.current = 0
     else if (jump > 1 || surge.current) { surge.current = false; say(tr('+{n} wave|+{n} waves', { n: jump }), 'surge', jump) } else if (fell) { const name = bossAt(fallsBefore(v.wave)); say(tr('{foe} falls', { foe: name }), 'fell', name) } else if (jump > 0 && isBoss(v.wave - 1)) say(tr('{foe} retreats', { foe: v.foe }))
-  }, [v.wave, ...scene])
+  }, [v.wave, !frame, ...scene])
+  useEffect(() => { const x = frame?.says; if (x) say(x.what === 'opens' ? tr('New: {what}', { what: newsOf(x.id, v).name }) : tr(x.what === 'fell' ? '{foe} falls' : '{foe} retreats', { foe: x.name }), ...(x.what === 'fell' ? ['fell', x.name] as Moment : [])) }, [frame])
 
   // Habits finished since we last looked. A level gained by them is announced right after.
   const done = deeds.filter(d => d.done).map(d => d.id).join()
@@ -108,15 +116,15 @@ export function Stage({ s, onHero, camp }: { s: State; onHero: () => void; camp?
   const badge = <><b ref={lvl}>{v.level}</b><span><strong><Count to={v.power} bump /> <small>{tr('power')}</small></strong><Bar kind="xp" value={v.into} max={v.need} label={tr('Level progress')} /></span></>
   return <div className="game stage" ref={box} style={tint(art, v.realm)}>
     <img className="still" src={realmStill(v.realm)} alt="" />
-    <div className="live" ref={cv} role="img" aria-label={tr('Your hero fighting through {realm}', { realm: realm.name })} />
+    <div className="live" ref={cv} onClick={skip ?? undefined} role="img" aria-label={tr('Your hero fighting through {realm}', { realm: realm.name })} />
     <div className="hud">
       <button className="lvl" onClick={onHero} aria-label={tr('Level {n}, {power} power', { n: v.level, power: v.power })}>{badge}</button>
-      <Purse has={coins(g.gold)} rate={v.rate * COINS / 3600} of={s.game} still={still} fight={fight} landed={landed} />
+      <Purse has={coins(gold)} rate={v.rate * COINS / 3600} of={frame ?? s.game} still={still} fight={fight} landed={landed} />
       <Road v={v} />
     </div>
-    <div className="prow acts">
+    <div className="prow acts">{skip ? <span className="hurry"><PixelButton onClick={skip}>{tr('Skip')}<FastForward size={18} fill="currentColor" strokeWidth={0} aria-hidden /></PixelButton></span> : <>
       {camp && v.down && <PixelButton onClick={() => play(retry)}>{tr('Fight again')}</PixelButton>}
-      {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}</PixelButton>}
+      {v.rewards.length > 0 && <PixelButton main onClick={() => setList(v.rewards)} label={v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}><Chest grade={v.rewards[0].grade} size={26} />{v.rewards.length > 1 ? tr('Open {n} chest|Open {n} chests', { n: v.rewards.length }) : tr('Open chest')}</PixelButton>}</>}
     </div>
     {list && <Rewards s={s} list={list} realm={v.realm} picture={realmStill(v.realm)} onClose={() => { setList(null); if (list.some(r => r.grade === 'boss' && get().game.loot[r.id])) askForRating(v.full) }} />}
   </div>

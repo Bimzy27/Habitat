@@ -7,7 +7,7 @@ import { get } from '../../lib/store'
 import { toHeading } from '../../lib/access'
 import type { Loot, Mats, Reward } from '../rules/types'
 import { coins, inPurse } from '../rules/coin'
-import { open, trying, wear, wearBest } from '../rules/game'
+import { HERO, open, trying, wear, wearBest } from '../rules/game'
 import { itemLevel } from '../rules/gear'
 import { today } from '../../lib/dates'
 import { ITEM, RARITIES, RELICS } from '../rules/items'
@@ -119,8 +119,8 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
         {!('gems' in finds[0]) && gems > 0 && <p className="gold ruby"><Gem size={20} /><span>{tr('+{n} gem|+{n} gems', { n: gems })}</span></p>}
         {!('gold' in finds[0]) && goods.length > 0 && <p className="haul">{goods.map(({ t, n }) => <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString(locale)} {t.stuff}</span>)}</p>}
         <div className="prow">
-          {items.length > 0 && !on && <PixelButton main={!more} onClick={() => equip(put)}>{many ? tr('Wear strongest') : items.length > 2 ? tr('Wear all') : items.length > 1 ? tr('Wear both') : tr('Wear it')}</PixelButton>}
-          {(more > 0 || on || !items.length) && <PixelButton main onClick={() => more ? next() : onClose()}>{more ? tr('Open next ({n})', { n: more }) : tr('Done')}</PixelButton>}
+          {items.length > 0 && !on && <PixelButton main={!more || r.id === HERO} onClick={() => equip(put)}>{many ? tr('Wear strongest') : items.length > 2 ? tr('Wear all') : items.length > 1 ? tr('Wear both') : tr('Wear it')}</PixelButton>}
+          {(more > 0 || on || !items.length) && <PixelButton main={on || r.id !== HERO} onClick={() => more ? next() : onClose()}>{more ? tr('Open next ({n})', { n: more }) : tr('Done')}</PixelButton>}
           {more > 1 && <PixelButton onClick={() => next(more)}>{tr('Open all')}</PixelButton>}
           {!more && !on && items.length > 0 && <PixelButton onClick={onClose}>{tr('Keep in bag')}</PixelButton>}
         </div>

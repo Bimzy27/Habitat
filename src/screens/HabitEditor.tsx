@@ -7,13 +7,14 @@ import { needs, offered, tracks, type Extra } from '../lib/extras'
 import { AppUsage, isAndroid, isIOS, isPhone, type PhoneApp } from '../lib/native'
 import { HEALTH } from '../lib/update'
 import { allowReminders } from '../lib/reminders'
+import { clock } from '../lib/when'
 import { syncAll } from '../lib/sync'
 import { TOKENS } from '../components/tokens'
 import { Late, TimeIt } from '../components/TimeIt'
 import { timed } from '../lib/timer'
 import { Consent, useAppAccess } from '../components/Consent'
 import { Field, HabitIcon, Num, Pick, Sheet, toast } from '../components/ui'
-import { locale, num, tr } from '../lib/words'
+import { num, tr } from '../lib/words'
 
 const often = (x: Schedule) => x.type === 'daily' ? tr('Every day') : x.type === 'weekly' ? tr('{n} time a week|{n} times a week', { n: x.times }) : x.days.length === 7 ? tr('Every day') : x.days.map(d => DAY_NAMES[d]).join(', ')
 /** What a habit asks for, in a few words: how often, and how much if it is counted. */
@@ -50,8 +51,6 @@ const Row = ({ Icon, name, now, open, onOpen, children }: { Icon: LucideIcon; na
   useEffect(() => { if (open) box.current?.scrollIntoView({ block: 'nearest' }) }, [open])
   return <div className={'fold' + (open ? ' open' : '')} ref={box}><button type="button" aria-expanded={open} onClick={onOpen}><Icon size={20} aria-hidden /><span><b>{name}</b> <small>{now}</small></span><ChevronDown size={20} aria-hidden /></button>{open && <div>{children}</div>}</div>
 }
-/** A reminder the way the person reads a clock. */
-const clock = (at: string) => { const [h, m] = at.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }) }
 
 export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onClose: () => void }) {
   const [h, setH] = useState(habit), [apps, setApps] = useState<PhoneApp[]>([]), isNew = !s.habits.some(x => x.id === habit.id)
@@ -102,7 +101,7 @@ export function HabitEditor({ s, habit, onClose }: { s: State; habit: Habit; onC
       {count && !time && <div className="amount"><Num label={tr('Amount for a full day')} value={h.target} min={1} onChange={n => up({ target: n ?? 1 })} /><input aria-label={tr('Unit')} value={h.unit ?? ''} maxLength={12} placeholder={tr('Unit')} disabled={steps} onChange={e => up({ unit: e.target.value || undefined })} /></div>}
       {count && !steps && !time && <div className="chips">{units.filter(u => u !== h.unit).map(u => <button type="button" key={u} onClick={() => up({ unit: u })}>{u}</button>)}</div>}
     </Row>
-    {(isPhone || h.reminder) && <Row Icon={Bell} name={tr('Reminder')} now={h.reminder ? clock(h.reminder) : tr('Off')} {...row('remind')}><input type="time" aria-label={tr('Reminder')} value={h.reminder ?? ''} disabled={!isPhone} onChange={e => up({ reminder: e.target.value || undefined })} />{h.reminder && <Late />}</Row>}
+    {(isPhone || h.reminder) && <Row Icon={Bell} name={isPhone ? tr('Reminder') : tr('Time of day')} now={h.reminder ? clock(h.reminder) : tr('Off')} {...row('remind')}><input type="time" aria-label={isPhone ? tr('Reminder') : tr('Time of day')} value={h.reminder ?? ''} onChange={e => up({ reminder: e.target.value || undefined })} />{isPhone && h.reminder && <Late />}</Row>}
     <Row Icon={Link2} name={tr('Connect it')} now={src.kind === 'app' && !src.packageName ? tr('Choose an app') : linkOf(h) || tr('You tick it yourself')} {...row('link')}>
       <Field label={tr('Connect to')} hint={src.kind === 'app' ? isIOS ? tr('Your phone counts the minutes. Sign in with the same account there and here to see them.') : tr('Android shows how long the app was open, not what you did in it.') : src.kind === 'workout' ? HEALTH ? tr('Uses workouts you log here or share through Health Connect.') : tr('Uses workouts you log here.') : isIOS ? undefined : steps ? tr('Uses the steps your phone shares through Health Connect.') : !isAndroid ? tr('Linking another app needs the Android app.') : undefined}>
         <select value={src.kind} onChange={e => setSource(e.target.value as Source['kind'])}>

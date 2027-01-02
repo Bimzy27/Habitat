@@ -5,13 +5,14 @@ import { fmt, lastDays, today } from '../lib/dates'
 import { isDone, isDue, streak } from '../lib/streaks'
 import { timed } from '../lib/timer'
 import { latestWeight, plan, sum } from '../lib/nutrition'
-import { tracks } from '../lib/extras'
+import { isCalm, tracks } from '../lib/extras'
 import { useFriends } from '../lib/friends'
 import { HabitRow } from '../components/HabitRow'
 import { Glyph } from '../components/Glyph'
 import { useParty } from '../components/juice'
 import { HabitIcon } from '../components/ui'
 import { PowerUp } from '../game/ui/PowerUp'
+import { DayDone } from '../game/ui/DayDone'
 import { DailyReady, StreakCare } from '../game/ui/Store'
 import { Stage } from '../game/ui/Stage'
 import { Safe } from '../game/ui/bits'
@@ -38,23 +39,23 @@ function Tiles({ s, go }: { s: State; go: Go }) {
 }
 
 export function Home({ s, go }: { s: State; go: Go }) {
-  const t = today(), { deeds } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => isDue(h, t)), done = due.filter(h => isDone(s, h, t)).length
+  const t = today(), calm = isCalm(s), { g, deeds } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => isDue(h, t)), done = due.filter(h => isDone(s, h, t)).length
   // Until something was ever written down, the first habit says how it is finished.
   const first = done || Object.values(s.logs).some(l => Object.keys(l).length) ? undefined : due.find(h => h.source.kind === 'manual' && !timed(h))?.id
-  useParty(due.length > 0 && done === due.length, t)
+  useParty(!calm && due.length > 0 && done === due.length, t)
   return <>
     <header className="top">
-      <div><h1>{tr('Today')}</h1><p>{fmt(t, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
+      <div><h1>{tr('Today')}</h1><p>{fmt(t, { weekday: 'long', day: 'numeric', month: 'long' })}{calm && due.length > 0 && ` · ${tr('{n} of {max}', { n: done, max: due.length })}`}</p></div>
       <button className="icon-btn" aria-label={tr('Edit habits')} onClick={() => go('habits')}><Pencil size={21} /></button>
       <button className="icon-btn only-phone" aria-label={tr('Settings')} onClick={() => go('settings')}><Glyph name="settings" /></button>
     </header>
-    <div className="today-page">
-      <div className="arena"><Safe><Stage s={s} onHero={() => go('stats', 'home')} />{due.length > 0 && <PowerUp done={done} of={due.length} hours={deeds.reduce((a, d) => a + (d.done ? d.hours : 0), 0)} onClick={() => go('hero')} />}</Safe></div>
+    <div className={'today-page' + (calm ? ' calm' : '')}>
+      {!calm && <div className="arena"><Safe><Stage s={s} onHero={() => go('stats', 'home')} />{due.length > 0 && <PowerUp done={done} of={due.length} hours={deeds.reduce((a, d) => a + (d.done ? d.hours : 0), 0)} onClick={() => go('hero')} />}</Safe></div>}
       <section aria-label={tr("Today's habits")}>
         <Safe quiet><StreakCare s={s} /></Safe>
-        {due.length ? <ul className="habits">{due.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} first={h.id === first} gives={deeds.find(d => d.id === h.id)} />)}</ul>
+        {due.length ? <ul className="habits">{due.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} first={h.id === first} gives={calm ? undefined : deeds.find(d => d.id === h.id)} />)}</ul>
           : <div className="empty art"><HabitIcon name="star" size={84} /><p>{all.length ? tr('Nothing is planned for today.') : tr('Add your first habit to start a streak.')}</p><button className="btn" onClick={() => go('habits', 'new')}><Plus size={17} />{tr('Add a habit')}</button></div>}
-        <Safe quiet><DailyReady s={s} /></Safe>
+        {!calm && <Safe quiet>{due.length > 0 && done === due.length && <DayDone g={g} deeds={deeds} />}<DailyReady s={s} /></Safe>}
       </section>
       <Tiles s={s} go={go} />
     </div>

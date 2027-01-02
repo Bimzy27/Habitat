@@ -77,6 +77,8 @@ export interface Profile {
   manualTarget: number | null
   /** False: friends and clans do not see how many habits were kept this week. */
   showWeek?: boolean
+  /** True: Today is a plain list of habits, without the fight or anything else of the game. Read it through isCalm() in extras.ts */
+  calm?: boolean
   /** What the person chose to keep track of beside habits, or not to. Read it through tracks() in extras.ts */
   tracks?: Partial<Record<'food' | 'weight' | 'workouts', boolean>>
 }
@@ -94,6 +96,7 @@ export interface Settings {
   theme: 'auto' | 'light' | 'dark'
   motion: boolean // whether the hero moves
   sound: Sound
+  touch: boolean // whether the phone buzzes (lib/touch.ts)
   lastBackup: string | null
   lastSync: string | null
 }

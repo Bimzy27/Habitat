@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
 import { Token } from './tokens'
+import { drop, holdNews, holds, nextNote, notes, onNotes, push, staysFor } from '../lib/notes'
+import { useStore } from '../lib/store'
 import { tr } from '../lib/words'
 
 export const HabitIcon = Token
@@ -9,8 +11,10 @@ const stack: (() => void)[] = []
 /** Used by the Android back button. */
 export const closeTopSheet = () => { const f = stack[stack.length - 1]; f?.(); return !!f }
 
+/** What lies over the page right now. `opened` is filled in by App, so the browser's Back closes it too (lib/trail.ts). */
+export const lying = { count: () => stack.length, opened: () => {} }
 /** Lets something on top of the page close with the back button. Give the result back to an effect. */
-export const onBack = (f: () => void) => { stack.push(f); return () => { stack.splice(stack.indexOf(f), 1) } }
+export const onBack = (f: () => void) => { stack.push(f); lying.opened(); return () => { stack.splice(stack.indexOf(f), 1) } }
 export const Back = ({ onClick }: { onClick: () => void }) => <button className="icon-btn back" aria-label={tr('Back')} onClick={onClick}><ChevronLeft size={26} strokeWidth={2.6} /></button>
 
 export function Sheet({ title, onClose, children, foot }: { title: string; onClose: () => void; children: ReactNode; foot?: ReactNode }) {
@@ -45,11 +49,14 @@ export function Num({ value, onChange, min = 0, max = 100000, step, placeholder,
   return <input type="number" inputMode="decimal" min={min} max={max} step={step ?? 'any'} placeholder={placeholder} aria-label={label} value={t}
     onChange={e => { setT(e.target.value); const n = parseFloat(e.target.value); onChange(Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : null) }} onBlur={() => setT(value === null ? '' : String(value))} />
 }
-let push: (m: string, undo?: () => void) => void = () => {}
-export const toast = (m: string, undo?: () => void) => push(m, undo)
-export function Toasts() {
-  const [t, setT] = useState<{ m: string; undo?: () => void; id: number } | null>(null)
-  push = (m, undo) => setT({ m, undo, id: Date.now() })
-  useEffect(() => { if (!t) return; const h = setTimeout(() => setT(null), t.undo ? 10_000 : 3500); return () => clearTimeout(h) }, [t])
-  return <div className="toasts" role="status">{t && <div className="toast" key={t.id}>{t.m}{t.undo && <button onClick={() => { t.undo!(); setT(null) }}>{tr('Undo')}</button>}</div>}</div>
+/** Says something in passing, at the bottom of the screen. What comes while another one is up waits its turn (lib/notes.ts). */
+export const toast = (m: string, undo?: () => void) => push({ says: m, undo })
+export { holdNews }
+/** game: the side of the game is open. */
+export function Toasts({ game = false }: { game?: boolean }) {
+  // News waits while a sheet is open: it would lie behind it, out of reach.
+  const list = useSyncExternalStore(onNotes, notes), calm = useStore().profile.calm && !game, [, setBeat] = useState(0), wait = lying.count() ? 500 : game ? 0 : holds(), t = nextNote(list, wait <= 0 && !calm), crowd = list.length > 1, later = !t && !calm && list.length > 0
+  useEffect(() => { if (!later) return; const h = setInterval(() => setBeat(n => n + 1), 300); return () => clearInterval(h) }, [later])
+  useEffect(() => { if (!t) return; t.at ??= Date.now(); const h = setTimeout(() => drop(t.id), Math.max(0, t.at + staysFor(t, crowd) - Date.now())); return () => clearTimeout(h) }, [t, crowd])
+  return <div className="toasts" role="status">{t && (t.card ? <div className="toast card-note" key={t.id}>{t.card(() => drop(t.id))}</div> : <div className="toast" key={t.id}>{t.says}{t.undo && <button onClick={() => { t.undo!(); drop(t.id) }}>{tr('Undo')}</button>}</div>)}</div>
 }

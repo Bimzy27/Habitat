@@ -21,7 +21,7 @@ import { GHOST, ItemLevel, Level, SlotSign } from './Signs'
 import { Price } from './Trades'
 import { stock, TRADE } from '../rules/trades'
 import { equip, play, useArt } from './useGame'
-import { locale, num, pct, tr, tx } from '../../lib/words'
+import { num, pct, short, tr, tx } from '../../lib/words'
 
 const gain = (n: number, k: StatKey) => tr('+{n} {stat}', { n: num(n, n >= 10 ? 0 : 1), stat: STAT[k] }), WHITE: string[] = [...ATTRS, 'armor']
 const lines = (x: Stats) => (Object.entries(x) as [StatKey, number][]).filter(([k, v]) => k !== 'dps' && k !== 'armor' && v >= .05)
@@ -90,7 +90,7 @@ export function Fits({ s, g, pos, v, onArtifact }: { s: State; g: Game; pos: Slo
   const [item, setItem] = useState<Item | null>(null), kind = itemSlot(pos), score = trying(g, today()), now = v.power, all = ITEMS.filter(i => i.slot === kind), rows = [...v.owned].map(id => ITEM[id]).filter(i => i?.slot === kind).map(i => ({ i, on: g.worn[pos] === i.id, by: score(wear(g, i.id, pos).worn) - now })).sort((a, b) => +b.on - +a.on || b.by - a.by), lost = all.filter(i => !v.owned.has(i.id))
   return <>
     {overlaid(v, pos) && <LiesOver v={v} onOpen={onArtifact} />}
-    {rows.length ? <ul className="fits">{rows.map(({ i, on, by }) => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} className={on ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={50} /><span><b>{i.name}{forgeOf(g, i.id) ? ` +${forgeOf(g, i.id)}` : ''}</b><small className="signs"><ItemLevel n={itemLevel(ripe(g, i), forgeOf(g, i.id), v.level)} />{TYPE[i.type]}</small></span><em className={on ? '' : by >= 0 ? 'green' : 'red'}>{on ? tr('Worn') : `${by >= 0 ? '+' : '−'}${Math.abs(by).toLocaleString(locale)}`}</em></ItemButton></li>)}</ul> : <p>{tr('Nothing for this slot yet. Chests fill empty slots first.')}</p>}
+    {rows.length ? <ul className="fits">{rows.map(({ i, on, by }) => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} className={on ? 'on' : ''} style={{ ['--r' as string]: RARITY[i.rarity].color }} onClick={() => setItem(i)}><ItemIcon id={i.id} size={50} /><span><b>{i.name}{forgeOf(g, i.id) ? ` +${forgeOf(g, i.id)}` : ''}</b><small className="signs"><ItemLevel n={itemLevel(ripe(g, i), forgeOf(g, i.id), v.level)} />{TYPE[i.type]}</small></span><em className={on ? '' : by >= 0 ? 'green' : 'red'}>{on ? tr('Worn') : `${by >= 0 ? '+' : '−'}${short(Math.abs(by))}`}</em></ItemButton></li>)}</ul> : <p>{tr('Nothing for this slot yet. Chests fill empty slots first.')}</p>}
     {lost.length > 0 && <><h3>{tr('{n} still to find', { n: lost.length })}</h3><ul className="lost-bag">{lost.map(i => <li key={i.id}><ItemButton g={g} item={i} pos={pos} v={v} onClick={() => setItem(i)} aria-label={tr('{what}, not found yet', { what: i.name })}><ItemIcon id={i.id} size={40} hidden /></ItemButton></li>)}</ul></>}
     {item && <ItemSheet s={s} g={g} item={item} pos={pos} v={v} onClose={() => setItem(null)} />}
   </>

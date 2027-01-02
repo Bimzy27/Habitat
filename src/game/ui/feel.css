@@ -1,0 +1,32 @@
+/* What the side of the game says and how it feels: cards of finds, dark cards that explain, the milestones, the climb that ends, and the day in short. */
+
+/* ---- a find, where a line of text used to be */
+.toast.card-note { padding: 0; max-width: min(430px, 100%); width: 100%; } .newfind { --q: #ffd45c; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 6px 10px 12px; box-shadow: inset 5px 0 0 var(--q); } .newfind > canvas { flex: none; } .newfind p { flex: 1 1 120px; min-width: 0; margin: 0; display: grid; gap: 4px; } .newfind b { font: 400 1.1875rem/1.05 var(--pix); color: var(--q); overflow-wrap: anywhere; } .newfind small { font-size: .9375rem; line-height: 1.2; color: #d5d8ec; }
+.toast .newfind button { margin: 0; text-decoration: none; } .toast .newfind .wearit { flex: none; min-height: 44px; padding: 6px 14px; font: 400 1.0625rem/1.05 var(--pix); color: #2a1a05; background: #ffd45c; border-radius: 9px; corner-shape: bevel; } .toast .newfind .icon-btn { flex: none; width: 44px; height: 44px; color: #d5d8ec; }
+
+/* ---- whole numbers behind the short ones */
+.hint.whole { min-height: 44px; padding: 0 4px; font: inherit; color: inherit; background: none; border: 0; } .digits { margin: 0; font: 600 1.25rem/1.2 var(--head); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; } .mult > .digits { grid-column: 1 / -1; }
+
+/* ---- cards that explain are as dark as the rest of the game */
+:is(.game, [data-side='game']) .pop { background: #141d42; color: #f2f5ff; --surface: #141d42; --ink: #f2f5ff; --ink-2: #b6c0e4; }
+:is(.game, [data-side='game']) .pop .tag { background: #14404a; color: #d9fff7; } :is(.game, [data-side='game']) .plusminus b { background: #22305f; } :is(.game, [data-side='game']) .plusminus .up { background: #14504a; } :is(.game, [data-side='game']) .plusminus .down { background: #64303a; }
+:is(.game, [data-side='game']) .pop .mult p > i { background: #2a376b; } :is(.game, [data-side='game']) .pop .gives > div > svg { color: #4fe0cc; } :is(.game, [data-side='game']) .pop .howto li > span { background: #0a1030; } :is(.game, [data-side='game']) .pop .howto li + li::before { border-top-color: #4a5a94; }
+
+/* ---- a milestone of a streak: a chain across the screen, its last link of gold */
+.milestone .in, .ascent .in { align-items: center; justify-content: center; text-align: center; gap: 10px; } .milestone { background: linear-gradient(112deg, transparent 46%, rgb(255 212 92 / .1) 46% 58%, transparent 58%), #10163a; }
+.forged { display: flex; width: 100%; max-width: 460px; padding-left: 8px; } .forged i { flex: 1; min-width: 0; height: clamp(28px, 9vw, 44px); margin-left: -8px; border: solid transparent; border-width: 0 16px; border-image: url(../../assets/ui/link-teal.webp) 0 28 fill / 0 16px stretch; animation: forge .26s cubic-bezier(.2, .9, .3, 1.3) both; } .forged i:last-child { border-image-source: url(../../assets/ui/link-gold.webp); } @keyframes forge { from { transform: translateX(70vw) rotate(14deg); opacity: 0; } 70% { transform: none; filter: brightness(2.4); opacity: 1; } }
+.delve.milestone h2 { margin: 0; display: grid; justify-items: center; gap: 2px; } .delve.milestone h2 b { font: 400 7rem/.95 var(--pix); color: #ffd45c; text-shadow: 0 5px 0 #0b0814; animation: slam .34s cubic-bezier(.2, .9, .3, 1.2) both; } .delve.milestone h2 span { font: 400 1.5rem/1.1 var(--pix); } @keyframes slam { from { transform: scale(2.6); opacity: 0; } }
+.milestone .in > p { margin: 0; font: 400 1.125rem/1.2 var(--pix); color: #4fe0cc; overflow-wrap: anywhere; } .milestone .big-hero { width: 100%; height: clamp(170px, 38dvh, 380px); } .milestone .prow { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+/* ---- a climb that ends and the next that begins */
+.ascent .far { transition: opacity .25s; } .ascent { cursor: pointer; } .ascent .in > h2 { margin: 0; font: 400 2.75rem/1 var(--pix); text-shadow: 0 4px 0 #0b0814; font-variant-numeric: tabular-nums; } .ascent .big-hero { width: 100%; height: min(50dvh, 460px); } .ascent .in > p { margin: 0; font: 400 1.375rem/1.1 var(--pix); color: #ffd45c; transition: opacity .2s; text-shadow: 0 3px 0 #0b0814; }
+.shaft { position: absolute; inset: 0 max(0px, 50% - 130px); background: linear-gradient(90deg, transparent 8%, rgb(255 226 140 / .28) 8% 26%, rgb(255 246 208 / .5) 26% 74%, rgb(255 226 140 / .28) 74% 92%, transparent 92%); } .plumes { display: flex; align-items: center; gap: 8px; } .plumes b { font: 400 2.25rem/1 var(--pix); color: #ffd45c; text-shadow: 0 3px 0 #0b0814; }
+
+/* ---- the day in short, under its habits */
+.daydone.daydone { grid-template-columns: minmax(0, 1fr); gap: 10px; } .daydone ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 12px 8px; margin: 0; padding: 0; list-style: none; } .daydone li { display: grid; grid-template-rows: 38px auto; justify-items: center; align-items: center; gap: 5px; text-align: center; } .daydone b { font: 700 .9375rem/1.15 var(--head); }
+
+/* ---- keep your hero safe */
+.secure { display: grid; justify-items: center; gap: 12px; text-align: center; } .secure .big-hero { width: 100%; height: clamp(150px, 30dvh, 260px); } .secure p { margin: 0; font-size: 1.0625rem; line-height: 1.35; }
+
+html[data-still] :is(.forged i, .milestone h2 b), html[data-still] .ascent .far { animation: none; transition: none; } @media (prefers-reduced-motion: reduce) { .forged i, .milestone h2 b, .ascent .far { animation: none !important; transition: none; } }
+.plainer { text-align: center; } @media (min-width: 1000px) { .app .today-page.calm > .tiles { grid-row: 1; } .app .today-page.calm > section { grid-row: 1; } }

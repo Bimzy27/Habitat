@@ -15,6 +15,7 @@ import { ItemIcon, PixelButton, Plain, waterOf } from './bits'
 import { play } from './useGame'
 import { num, pct, tr } from '../../lib/words'
 import { sfx, soon } from '../../lib/sound'
+import { touch } from '../../lib/touch'
 
 /** ms: from the bite until the ring lies on the float, how far off still counts for something, and how long the fish stays. */
 const RING = { meets: 1000, off: 600, ends: 1300 }, CALM = .7
@@ -30,11 +31,11 @@ export function WaterSide({ g }: { g: Game }) {
   const pull = (grade: number) => {
     clearTimeout(clock.current); setAt('idle'); const h = hour(); let c: Catch | null = null
     play(x => { const now = gather(x, d); c = bite(now, water, grade, h); return land(now, water, grade, h) }); setGot(c); const o = c as Catch | null
-    sfx('catch'); if (o) { if (o.fresh || o.record || o.stars > 1) sfx(o.fresh || o.stars > 2 ? 'found-2' : 'found-1', { wait: .5 }); burst(ref.current, { n: 10 + o.stars * 6, reach: 60 + o.stars * 25, ring: o.stars > 1, colors: ['#eafaff', '#79c9ff', '#ffd45c'] }); if (o.fresh || o.stars === 3) party(ref.current) } setFine(pullWorth(grade, h))
+    sfx('catch'); if (!grade) touch('no'); if (o) { if (o.fresh || o.record || o.stars > 1) sfx(o.fresh || o.stars > 2 ? 'found-2' : 'found-1', { wait: .5 }); burst(ref.current, { n: 10 + o.stars * 6, reach: 60 + o.stars * 25, ring: o.stars > 1, colors: ['#eafaff', '#79c9ff', '#ffd45c'] }); if (o.fresh || o.stars === 3) party(ref.current) } setFine(pullWorth(grade, h))
   }
   const cast = () => {
     setGot(null); setAt('wait'); sfx('cast')
-    clock.current = window.setTimeout(() => { if (isStill()) return pull(Math.random() < .3 ? .9 : CALM); since.current = performance.now(); setAt('bite'); sfx('bite'); try { navigator.vibrate?.(30) } catch { /* not every phone */ } clock.current = window.setTimeout(() => pull(0), RING.ends) }, isStill() ? 600 : 1100 + Math.random() * 2200)
+    clock.current = window.setTimeout(() => { if (isStill()) return pull(Math.random() < .3 ? .9 : CALM); since.current = performance.now(); setAt('bite'); sfx('bite'); touch('heavy'); clock.current = window.setTimeout(() => pull(0), RING.ends) }, isStill() ? 600 : 1100 + Math.random() * 2200)
   }
   const now = () => pull(1 - Math.min(1, Math.abs(performance.now() - since.current - RING.meets) / RING.off))
   const stars = bookStars(g)

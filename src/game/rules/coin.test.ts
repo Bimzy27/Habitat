@@ -15,4 +15,4 @@ it('nothing flies when nothing came in, and gold from elsewhere or gold spent is
   const pot = new Pot(); expect(pot.take(0, 0).coins).toBe(0); pot.tell(1000, 0, 0); expect(pot.take(1, 0).coins).toBe(0)
   pot.tell(9000, 0, 2, true); expect(pot.take(2, 0).coins).toBe(0); pot.tell(200, 0, 3); expect(pot.take(3, 0).coins).toBe(0); pot.tell(210, 0, 4); expect(pot.take(4, 0)).toEqual({ coins: 5, total: 205 })
 })
-it('the purse still moves with a fortune in it', () => { expect(inPurse(1_450_000)).toBe((1_450_000).toLocaleString()); expect(inPurse(230_220_000).length).toBeLessThan(9) })
+it('the purse still moves with a fortune in it', () => { expect(inPurse(145_120)).not.toBe(inPurse(145_170)); expect(inPurse(1_450_000)).not.toBe(inPurse(1_451_000)); for (let n = 1; n < 1e60; n *= 7.3) expect(inPurse(n).length).toBeLessThan(8) })

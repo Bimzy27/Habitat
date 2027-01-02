@@ -3,7 +3,10 @@ import { range } from '../../lib/dates'
 import { bank, view } from './game'
 import { ownedItems, rankOf } from './gear'
 import { deedsOn, streaksOf } from './signals'
-import { bestStreak, MOST } from './standing'
+import { bestStreak } from './standing'
+
+/** What a day of the statistics can hold (the checks on private.days). The middle of all players is what is looked at there, so the few beyond it may stand still. */
+const MOST = 1e15
 
 /** One day of one player, for the analytics. Numbers only: how many habits were planned and kept, but never which ones, and no food or weight. */
 export interface DayLine {

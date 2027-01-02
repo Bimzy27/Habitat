@@ -29,7 +29,7 @@ import { foe } from './Road'
 import { NamePicker } from './Ranks'
 import { SignIn } from '../../screens/Account'
 import { play } from './useGame'
-import { locale, num, pct, spell, tr } from '../../lib/words'
+import { pct, short, spell, tr } from '../../lib/words'
 import { borrow, sfx, soon } from '../../lib/sound'
 import './dungeons.css'
 
@@ -64,8 +64,8 @@ function Raid({ s, week, go }: { s: State; week: string; go: Go }) {
   return <section className="raid">
     <img className="far" src={realmStill(realm)} alt="" /><img className="fiend" src={foe(realm)} alt="" />
     <header><div><h3>{raidBoss(week)}</h3><small>{tr('{time} left', { time: span(ends / 1000) })}</small></div><Ask say={tr('How the raid works')} title={tr('The weekly boss')} tip={<Gives list={[{ art: <ItemIcon id="runeblade" size={44} />, big: tr('Finish a dungeon'), small: tr('every run hurts the boss for your side') }, { art: <Chest grade="raid" size={48} />, big: tr('Get a chest'), small: tr('on Monday, if you fought') }, { art: <Crest side={own} size={44} />, big: `+${pct(D.bonus)}`, small: tr('more in the chest for the side that got further') }]} />} /></header>
-    {raid ? <div className="lives">{(['dawn', 'maw'] as Side[]).map(k => { const b = raid.sides[k], { down, left } = life(b); return <div key={k} className={`${k}${k === own ? ' ours' : ''}`}><Crest side={k} size={38} /><div><p><b>{SIDES[k].name}</b><em>{pct(Math.floor(shareOf(b) * 1000) / 1000)}</em></p><Bar kind="boss" value={left} max={b.health} label={SIDES[k].name} /><small><span>{num(left)}</span>{down > 0 && <span className="gold">{tr('{n} down@bosses', { n: down })}</span>}<span>{tr('{n} fighter|{n} fighters', { n: b.fighters })}</span></small></div></div> })}
-      <p className="tally">{ahead && <span>{tr('In front: {side}', { side: SIDES[ahead].name })}</span>}{raid.mine.damage > 0 && <span className="teal">{tr('Your damage: {n}', { n: num(raid.mine.damage) })}</span>}</p></div>
+    {raid ? <div className="lives">{(['dawn', 'maw'] as Side[]).map(k => { const b = raid.sides[k], { down, left } = life(b); return <div key={k} className={`${k}${k === own ? ' ours' : ''}`}><Crest side={k} size={38} /><div><p><b>{SIDES[k].name}</b><em>{pct(Math.floor(shareOf(b) * 1000) / 1000)}</em></p><Bar kind="boss" value={left} max={b.health} label={SIDES[k].name} /><small><span>{short(left)}</span>{down > 0 && <span className="gold">{tr('{n} down@bosses', { n: down })}</span>}<span>{tr('{n} fighter|{n} fighters', { n: b.fighters })}</span></small></div></div> })}
+      <p className="tally">{ahead && <span>{tr('In front: {side}', { side: SIDES[ahead].name })}</span>}{raid.mine.damage > 0 && <span className="teal">{tr('Your damage: {n}', { n: short(raid.mine.damage) })}</span>}</p></div>
       : <div className="lives"><Bar kind="boss" value={1} max={1} label={raidBoss(week)} /></div>}
     {LAB ? <p className="say">The raid is off in the test lab. The dungeons work.</p> : !user ? <div className="prow"><PixelButton main onClick={() => setEnter(true)}>{tr('Sign in and fight for your side')}</PixelButton></div> : raid && !raid.named && !name ? <div className="prow"><PixelButton main spark onClick={() => setNaming(true)}>{tr('Choose a name and join in')}</PixelButton></div> : r.bad && !raid ? <p className="say">{tr('No word from the front. Your runs are kept and count later.')}</p> : null}
     {naming && <NamePicker s={s} onClose={() => setNaming(false)} />}{enter && <SignIn onClose={() => setEnter(false)} />}
@@ -90,7 +90,7 @@ export function Dungeons({ s, v, go }: { s: State; v: View; go: Go }) {
     {door && <Run key={door.days} s={s} v={v} door={door} streak={streak} week={week} onClose={() => setDoor(null)} />}
   </>
 }
-export const Loot = ({ haul }: { haul: Haul }) => <span className="haul">{haul.gold > 0 && <span><Coin size={20} />+{inCoins(haul.gold)}</span>}{TRADES.map(t => { const n = haul.mats?.[t.id] ?? 0; return n > 0 && <span key={t.id}><ItemIcon id={t.icon} size={24} />+{n.toLocaleString(locale)}</span> })}</span>
+export const Loot = ({ haul }: { haul: Haul }) => <span className="haul">{haul.gold > 0 && <span><Coin size={20} />+{inCoins(haul.gold)}</span>}{TRADES.map(t => { const n = haul.mats?.[t.id] ?? 0; return n > 0 && <span key={t.id}><ItemIcon id={t.icon} size={24} />+{short(n)}</span> })}</span>
 
 /** One run over the whole screen: a choice in each room, then the boss. The key is only used when the last choice is made, and what was won is safe before the first blow. */
 function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: Door; streak: number; week: string; onClose: () => void }) {
@@ -107,7 +107,7 @@ function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: D
   }
   const sum = end ? end.blows.reduce((a, b) => a + b, 0) : 1, hit = (i: number) => end ? Math.max(1, Math.round(end.damage * end.blows[i] / sum)) : 0
   // What the fight shows of each blow (Arena.tsx). It tells when one has landed, and the health of the boss follows.
-  const hits = useMemo<Hit[] | null>(() => end && end.blows.map((b, i) => ({ text: num(hit(i)), top: b >= Math.max(...end.blows) * .99 })), [end])
+  const hits = useMemo<Hit[] | null>(() => end && end.blows.map((b, i) => ({ text: short(hit(i)), top: b >= Math.max(...end.blows) * .99 })), [end])
   useEffect(() => { if (done) { toHeading(box.current); sfx('victory'); if (!isStill()) party(box.current) } }, [done])
   // The picture keeps its size, or every pose would have to be painted again. Afterwards it slides up, and its sky goes behind the health of the boss.
   useLayoutEffect(() => { const p = pit.current, a = box.current?.querySelector<HTMLElement>('.bout'); if (!p || !a) return; const fit = () => setTop(p.offsetTop + p.offsetHeight - a.offsetHeight), eye = new ResizeObserver(fit); fit(); eye.observe(p); eye.observe(a); eye.observe(box.current!); return () => eye.disconnect() }, [end, done])
@@ -126,7 +126,7 @@ function Run({ s, v, door, streak, week, onClose }: { s: State; v: View; door: D
         <div className="tally"><p>{tr('Your blows against the boss')}</p><Blade list={blows} max={Math.max(...full, ...blows)} /></div>
         <footer><PixelButton onClick={() => take([...picks, ...plainPicks(s.game, door).slice(room)])}>{tr('Choose for me')}</PixelButton></footer>
       </> : <>
-        <div className="bosslife"><Bar kind="boss" value={left} max={max} label={tr('Health of the boss')} /><p>{end.bar && <Crest side={own} size={22} />}<b>{num(left)}</b>{end.bar && <small>{SIDES[own].name}</small>}</p></div>
+        <div className="bosslife"><Bar kind="boss" value={left} max={max} label={tr('Health of the boss')} /><p>{end.bar && <Crest side={own} size={22} />}<b>{short(left)}</b>{end.bar && <small>{SIDES[own].name}</small>}</p></div>
         <div className="pit" ref={pit} />
         {!done ? <><div className="tally"><Blade list={end.blows} now={at} /></div><button className="tap" aria-label={tr('Skip the fight')} onClick={() => { setAt(end.blows.length); setOver(true) }} /></> : <div className="outcome" aria-live="polite">
           <strong><Count from={0} to={end.damage} /></strong><p>{tr('damage to the boss')}</p>

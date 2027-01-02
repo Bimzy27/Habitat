@@ -18,10 +18,11 @@ import { Bar, Chest, Coin, ItemIcon, RealmArt, tint } from './bits'
 import { ALSO, chestAt, ChestTip, type Feature, FEATURES, HowItWorks, LevelTip, RestedTip } from './Features'
 import { Stage } from './Stage'
 import { useArt, useToday } from './useGame'
+import { isCalm } from '../../lib/extras'
 import { pct, tr } from '../../lib/words'
 
 /** Something can be opened or bought right now. */
-export function GameDot({ s }: { s: State }) { const { g, v, daily } = useToday(s), { friends } = useNews(); return packsFor(g, friends).length || v.rewards.length || daily.length || Object.values(v.ready).some(Boolean) ? <i className="ping" role="img" aria-label={tr('Something is ready')} /> : null }
+export function GameDot({ s }: { s: State }) { const { g, v, daily } = useToday(s), { friends } = useNews(); return !isCalm(s) && (packsFor(g, friends).length || v.rewards.length || daily.length || Object.values(v.ready).some(Boolean)) ? <i className="ping" role="img" aria-label={tr('Something is ready')} /> : null }
 export const face = (f: Feature, v: View) => f.icon === 'realm' ? <span className="porthole"><RealmArt i={v.realm} /></span> : f.icon === 'sigil' ? <ItemIcon id={`sigil-${themeOf(monday(today())).id}`} size={46} /> : f.icon === 'daily' ? <Chest grade="daily" size={52} /> : f.icon.startsWith('tab-') ? <HabitIcon name={f.icon} size={46} /> : <ItemIcon id={f.icon} size={46} />
 /** What a feature waits for: always a wave. */
 export const opening = (f: Feature) => TUNING.opens[f.opens!]

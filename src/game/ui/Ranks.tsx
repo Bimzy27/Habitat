@@ -18,8 +18,8 @@ import { renownOf, standing, type Player } from '../rules/standing'
 import { Reshape } from './Allegiance'
 import { ItemIcon, PixelButton, Portrait } from './bits'
 import { Seal } from './Seal'
-import { Banner, Bolt, Crest, calling, days, Flame, Nameplate, Oath, short } from './Nameplate'
-import { locale, pct, tr, tx } from '../../lib/words'
+import { Banner, Bolt, Crest, calling, days, Flame, Nameplate, Oath } from './Nameplate'
+import { locale, num, pct, short, tr, tx } from '../../lib/words'
 
 /** Sends the hero to the leaderboard when something changed, and only for someone who chose a name. Also sends the day's numbers for the analytics. */
 export function Herald({ s }: { s: State }) {
@@ -60,7 +60,7 @@ export function Profile({ s, p, onClose, more }: { s: State; p: Player; onClose:
   return <Sheet title={p.me ? tr('Your profile') : tr('Profile')} onClose={onClose}>
     <div className={'game ranks profile ' + p.side}>
       <Poster s={s} p={p} />
-      <dl><div><dt>{tr('Renown')}</dt><dd>{p.renown.toLocaleString(locale)}</dd></div><div><dt>{tr('Place@rank')}</dt><dd>{p.place ? `#${p.place}` : p.listed === false ? tr('Hidden@player') : tr('Not on this list')}</dd></div><div><dt>{tr('Power')}</dt><dd><Bolt />{short(p.power)}</dd></div><div><dt>{tr('Wave')}</dt><dd>{p.wave.toLocaleString(locale)}</dd></div><div><dt>{tr('Streak')}</dt><dd><Flame />{days(p.streak)}</dd></div><div><dt>{tr('Best streak')}</dt><dd>{days(p.best)}</dd></div>{p.book > 0 && <div className="whole"><dt>{tr('Book of Deeds')}</dt><dd><Seal at={p.book} size={24} />{tr('{p} full', { p: pct(p.book / 100) })}</dd></div>}</dl>
+      <dl><div><dt>{tr('Renown')}</dt><dd>{short(p.renown)}</dd></div><div><dt>{tr('Place@rank')}</dt><dd>{p.place ? `#${p.place}` : p.listed === false ? tr('Hidden@player') : tr('Not on this list')}</dd></div><div><dt>{tr('Power')}</dt><dd><Bolt />{short(p.power)}</dd></div><div><dt>{tr('Wave')}</dt><dd>{num(p.wave)}</dd></div><div><dt>{tr('Streak')}</dt><dd><Flame />{days(p.streak)}</dd></div><div><dt>{tr('Best streak')}</dt><dd>{days(p.best)}</dd></div>{p.book > 0 && <div className="whole"><dt>{tr('Book of Deeds')}</dt><dd><Seal at={p.book} size={24} />{tr('{p} full', { p: pct(p.book / 100) })}</dd></div>}</dl>
       {p.bot && <p className="since"><i className="bot">{tr('Bot')}</i>{tr('A pretend player, here while the game is being tested')}</p>}
       {!isNaN(+joined) && <p className="since">{tr('Joined {month}', { month: joined.toLocaleDateString(locale, { month: 'long', year: 'numeric' }) })}</p>}
     </div>

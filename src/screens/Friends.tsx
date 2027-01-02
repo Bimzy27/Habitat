@@ -51,7 +51,7 @@ export function AddFriend({ p }: { p: Player }) {
   return <>{err && <p className="callout" role="alert">{err}</p>}<button className="btn full" disabled={busy} onClick={async () => { setBusy(true); setErr(''); try { await askFriend(p.name) } catch (e) { setErr((e as Error).message) } setBusy(false) }}><Plus size={18} />{f.asking.some(x => x.name === p.name) ? tr('Accept as a friend') : tr('Add as a friend')}</button></>
 }
 
-const Who = ({ p, children }: { p: Player; children?: React.ReactNode }) => <><span className={'pal ' + p.side}><Face race={p.race} as={p.worn.as} size={48} /></span><span className="palname"><b>{p.name}</b><small>{calling(p)}</small>{children}</span></>
+const Who = ({ p, children }: { p: Player; children?: React.ReactNode }) => <><span className={'pal ' + p.side}><Face race={p.race} worn={p.worn} size={48} /></span><span className="palname"><b>{p.name}</b><small>{calling(p)}</small>{children}</span></>
 
 /** Looking for a player by name or by the code they gave, or sending a link. The code is the one under Invite friends, and find_players knows it. */
 function Find({ me, onClose }: { me: string; onClose: () => void }) {

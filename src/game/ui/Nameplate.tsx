@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { STARTER } from '../rules/items'
 import { bornAs, RACES, raceOf, SIDES, type RaceId, type Side } from '../rules/races'
-import type { As } from '../rules/types'
+import type { As, Look } from '../rules/types'
 import type { Player } from '../rules/standing'
 import type { Sort } from '../../lib/ranks'
 import { sigilName } from '../rules/weekly'
@@ -24,18 +24,37 @@ export const Bolt = () => <svg className="mark" width="14" height="14" viewBox="
 
 /** Zoom and where the head is, for each people. */
 const HEAD: Record<RaceId, [number, number, number]> = { human: [6.6, 0, -62], dwarf: [6.6, 0, -55], elf: [6.2, -1, -64], orc: [5.6, 0, -66], goblin: [6.6, 2, -49], ogre: [6.2, 0, -62], stoneborn: [6.6, 1, -62], whisker: [6.8, 0, -50], thornwood: [7, 0, -80], minotaur: [5.8, 3, -64], troll: [6.6, 10, -62], hollow: [7.2, 2, -64] }
-const faces = new Map<string, Promise<HTMLCanvasElement>>(), PX = 132
-/** The head of each people, man and woman, drawn once and shared by every row. */
-async function draw(art: Art, race: RaceId, as: As) {
-  await art.dress(race, { as }); const big = document.createElement('canvas'); big.width = big.height = PX * 2; const f = art.stand(big, { worn: { as }, race, realm: 0, tier: 1, shot: HEAD[race] })
+/** What can be seen of an outfit in a picture this close. The rest is left out, so a row fetches and keeps less. Weapons stay out: they are held upright beside the face and would crowd it. */
+const BUST = ['head', 'shoulder', 'body', 'neck', 'back', 'wrist', 'hands'] as const
+type Bust = Pick<Look, typeof BUST[number] | 'as'>
+const bustOf = (race: RaceId, worn: Look): Bust => ({ as: worn.as ?? bornAs(race), ...Object.fromEntries(BUST.flatMap(s => worn[s] ? [[s, worn[s]]] : [])) })
+const faces = new Map<string, Promise<HTMLCanvasElement>>(), PX = 132, KEPT = 120
+/** How much further away a whole outfit is seen from than a bare head, so that horns, shoulders and the chest are in the picture, and how far down it looks. */
+const BACK = .72, DOWN = 2
+/** He holds a dagger, out of sight, because with one his arms hang down and leave his chest free. */
+const REST = 'da-shiv'
+async function draw(art: Art, race: RaceId, worn: Bust, geared: boolean) {
+  const [z, x, y] = HEAD[race]; await art.dress(race, worn); const big = document.createElement('canvas'); big.width = big.height = PX * 2; const f = art.stand(big, { worn: geared ? { ...worn, weapon: REST } : worn, race, realm: 0, tier: 1, shot: geared ? [z * BACK, x, y + DOWN] : [z, x, y] })
   const c = document.createElement('canvas'); c.width = c.height = PX; c.getContext('2d')!.drawImage(big, 0, 0, PX, PX); f.dispose(); big.width = big.height = 0; return c
 }
-export const faceOf = (art: Art, race: RaceId, as = bornAs(race)) => { const k = race + as; let p = faces.get(k); if (!p) { p = draw(art, race, as); p.catch(() => faces.delete(k)); faces.set(k, p) } return p }
+// One after another: each outfit brings pictures of its own, and two at once would push each other's out before they are drawn. It also leaves the page room to breathe between two rows.
+let queue: Promise<unknown> = Promise.resolve()
+/** Somebody from close by, drawn once and shared by every row. worn: as others see him, with his helmet and armour on. Without it only the head of his people, man or woman. */
+export function faceOf(art: Art, race: RaceId, as?: As, worn?: Look) {
+  const bust = bustOf(race, worn ?? { as }), k = race + !!worn + JSON.stringify(bust), had = faces.get(k); if (had) { faces.delete(k); faces.set(k, had); return had }
+  const p = queue.then(() => draw(art, race, bust, !!worn)); queue = p.then(() => new Promise(r => setTimeout(r)), () => {}); p.catch(() => faces.delete(k)); faces.set(k, p); if (faces.size > KEPT) faces.delete(faces.keys().next().value!); return p
+}
 /** Gets everything ready that creating a hero shows first: him in rags, then the head of each people, one at a time so that nothing stutters. */
 export async function warm() { const art = await loadArt(); await art.dress(RACES[0].id, STARTER); for (const r of RACES) await faceOf(art, r.id) }
-export function Face({ race, as, size = 44 }: { race: RaceId; as?: As; size?: number }) {
+/** worn: everything he shows, for somebody who is there already. Without it the bare head, for choosing a people. */
+export function Face({ race, as, worn, size = 44 }: { race: RaceId; as?: As; worn?: Look; size?: number }) {
   const ref = useRef<HTMLCanvasElement>(null), art = useArt()
-  useEffect(() => { const c = ref.current; if (!c || !art) return; let over = false; faceOf(art, race, as).then(p => { if (over) return; c.width = c.height = PX; c.getContext('2d')!.drawImage(p, 0, 0) }, () => {}); return () => { over = true } }, [art, race, as])
+  // A long list has an outfit for each row, so one is drawn only when it is about to be seen.
+  useEffect(() => {
+    const c = ref.current; if (!c || !art) return; let over = false
+    const near = new IntersectionObserver(l => { if (!l.some(e => e.isIntersecting)) return; near.disconnect(); faceOf(art, race, as, worn).then(p => { if (over) return; c.width = c.height = PX; c.getContext('2d')!.drawImage(p, 0, 0) }, () => {}) }, { rootMargin: '300px' }); near.observe(c)
+    return () => { over = true; near.disconnect() }
+  }, [art, race, as, worn && JSON.stringify(bustOf(race, worn))])
   return <canvas ref={ref} className="face" style={{ width: size, height: size }} aria-hidden />
 }
 export const short = (n: number) => n < 100_000 ? n.toLocaleString(locale) : new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
@@ -49,7 +68,7 @@ export function Nameplate({ p, sort = 'renown', onClick }: { p: Player; sort?: S
   const value = sort === 'power' ? short(p.power) : sort === 'streak' ? p.streak.toLocaleString(locale) : p.renown.toLocaleString(locale), unit = sort === 'power' ? tr('power') : sort === 'streak' ? tr('in a row') : tr('renown')
   return <button className={`np ${p.side}${p.worn.plate ? ' ' + p.worn.plate : ''}${p.worn.frame ? ` framed f${p.worn.frame}` : ''}${p.me ? ' me' : ''} ${MEDAL[p.place ?? 0] ?? ''}`} onClick={onClick} disabled={!onClick} aria-label={`${[p.place && tr('Place {n}', { n: p.place }), p.name, p.me ? tr('you') : p.bot && tr('a bot'), SIDES[p.side].name, calling(p), sealSays(p.book), p.worn.sigil && tr('Sigil: {name}', { name: sigilName(p.worn.sigil) }), p.worn.plate && tr('Herald@title'), p.worn.frame && tr('Clan battles: {rank}', { rank: frameName(p.worn.frame) })].filter(Boolean).join(', ')}. ${tr('Renown {n}, power {power}, streak {streak}', { n: p.renown, power: p.power, streak: days(p.streak) })}`}>
     <span className="in">
-      <span className="stand"><b className="place">{p.place ?? '–'}</b>{p.worn.sigil && <ItemIcon id={`sigil-${p.worn.sigil}`} size={30} />}</span><span className="frame"><Face race={p.race} as={p.worn.as} /></span>
+      <span className="stand"><b className="place">{p.place ?? '–'}</b>{p.worn.sigil && <ItemIcon id={`sigil-${p.worn.sigil}`} size={30} />}</span><span className="frame"><Face race={p.race} worn={p.worn} /></span>
       <span className="who2"><span className="called"><strong>{p.name}</strong><Seal at={p.book} size={22} />{p.worn.plate && <ItemIcon id="layer-invite" size={24} />}</span><small>{p.bot && <i className="bot">{tr('Bot')}</i>}{calling(p)}</small><small className="marks">{sort !== 'power' && <span><Bolt />{short(p.power)}</span>}{sort !== 'streak' && <span><Flame />{days(p.streak)}</span>}{sort !== 'renown' && <span>{tr('Renown {n}', { n: p.renown })}</span>}</small></span>
       <span className="score"><Crest side={p.side} size={30} /><b>{value}</b><small>{unit}</small></span>
     </span>

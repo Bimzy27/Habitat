@@ -1803,7 +1803,7 @@
  "Create {hero}": "{hero}を作る",
  "Ready to fight?": "戦う準備はいい？",
  "Fight as {hero}": "{hero}で始める",
- "You can change this later, once you have kept a habit for {n} days": "習慣を{n}日続ければ、あとで変更できます",
+ "You can change your people or side later, once you have kept a habit for {n} days. Your name can change any time.": "種族や陣営は、習慣を{n}日続ければあとで変更できます。名前はいつでも変えられます。",
  "Change your hero": "ヒーローを作り直す",
  "You are {hero} now": "ヒーローが{hero}になりました",
  "Change for free": "無料で変える",

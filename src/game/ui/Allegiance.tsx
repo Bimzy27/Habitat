@@ -59,7 +59,7 @@ export function CreateHero({ s, onBack }: { s: State; onBack?: () => void }) {
     {sure && <Sheet title={tr('Ready to fight?')} onClose={() => setSure(false)} foot={<div className="game"><PixelButton main onClick={() => { play(x => ({ ...become(x, race, Date.now(), as), name: called })); scrollTo(0, 0) }}>{tr('Fight as {hero}', { hero: one(r.name) })}</PixelButton></div>}>
       <p className={'game cry ' + r.side}>{SIDES[r.side].cry}</p>
       <Gives list={[{ art: <Face race={race} as={as} size={46} />, big: called, small: r.name }, { art: <Crest side={r.side} size={46} />, big: SIDES[r.side].short }]} />
-      <p className="tag keep"><ItemIcon id="pause" size={24} /><span>{tr('You can change this later, once you have kept a habit for {n} days', { n: TUNING.pause.every })}</span></p>
+      <p className="tag keep"><ItemIcon id="pause" size={24} /><span>{tr('You can change your people or side later, once you have kept a habit for {n} days. Your name can change any time.', { n: TUNING.pause.every })}</span></p>
     </Sheet>}
   </main>
 }

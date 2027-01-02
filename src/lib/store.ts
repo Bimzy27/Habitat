@@ -152,14 +152,14 @@ export const TEMPLATES: T[] = [
   { name: tr('No phone in bed'), icon: 'moon', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: tr('Learn a language'), icon: 'code', schedule: { type: 'daily' }, target: 15, unit: tr('minutes'), timer: true, source: { kind: 'manual' } },
   { name: tr('Study'), icon: 'book', schedule: { type: 'days', days: [0, 1, 2, 3, 4] }, target: 30, unit: tr('minutes'), timer: true, source: { kind: 'manual' } },
-  { name: tr('Tidy up'), icon: 'star', schedule: { type: 'daily' }, target: 10, unit: tr('minutes'), timer: true, source: { kind: 'manual' } },
-  { name: tr('Call someone'), icon: 'heart', schedule: { type: 'weekly', times: 1 }, target: 1, source: { kind: 'manual' } },
+  { name: tr('Tidy up'), icon: 'broom', schedule: { type: 'daily' }, target: 10, unit: tr('minutes'), timer: true, source: { kind: 'manual' } },
+  { name: tr('Call someone'), icon: 'horn', schedule: { type: 'weekly', times: 1 }, target: 1, source: { kind: 'manual' } },
   { name: tr('Plan the day'), icon: 'pen', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   // To leave out. Never anything about eating less or weight: that is no game.
-  { name: tr('No cigarettes'), icon: 'heart', schedule: { type: 'daily' }, target: 1, avoid: true, source: { kind: 'manual' } },
+  { name: tr('No cigarettes'), icon: 'chain', schedule: { type: 'daily' }, target: 1, avoid: true, source: { kind: 'manual' } },
   { name: tr('No alcohol'), icon: 'water', schedule: { type: 'daily' }, target: 1, avoid: true, source: { kind: 'manual' } },
   { name: tr('No social media'), icon: 'calm', schedule: { type: 'daily' }, target: 1, avoid: true, source: { kind: 'manual' } },
-  { name: tr('No impulse buys'), icon: 'star', schedule: { type: 'daily' }, target: 1, avoid: true, source: { kind: 'manual' } }
+  { name: tr('No impulse buys'), icon: 'purse', schedule: { type: 'daily' }, target: 1, avoid: true, source: { kind: 'manual' } }
 ]
 const [stretch, gym, foodLog, water, walk, reading, sleep, calm, journal, vitamins, music, outside, bike, draw, run, greens, cook, bed, language, study, tidy, call, planning, smoke, drink, feeds, spree] = TEMPLATES
 /** The ideas that are a workout. */

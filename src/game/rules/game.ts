@@ -36,7 +36,7 @@ import { bountyAt, firstHunt, hunted, huntPush, joinHunt } from './spoils'
 import { bossesBefore, fallsBefore, fight, health, isBoss, lasts, mustHave, place, type Pace } from './waves'
 import { allowed, alone, feathersBy, isFull, isOpen, timeToGo, keptByDays, keptOf, OTHERS, paceOf, reached, startWave } from './chapters'
 import { canGrow, gift, joinTree } from './tree'
-import { strict, teaches, TRACK, TRACKS } from './drills'
+import { teaches, TRACK, TRACKS } from './drills'
 import { joinNews, knows } from './unlocks'
 import { canAny, joinKeep } from './keep'
 import { joinMonths } from '../../lib/chronicle'
@@ -173,7 +173,7 @@ export const levelFor = (what: keyof typeof T.cap, n: number) => { for (let l = 
 export const forgeCost = (i: Pick<Item, 'slot'>, forge: number, g: Pick<Game, 'tree'> = {}) => Math.max(5, Math.round(T.forge.gold * WEIGHT[i.slot] * T.forge.goldGrows ** forge * (1 - gift(g, 'forge')) / 5) * 5)
 export const oreCost = (i: Pick<Item, 'slot'>, forge: number, g: Pick<Game, 'tree'> = {}) => forge < T.forge.oreFrom ? 0 : Math.round((1 - gift(g, 'thrift')) * T.forge.ore * WEIGHT[i.slot] * T.forge.oreGrows ** (forge - T.forge.oreFrom))
 /** id: which of the trainer's drills. The later one opens, the more it costs. */
-export const trainCost = (n: number, g: Pick<Game, 'tree'> = {}, id = 'might') => Math.round(T.train.cost * TRACK[id].price * T.train.grows ** n * Math.min(1, T.train.first * T.train.steps ** n) * (1 - gift(g, 'haggle')))
+export const trainCost = (n: number, g: Pick<Game, 'tree'> = {}, id = 'might') => Math.round(T.train.cost * TRACK[id].price * T.train.grows ** n * Math.min(1, T.train.first * T.train.steps ** n) * T.train.late[1] ** Math.max(0, n - T.train.late[0]) * (1 - gift(g, 'haggle')))
 /** row: how deep in the workshop it hangs. Each row costs more and takes longer. */
 export const studyCost = (n: number, row = 0) => Math.round(T.study.gold * T.study.price[row] * T.study.grows ** n / 5) * 5
 export const studyHours = (n: number, g: Pick<Game, 'tree'> = {}, row = 0) => T.study.time[row] * T.study.hours[Math.min(n, T.study.hours.length - 1)] * (1 - gift(g, 'scholar'))
@@ -363,7 +363,7 @@ export const fighter = (v: Pick<View, 'power' | 'rate' | 'stances'>, streak: num
 /** Uses every key in a plain way. */
 export const delve = (g: Game, streak: number, today: DateKey, now: number): Game => delveAll(gather(g, today), fighter(view(g, [], today), streak), now)
 export { dishCost, hallCost, toolCost }
-export function train(g: Game, id: string): Game { const n = g.train[id] ?? 0, cost = trainCost(n, g, id); return !strict(g) || !teaches(g, TRACK[id]) || n >= capOf(g, 'train') || g.gold < cost ? g : { ...g, gold: g.gold - cost, train: { ...g.train, [id]: n + 1 } } }
+export function train(g: Game, id: string): Game { const n = g.train[id] ?? 0, cost = trainCost(n, g, id); return !teaches(g, TRACK[id]) || n >= capOf(g, 'train') || g.gold < cost ? g : { ...g, gold: g.gold - cost, train: { ...g.train, [id]: n + 1 } } }
 /** Spends gold on whichever drill is cheapest, as long as there is any. */
 export function trainAll(g: Game): Game {
   for (let i = 0; i < 2000; i++) { const cost = (id: string) => trainCost(g.train[id] ?? 0, g, id), t = TRACKS.filter(t => train(g, t.id) !== g).sort((a, b) => cost(a.id) - cost(b.id))[0]; if (!t) break; g = train(g, t.id) }

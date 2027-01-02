@@ -32,11 +32,11 @@ export const keptByDays = (g: Game, full: number): Opens[] => (g.rules ?? 1) >= 
 export interface Vow { id: string; name: string; icon: string; gain: string; price: string }
 const V = T.vows
 export const VOWS: Vow[] = [
-  { id: 'giants', name: tr('Vow of Giants'), icon: 'relic-tooth', gain: tr('Relics count double'), price: tr('{p} power against bosses', { p: '−' + pct(1 - V.giants.boss) }) },
+  { id: 'giants', name: tr('Vow of Giants'), icon: 'relic-tooth', gain: tr('Your first {n} relics count double', { n: num(V.giants.relics) }), price: tr('{p} power against bosses', { p: '−' + pct(1 - V.giants.boss) }) },
   { id: 'dawn', name: tr('Vow of Dawn'), icon: 'relic-horn', gain: tr('Habits push you {p} further', { p: pct(V.dawn.surge - 1) }), price: tr('Fights {p} slower alone', { p: pct(1 - V.dawn.alone) }) },
   { id: 'craft', name: tr('Vow of Craft'), icon: 'layer-trades', gain: tr('Professions work {p} faster', { p: pct(V.craft.work - 1) }), price: tr('Half the gold') },
-  { id: 'hand', name: tr('Vow of the Empty Hand'), icon: 'layer-feathers', gain: tr('+{p} feathers at the end', { p: pct(V.hand.feathers - 1) }), price: tr('No trainer') },
-  { id: 'table', name: tr('Vow of the Long Table'), icon: 'dish-roast', gain: tr('All four dishes at once'), price: tr('Training counts half') },
+  { id: 'hand', name: tr('Vow of the Empty Hand'), icon: 'layer-feathers', gain: tr('+{p} feathers at the end', { p: pct(V.hand.feathers - 1) }), price: tr('Training counts half') },
+  { id: 'table', name: tr('Vow of the Long Table'), icon: 'dish-roast', gain: tr('All four dishes at once'), price: tr('Training counts {p} less', { p: pct(1 - V.table.train) }) },
   { id: 'old', name: tr('Vow of the Unforgotten'), icon: 'of-tome', gain: tr('+{p} attributes for each vow you have kept', { p: pct(V.old.each) }), price: tr('{p} power against bosses', { p: '−' + pct(1 - V.old.boss) }) }
 ]
 export const VOW = Object.fromEntries(VOWS.map(v => [v.id, v])) as Record<string, Vow>

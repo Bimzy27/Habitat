@@ -12,7 +12,7 @@ import { capOf, levelFor, train, trainAll, trainCost, trying, upgradeAll, wearBe
 import { coins, inCoins, inPurse } from '../rules/coin'
 import { habitBoost } from '../rules/layers'
 import { bookOf, bynameOf } from '../rules/book'
-import { isOpen, type Opens, sworn, timeToGo, VOW } from '../rules/chapters'
+import { isOpen, type Opens, timeToGo, VOW } from '../rules/chapters'
 import { BUILDS_UP, FROM, HUNTED, ITEMS, KINDS, RELICS, SLOTS } from '../rules/items'
 import { type Drill, learned, teaches, TRACKS } from '../rules/drills'
 import { says as gives } from '../rules/tree'
@@ -153,7 +153,7 @@ function Train({ g, v }: PageProps) {
   const cap = capOf(g, 'train'), later = TRACKS.filter(t => !teaches(g, t)), says = (t: Drill, n: number) => t.attrs ? `+${pct(n)} ${list(t.attrs.map(a => STAT[a]))}` : gives(t.gives!, n)
   return <><Cap art="star" from={tr('Level {n}', { n: v.level })} to={tr('Lessons to {n}', { n: cap })} />
     {v.ready.train && <div className="prow"><PixelButton main spark onClick={() => play(trainAll)}>{tr('Spend all on training')}</PixelButton></div>}
-    <ul className="rows">{TRACKS.filter(t => teaches(g, t)).map(t => { const n = g.train[t.id] ?? 0; return <li key={t.id}><ItemIcon id={t.icon} size={42} /><div className="wide"><b>{t.name}</b><small>{n ? says(t, learned(g, t)) : tr('Next: {what}', { what: says(t, t.each) })}</small><div className="barnum"><Bar kind="xp" value={n} max={cap} label={tr('{n} of {max} lessons', { n, max: cap })} /><small>{n}/{cap}</small></div></div><Buy g={g} cost={trainCost(n, g, t.id)} wait={sworn(g, 'hand') ? tr('No trainer') : n >= cap ? tr('Lv {n}', { n: levelFor('train', n)! }) : null} onClick={() => play(x => train(x, t.id))}>{null}</Buy></li> })}</ul>
+    <ul className="rows">{TRACKS.filter(t => teaches(g, t)).map(t => { const n = g.train[t.id] ?? 0; return <li key={t.id}><ItemIcon id={t.icon} size={42} /><div className="wide"><b>{t.name}</b><small>{n ? says(t, learned(g, t)) : tr('Next: {what}', { what: says(t, t.each) })}</small><div className="barnum"><Bar kind="xp" value={n} max={cap} label={tr('{n} of {max} lessons', { n, max: cap })} /><small>{n}/{cap}</small></div></div><Buy g={g} cost={trainCost(n, g, t.id)} wait={n >= cap ? tr('Lv {n}', { n: levelFor('train', n)! }) : null} onClick={() => play(x => train(x, t.id))}>{null}</Buy></li> })}</ul>
     {later.length > 0 && <section className="later"><h2><ItemIcon id="lock" size={28} />{tr('Still to come')}</h2><div className="gtiles">{later.map(t => <Shut key={t.id} v={v} name={t.name} wave={t.opens} brings={() => [{ art: <ItemIcon id={t.icon} size={46} />, big: tr('Each lesson'), small: says(t, t.each) }]} art={<ItemIcon id={t.icon} size={54} />} />)}</div></section>}</>
 }
 function SpellPage({ g, v }: PageProps) { const [at, setAt] = useState<StanceId>(v.stance); return <Spells g={g} v={v} at={at} onPick={setAt} /> }

@@ -78,7 +78,9 @@ html[data-glint] .gbar i::before { animation: shimmer 1.9s ease-in-out; } html[d
 
 @keyframes rise { from { transform: translateY(40px) scale(.9); opacity: 0; } } .acts .pbtn { animation: rise .45s cubic-bezier(.3, 1.6, .5, 1) backwards; }
 .itemview .rar { font: 400 1.1rem/1 var(--pix); color: var(--r); } .itemview .dim { font-size: .875rem; opacity: .85; }
-@media (min-width: 760px) { .rows { grid-template-columns: 1fr 1fr; } .sheet-hero { grid-template-columns: 1fr 1fr; align-items: center; } .sheet-hero .big-hero { grid-row: span 3; height: 300px; } .realms { grid-template-columns: 1fr 1fr; } }
+/* Beside the way around on the left a tablet held upright has no more room than a phone, so lists with a button in each row stay one below the other there. */
+@media (min-width: 900px) { .rows { grid-template-columns: 1fr 1fr; } .sheet-hero { grid-template-columns: 1fr 1fr; align-items: center; } .sheet-hero .big-hero { grid-row: span 3; height: 300px; } }
+@media (min-width: 760px) { .realms { grid-template-columns: 1fr 1fr; } }
 @supports not (color: color-mix(in srgb, red, blue)) { .pbtn { background: #3a5a56; } .lost-bag button { background: var(--g-dark); } }
 
 /* One column that may shrink, so nothing long can push a button out of its panel. */

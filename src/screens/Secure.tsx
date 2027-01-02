@@ -5,6 +5,7 @@ import { isCalm } from '../lib/extras'
 import { LAB, labelled } from '../lib/lab'
 import { secureNow, type Asked } from '../lib/secure'
 import { today } from '../lib/dates'
+import { askTurn } from '../lib/turn'
 import { tr } from '../lib/words'
 import { HabitIcon, Sheet } from '../components/ui'
 import { useToday } from '../game/ui/useGame'
@@ -20,9 +21,8 @@ export function Secure({ s }: { s: State }) {
   const user = useAccount().user, [open, setOpen] = useState<'ask' | 'in' | null>(null), due = cloudReady && !LAB && !user && !!s.game.race && secureNow(s, today(), read())
   useEffect(() => {
     if (!due || open) return
-    // It waits for a quiet moment: nothing open, and the cheering over.
-    const h = setInterval(() => { if (document.hidden || document.querySelector('dialog[open], .fx, .toast')) return; clearInterval(h); try { localStorage.setItem(KEY, JSON.stringify([...read(), { d: today(), by: secureNow(s, today(), read()) }])) } catch { return } setOpen('ask') }, 1500)
-    return () => clearInterval(h)
+    // It waits for a quiet moment: nothing open, the cheering over, and chests and another offer first.
+    return askTurn('secure', () => { try { localStorage.setItem(KEY, JSON.stringify([...read(), { d: today(), by: secureNow(s, today(), read()) }])) } catch { return } setOpen('ask') }, () => document.querySelector('.offer-card') ? 60_000 : document.querySelector('.dailychest, .acts .pbtn') ? 20_000 : 1500, '.fx, .toast')
   }, [due, open])
   if (user || !open) return null
   if (open === 'in') return <SignIn onClose={() => setOpen(null)} />

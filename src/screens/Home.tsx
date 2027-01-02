@@ -7,7 +7,8 @@ import { timed } from '../lib/timer'
 import { latestWeight, plan, sum } from '../lib/nutrition'
 import { isCalm, tracks } from '../lib/extras'
 import { useFriends } from '../lib/friends'
-import { Care } from '../components/Care'
+import { Care, Gift } from '../components/Care'
+import { freshGift } from '../game/rules/purse'
 import { HabitRow } from '../components/HabitRow'
 import { Glyph } from '../components/Glyph'
 import { useParty } from '../components/juice'
@@ -41,7 +42,7 @@ function Tiles({ s, go }: { s: State; go: Go }) {
 }
 
 export function Home({ s, go }: { s: State; go: Go }) {
-  const t = today(), calm = isCalm(s), { g, deeds } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => wanted(s, h, t)), planned = all.filter(h => due.includes(h) || isSkipped(s, h, t) && isDue(h, t)), rest = all.filter(h => isDue(h, t) && !planned.includes(h)), done = due.filter(h => isDone(s, h, t)).length
+  const t = today(), calm = isCalm(s), { g, deeds, daily } = useToday(s), all = s.habits.filter(h => !h.archived), due = all.filter(h => wanted(s, h, t)), planned = all.filter(h => due.includes(h) || isSkipped(s, h, t) && isDue(h, t)), rest = all.filter(h => isDue(h, t) && !planned.includes(h)), done = due.filter(h => isDone(s, h, t)).length
   // Until something was ever written down, the first habit says how it is finished.
   const first = done || Object.values(s.logs).some(l => Object.keys(l).length) ? undefined : due.find(h => h.source.kind === 'manual' && !timed(h))?.id
   const soon = !due.length && all.length > 0 && !Object.values(s.logs).some(l => Object.keys(l).length)
@@ -59,7 +60,7 @@ export function Home({ s, go }: { s: State; go: Go }) {
         {planned.length ? <ul className="habits">{planned.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} first={h.id === first} gives={calm ? undefined : deeds.find(d => d.id === h.id)} />)}</ul>
           : !rest.length && <div className="empty art">{soon ? <Upcoming s={s} all={all} /> : <><HabitIcon name="star" size={84} /><p>{all.length ? tr('Nothing is planned for today.') : tr('Add your first habit to start a streak.')}</p></>}<button className="btn" onClick={() => go('habits', 'new')}><Plus size={17} />{tr('Add a habit')}</button></div>}
         {rest.length > 0 && <><h2 className="reached">{tr('Done for this week')}</h2><ul className="habits">{rest.map(h => <HabitRow key={h.id} s={s} h={h} d={t} go={go} />)}</ul></>}
-        {!calm && <Safe quiet>{due.length > 0 && done === due.length && <DayDone g={g} deeds={deeds} />}<DailyReady s={s} /><Offers s={s} /></Safe>}
+        <Safe quiet>{!calm && <DailyReady s={s} />}{freshGift(s.game) ? <Gift s={s} /> : <>{!calm && due.length > 0 && done === due.length && !daily.length && <DayDone g={g} deeds={deeds} />}<Offers s={s} /></>}</Safe>
       </section>
       <Tiles s={s} go={go} />
     </div>

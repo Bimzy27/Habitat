@@ -6,6 +6,7 @@ import { flush } from '../lib/store'
 import { checkForUpdate, PLAY, type Update } from '../lib/update'
 import { canOffer, newerSite, offered } from '../lib/upgrade'
 import { tr } from '../lib/words'
+import { askTurn } from '../lib/turn'
 import { Sheet, toast } from './ui'
 
 /** How long a look at GitHub or the website is good for. Play is asked each time, because a download may have finished meanwhile. */
@@ -19,7 +20,7 @@ export function Upgrade({ quiet }: { quiet: boolean }) {
     if (LAB || (isPhone && !isAndroid)) return
     let gone = false, busy = false, last = -Infinity
     /** Waits until nothing else is open, so it never lies over a report or a chest. */
-    const calm = async () => { do await new Promise(r => setTimeout(r, 1500)); while (!gone && (hush.current || document.hidden || document.querySelector('dialog[open]'))); return !gone }
+    let off = () => {}; const turn = () => new Promise<void>(r => { off = askTurn('upgrade', r, 1500) }), calm = async () => { do await new Promise(r => setTimeout(r, 500)); while (!gone && hush.current); if (!gone) await turn(); return !gone }
     const look = async () => {
       if (gone || busy || document.hidden || performance.now() - last < GAP) return
       busy = true
@@ -36,7 +37,7 @@ export function Upgrade({ quiet }: { quiet: boolean }) {
     }
     look(); document.addEventListener('visibilitychange', look)
     const h = isPhone ? undefined : setInterval(look, HOUR), l = PLAY ? AppUpdate.addListener('ready', () => { if (!gone) setReady('') }) : null
-    return () => { gone = true; document.removeEventListener('visibilitychange', look); clearInterval(h); l?.then(x => x.remove()).catch(() => {}) }
+    return () => { gone = true; off(); document.removeEventListener('visibilitychange', look); clearInterval(h); l?.then(x => x.remove()).catch(() => {}) }
   }, [])
   const restart = async () => { await flush(); if (!PLAY) return location.reload(); AppUpdate.finish().catch(() => toast(tr('That did not work. Try again.'))) }
   if (apk) return <Sheet title={tr('A new version is here')} onClose={() => setApk(null)} foot={<div className="row"><button className="btn" onClick={() => setApk(null)}>{tr('Later')}</button><button className="btn solid" onClick={() => { openUrl(apk.url); setApk(null) }}>{tr('Download')}</button></div>}>

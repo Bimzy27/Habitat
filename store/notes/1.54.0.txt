@@ -1,0 +1,128 @@
+<en-US>
+• A missed day is no longer the end: tick it late, skip a habit for a day, or plan a rest. Your streak waits.
+• Ticking a habit now shows how your hero pushes on, boss by boss.
+• Chests never make your hero weaker, and say how much Power a find brings.
+• Streaks of 7, 30 and 100 days are celebrated on the whole screen.
+• Reached your weekly goal? It stays quiet until Monday.
+• Want it plain? Hide the fight on Today in the settings.
+</en-US>
+<de-DE>
+• Ein verpasster Tag ist nicht mehr das Ende: Hak ihn später ab, setz eine Gewohnheit einen Tag aus oder plane eine Pause. Dein Streak wartet.
+• Nach dem Abhaken siehst du, wie dein Held vorstößt, Boss für Boss.
+• Truhen machen deinen Helden nie schwächer und sagen, wie viel Kraft ein Fund bringt.
+• Streaks von 7, 30 und 100 Tagen werden groß gefeiert.
+• Wochenziel erreicht? Dann ist Ruhe bis Montag.
+• Lieber schlicht? Blende den Kampf auf Heute in den Einstellungen aus.
+</de-DE>
+<es-ES>
+• Un día perdido ya no es el final: márcalo más tarde, salta un hábito un día o planea un descanso. Tu racha espera.
+• Al marcar un hábito ves cómo avanza tu héroe, jefe a jefe.
+• Los cofres nunca debilitan a tu héroe y dicen cuánto poder da cada hallazgo.
+• Las rachas de 7, 30 y 100 días se celebran a lo grande.
+• ¿Meta semanal cumplida? Silencio hasta el lunes.
+• ¿Lo quieres sencillo? Oculta el combate de Hoy en los ajustes.
+</es-ES>
+<fr-FR>
+• Un jour manqué n’est plus la fin : coche-le plus tard, saute une habitude un jour ou prévois un repos. Ta série t’attend.
+• Quand tu coches une habitude, tu vois ton héros avancer, boss après boss.
+• Les coffres n’affaiblissent jamais ton héros et disent combien de puissance apporte une trouvaille.
+• Les séries de 7, 30 et 100 jours se fêtent en grand.
+• Objectif de la semaine atteint ? Silence jusqu’à lundi.
+• Plus simple ? Masque le combat d’Aujourd’hui dans les réglages.
+</fr-FR>
+<it-IT>
+• Un giorno saltato non è più la fine: segnalo più tardi, salta un’abitudine per un giorno o pianifica un riposo. La tua serie aspetta.
+• Quando segni un’abitudine vedi il tuo eroe avanzare, boss dopo boss.
+• I forzieri non indeboliscono mai il tuo eroe e dicono quanta potenza porta ogni oggetto.
+• Le serie di 7, 30 e 100 giorni si festeggiano in grande.
+• Obiettivo settimanale raggiunto? Silenzio fino a lunedì.
+• Più semplice? Nascondi il combattimento di Oggi nelle impostazioni.
+</it-IT>
+<pt-BR>
+• Um dia perdido não é mais o fim: marque depois, pule um hábito por um dia ou planeje um descanso. Sua sequência espera.
+• Ao marcar um hábito, você vê seu herói avançar, chefe a chefe.
+• Os baús nunca enfraquecem seu herói e dizem quanto poder cada achado traz.
+• Sequências de 7, 30 e 100 dias ganham uma grande festa.
+• Meta da semana cumprida? Silêncio até segunda.
+• Prefere simples? Esconda a luta de Hoje nas configurações.
+</pt-BR>
+<pl-PL>
+• Opuszczony dzień to już nie koniec: odhacz go później, pomiń nawyk na dzień albo zaplanuj odpoczynek. Twoja seria poczeka.
+• Po odhaczeniu nawyku widzisz, jak twój bohater prze naprzód, boss po bossie.
+• Skrzynie nigdy nie osłabiają bohatera i mówią, ile mocy daje znalezisko.
+• Serie 7, 30 i 100 dni mają wielkie święto.
+• Cel tygodnia osiągnięty? Cisza do poniedziałku.
+• Wolisz prościej? Ukryj walkę na ekranie Dziś w ustawieniach.
+</pl-PL>
+<ru-RU>
+• Пропущенный день — больше не конец: отметь его позже, пропусти привычку на день или запланируй отдых. Серия подождёт.
+• Отмечаешь привычку — и видишь, как герой идёт вперёд, босс за боссом.
+• Сундуки никогда не ослабляют героя и говорят, сколько мощи даёт находка.
+• Серии в 7, 30 и 100 дней празднуются на весь экран.
+• Цель недели выполнена? Тишина до понедельника.
+• Хочешь проще? Скрой бой на экране «Сегодня» в настройках.
+</ru-RU>
+<tr-TR>
+• Kaçan bir gün artık son değil: sonradan işaretle, bir alışkanlığı bir gün atla ya da dinlenme planla. Serin seni bekler.
+• Bir alışkanlığı işaretleyince kahramanının patron patron ilerlediğini görürsün.
+• Sandıklar kahramanını asla zayıflatmaz ve her buluntunun kaç kudret getirdiğini söyler.
+• 7, 30 ve 100 günlük seriler tam ekran kutlanır.
+• Haftalık hedef tamam mı? Pazartesiye kadar sessizlik.
+• Sade mi olsun? Bugün sayfasındaki dövüşü ayarlardan gizle.
+</tr-TR>
+<id>
+• Hari yang terlewat bukan lagi akhir: centang belakangan, lewati kebiasaan sehari, atau rencanakan istirahat. Runtunanmu menunggu.
+• Saat mencentang kebiasaan, kamu melihat pahlawanmu maju, bos demi bos.
+• Peti tidak pernah melemahkan pahlawanmu dan menyebut berapa daya dari tiap temuan.
+• Runtunan 7, 30, dan 100 hari dirayakan sepenuh layar.
+• Target mingguan tercapai? Tenang sampai Senin.
+• Mau yang sederhana? Sembunyikan pertarungan di Hari ini lewat setelan.
+</id>
+<vi>
+• Lỡ một ngày không còn là hết: đánh dấu muộn, bỏ qua một thói quen trong ngày hoặc lên lịch nghỉ. Chuỗi của bạn sẽ chờ.
+• Khi đánh dấu thói quen, bạn thấy anh hùng tiến lên, hạ từng trùm một.
+• Rương không bao giờ làm anh hùng yếu đi và cho biết món đồ tăng bao nhiêu lực chiến.
+• Chuỗi 7, 30 và 100 ngày được ăn mừng toàn màn hình.
+• Đạt mục tiêu tuần? Yên tĩnh đến thứ Hai.
+• Thích đơn giản? Ẩn trận đấu ở trang Hôm nay trong cài đặt.
+</vi>
+<hi-IN>
+• एक दिन छूटना अब अंत नहीं: उसे बाद में टिक करें, किसी आदत को एक दिन छोड़ें या आराम की योजना बनाएँ। आपका सिलसिला इंतज़ार करता है।
+• आदत टिक करते ही देखें कि आपका नायक एक-एक बॉस को हराकर कैसे आगे बढ़ता है।
+• संदूक नायक को कभी कमज़ोर नहीं करते और बताते हैं कि हर चीज़ कितनी शक्ति देती है।
+• 7, 30 और 100 दिन के सिलसिले का पूरी स्क्रीन पर जश्न।
+• हफ़्ते का लक्ष्य पूरा? सोमवार तक शांति।
+• सादा चाहिए? सेटिंग में "आज" की लड़ाई छिपाएँ।
+</hi-IN>
+<ja-JP>
+• 1日できなくても終わりではありません。あとからチェック、1日だけスキップ、休みの予定。連続記録は待っていてくれます。
+• 習慣をチェックすると、ヒーローがボスを次々に越えて進むようすが見られます。
+• 宝箱でヒーローが弱くなることはもうありません。見つけた物で力がどれだけ上がるかもわかります。
+• 7日、30日、100日の連続は画面いっぱいでお祝い。
+• 週の目標を達成したら、月曜まで静かです。
+• シンプルがいいなら、設定で「今日」の戦いを隠せます。
+</ja-JP>
+<ko-KR>
+• 하루를 놓쳐도 끝이 아닙니다. 나중에 체크하거나, 하루 건너뛰거나, 휴식을 계획하세요. 연속 기록은 기다려 줍니다.
+• 습관을 체크하면 영웅이 보스를 하나씩 넘으며 나아가는 모습이 보입니다.
+• 상자가 영웅을 약하게 만드는 일은 없고, 찾은 물건이 전투력을 얼마나 올리는지 알려 줍니다.
+• 7일, 30일, 100일 연속은 전체 화면으로 축하합니다.
+• 주간 목표를 이루면 월요일까지 조용합니다.
+• 단순한 게 좋다면 설정에서 오늘 화면의 전투를 숨기세요.
+</ko-KR>
+<zh-CN>
+• 漏掉一天不再是终点：可以事后补勾、把某个习惯跳过一天，或安排休息。你的连续记录会等你。
+• 勾选习惯后，你会看到英雄一个首领接一个首领地推进。
+• 宝箱绝不会让英雄变弱，还会告诉你找到的物品带来多少战力。
+• 连续 7 天、30 天和 100 天会全屏庆祝。
+• 本周目标达成？周一之前不再打扰。
+• 喜欢简洁？在设置中隐藏“今天”页面的战斗。
+</zh-CN>
+<zh-TW>
+• 漏掉一天不再是終點：可以事後補勾、把某個習慣跳過一天，或安排休息。你的連續紀錄會等你。
+• 勾選習慣後，你會看到英雄一個首領接一個首領地推進。
+• 寶箱絕不會讓英雄變弱，還會告訴你找到的物品帶來多少戰力。
+• 連續 7 天、30 天和 100 天會全螢幕慶祝。
+• 本週目標達成？週一之前不再打擾。
+• 喜歡簡潔？在設定中隱藏「今天」頁面的戰鬥。
+</zh-TW>

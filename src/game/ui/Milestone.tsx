@@ -6,6 +6,7 @@ import { labelled } from '../../lib/lab'
 import { sfx } from '../../lib/sound'
 import { streak, type StreakInfo } from '../../lib/streaks'
 import { touch } from '../../lib/touch'
+import { askTurn } from '../../lib/turn'
 import { tr } from '../../lib/words'
 import { burst, isStill, party } from '../../components/juice'
 import { onBack, toast } from '../../components/ui'
@@ -35,7 +36,7 @@ export function Milestones({ s }: { s: State }) {
     if (isCalm(s)) return toast(says)
     if (top.at < 7) return news({ art: 'layer-spirit', name: tr('{n} day in a row|{n} days in a row', { n: top.n }), says: [top.name, ...top.also].join(', ') })
     // A moment after the tick, and never over something that is open.
-    const look = () => { if (document.querySelector('dialog[open]')) setTimeout(look, 400); else setUp(top) }; setTimeout(look, 280)
+    askTurn('milestone', () => setUp(top), 280)
   }, [now])
   return up && <Milestone s={s} up={up} onClose={() => setUp(null)} />
 }

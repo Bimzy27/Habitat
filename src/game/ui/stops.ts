@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { bossAt, view } from '../rules/game'
 import { isBoss } from '../rules/waves'
 import { TUNING as T } from '../rules/tuning'
+import { covered, staging } from '../../lib/turn'
 import { openNow, waveOf } from '../rules/unlocks'
 import type { Game, Reward, View } from '../rules/types'
 
@@ -31,9 +32,6 @@ export function framesOf(stops: Stop[], from: number): Frame[] {
   }
   return out
 }
-/** True while a push is being played, so nothing else opens over it (Unlock.tsx). */
-export const staging = { on: false }
-
 interface Run { frames: Frame[]; i: number; from: number; to: number; gold: number }
 /** The hero as the stage shows him: as he is, or on the way there. can: whether anybody is looking. ready: the fight is on screen. */
 export function useStops(g: Game, v: View, streaks: Parameters<typeof view>[1], day: string, can: () => boolean, ready: boolean) {
@@ -47,7 +45,8 @@ export function useStops(g: Game, v: View, streaks: Parameters<typeof view>[1], 
   }
   const end = useRef(() => {}); end.current = () => setRun(null); staging.on = !!run; useEffect(() => () => { staging.on = false }, [])
   const on = !!run; useEffect(() => { if (!on || ready) return; const h = setTimeout(() => end.current(), 9000); return () => clearTimeout(h) }, [on, ready]) // a fight that never comes up holds nothing back
-  useEffect(() => { if (!run || !ready) return; const h = setTimeout(() => setRun(r => r && (can() && r.i + 1 < r.frames.length ? { ...r, i: r.i + 1 } : null)), run.frames[run.i].ms); return () => clearTimeout(h) }, [run?.i, on, ready])
+  // A milestone that opens over it is seen first, and the push goes on behind it where it was.
+  useEffect(() => { if (!run || !ready) return; let h: ReturnType<typeof setTimeout>; const on = () => { if (covered()) { h = setTimeout(on, 300); return } setRun(r => r && (can() && r.i + 1 < r.frames.length ? { ...r, i: r.i + 1 } : null)) }; h = setTimeout(on, run.frames[run.i].ms); return () => clearTimeout(h) }, [run?.i, on, ready])
   const f = run?.frames[run.i], shown = useMemo((): View => {
     if (!run || !f) return v
     const x = view({ ...g, run: { wave: f.wave, part: f.part } }, streaks, day), boss = f.foe !== undefined

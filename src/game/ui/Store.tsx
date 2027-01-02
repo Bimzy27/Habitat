@@ -64,5 +64,5 @@ export function Daily({ s, g, v, go }: { s: State; g: Game; v: View; go: Go }) {
 export function DailyReady({ s }: { s: State }) {
   const { daily, v } = useToday(s), [list, setList] = useState<Reward[] | null>(null)
   if (list) return <div className="game"><Rewards s={s} list={list} realm={v.realm} onClose={() => setList(null)} /></div>
-  return daily.length > 0 ? <div className="care" role="status"><Chest grade="daily" size={64} /><div><h2>{daily.length > 1 ? tr('{n} daily chest|{n} daily chests', { n: daily.length }) : tr('Daily chest')}</h2></div><div className="row"><button className="btn solid" onClick={() => setList(daily)}>{tr('Open the daily chest')}</button></div></div> : null
+  return daily.length > 0 ? <div className="care dailychest" role="status"><Chest grade="daily" size={64} /><div><h2>{daily.length > 1 ? tr('{n} daily chest|{n} daily chests', { n: daily.length }) : tr('Daily chest')}</h2></div><div className="row"><button className="btn solid" onClick={() => setList(daily)}>{tr('Open the daily chest')}</button></div></div> : null
 }

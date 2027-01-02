@@ -14,6 +14,7 @@ import { Bar, ItemIcon, PixelButton, Portrait } from './bits'
 import { Banner, Crest, Face } from './Nameplate'
 import { play } from './useGame'
 import { a, low, spell, tr } from '../../lib/words'
+import { askTurn } from '../../lib/turn'
 
 const one = (name: string) => a(low(name))
 
@@ -75,7 +76,7 @@ export function Reshape({ s, className, full, onDone }: { s: State; className: s
 export function SwapNews({ s }: { s: State }) {
   const [at, setAt] = useState<'' | 'news' | 'pick'>(''), due = freeSwap(s.game) && !s.game.ledger['swap-told'], side = raceOf(s.game.race).side
   // It waits its turn: never on top of a chest, a report or anything else that is open.
-  useEffect(() => { if (!due || at) return; const h = setInterval(() => { if (document.hidden || document.querySelector('dialog[open], .trove')) return; setAt('news'); set(x => ({ ...x, game: toldSwap(x.game, Date.now()) })) }, 1200); return () => clearInterval(h) }, [due, at])
+  useEffect(() => { if (!due || at) return; return askTurn('swap', () => { setAt('news'); set(x => ({ ...x, game: toldSwap(x.game, Date.now()) })) }) }, [due, at])
   if (at === 'pick') return <Allegiance s={s} onClose={() => setAt('')} />
   return at && <Sheet title={tr('Six new peoples')} onClose={() => setAt('')} foot={<div className="game prow"><PixelButton onClick={() => setAt('')}>{tr('Later')}</PixelButton><PixelButton main onClick={() => setAt('pick')}>{tr('Have a look')}</PixelButton></div>}>
     <div className="game newfolk">{[side, side === 'dawn' ? 'maw' as const : 'dawn' as const].flatMap(k => RACES.filter(r => r.side === k).slice(3)).map((r, i) => <div key={r.id}><Face race={r.id} as={i % 2 ? 'f' : 'm'} size={84} /><b>{r.name}</b></div>)}</div>

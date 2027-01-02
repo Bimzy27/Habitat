@@ -1,7 +1,8 @@
 /* The eight pictures for Google Play and the header: npm run store [-- --only 4,7] [-- --lang all | --lang de-DE,ja-JP] [-- --save] [-- --iphone, in the sizes the App Store asks for] [-- --out folder]
    1, 2, 3, 5 and 6 are paintings of our own heroes, bosses and pets (store/art). 4, 7 and 8 show the app itself with somebody of ours in front of it, taken from the last build (npm run build first), in the language of the picture.
    The captions are in store/captions.json. What moves is taken several times (raw/<language>) and one take is used. Another one: --take 7=5
-   Without --lang it is English. --save puts the English ones where the repo keeps them (store/pictures, store/apple/pictures), the other languages stay in the folder out: together they are too heavy for the repo. */
+   Without --lang it is English. --save puts the English ones where the repo keeps them (store/pictures, store/apple/pictures), the other languages stay in the folder out: together they are too heavy for the repo.
+   --png writes each one a second time as PNG without transparency, for a tool that takes no JPEG: out/store/<language>/png. */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { arg, browser, serve, stop } from './run.mjs'
 import { base, CAPTIONS, lettersOf, wordsOf } from './letters.mjs'
@@ -51,7 +52,7 @@ await Promise.all([0, 1, 2].map(async () => {
     const taken = shot.art || take[n] ? 1 : await screen(n, shot, lang, folder); if (!taken) continue
     const p = await pen(SIZE); await p.evaluate(async l => { for (const [i, d] of l.entries()) { const f = new FontFace('T' + i, `url(${d})`); await f.load(); document.fonts.add(f) } }, lettersOf(lang).map(f => 'data:font/woff2;base64,' + readFileSync(f, 'base64')))
     const size = await p.evaluate(o => window.show(o), { words, as: iphone ? 'iphone' : '', font: lettersOf(lang).map((_, i) => 'T' + i).join(',') + ',sans-serif', ...shot.art ? { art: data(`store/art/${shot.art}.webp`), drop: shot.drop } : { screen: data(`${folder}/${n}-${take[n] ?? Math.min(shot.pick ?? 1, taken)}.png`, 'png'), colors: shot.colors, who: shot.who && [data(`store/art/${shot.who[0]}.webp`), ...shot.who.slice(1)] } })
-    const file = `${dir}/screenshot-${n}.jpg`; await p.screenshot({ path: file, quality: 92 }); const light = await p.evaluate(s => window.light(s), data(file, 'jpeg'))
+    const file = `${dir}/screenshot-${n}.jpg`; await p.screenshot({ path: file, quality: 92 }); if (arg('png')) { mkdirSync(`${dir}/png`, { recursive: true }); await p.screenshot({ path: `${dir}/png/screenshot-${n}.png` }) } const light = await p.evaluate(s => window.light(s), data(file, 'jpeg'))
     // The App Store wants the middle size and takes the large one beside it: the same picture, a little smaller.
     if (iphone) { mkdirSync(`${dir}/medium`, { recursive: true }); await p.setViewportSize({ width: 1206, height: 2622 }); await p.setContent(`<body style="margin:0"><img style="display:block;width:1206px;height:2622px" src="${data(file, 'jpeg')}">`); await p.evaluate(() => document.images[0].decode()); await p.screenshot({ path: `${dir}/medium/screenshot-${n}.jpg`, quality: 92 }) }
     if (arg('save') && tag === 'en-US') copyFileSync(iphone ? `${dir}/medium/screenshot-${n}.jpg` : file, iphone ? `store/apple/pictures/screenshot-${n}.jpg` : `store/pictures/screenshot-${n}.jpg`)

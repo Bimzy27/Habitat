@@ -16,23 +16,24 @@ import { newsOf } from './news'
 import { useArt, useToday } from './useGame'
 import type { Go } from '../../App'
 import { short, num, spell, tr } from '../../lib/words'
+import { askTurn } from '../../lib/turn'
 
 // The hero as this device last showed him. It never leaves the device.
 const SEEN = labelled('streakbound-last')
 const read = (): Glimpse | null => { try { return JSON.parse(localStorage.getItem(SEEN) ?? 'null') } catch { return null } }
 const write = () => { try { const g = glimpse(get(), Date.now()); if (g) localStorage.setItem(SEEN, JSON.stringify(g)) } catch { /* only costs the report */ } }
 // The page is built anew when the day changes, often in the very moment he comes back, so the open report outlives it here.
-let open: Glimpse | null = null
+let open: Glimpse | null = null, due: Glimpse | null = null
 /** For the test lab: a hero that was swapped has no "last time". */
-export const forgetLast = () => { open = null; try { localStorage.removeItem(SEEN) } catch { /* nothing to forget */ } }
+export const forgetLast = () => { open = due = null; try { localStorage.removeItem(SEEN) } catch { /* nothing to forget */ } }
 
 /** What happened since the app was last open, once per return. quiet: the person came for something else, such as a photo from the widget. */
 export function Return({ s, quiet, go }: { s: State; quiet: boolean; go: Go }) {
   const [was, setWas] = useState(open), hush = useRef(quiet); hush.current = quiet
   useEffect(() => {
-    const look = () => { const last = read(); if (last && Date.now() - last.at >= AWAY && !hush.current) setWas(open = last); write() }
+    let off = () => {}; const look = () => { const last = read(); if (last && Date.now() - last.at >= AWAY && !hush.current) due ??= last; if (due) { off(); off = askTurn('report', () => { setWas(open = due); due = null }, 0) } write() }
     look(); const h = setInterval(() => { if (!document.hidden) write() }, 10_000), flip = () => { if (document.hidden) write(); else look() }
-    document.addEventListener('visibilitychange', flip); return () => { clearInterval(h); document.removeEventListener('visibilitychange', flip) }
+    document.addEventListener('visibilitychange', flip); return () => { off(); clearInterval(h); document.removeEventListener('visibilitychange', flip) }
   }, [])
   return was && !quiet ? <Report key={was.at} s={s} was={was} onClose={() => setWas(open = null)} go={go} /> : null
 }

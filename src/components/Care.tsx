@@ -10,16 +10,16 @@ import { ItemIcon } from '../game/ui/bits'
 import { dayName, habitFacts, until } from '../game/ui/Store'
 import { play } from '../game/ui/useGame'
 import { deedsOn } from '../game/rules/signals'
-import { endRest, freshGift, mend, outOfReach, rescue, restingTo, toldGift, tokensOf, useMend } from '../game/rules/purse'
+import { endRest, mend, outOfReach, rescue, restingTo, toldGift, tokensOf, useMend } from '../game/rules/purse'
 import { TUNING as T } from '../game/rules/tuning'
 import { toggle } from './HabitRow'
 import { HabitIcon, toast } from './ui'
 import { num, spell, tr } from '../lib/words'
 
-/** Over the habits of today, one card at a time: yesterday, a streak that broke, a present, a habit that is too big, or the rest that is running. Nothing on any other day. */
+/** Over the habits of today, one card at a time: yesterday, a streak that broke, a habit that is too big, or the rest that is running. Nothing on any other day. */
 export function Care({ s }: { s: State }) {
   const missed = useMissed(s), big = useMemo(() => toEase(s), [...habitFacts(s), s.skips]), line = until(s)
-  return missed ?? (freshGift(s.game) ? <Gift s={s} /> : line ? <Resting s={s} line={line} /> : big && <Smaller h={big} />)
+  return missed ?? (line ? <Resting s={s} line={line} /> : big && <Smaller h={big} />)
 }
 
 const LET = labelled('streakbound-let-go'), NIGHT = 3 // until this hour it still feels like yesterday
@@ -31,7 +31,9 @@ function useMissed(s: State) {
     const ids = new Map(s.habits.map(h => [h.id, h])), night = hour < NIGHT && !s.habits.some(h => !h.archived && isDone(s, h, t)), r = rescue(s, t)
     // A weekly goal that can still be reached is not missing. Only at night, when somebody is about to tick it, it is there as well.
     const open = deedsOn(s, y).filter(d => d.part < 1 && !d.skip && (night || !d.free || d.id === r?.id && r.days.includes(y))).map(d => ids.get(d.id)!)
-    return { open, r, m: r && mend(s, r, t), far: r ? null : outOfReach(s, t) }
+    // After some days without anything nobody is asked about yesterday: the welcome has just said that one habit is enough.
+    const idle = !r && s.habits.some(h => h.created < addDays(t, -3)) && ![1, 2, 3].some(n => s.habits.some(h => isDone(s, h, addDays(t, -n))))
+    return { open: idle ? [] : open, r, m: r && mend(s, r, t), far: r ? null : outOfReach(s, t) }
   }, [...habitFacts(s), s.skips, s.game.ledger, hour < NIGHT])
   const gone = (k: string) => let0.includes(k), days = s.game.guards[y] || gone(y) ? [] : open, broke = r && !gone(`${r.id}/${r.days[0]}`) ? r : null, past = far && !gone(`${far.id}/${far.end}`) ? far : null
   if (!days.length && !broke && !past) return null
@@ -50,8 +52,8 @@ function useMissed(s: State) {
     {!(one && !says) && <div className="row">{broke && m && <button className={'btn' + (days.length ? '' : ' solid')} onClick={() => { play(g => toldGift(useMend(g, m), Date.now())); toast(week ? tr('Your {n} week streak goes on', { n: m.streak }) : tr('Your {n} day streak goes on', { n: m.streak })) }}>{tr('Use a shield|Use {n} shields', { n: m.shields.length })}</button>}{no}</div>}
   </div>
 }
-/** The shields everybody starts with, told once a streak has begun. */
-const Gift = ({ s }: { s: State }) => { const n = tokensOf(s.game, 'shield'); return <div className="care" role="status"><ItemIcon id="shield" size={52} /><div><h2>{tr('A present: {n} streak shield|A present: {n} streak shields', { n: Math.min(n, T.shield.start) })}</h2><p>{tr('Each one saves your streak when you miss a day.')}</p></div><div className="row"><button className="btn" onClick={() => play(g => toldGift(g, Date.now()))}>{tr('Good to know')}</button></div></div> }
+/** The shields everybody starts with, told once a streak has begun. It comes up as a habit is ticked, so it stands below them: above, it would push the row away from under the finger. */
+export const Gift = ({ s }: { s: State }) => { const n = tokensOf(s.game, 'shield'); return <div className="care" role="status"><ItemIcon id="shield" size={52} /><div><h2>{tr('A present: {n} streak shield|A present: {n} streak shields', { n: Math.min(n, T.shield.start) })}</h2><p>{tr('Each one saves your streak when you miss a day.')}</p></div><div className="row"><button className="btn" onClick={() => play(g => toldGift(g, Date.now()))}>{tr('Good to know')}</button></div></div> }
 /** Asked once for a habit that hardly ever gets done. Every answer is one tap. */
 function Smaller({ h }: { h: Habit }) {
   const list = easier(h), answer = (to: Parameters<typeof ease>[2], says?: string) => { set(x => ease(x, h, to)); if (says) toast(says, () => set(x => ({ ...x, habits: x.habits.map(y => y.id === h.id ? { ...h, eased: y.eased } : y) }))) }

@@ -9,7 +9,7 @@ import type { View } from '../rules/types'
 import { FEATURES } from './Features'
 import { ItemIcon, PixelButton, realmStill } from './bits'
 import { calm, newsOf, remember } from './news'
-import { staging } from './stops'
+import { askTurn } from '../../lib/turn'
 import { GATHER, Summon } from './summon'
 import { useArt, useToday } from './useGame'
 import { tr } from '../../lib/words'
@@ -23,16 +23,14 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 
 /** Tells of a system that has opened, in a moment of its own over the whole screen. Only on the two front pages, and never over anything else. */
 export function Unlock({ s, at, go }: { s: State; at: Tab; go: Go }) {
-  const { g, v } = useToday(s, true), [now, setNow] = useState(''), since = useRef(0), { big, small } = untold(g), next = big[0] ?? '', free = !last || g.news?.[last] === 2, wants = !calm() && (at === 'home' || at === 'hero') && (next && free || small.length > 0)
+  const { g, v } = useToday(s, true), [now, setNow] = useState(''), { big, small } = untold(g), next = big[0] ?? '', free = !last || g.news?.[last] === 2, wants = !calm() && (at === 'home' || at === 'hero') && (next && free || small.length > 0)
+  // A chest comes first, and so does a find that is being shown.
   useEffect(() => {
-    if (!wants || now) { since.current = 0; return }
-    const h = setInterval(() => {
-      if (document.hidden || staging.on || document.querySelector('dialog[open]')) { since.current = 0; return } since.current ||= Date.now(); const waited = Date.now() - since.current
-      if (waited < (v.rewards.length ? LATER : 1600)) return // a chest comes first
-      if (small.length) { const page = pageOf(small[0]), same = small.filter(id => pageOf(id) === page); remember(x => announce(x, same)); toast(tr('New in {page}: {what}', { page: FEATURES.find(f => f.id === page)!.name, what: same.map(id => newsOf(id, v).name).join(', ') })); since.current = 0 }
-      else if (next && free) { last = next; setNow(next); remember(x => announce(x, [next])) }
-    }, 400)
-    return () => clearInterval(h)
+    if (!wants || now) return
+    return askTurn('unlock', () => {
+      if (small.length) { const page = pageOf(small[0]), same = small.filter(id => pageOf(id) === page); remember(x => announce(x, same)); toast(tr('New in {page}: {what}', { page: FEATURES.find(f => f.id === page)!.name, what: same.map(id => newsOf(id, v).name).join(', ') })) }
+      else { last = next; setNow(next); remember(x => announce(x, [next])) }
+    }, v.rewards.length ? LATER : 1600, '.card-note')
   }, [wants, now, next, free, small.join(), v.rewards.length > 0])
   return now ? <Opened key={now} id={now} v={v} onClose={show => { const { page } = newsOf(now, v); setNow(''); if (show) go(page as Tab, at === 'home' ? 'home' : undefined) }} /> : null
 }

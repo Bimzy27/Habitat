@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Unit } from './streaks'
 
 /**
  * The language of the app. The English text is the key: `tr('Save')` is Save, Speichern or 保存. Everything a person reads goes through here,
@@ -144,5 +145,7 @@ export const list = (all: string[]) => { try { return new Intl.ListFormat(locale
 export const low = (s: string) => lang === 'en' ? s.toLowerCase() : s
 /** "an Orc". Only English needs it here: the translations are written to do without. */
 export const a = (name: string) => lang === 'en' ? `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}` : name
+/** "Read: 7 days in a row". */
+export const inARow = (habit: string, n: number, unit: Unit) => unit === 'month' ? tr('{habit}: {n} months in a row', { habit, n }) : unit === 'week' ? tr('{habit}: {n} weeks in a row', { habit, n }) : tr('{habit}: {n} days in a row', { habit, n })
 /** "3 days", "1 week". */
-export const spell = (n: number, unit: 'day' | 'week') => unit === 'week' ? tr('{n} week|{n} weeks', { n }) : tr('{n} day|{n} days', { n })
+export const spell = (n: number, unit: Unit) => unit === 'month' ? tr('{n} month|{n} months', { n }) : unit === 'week' ? tr('{n} week|{n} weeks', { n }) : tr('{n} day|{n} days', { n })

@@ -112,7 +112,7 @@ function FriendSheet({ s, p, onClose }: { s: State; p: Friend; onClose: () => vo
     <div className={'game ranks profile ' + p.side}><Poster s={s} p={p} /></div>
     <div className="palstats"><p><Flame />{tr('Streak')} <b>{days(p.streak)}</b></p>{p.week && <WeekLine week={p.week} />}</div>
     {p.habits.length ? <ul className="shown">{p.habits.map(h => <li key={h.name} style={{ ['--c' as string]: `var(--s-${h.color})` }}><span className="blob"><HabitIcon name={h.icon} size={36} /></span><div><b>{h.name}</b><small>{describe({ ...h, source: { kind: 'manual' } } as unknown as Habit)}</small>
-      {h.days && <span className="strip" role="img" aria-label={tr('Done on {k} of the last 7 days', { k: h.days.filter(Boolean).length })}>{h.days.map((d, i) => <i key={i} className={d ? 'on' : d === null ? 'gap' : ''} />)}</span>}</div>{h.run > 0 && <span className="run"><Flame />{spell(h.run, h.weeks ? 'week' : 'day')}</span>}</li>)}</ul>
+      {h.days && <span className="strip" role="img" aria-label={tr('Done on {k} of the last 7 days', { k: h.days.filter(Boolean).length })}>{h.days.map((d, i) => <i key={i} className={d ? 'on' : d === null ? 'gap' : ''} />)}</span>}</div>{h.run > 0 && <span className="run"><Flame />{spell(h.run, h.in)}</span>}</li>)}</ul>
       : <p className="note">{tr('{name} shows no habits yet.', { name: p.name })}</p>}
     <button className="link danger" onClick={() => setEnd(true)}>{tr('Remove or block')}</button>
     {copy && <Copy s={s} p={p} onClose={() => setCopy(false)} onDone={onClose} />}

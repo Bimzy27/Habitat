@@ -1,4 +1,5 @@
 import type { DateKey } from '../../lib/types'
+import type { Unit } from '../../lib/streaks'
 import type { Attr, Build, Sheet } from './stats'
 import type { StanceId } from './stances'
 import type { SpellView } from './spells'
@@ -38,18 +39,20 @@ export type Kind = 'stretch' | 'gym' | 'move' | 'food' | 'water' | 'rest' | 'foc
 /** One thing the person did, or could do, on a day. */
 export interface Deed {
   skip?: boolean // left out for the day on purpose: it pays nothing, and the others are worth no more for it
-  free?: boolean // a weekly goal that can still be reached without this day
+  free?: boolean // a weekly or monthly goal that can still be reached without this day
+  month?: true // its times are for the month
+  slip?: true // something to leave out that did not work today, and the person said so
   id: string
   name: string
   kind: Kind
   part: number // 0 to 1, never more. Going past the goal earns nothing extra.
   extra: boolean // done on a day it was not asked for, such as one of three gym days a week
-  times?: number // how many such days a week its goal has
+  times?: number // how many such days a week or a month its goal has
   small?: true // the one small thing of a new player's first visit (small.ts). No habit asked for it, so it never counts among those of the day
   week?: number // on a day with a session: how much the whole week asks for, in sessions and planned days
 }
 /** back: runs built up again after a break, in days, each with its first day and the longest one before it. */
-export interface Streak { id: string; name: string; best: number; unit: 'day' | 'week'; back?: { from: DateKey; n: number; was: number }[] }
+export interface Streak { id: string; name: string; best: number; unit: Unit; /** How many days one of its units counts for. */ per: number; back?: { from: DateKey; n: number; was: number }[] }
 
 /** Where an item goes, and every place on the character sheet. There are two fingers and two trinket pockets. Each stance has a weapon of its own: weapon is the one for melee. */
 export type ItemSlot = 'weapon' | 'ranged' | 'magic' | 'off' | 'head' | 'neck' | 'shoulder' | 'back' | 'body' | 'wrist' | 'hands' | 'waist' | 'legs' | 'feet' | 'ring' | 'trinket'

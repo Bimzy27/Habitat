@@ -13,7 +13,7 @@ import { tr } from '../lib/words'
 import { Token } from './tokens'
 
 const Key = ({ children }: { children: string }) => <kbd aria-hidden>{children}</kbd>
-const Line = ({ id, at, go, art, children, end }: { id: Tab; at: Tab; go: Go; art: ReactNode; children: string; end?: ReactNode }) => <li><button className="line" aria-current={at === id ? 'page' : undefined} onClick={() => go(id)}><i>{art}</i><span>{children}</span>{end}</button></li>
+const Line = ({ id, at, go, art, children, end }: { id: Tab; at: Tab; go: Go; art: ReactNode; children: string; end?: ReactNode }) => <li><button className="line" aria-current={at === id || at === 'habit' && id === 'habits' ? 'page' : undefined} onClick={() => go(id)}><i>{art}</i><span>{children}</span>{end}</button></li>
 
 const PAGES: [Tab, string, string][] = [['home', 'sun', tr('Today')], ['habits', 'tab-habits', tr('Your habits')], ['food', 'food', tr('Food@diary')], ['body', 'gym', tr('Body')], ['calendar', 'tab-today', tr('Calendar')], ['trends', 'star', tr('Trends')], ['friends', 'tab-friends', tr('Friends')]]
 

@@ -1,9 +1,10 @@
 import { LocalNotifications } from '@capacitor/local-notifications'
-import type { State } from './types'
+import type { Habit, State } from './types'
 import { addDays, midnight, today } from './dates'
 import { calls } from './call'
 import { isAndroid, isPhone } from './native'
-import { isDone, isGuarded, wanted } from './streaks'
+import { anyDay, countIn, isDone, isGuarded, on, slipped, wanted } from './streaks'
+import { isGoal, isTurn } from './rhythm'
 import { ends, isRunning } from './timer'
 import { tr } from './words'
 
@@ -16,6 +17,9 @@ export const allowReminders = async () => {
 export const ringsOnTime = async () => !isAndroid || (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === 'granted'
 export const askToRing = () => LocalNotifications.changeExactNotificationSetting()
 
+/** A goal for the month rings where its times would come if they were spread evenly, and on each day it cannot wait any longer. */
+const rings = (s: State, h: Habit, d: string) => { const x = on(h, d).schedule; return wanted(s, h, d) || isGoal(x) && anyDay(s, h, d) && isTurn(x, countIn(s, h, d, x), d) }
+
 /** Books the next seven days one by one, leaving out days already done, the rest of a week whose goal is reached and days of a streak pause or planned rest, and the end of every running timer. */
 export async function scheduleReminders(s: State) {
   if (!isPhone) return
@@ -23,7 +27,7 @@ export async function scheduleReminders(s: State) {
     Array.from({ length: 7 }, (_, n) => {
       const d = addDays(today(), n), [hh, mm] = h.reminder!.split(':').map(Number), at = midnight(d)
       at.setHours(hh, mm)
-      return { id: (i + 1) * 100 + n, title: h.name, body: tr('Time for your habit'), at, due: wanted(s, h, d) && +at > now && !isGuarded(s, d) && !(n === 0 && (isDone(s, h, d) || isRunning(s, h.id))) }
+      return { id: (i + 1) * 100 + n, title: h.name, body: h.avoid ? tr('Did you hold out today?') : tr('Time for your habit'), at, due: rings(s, h, d) && +at > now && !isGuarded(s, d) && !(n === 0 && (isDone(s, h, d) || slipped(s, h, d) || isRunning(s, h.id))) }
     }).filter(x => x.due)).map(({ due: _, ...x }) => x)
   // To the second, or the same timer would look like another one each time.
   ends(s, now).forEach(({ h, at }, i) => { if (at > now) list.push({ id: 90_000 + i, title: h.name, body: tr('Time is up. Well done!'), at: new Date(Math.round(at / 1000) * 1000) }) })

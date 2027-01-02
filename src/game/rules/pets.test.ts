@@ -8,7 +8,7 @@ import type { Game, Streak } from './types'
 
 const DAY = '2026-06-10', NOW = Date.parse('2026-06-10T12:00:00Z'), P = T.pets
 const hero = (o: Partial<Game> = {}, full = 9): Game => ({ ...blankGame(), start: '2026-06-01', at: NOW, days: Object.fromEntries(Array.from({ length: full }, (_, i) => [`2026-06-0${i + 1}`, { e: 100, p: 500, b: 100 }])), ...o })
-const run = (best: number, unit: 'day' | 'week' = 'day') => () => [{ id: 'h', best, current: best, unit }] as unknown as Streak[], none = () => [] as Streak[]
+const run = (best: number, unit: 'day' | 'week' = 'day') => () => [{ id: 'h', best, current: best, unit, per: unit === 'week' ? 7 : 1 }] as unknown as Streak[], none = () => [] as Streak[]
 const crew = (g: Game) => gather(g, DAY), look = (g: Game, s = none) => discover(crew(g), s, NOW), has = (g: Game) => Object.keys(g.pets?.own ?? {}).sort()
 
 describe('finding pets', () => {

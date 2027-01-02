@@ -1,6 +1,7 @@
 import type { DateKey, Habit, Schedule, State } from './types'
 import { addDays, lastDays, range, toDate } from './dates'
-import { change, isDone, streakOf, firstDay } from './streaks'
+import { change, isDone, streakOf, firstDay, type Unit } from './streaks'
+import { dates, every, monthly } from './rhythm'
 import { nextColor, uid } from './store'
 import { askedOf } from '../game/rules/purse'
 import { deedsOn } from '../game/rules/signals'
@@ -10,17 +11,17 @@ import { deedsOn } from '../game/rules/signals'
 /** How the last seven days went, oldest first: how many habits were kept and how many were planned. Numbers only. */
 export interface Week { day: DateKey; days: [number, number][] }
 /** A habit somebody shows their friends. days: the seven days up to `day`, 1 for kept. Without days it only says what the habit is. */
-export interface FriendHabit { name: string; icon: string; color: number; schedule: Schedule; target: number; unit?: string; timer?: boolean; day?: DateKey; days?: string; run?: number; weeks?: boolean; ends?: DateKey }
+export interface FriendHabit { name: string; icon: string; color: number; schedule: Schedule; target: number; unit?: string; timer?: boolean; day?: DateKey; days?: string; run?: number; weeks?: boolean; months?: boolean; avoid?: boolean; ends?: DateKey }
 
 export const weekOf = (s: State, today: DateKey): Week => ({ day: today, days: lastDays(7, today).map(d => { const all = askedOf(deedsOn(s, d)); return [all.filter(x => x.part >= 1).length, all.length] }) })
 /** Whether a habit is only ever ticked by hand. What the phone or a log ticked comes from health data, app use or food, and the privacy policy promises that nobody else learns of that. */
 export const byHand = (h: Habit) => h.source.kind === 'manual' && !h.past?.some(p => p.source.kind !== 'manual')
 export function showHabit(s: State, h: Habit, today: DateKey): FriendHabit {
-  const f: FriendHabit = { name: h.name.slice(0, 40), icon: h.icon, color: h.color, schedule: h.schedule, target: h.target, ...(h.unit && { unit: h.unit.slice(0, 12) }), ...(h.timer && { timer: true }) }
+  const f: FriendHabit = { name: h.name.slice(0, 40), icon: h.icon, color: h.color, schedule: h.schedule, target: h.target, ...(h.unit && { unit: h.unit.slice(0, 12) }), ...(h.timer && { timer: true }), ...(h.avoid && { avoid: true }) }
   if (!byHand(h)) return f
   const first = firstDay(s, h), at = (d: DateKey) => streakOf(h, x => isDone(s, h, x), first, d), k = at(today); let ends = today
   if (k.current) for (let n = 1; n <= 14; n++) { ends = addDays(today, n); if (at(ends).current < k.current) break }
-  return { ...f, day: today, days: lastDays(7, today).map(d => isDone(s, h, d) ? '1' : '0').join(''), run: k.current, ...(k.unit === 'week' && { weeks: true }), ends }
+  return { ...f, day: today, days: lastDays(7, today).map(d => isDone(s, h, d) ? '1' : '0').join(''), run: k.current, ...(k.unit === 'week' && { weeks: true }), ...(k.unit === 'month' && { months: true }), ends }
 }
 /** Everything this person shows: the week, unless they said no, and the habits they ticked for it. */
 export const shownBy = (s: State, today: DateKey): { week: Week | null; habits: FriendHabit[] } => ({ week: s.profile.showWeek === false ? null : weekOf(s, today), habits: s.habits.filter(h => h.share && !h.archived).slice(0, 50).map(h => showHabit(s, h, today)) })
@@ -41,15 +42,16 @@ export function readWeek(x: unknown, today: DateKey): ([number, number] | null)[
   return onto(w.day, w.days.map((d): [number, number] => { const of = Math.floor(whole(d?.[1], 0, 200, 0)); return [Math.floor(whole(d?.[0], 0, of, 0)), of] }), today)
 }
 /** A habit of a friend, ready to show: the days fitted onto ours, and a streak that has run out is gone. */
-export interface Theirs extends Pick<FriendHabit, 'name' | 'icon' | 'color' | 'schedule' | 'target' | 'unit' | 'timer'> { days: (boolean | null)[] | null; run: number; weeks: boolean }
+export interface Theirs extends Pick<FriendHabit, 'name' | 'icon' | 'color' | 'schedule' | 'target' | 'unit' | 'timer' | 'avoid'> { days: (boolean | null)[] | null; run: number; in: Unit }
 export function readHabits(x: unknown, today: DateKey): Theirs[] {
   const seen = new Set<string>()
   return (Array.isArray(x) ? x : []).slice(0, 50).flatMap((h: Partial<Record<keyof FriendHabit, unknown>> | null): Theirs[] => {
     const name = line(h?.name, 40); if (!h || !name || seen.has(same(name))) return []
-    seen.add(same(name)); const s = h.schedule as { type?: unknown; days?: unknown; times?: unknown } | undefined, on = Array.isArray(s?.days) ? [...new Set(s.days)].filter((d): d is number => Number.isInteger(d) && (d as number) >= 0 && (d as number) < 7).sort() : [], unit = line(h.unit, 12)
-    const schedule: Schedule = s?.type === 'weekly' ? { type: 'weekly', times: Math.round(whole(s.times, 1, 6, 1)) } : s?.type === 'days' && on.length ? { type: 'days', days: on } : { type: 'daily' }
+    seen.add(same(name)); const s = h.schedule as { type?: unknown; days?: unknown; times?: unknown; n?: unknown; from?: unknown; dates?: unknown } | undefined, on = Array.isArray(s?.days) ? [...new Set(s.days)].filter((d): d is number => Number.isInteger(d) && (d as number) >= 0 && (d as number) < 7).sort() : [], unit = line(h.unit, 12)
+    const days31 = (Array.isArray(s?.dates) ? s.dates : []).filter((d): d is number => Number.isInteger(d) && (d as number) >= 1 && (d as number) <= 31)
+    const schedule: Schedule = s?.type === 'weekly' ? { type: 'weekly', times: Math.round(whole(s.times, 1, 6, 1)) } : s?.type === 'monthly' ? monthly(whole(s.times, 1, 27, 1)) : s?.type === 'every' ? every(whole(s.n, 2, 90, 2), isDay(s.from) ? s.from : today) : s?.type === 'dates' && days31.length ? dates(days31) : s?.type === 'days' && on.length ? { type: 'days', days: on } : { type: 'daily' }
     const days = isDay(h.day) && typeof h.days === 'string' && /^[01]{7}$/.test(h.days) ? onto(h.day, [...h.days].map(d => d === '1'), today) : null
-    return [{ name, icon: line(h.icon, 20) || 'star', color: Math.round(whole(h.color, 1, 8, 1)), schedule, target: whole(h.target, 1, 100_000, 1), ...(unit && { unit }), ...(h.timer === true && { timer: true }), days, run: days && isDay(h.ends) && h.ends >= today ? Math.floor(whole(h.run, 0, 36500, 0)) : 0, weeks: h.weeks === true }]
+    return [{ name, icon: line(h.icon, 20) || 'star', color: Math.round(whole(h.color, 1, 8, 1)), schedule, target: whole(h.target, 1, 100_000, 1), ...(unit && { unit }), ...(h.timer === true && { timer: true }), ...(h.avoid === true && { avoid: true }), days, run: days && isDay(h.ends) && h.ends >= today ? Math.floor(whole(h.run, 0, 36500, 0)) : 0, in: h.months === true ? 'month' : h.weeks === true ? 'week' : 'day' }]
   })
 }
 
@@ -66,7 +68,7 @@ export function takeOver(s: State, picked: Theirs[], today: DateKey, only = fals
   const out = only ? new Set(leaves(s, picked).map(h => h.id)) : null; let n: State = out ? { ...s, habits: s.habits.map(h => out.has(h.id) ? { ...h, archived: true } : h) } : s
   for (const p of picked) {
     if (hasHabit(n, p.name)) continue
-    const old = n.habits.find(h => h.archived && !out?.has(h.id) && same(h.name) === same(p.name)), like = { schedule: p.schedule, target: p.target, unit: p.unit, timer: p.timer, source: { kind: 'manual' as const } }
+    const old = n.habits.find(h => h.archived && !out?.has(h.id) && same(h.name) === same(p.name)), like = { schedule: p.schedule.type === 'every' ? every(p.schedule.n, today) : p.schedule, target: p.target, unit: p.unit, timer: p.timer, avoid: p.avoid, source: { kind: 'manual' as const } }
     n = change(n, old ? { ...old, ...like, archived: undefined } : { id: uid(), name: p.name, icon: p.icon, color: nextColor(n.habits), created: today, ...like }, today)
   }
   return n

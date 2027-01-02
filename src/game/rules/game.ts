@@ -35,7 +35,8 @@ import { allowed, alone, feathersBy, isFull, isOpen, timeToGo, keptByDays, keptO
 import { canGrow, gift, joinTree } from './tree'
 import { strict, teaches, TRACK, TRACKS } from './drills'
 import { joinNews, knows } from './unlocks'
-import { tr } from '../../lib/words'
+import { monthEnd, monthStart } from '../../lib/rhythm'
+import { inARow, tr } from '../../lib/words'
 export { allItems, forgeOf, ownedItems, rankOf, takeOff, wear } from './gear'
 
 export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, worn: {}, days: {}, loot: {}, ledger: {}, guards: {}, forge: {}, run: { wave: 1, part: 0 }, climb: 0, tops: [], from: 0, feathers: 0, train: {}, study: {}, talents: {}, lab: null, trades: {}, tools: {}, halls: {}, dishes: {}, dig: null, grove: null, water: null, delve: null, march: null, oath: null, artifact: null, looks: null, rivals: null, weekly: null, pets: null, hunt: null, focus: '', feast: '' })
@@ -93,11 +94,11 @@ function kindsOf(deeds: Deed[]) {
 export function settle(g: Game, deedsOn: (d: DateKey) => Deed[], today: DateKey, now: number): Game {
   if (!g.start) return g
   const from = addDays(today, -T.backfillDays), change: Game['days'] = {}
-  // A past day never falls, so a tick that is moved from day to day would pay on each of them: a weekly goal pays for as many days of its week as it has.
-  const paidIn = (id: string, d: DateKey) => { const w = weekStart(d); return range(w, addDays(w, 6)).filter(k => k !== d && (change[k] ?? g.days[k])?.x?.includes(id)).length }
+  // A past day never falls, so a tick that is moved from day to day would pay on each of them: a weekly goal pays for as many days of its week as it has, a monthly one for as many of its month.
+  const paidIn = ({ id, month }: Deed, d: DateKey) => { const w = weekStart(d); return (month ? range(monthStart(d), monthEnd(d)) : range(w, addDays(w, 6))).filter(k => k !== d && (change[k] ?? g.days[k])?.x?.includes(id)).length }
   let fresh = 0, crowned = 0
   for (const d of range(from > g.start ? from : g.start, today)) {
-    const old = g.days[d], deeds = deedsOn(d).filter(x => !(x.extra && x.part && x.times) || paidIn(x.id, d) < x.times), e = effortOf(deeds)
+    const old = g.days[d], deeds = deedsOn(d).filter(x => !(x.extra && x.part && x.times) || paidIn(x, d) < x.times), e = effortOf(deeds)
     if (d < today && !e && !old?.e && !old?.r && deeds.every(x => x.free)) { change[d] = old ? { ...old, r: 1 } : { e: 0, p: 0, b: 0, r: 1 }; continue }
     const news = !old ? e > 0 : d === today ? e !== old.e : e > old.e
     if (!news && (!old || old.k || !e)) continue
@@ -176,7 +177,7 @@ const effortChests: Source = f => f.effort <= 0 ? [] : Array.from({ length: 1 + 
 const heroChest: Source = f => f.g.news?.hero ? [{ id: HERO, grade: 'chest', title: tr('Hero’s chest'), why: tr('For creating your hero') }] : []
 /** Anyone can make as many habits as they like, or delete one and make it again, so each length of streak pays only so many times. */
 const streakChests: Source = (f, streaks) => {
-  const all = streaks.flatMap(s => (s.unit === 'day' ? T.streakDays : T.streakWeeks).filter(n => s.best >= n).map(n => ({ id: `streak-${s.id}-${n}`, grade: 'streak' as const, title: tr('Streak chest'), why: s.unit === 'week' ? tr('{habit}: {n} weeks in a row', { habit: s.name, n }) : tr('{habit}: {n} days in a row', { habit: s.name, n }) }))), had = Object.keys(f.g.loot).filter(id => id.startsWith('streak-')), left = new Map<string, number>()
+  const all = streaks.flatMap(s => (s.unit === 'day' ? T.streakDays : s.unit === 'week' ? T.streakWeeks : T.streakMonths).filter(n => s.best >= n).map(n => ({ id: `streak-${s.id}-${n}`, grade: 'streak' as const, title: tr('Streak chest'), why: inARow(s.name, n, s.unit) }))), had = Object.keys(f.g.loot).filter(id => id.startsWith('streak-')), left = new Map<string, number>()
   return all.filter(r => {
     if (f.g.loot[r.id]) return true
     const n = r.id.slice(r.id.lastIndexOf('-')), free = left.get(n) ?? T.streakMost - had.filter(id => id.endsWith(n)).length

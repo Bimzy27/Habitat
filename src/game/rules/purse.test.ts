@@ -20,7 +20,7 @@ const rich = (g = 1e4, s = 0, p = 0): Partial<Game> => ({ ledger: { test: { g, s
 describe('shields and pauses', () => {
   const broken = life([habit('a')], { a: [...days(30, 2), D] }, rich(0, 1))
   it('brings a streak back over one missed day, without making it longer', () => {
-    expect(now(broken)).toBe(1); expect(rescue(broken, D)).toEqual({ id: 'a', days: [back(1)], name: 'a', streak: 30, unit: 'day' })
+    expect(now(broken)).toBe(1); expect(rescue(broken, D)).toEqual({ id: 'a', days: [back(1)], name: 'a', streak: 30, unit: 'day', per: 1 })
     const s = put(broken, useShields(broken.game, [back(1)])); expect(now(s)).toBe(30); expect(tokensOf(s.game, 'shield')).toBe(0); expect(rescue(s, D)).toBeNull()
   })
   it('is never spent twice on a day, and never without having one', () => {

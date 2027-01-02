@@ -95,7 +95,7 @@ export function artOf(f: Known): ArtView | null {
 export function lift(g: Has, level: number, n: Record<StanceId, number>, known = 0): Record<StanceId, number> {
   const s = stanceOf(g); if (!s) return n
   const ids = Object.keys(n) as StanceId[], mid = ids.reduce((a, k) => a + n[k], 0) / ids.length, l = Math.min(1, level / A.tree), top = Math.max(n[s], mid) * (1 + A.point * l * known), more = 1 + Math.max(0, level - A.tree) * A.after, mine = 1 + lent(g, 'own')
-  return Object.fromEntries(ids.map(k => [k, k === s ? top * (1 + A.own * l) * more * mine : Math.max(n[k], mid * (A.least + A.lend * l), top * A.share * l) * more])) as Record<StanceId, number>
+  return Object.fromEntries(ids.map(k => [k, k === s ? top * (1 + A.own * l) * more * mine : Math.max(n[k], mid * (A.least + A.lend * l), top * A.share * (1 + l) / 2) * more])) as Record<StanceId, number>
 }
 
 // ---- what he can do

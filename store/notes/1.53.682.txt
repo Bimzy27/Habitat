@@ -1,0 +1,112 @@
+<en-US>
+• Your hero now fills the Gear screen, whatever its size, and so do small ones like the Whisker.
+• Choosing a people shows how large each one really is.
+• The face on your nameplate wears your helmet and armour, and everybody can see it.
+• Tap the bar with the waves to see everything still to come, and at which wave.
+• The Iron Clover and the winged sign beside your name say what they do.
+</en-US>
+<de-DE>
+• Dein Held füllt jetzt die Seite Ausrüstung, egal wie groß er ist, auch kleine wie der Mäuseling.
+• Bei der Wahl des Volkes siehst du, wie groß jedes wirklich ist.
+• Das Gesicht auf deinem Namensschild trägt deinen Helm und deine Rüstung, für alle sichtbar.
+• Tippe auf die Leiste mit den Wellen: Sie zeigt alles, was noch kommt, und ab welcher Welle.
+• Der Eiserne Klee und das geflügelte Zeichen neben deinem Namen sagen, was sie bewirken.
+</de-DE>
+<es-ES>
+• Tu héroe llena ahora la pantalla de Equipo, sea cual sea su tamaño, también los pequeños como Bigotes.
+• Al elegir pueblo ves lo grande que es cada uno de verdad.
+• La cara de tu placa lleva tu casco y tu armadura, y todo el mundo la ve.
+• Toca la barra de las oleadas para ver todo lo que falta por llegar y en qué oleada.
+• El Trébol de Hierro y el signo alado junto a tu nombre explican para qué sirven.
+</es-ES>
+<fr-FR>
+• Ton héros remplit maintenant l’écran Équipement, quelle que soit sa taille, même les petits comme le Moustachu.
+• Au choix du peuple, tu vois la vraie taille de chacun.
+• Le visage sur ta plaque porte ton casque et ton armure, et tout le monde le voit.
+• Touche la barre des vagues pour voir tout ce qui t’attend, et à quelle vague.
+• Le Trèfle de Fer et le signe ailé près de ton nom disent à quoi ils servent.
+</fr-FR>
+<it-IT>
+• Il tuo eroe ora riempie la schermata Equipaggiamento, qualunque sia la sua taglia, anche i piccoli come Baffetto.
+• Quando scegli il popolo vedi quanto è grande davvero ognuno.
+• Il volto sulla tua targa indossa il tuo elmo e la tua armatura, e tutti lo vedono.
+• Tocca la barra delle ondate per vedere tutto ciò che deve ancora arrivare, e a quale ondata.
+• Il Trifoglio di Ferro e il segno alato accanto al tuo nome spiegano a cosa servono.
+</it-IT>
+<pt-BR>
+• Seu herói agora preenche a tela de Equipamento, seja qual for o tamanho, até os pequenos como o Bigodinho.
+• Ao escolher o povo, você vê o tamanho real de cada um.
+• O rosto na sua placa usa seu elmo e sua armadura, e todo mundo vê.
+• Toque na barra das ondas para ver tudo o que ainda vem, e em qual onda.
+• O Trevo de Ferro e o sinal alado ao lado do seu nome explicam o que fazem.
+</pt-BR>
+<pl-PL>
+• Twój bohater wypełnia teraz ekran Ekwipunek bez względu na wzrost, także mali, jak Wąsik.
+• Przy wyborze ludu widać, jak duży naprawdę jest każdy z nich.
+• Twarz na twojej tabliczce nosi twój hełm i zbroję, a widzą to wszyscy.
+• Dotknij paska fal, by zobaczyć wszystko, co jeszcze przed tobą, i od której fali.
+• Żelazna Koniczyna i skrzydlaty znak przy twoim imieniu mówią, co dają.
+</pl-PL>
+<ru-RU>
+• Твой герой теперь занимает весь экран «Снаряжение», какого бы роста он ни был, даже маленький Усатик.
+• При выборе народа видно, какого роста каждый из них на самом деле.
+• Лицо на твоей табличке носит твой шлем и доспехи, и это видят все.
+• Нажми на полосу волн, чтобы увидеть всё, что ещё впереди, и на какой волне.
+• Железный клевер и крылатый знак рядом с именем объясняют, что они дают.
+</ru-RU>
+<tr-TR>
+• Kahramanın artık boyu ne olursa olsun Ekipman ekranını dolduruyor, Bıyıklı gibi küçükler de.
+• Halk seçerken her birinin gerçekte ne kadar büyük olduğunu görürsün.
+• İsim levhandaki yüz artık miğferini ve zırhını giyiyor, bunu herkes görür.
+• Dalga çubuğuna dokun: daha gelecek her şeyi ve hangi dalgada geleceğini gör.
+• Demir yonca ve adının yanındaki kanatlı işaret ne işe yaradıklarını söylüyor.
+</tr-TR>
+<id>
+• Pahlawanmu kini memenuhi layar Perlengkapan, berapa pun ukurannya, termasuk yang kecil seperti Kaum tikus.
+• Saat memilih bangsa, kamu melihat seberapa besar masing-masing sebenarnya.
+• Wajah di papan namamu memakai helm dan zirahmu, dan semua orang bisa melihatnya.
+• Ketuk bilah gelombang untuk melihat semua yang masih akan datang, dan di gelombang berapa.
+• Semanggi Besi dan tanda bersayap di samping namamu menjelaskan kegunaannya.
+</id>
+<vi>
+• Anh hùng của bạn giờ lấp đầy màn hình Trang bị, dù to hay nhỏ, kể cả Tộc chuột.
+• Khi chọn tộc, bạn thấy mỗi tộc thật sự to đến đâu.
+• Khuôn mặt trên bảng tên đội mũ giáp và mặc giáp của bạn, ai cũng thấy được.
+• Chạm vào thanh đợt để xem mọi thứ sắp tới và ở đợt nào.
+• Cỏ ba lá sắt và dấu có cánh cạnh tên bạn giờ nói rõ công dụng.
+</vi>
+<hi-IN>
+• आपका नायक अब गियर स्क्रीन को भर देता है, उसका आकार कुछ भी हो, मूषक जैसे छोटे भी।
+• जाति चुनते समय दिखता है कि हर एक असल में कितनी बड़ी है।
+• आपकी नेमप्लेट का चेहरा आपका हेलमेट और कवच पहनता है, और यह सबको दिखता है।
+• लहरों की पट्टी पर टैप करें और देखें कि आगे क्या-क्या आएगा और किस लहर पर।
+• लोहे की तिपतिया और आपके नाम के पास का पंखों वाला चिह्न अब बताते हैं कि वे क्या करते हैं।
+</hi-IN>
+<ja-JP>
+• ヒーローが装備画面いっぱいに表示されます。ウィスカーのような小さな種族も同じです。
+• 種族を選ぶとき、それぞれの本当の大きさがわかります。
+• ネームプレートの顔が、あなたの兜と鎧を身につけます。みんなにも見えます。
+• ウェーブのバーをタップすると、これから開放されるものとそのウェーブがすべて見られます。
+• 鉄のクローバーと、名前の横の翼のしるしが、その効果を説明します。
+</ja-JP>
+<ko-KR>
+• 이제 영웅이 크기와 상관없이 장비 화면을 가득 채웁니다. 위스커처럼 작은 종족도 마찬가지입니다.
+• 종족을 고를 때 각 종족의 실제 크기를 볼 수 있습니다.
+• 이름표의 얼굴이 내 투구와 갑옷을 착용하고, 모두가 볼 수 있습니다.
+• 웨이브 막대를 누르면 앞으로 열릴 모든 것과 해당 웨이브가 보입니다.
+• 쇠 토끼풀과 이름 옆 날개 표시가 어떤 효과인지 알려 줍니다.
+</ko-KR>
+<zh-CN>
+• 你的英雄现在会填满装备界面，无论体型大小，须鼠这样的小个子也一样。
+• 选择种族时，可以看到每个种族的真实大小。
+• 名牌上的头像会戴上你的头盔、穿上你的护甲，所有人都能看到。
+• 点按波次条，查看接下来的所有内容以及在第几波出现。
+• 铁三叶草和名字旁的带翼标志会说明自己的作用。
+</zh-CN>
+<zh-TW>
+• 你的英雄現在會填滿裝備畫面，無論體型大小，鬚鼠這樣的小個子也一樣。
+• 選擇種族時，可以看到每個種族的真實大小。
+• 名牌上的頭像會戴上你的頭盔、穿上你的護甲，所有人都能看到。
+• 點按波次條，查看接下來的所有內容以及在第幾波出現。
+• 鐵三葉草和名字旁的帶翼標誌會說明自己的作用。
+</zh-TW>

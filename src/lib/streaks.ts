@@ -1,6 +1,7 @@
 import type { DateKey, Habit, Rules, State } from './types'
 import { TUNING } from '../game/rules/tuning'
 import { addDays, range, today as now } from './dates'
+import { tr } from './words'
 import { daysIn, falls, isGoal, isLate, spanOf, timesIn } from './rhythm'
 
 /** The habit as it was on a day. Whoever changes a habit keeps the days before under the rules they were lived by. */
@@ -27,8 +28,8 @@ export const valueOn = (s: State, h: Habit, d: DateKey) => s.logs[d]?.[h.id] ?? 
 export const isDone = (s: State, h: Habit, d: DateKey) => valueOn(s, h, d) >= on(h, d).target
 export const isAuto = (s: State, h: Habit, d: DateKey) => s.logs[d]?.[h.id] === undefined && autoValue(s, h, d) >= on(h, d).target
 
-/** How much one press of a counter adds. */
-export const stepOf = (h: Habit) => h.target >= 1000 ? 500 : h.target >= 100 ? 10 : 1
+/** How much one press of a counter adds. Minutes go by fives: nobody presses thirty times for a walk of half an hour. */
+export const stepOf = (h: Habit) => h.target >= 1000 ? 500 : h.target >= 100 ? 10 : h.target >= 15 && h.unit === tr('minutes') ? 5 : 1
 
 export const isDue = (habit: Habit, d: DateKey) => falls(on(habit, d).schedule, d)
 /** How often it was done in the week or month of a day, for a goal of so many times. */

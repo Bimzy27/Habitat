@@ -162,7 +162,7 @@ wait_for "Your habits power your hero"; shot 1-welcome
 food=""; for _ in $(seq 30); do
   now=$(screen)
   if grep -qF "0 of 3 habits done" <<< "$now"; then break; elif grep -qF "Ready to fight?" <<< "$now"; then tap_if "Fight as a human" 1 || true; elif grep -qF "When will you do it?" <<< "$now"; then tap_if "Right now" 1 || true; elif grep -qF "Create a human" <<< "$now"; then tap_if "Create a human" 1 || true; elif grep -qF "Want a calorie target?" <<< "$now"; then tap_if "Skip for now" 1 || true; elif grep -qF '"Add habit"' <<< "$now"; then tap_if "Add habit" 1 || true; elif grep -qF "Your habits power your hero" <<< "$now"; then tap_if "Create your hero" 1 || true
-  elif grep -qF "What do you want to keep up?" <<< "$now"; then next=Continue; for h in Walk Gym Stretch; do grep -qF "\"Change $h\"" <<< "$now" || next=$h; done
+  elif grep -qE "Choose your habits|What do you want to keep up\?" <<< "$now"; then next=Continue; for h in Walk Gym Stretch; do grep -qF "\"Change $h\"" <<< "$now" || next=$h; done
     # Food is only on the widget for who asked for it, so the phone with the widget does. The other phone leaves it off, as it is at first.
     if [ "$next" = Continue ] && [ "$PART" != app ] && [ -z "$food" ]; then if tap_if Food 1; then food=on; fi; else tap_if "$next" 1 || true; fi
   else sleep 2; fi

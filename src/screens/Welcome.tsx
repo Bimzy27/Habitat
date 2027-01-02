@@ -42,10 +42,11 @@ function Hello({ hero, onNext }: { hero: boolean; onNext: () => void }) {
   const account = useAccount(), [enter, setEnter] = useState(false), [away, setAway] = useState(false)
   return <main className="welcome hello">
     <div className="key"><img src="./logo.png" alt="Streakbound" /><img src={key} alt="" /><LanguagePick quiet /></div>
-    <div className="say"><h1>{tr('Your habits power your hero')}</h1><p>{tr('Keep your habits and your hero fights on. Every one you finish pushes your hero further.')}</p>
+    <div className="say"><h1>{tr('Your habits power your hero')}</h1><p>{tr('Tick off habits in real life, such as a walk or a chapter of a book. Each one makes your hero stronger.')}</p>
       <Invited />
       <button className="btn solid full" onClick={() => inside() ? setAway(true) : onNext()}>{hero ? tr('Create your hero') : tr('Set up my habits')}</button>
       {toPlay() && <a className="btn full" href={playStore(undefined, campaign())} target="_blank" rel="noopener">{tr('Get it on Google Play')}</a>}
+      {!account.user && <p className="note free">{tr('Free, and no account needed')}</p>}
       {cloudReady && !account.user && <button className="link" onClick={() => setEnter(true)}>{tr('I already have an account')}</button>}
       {account.user && <p className="note" role="status">{account.phase === 'syncing' ? tr('Getting your profile…') : account.phase === 'offline' ? tr('Signed in, but offline. Your profile will load once you reconnect.') : tr('Signed in as {email}', { email: account.user.email ?? '' })}</p>}</div>
     {away && <Elsewhere onClose={() => setAway(false)} onStay={onNext} />}
@@ -58,7 +59,8 @@ function Choose({ s, have, onBack, onNext }: { s: State; have: Habit[]; onBack: 
   // Only the very first habit is asked about.
   useEffect(() => { if (!had.current && have.length === 1 && asksWhen(have[0])) setWhen(have[0]); had.current = have.length }, [have.length])
   return <main className="welcome picking">
-    <header><Back onClick={onBack} /><h1>{tr('What do you want to keep up?')}</h1></header>
+    <header><Back onClick={onBack} /><h1>{tr('Choose your habits')}</h1></header>
+    <p className="why">{tr('Each one you finish makes your hero stronger')}</p>
     <section className="mine">
       <form className="own" onSubmit={e => { e.preventDefault(); setEdit(blankHabit(s, name.trim())); setName('') }}>
         <Field label={tr('Make your own')}><input value={name} maxLength={40} enterKeyHint="next" placeholder={tr('Such as Practise guitar')} onChange={e => setName(e.target.value)} /></Field>

@@ -38,6 +38,8 @@ describe('the next thing to do', () => {
     const { g, v } = at('max'), calm = { ...v, rewards: [], down: false, pets: v.pets.map(p => ({ ...p, fresh: false })), marks: {}, ready: {} }, seen = { ...g, news: undefined }
     expect(nextUp(g, { ...v, rewards: [{} as never] }, NONE).id).toBe('chest'); expect(nextUp(seen, calm, { ...NONE, daily: true, camp: true })).toEqual({ id: 'daily', page: 'daily' }); expect(nextUp(seen, { ...calm, marks: { gear: true, rivals: true } }, NONE).id).toBe('gear')
     expect(nextUp(seen, { ...calm, ready: { march: true } }, { ...NONE, camp: true }).id).toBe('march'); expect(nextUp(seen, calm, { ...NONE, camp: true, open: 2 }).id).toBe('camp'); expect(nextUp(seen, calm, { ...NONE, open: 2 }).id).toBe('habits'); expect(nextUp(seen, calm, NONE).id).toBe('rest')
+    // Thrown back by a boss: making camp goes before what is only new, and a chest still before both.
+    const fresh = { ...g, news: {} }; expect(nextUp(fresh, calm, { ...NONE, camp: true }).id).toBe('new'); expect(nextUp(fresh, { ...calm, down: true, strong: false }, { ...NONE, camp: true }).id).toBe('camp'); expect(nextUp(fresh, { ...calm, down: true, strong: false }, NONE).id).toBe('new')
   })
   it('leaves only a few gold marks', () => { for (const id of ['trades', 'second', 'study', 'end']) { const { v } = at(id); expect(Object.values(v.marks).filter(Boolean).length, id).toBeLessThanOrEqual(5) } }, 30000)
 })

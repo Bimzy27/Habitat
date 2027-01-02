@@ -64,7 +64,9 @@ export interface Waiting { daily: boolean; carve: boolean; camp: boolean; /** ha
 export function nextUp(g: Game, v: View, w: Waiting): { id: Next; page?: string } {
   const m = v.marks, fresh = ['spells', 'trades', 'study', 'artifact', 'weekly', 'dungeons', 'march', 'keep', 'oath', 'rivals', 'hunt', 'relics', 'feathers', 'train'].find(id => isNew(g, id))
   if (v.rewards.length) return { id: 'chest' }; if (v.down && v.strong) return { id: 'retry' }; if (v.pets.some(p => p.fresh)) return { id: 'pets', page: 'pets' }
-  if (w.daily) return { id: 'daily', page: 'daily' }; if (fresh) return { id: 'new', page: fresh }; if (m.gear) return { id: 'gear', page: 'gear' }
+  if (w.daily) return { id: 'daily', page: 'daily' }
+  // A boss has won: what makes the hero stronger goes before anything that is only new.
+  if (v.down && w.camp) return { id: 'camp' }; if (fresh) return { id: 'new', page: fresh }; if (m.gear) return { id: 'gear', page: 'gear' }
   for (const id of ['rivals', 'weekly'] as const) if (m[id]) return { id, page: id };
   for (const id of ['talents', 'artifact', 'oath', 'feathers'] as const) if (m[id]) return { id, page: id }
   if (m.pets) return { id: 'evolve', page: 'pets' }; if (w.carve) return { id: 'book', page: 'book' }

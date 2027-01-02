@@ -1,6 +1,6 @@
 /* Choosing and making habits: the first visit, the ideas and the editor. On paper, so cards are round and only what can be pressed is cut. */
 .welcome header { display: flex; align-items: center; gap: 4px; } .welcome header h1 { min-width: 0; }
-.welcome.picking { align-content: start; grid-auto-rows: max-content; padding-bottom: 0; } .picking .ideas { margin: 0; }
+.welcome.picking { align-content: start; grid-auto-rows: max-content; padding-bottom: 0; } .picking .ideas { margin: 0; } .picking .why { margin: -8px 0 0; color: var(--ink-2); } .hello .note.free { margin: 0; text-align: center; }
 .mine, .say { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; } .say p:not([class]) { color: var(--ink-2); }
 .hello .btn.solid { position: sticky; bottom: calc(var(--bottom) + 12px); z-index: 1; } .hello .link { justify-self: center; }
 .own { display: flex; align-items: flex-end; gap: 8px; } .own .field { flex: 1; min-width: 0; } .own .btn { width: 54px; min-height: 50px; padding: 0; flex: none; }
@@ -31,7 +31,7 @@
 /* A window instead of a phone: the picture beside the words, what was made beside the ideas. */
 @media (min-width: 1000px) {
   .welcome.hello { max-width: 1120px; grid-template-columns: 1.35fr 1fr; gap: 48px; align-items: center; } .hello h1 { font-size: 2.6rem; } .hello p { font-size: 1.125rem; } .hello .link { justify-self: start; } .hello .btn.solid { position: static; min-height: 54px; }
-  .welcome.picking { max-width: 1040px; grid-template-columns: 1fr 1fr; gap: 24px 48px; padding-top: 56px; align-content: center; } .picking header { grid-column: 1 / -1; } .picking h1 { font-size: 2.1rem; }
+  .welcome.picking { max-width: 1040px; grid-template-columns: 1fr 1fr; gap: 24px 48px; padding-top: 56px; align-content: center; } .picking header, .picking .why { grid-column: 1 / -1; } .hello .note.free { text-align: start; } .picking h1 { font-size: 2.1rem; }
   .onward { grid-column: 1 / -1; position: static; margin: 12px 0 0; padding: 20px 0 0; background: none; display: flex; justify-content: flex-end; } .onward .btn { width: auto; min-width: 240px; }
 }
 /* A small phone: the picture gives way, so that what the app is about stands above the button and not under it. */

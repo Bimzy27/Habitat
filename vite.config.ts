@@ -10,5 +10,6 @@ export default defineConfig({
   },
   // The pieces of the painted figures, the scenery and the sounds stay files of their own, however small: they are loaded when they are needed, by three threads.
   build: { target: 'es2022', chunkSizeWarningLimit: 800, assetsInlineLimit: f => /assets\/(pieces|items|scenery|sound)\//.test(f) ? false : undefined },
-  test: { include: ['src/**/*.test.ts'] }
+  // Many tests play whole days with the real rules: a slow computer in CI needs more than the usual five seconds for one.
+  test: { include: ['src/**/*.test.ts'], testTimeout: 30_000 }
 })

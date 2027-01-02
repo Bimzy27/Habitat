@@ -136,7 +136,7 @@ export const TEMPLATES: T[] = [
   { name: tr('Gym'), icon: 'gym', schedule: { type: 'weekly', times: 3 }, target: 1, source: { kind: 'manual' } },
   { name: tr('Log my food'), icon: 'food', schedule: { type: 'daily' }, target: 1, source: { kind: 'food' } },
   { name: tr('Drink water'), icon: 'water', schedule: { type: 'daily' }, target: 8, unit: tr('glasses'), source: { kind: 'manual' } },
-  { name: tr('Walk'), icon: 'steps', schedule: { type: 'daily' }, target: 30, unit: tr('minutes'), source: { kind: 'manual' } },
+  { name: tr('Walk'), icon: 'steps', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: tr('Read'), icon: 'book', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: tr('Sleep by 11'), icon: 'moon', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
   { name: tr('Meditate'), icon: 'calm', schedule: { type: 'daily' }, target: 1, source: { kind: 'manual' } },
@@ -172,12 +172,19 @@ export const AREAS: { name: string; ideas: T[] }[] = [
   { name: tr('Learn@area of life'), ideas: [reading, language, study] },
   { name: tr('Create@area of life'), ideas: [music, draw, journal] },
   { name: tr('Home and people'), ideas: [tidy, call, planning] },
-  { name: tr('Leave out@area of life'), ideas: [smoke, drink, feeds, spree] }
+  { name: tr('Quit@area of life'), ideas: [smoke, drink, feeds, spree] }
 ]
 /** Whether someone already has a habit like this one, also under a longer name such as "Evening walk". */
 export const hasLike = (hs: Habit[], t: { name: string }) => hs.some(h => !h.archived && ` ${h.name.toLowerCase()} `.includes(` ${t.name.toLowerCase()} `))
 /** The picture that goes with a name someone typed, if one of the ideas is in it. */
-export const likely = (name: string) => TEMPLATES.find(t => hasLike([{ name } as Habit], t))?.icon
+export const likely = (name: string) => TEMPLATES.find(t => hasLike([{ name } as Habit], t))?.icon ?? Object.entries(HINTS).find(([, like]) => like.test(name))?.[0]
+/** Words in what somebody typed that say which picture fits. Only English: in other languages the ideas above still match, and anybody can choose another. */
+const HINTS: Record<string, RegExp> = {
+  music: /\b(guitar|piano|violin|drums?|bass|ukulele|sing(ing)?|instrument)\b/i, gym: /\b(work ?out|weights|lift(ing)?|push-?ups?|sit-?ups?|squats?|plank|exercise|train(ing)?)\b/i, steps: /\b(walk(ing)?|run(ning)?|jog(ging)?|steps|hik(e|ing))\b/i,
+  stretch: /\b(stretch(ing)?|yoga|pilates|mobility)\b/i, bike: /\b(bik(e|ing)|cycl(e|ing))\b/i, book: /\b(read(ing)?|book|pages?|study(ing)?|homework)\b/i, code: /\b(cod(e|ing)|program(ming)?|spanish|french|german|japanese|language|duolingo)\b/i,
+  pen: /\b(writ(e|ing)|journal(ing)?|diary|plan(ning)?)\b/i, brush: /\b(draw(ing)?|paint(ing)?|sketch(ing)?)\b/i, water: /\b(water|hydrate)\b/i, pill: /\b(vitamins?|medication|medicine|meds|pills?)\b/i, moon: /\b(sleep|bed|bedtime)\b/i,
+  calm: /\b(meditat(e|ion)|breath(e|ing)?|pray(er)?|mindful(ness)?)\b/i, leaf: /\b(vegetables|veggies|fruit|salad|plants?|garden(ing)?)\b/i, food: /\b(cook(ing)?|breakfast)\b/i, heart: /\b(call|family|floss|teeth|skincare)\b/i
+}
 export const fromTemplate = (t: T, color: number): Habit => ({ ...t, id: uid(), color, created: today() })
 
 export function exportJson() {

@@ -105,7 +105,7 @@ export function Rewards({ s, list, realm, onClose, picture }: { s: State; list: 
   useEffect(() => { if (phase !== 'out') return; if (!one) { setPhase('done'); return } const k = rankOfFind(one), h = setTimeout(() => { sfx('gems' in one && k < 4 ? 'gem' : CHIME[k]); const q = prizeAt(); trove.current?.pop(q.x, q.y, colorOfFind(one), k) }, 230); later(() => setAt(at + 1), [1250, 1350, 1600, 2000, 2600][k]); return () => clearTimeout(h) }, [phase, at])
 
   useLayoutEffect(() => { if (phase === 'out' || phase === 'done') aim.current() }, [phase, at, turn.i])
-  useEffect(() => { if (phase !== 'done') return; if (bag.current.length) { dress(bag.current); bag.current = [] } toHeading(box.current) }, [phase])
+  useEffect(() => { if (phase !== 'done') return; if (bag.current.length) { dress(bag.current); bag.current = [] } toHeading(box.current) }, [phase, turn.i]) // with less motion the next chest is open at once, and phase never changes
 
   const before = Object.entries(s.game.loot).flatMap(([k, l]) => now.some(x => x.id === k) ? [] : l.items).filter(id => id in ITEM), top = Math.max(0, ...items.map(shine)), fresh = knows([...before, ...Object.values(STARTER)]), first = top > 0 && !before.some(id => shine(id) >= top) ? RARITIES[top + 1] : null
   // better: the same as the button does, so what it promises is what comes. wait: a find that does not help yet, and why it is worth keeping.

@@ -9,7 +9,7 @@ import { GLOW, gloryOf } from './gear.js'
 import { formOf, kindOf, WINGED } from './painted.js'
 import { ICONS } from './icons.js'
 import { REEL } from './reel.js'
-import { skilled } from './skills.js'
+import { show as showSign, skilled } from './skills.js'
 import { slain } from './slain.js'
 import { blow, busy, calm, close, drawBar, drawChain, great, guests, habit, NEAR, step as moment, title, view, wound } from './moments.js'
 import { artifactBack, artifactFront, artifactHit, artifactMissile, artifactSky, artifactStep, artifactSwing, artifactWave, speak } from './artifact.js'
@@ -81,8 +81,10 @@ class Fight extends Fx {
     const go = () => { b.hp = 0; this.kill(b, GY - midOf(b), FOE[b.k]); this.E = this.E.filter(e => e !== b) }; if (this.calm || !this.begun || this.rush > 0 || this.brisk || this.final || b.x - this.hx > FOE[b.k].r * b.s + 170) return go()
     b.doomed = true; close(this, 'both', 2.3); blow(this, go)
   }
-  // ---- three weapons. kits: for each stance what he wears in it, his sheet, his spells and what his talents set loose (procs). The one he fights in is laid over gear, sheet, spells and procs.
-  suit(kits) { const { gear, sheet, spells, procs } = kits[this.arm] || Object.values(kits)[0]; return { gear, sheet, spells, procs } }
+  // ---- three weapons. kits: for each stance what he wears in it, his sheet, his spells and what his talents set loose (procs), and his signature move (sign). The one he fights in is laid over gear, sheet, spells and procs.
+  suit(kits) { const { gear, sheet, spells, procs, sign } = kits[this.arm] || Object.values(kits)[0]; return { gear, sheet, spells, procs, sign } }
+  /** His signature move, asked for from outside. */
+  signed() { showSign(this) }
   /** He takes up the weapon that whoever stands closest is weak to, between two blows and once he can run with it. If its pictures take too long he does it anyway. */
   rearm(dt) {
     const foe = this.E.reduce((a, e) => e.hp > 0 && (!a || e.x < a.x) ? e : a, null), want = foe?.weak; if (!this.kits?.[want] || want === this.arm) { this.waits = 0; return } if (this.atk || this.lies || this.wipe) return
@@ -104,6 +106,7 @@ class Fight extends Fx {
   cast(h, label, o) { if (!o || this.calm || this.lies) return this.loose(h, label); return habit(this, h, label, { ...o, then: () => this.loose(h, label, o) }) }
   /** What his weapon lets loose for it. o: his great blow comes right after, so no other one is begun. */
   loose(h, label, o) {
+    (this.dues ||= []).push({ t: .7, go: () => showSign(this, 'trail') }) // and after his great blow, if there is one
     if (!this.calm) speak(this); this.comboName = ''; if (!label) this.talk(h, h === 'focus' ? 1.5 : 1.1); this.spell(h, label || { stretch: 'Swift', food: 'Fuelled', gym: 'Heavy blow', move: 'Fleet', rest: 'Rested', water: 'Renewed', focus: 'Focus' }[h])
     if (h === 'stretch') this.buff.swift = 5; else if (h === 'food') this.buff.fuel = 7; else if (h === 'move') this.buff.swift = 2.5; if (o?.first || o?.wound || h === 'food' || h === 'stretch') return
     if (h === 'gym') this.play(['slam'], 1); else if (h === 'move') this.play(['dash', 'spin']); else if (h === 'focus') { this.slow = 1.1; this.ult = { t: 0 } } else this.play(['launch', 'flip', 'slam'], 1)

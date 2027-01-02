@@ -18,6 +18,7 @@ import { GY } from '/src/game/art/util.js'
 import { sight } from '/src/game/art/scenes.js'
 import { REALMS } from '/src/game/art/realms.js'
 import { SKILLS, use } from '/src/game/art/skills.js'
+import { SIGNATURES } from '/src/game/rules/signature.ts'
 import { parried } from '/src/game/art/procs.js'
 import { ELEMENTS, SPELLS } from '/src/game/art/spells.js'
 import { ICONS } from '/src/game/art/icons.js'
@@ -224,6 +225,8 @@ const SHOWS = {
   /** The attacks of the skill tree, each a few moments after it began. */
   skills: async () => { for (const [i, id] of Object.keys(SKILLS).entries()) for (const at of [6, 11, 18, 27]) { const race = RACES[i], side = sideOf(hero(race)), gear = SET(i), c = mk(490, 420); await sight(i); await need([...heroPieces(hero(race), gear), ...lairPieces(side, i, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: i, gear, race, might: 200, moves: ['Woodcutter'] }); f.stage = { wave: 1, part: .4, boss: i % 2 === 1 }; f.E = []; f.wave = i; f.spawn(f.hx + 150); for (let k = 0; k < 30; k++) f.step(1 / 60); f.word = null; f.card = 0; f.dues = []; use(f, { id, name: id }, f.E[0]); for (let k = 0; k < at; k++) f.step(1 / 60); f.draw() } },
   /** The spells that weapons teach, each a few moments after it began, without a star and with all five. Also spells-melee, spells-ranged and spells-magic. */
+  /** The nine signature moves, four moments of each, the ones for bosses against a boss. */
+  signatures: async () => { for (const [i, { id, name, stance, goal }] of SIGNATURES.entries()) for (const at of [8, 15, 24, 34]) { const race = RACES[i % 6], side = sideOf(hero(race)), gear = { ...SET(i % 6), weapon: ITEMS.find(x => x.slot === { melee: 'weapon', ranged: 'ranged', magic: 'magic' }[stance] && x.realm === i % 6)?.id ?? SET(i % 6).weapon }, c = mk(490, 420); await sight(i % 6); await need([...heroPieces(hero(race), gear), ...lairPieces(side, i % 6, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: i % 6, gear, race, might: 200, moves: ['Woodcutter'] }); f.stage = { wave: 1, part: .4, boss: goal === 'giant' }; f.E = []; f.wave = i % 6; f.spawn(f.hx + 130); for (let k = 0; k < 30; k++) f.step(1 / 60); f.word = null; f.card = 0; f.dues = []; f.sign = { id, name }; f.signed(); for (let k = 0; k < at; k++) f.step(1 / 60); f.draw() } },
   spells: async of => {
     const L = { melee: 'runeblade', ranged: 'bo-long', magic: 'st-moon' }
     for (const [i, id] of Object.keys(SPELLS).entries()) { const stance = Object.keys(L)[Math.floor(i / 6)]; if (of && of !== stance) continue; for (const [stars, at] of [[0, .12], [0, .3], [0, .5], [5, .3], [5, .55]]) { const r = i % 7, race = RACES[i % 6], gear = { ...SET(r), weapon: L[stance], off: undefined }, c = mk(360, 300); await sight(r); await need([...heroPieces(hero(race), gear), ...lairPieces(sideOf(hero(race)), r, true)]); const f = new Fight(c, { fixed: 1, app: true, tier: 1, realm: r, gear, race, might: 200, moves: ['Woodcutter'] })

@@ -13,6 +13,7 @@ import { discover } from '../game/rules/pets'
 import { buy, credit, dailyChests, lead, mend, rescue, tokensOf, useMend } from '../game/rules/purse'
 import { TUNING } from '../game/rules/tuning'
 import { ARTIFACTS, take } from '../game/rules/artifact'
+import { GOALS, sign, unsigned } from '../game/rules/signature'
 import { noteDeed } from '../game/rules/oath'
 import { noteWeek } from '../game/rules/weekly'
 import { deedsOn, streaksOf } from '../game/rules/signals'
@@ -100,6 +101,8 @@ function visit(b: Bot, s: State, now: number): State {
   const lost = rescue({ ...s, game: g }, day); if (lost) { const m = mend({ ...s, game: g }, lost, day); if (m) g = useMend(g, m) } if (TUNING.shop && b.spends !== 'never' && !tokensOf(g, 'shield')) g = buy(g, 'shield', `${b.id}-${now}`, now)
   if (b.spends !== 'never') g = delve(g, lead({ ...s, game: g }, day), day, now)
   if (isOpen(g, 'artifact') && !g.artifact && b.spends !== 'never') g = take(gather(g, day), b.artifact ?? ARTIFACTS[Math.floor(luck(b.id, 'artifact') * 3)].id, now)
+  // Each goes for something of its own, so every signature move gets played.
+  if (b.spends !== 'gear' && b.spends !== 'never') { const { level } = gather(g, day); for (const x of unsigned(g, level)) g = sign(g, `${x.id}-${GOALS[Math.floor(luck(b.id, x.id, 'sign') * 3)]}`, level, day) }
   if (b.spends === 'gear') g = wearBest(g, day); else if (b.spends !== 'never') g = spend(g, day, now)
   if (b.climbs) {
     const v = view(g, [], day); g = growAll(g)

@@ -231,7 +231,8 @@ wait_for "Open 3 chests"; sleep 5; shot 5-surge
 tap "Open 3 chests"; go "Open the chest" "Open next (2)"; go "Open next \(2\)" "Ember Heart"; go "Open next \(1\)" '"Done"'; tap "Done"
 # What has opened says so a moment later, over the whole screen: once now, and the next one when the app is opened again.
 later() { sleep 8; tap_if "Later" 1 || true; sleep 2; }
-later; tap 'Game[^"]*'; wait_for "Fed by your habits"; sleep 2; shot 5-hero
+# The first visit to the game begins with one line of story, over the whole screen.
+later; tap 'Game[^"]*'; sleep 6; tap_if "Carry on" 1 || true; wait_for "Fed by your habits"; sleep 2; shot 5-hero
 # The emulator starts with animations off, which stills the hero. Turn them on and let him fight for a while.
 adb shell settings put global animator_duration_scale 1; adb shell settings put global transition_animation_scale 1; adb shell settings put global window_animation_scale 1
 adb shell am force-stop "$APP"; adb shell am start -W -n "$APP/.MainActivity"; later; shot 6-start; fighting; whole

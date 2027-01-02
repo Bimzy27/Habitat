@@ -5,6 +5,7 @@ import { LAB } from './lab'
 import { withApple } from './apple'
 import { listenForGoogle, takesApple, withGoogle } from './google'
 import { isIOS } from './native'
+import { type Handed, readHanded, returned } from './handed'
 import { adopt, combine, freshMeta, hasData, merge, PAGE, type Row, type Server, stamp, startOver, syncOnce } from './engine'
 import { blank, flush, get, getMeta, setBoth, subscribe } from './store'
 import { tr } from './words'
@@ -20,16 +21,19 @@ export interface Account {
   choose: boolean // this device and the account both have data
   recovering: boolean // arrived from a password reset email
   apple: boolean // the account service takes Apple accounts, which only the iPhone app offers
+  link: string // somebody followed a link that would sign in to the account with this email, and is asked first
   trouble: string // why coming back from Google or an emailed link did not sign in
 }
-let acc: Account = { user: null, phase: 'idle', error: '', last: null, choose: false, recovering: false, apple: false, trouble: '' }
+let acc: Account = { user: null, phase: 'idle', error: '', last: null, choose: false, recovering: false, apple: false, link: '', trouble: '' }
 const subs = new Set<() => void>()
 const put = (p: Partial<Account>) => { acc = { ...acc, ...p }; subs.forEach(f => f()) }
 export const useAccount = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => acc, () => acc)
 
-// Read before the client below, which clears the address once it has looked at it.
+// Read once and then taken out of the address, so that it stays in no history. The client below never looks there itself, see handed.ts.
 const came = typeof location === 'undefined' ? null : new URLSearchParams(location.hash.slice(1) || location.search)
-const db: SupabaseClient | null = cloudReady ? createClient(CLOUD_URL, CLOUD_KEY, { auth: { storageKey: 'streakbound-account', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null
+const { got: handed, rest: bare } = typeof location === 'undefined' ? { got: null, rest: '' } : readHanded(location.href), asked = !!handed && returned()
+if (bare && bare !== location.href) history.replaceState(history.state, '', bare)
+const db: SupabaseClient | null = cloudReady ? createClient(CLOUD_URL, CLOUD_KEY, { auth: { storageKey: 'streakbound-account', persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null
 const server: Server = {
   async pull(after) {
     const { data, error } = await db!.from('records').select('key,data,edited_at,seq').gt('seq', after).order('seq').limit(PAGE)
@@ -81,21 +85,29 @@ let timer: ReturnType<typeof setTimeout> | undefined
 const later = (ms = 1500) => { clearTimeout(timer); timer = setTimeout(syncNow, ms) }
 /** Asked when the app starts, and again when someone wants to sign in. Without an answer the button for Apple just stays away. Google's is always there. */
 export const askApple = () => { if (db && isIOS && !acc.apple) takesApple().then(apple => put({ apple })).catch(() => {}) }
+async function take(h: Handed) {
+  const { error } = await db!.auth.setSession({ access_token: h.access, refresh_token: h.refresh }); if (error) throw error
+  if (h.recovery) put({ recovering: true })
+}
+/** The server says whose sign-in it is. What stands in the link itself could be made up. */
+async function ask(h: Handed) { const { data, error } = await db!.auth.getUser(h.access); if (error) throw error; put({ link: data.user.email || '?' }) }
+/** The answer to the question about a link. */
+export async function followLink(yes: boolean) { put({ link: '' }); if (yes) try { await take(handed!) } catch (e) { put({ trouble: say(e as Error) }) } }
 export const clearTrouble = () => put({ trouble: '' })
 export function startCloud() {
   if (!db) return
   askApple(); listenForGoogle(db, e => put({ trouble: say(e as Error) }))
   const why = came?.get('error_description')
   if (came?.get('error') && why) { if (!/denied/i.test(why)) put({ trouble: say({ message: why, code: came.get('error_code') ?? '' }) }); history.replaceState(null, '', location.pathname) }
-  db.auth.onAuthStateChange((event, session) => {
+  db.auth.onAuthStateChange((_, session) => {
     // Supabase asks that its own calls are not made inside this callback.
     setTimeout(() => {
-      if (event === 'PASSWORD_RECOVERY') put({ recovering: true })
       const u: User | undefined = session?.user
       if (!u) { if (acc.user) put({ user: null, choose: false, phase: 'idle', error: '' }); return }
       if (acc.user?.id !== u.id) { put({ user: { id: u.id, email: u.email ?? '', apple: !!u.identities?.some(i => i.provider === 'apple') || u.app_metadata?.provider === 'apple', born: Date.parse(u.created_at) || 0 } }); syncNow() }
     }, 0)
   })
+  if (handed) (asked ? take(handed) : ask(handed)).catch(e => put({ trouble: say(e as Error) }))
   // Time-stamp edits soon after they happen, so the right one wins later even if this device is offline now.
   let t: ReturnType<typeof setTimeout> | undefined
   subscribe(() => { clearTimeout(t); t = setTimeout(() => {

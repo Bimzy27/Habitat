@@ -2,6 +2,7 @@ import { App as Native } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { CLOUD_KEY, CLOUD_URL, GOOGLE_CLIENT, comeBack } from './cloudConfig'
+import { leaving } from './handed'
 import { GoogleAccount, isAndroid, isPhone, onOpened } from './native'
 
 /**
@@ -73,6 +74,7 @@ let left = false
 export async function withGoogle(db: SupabaseClient): Promise<boolean> {
   if (!isPhone) {
     if (!navigator.onLine) throw new Error('No network') // or the page would leave for one that cannot load
+    leaving()
     const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: comeBack(), queryParams: { prompt: 'select_account' } } })
     if (error) throw error
     return false

@@ -195,12 +195,6 @@ footer { padding: 60px 0 70px } footer .in { border-top: 0 } .links { display: f
 
 <footer><div class="in"><h2>Get in touch</h2><p>For interviews, questions or a picture that is missing here, write to <a href="mailto:streakbound@gmail.com?subject=Press">streakbound@gmail.com</a>.</p>
 <div class="links"><a href="https://www.youtube.com/@Streakbound">YouTube</a><a href="https://www.tiktok.com/@streak.bound">TikTok</a><a href="https://www.instagram.com/playstreakbound/">Instagram</a><a href="https://x.com/streakbound">X</a><a href="../privacypolicy.html">Privacy policy</a></div></div></footer>
-<script>
-for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
-  const words = document.getElementById(b.dataset.copy)
-  try { await navigator.clipboard.writeText(words.innerText.trim()); b.textContent = 'Copied' } catch { getSelection().selectAllChildren(words); b.textContent = 'Selected, now copy it' }
-  setTimeout(() => { b.textContent = 'Copy' }, 2500)
-}
-</script>
+<script src="copy.js"></script>
 </body>
 </html>

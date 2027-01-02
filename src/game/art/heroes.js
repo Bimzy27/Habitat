@@ -18,8 +18,8 @@ const HEROES = {
   stone: built(1.16, 27.5, 24, 24.5, 0, {}), stone2: built(1.08, 26.5, 25, 22.5, 0, {}),
   thorn: built(1.1, 22, 37.5, 21.5, 0, {}), thorn2: built(1.08, 23, 37, 21, 0, {}),
   mouse: built(.77, 27, 27.5, 19.3, .02, {}), mouse2: built(.75, 27, 27.5, 19.2, .02, {}),
-  mino: built(1.17, 23, 28, 25, .1, {}), mino2: built(1.1, 24.5, 28.5, 22, .05, {}),
-  troll: built(1.1, 21, 36, 22, .26, {}), troll2: built(1.06, 22.5, 36, 21, .2, {}),
+  mino: built(1.17, 23, 28, 25, .05, {}), mino2: built(1.1, 24.5, 28.5, 22, .02, {}),
+  troll: built(1.1, 21, 36, 22, .1, {}), troll2: built(1.06, 22.5, 36, 21, .07, {}),
   hollow: built(1, 25, 29.5, 21, 0, {}), hollow2: built(.98, 25.5, 29.5, 20.5, 0, {})
 }
 /* The other one of each people, a woman where the first is a man and the other way round: same bones and same words, with a head and a chest of their own. */

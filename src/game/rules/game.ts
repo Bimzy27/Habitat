@@ -49,8 +49,13 @@ export const blankGame = (): Game => ({ start: null, gold: 0, at: 0, acted: 0, w
 export const fillGame = (g: Partial<Game> | undefined): Game => ({ ...blankGame(), ...(g && noPicks(g)) })
 /** Hair and skin (look) and a way of fighting (path) could once be picked. Old saves and older apps still send them: they are ignored everywhere. */
 export const noPicks = <T extends object>(g: T): Omit<T, 'look' | 'path'> => { const { look: _, path: _p, ...rest } = g as T & { look?: unknown; path?: unknown }; return rest }
-export const begin = (g: Game, today: DateKey, now: number): Game => { const n = knows(settled(g, today, now)); return isOld(n) ? renew(n, gather(n, today).level) : n }
+export const begin = (g: Game, today: DateKey, now: number): Game => { const n = knows(settled(onTime(g, now), today, now)); return isOld(n) ? renew(n, gather(n, today).level) : n }
 const settled = (g: Game, today: DateKey, now: number): Game => !g.start ? { ...g, start: today, at: now, gold: T.gold.startWith, worn: { ...STARTER, ...g.worn }, rules: 5, news: { hero: 2 } } : (g.rules ?? 1) >= 5 ? inPlace(g) : { ...((g.rules ?? 1) >= 4 ? inPlace(g) : (g.rules ?? 1) >= 2 ? threeArms(g, now) : fillBare(threeArms(g, now), today)), kept: keptByDays(g, gather(g, today).effort / T.fullDay), rules: 5 }
+/**
+ * A device whose clock ran ahead leaves a hero behind who has fought until next week or next year, and would then stand still until that day comes. He goes on from now, keeps what he
+ * has, and what the workshop is busy with takes as long as it had left. Two devices are never quite in step, so a little ahead is left alone.
+ */
+const onTime = (g: Game, now: number): Game => { const by = (g.at ?? 0) - now; return !g.start || by < 2 * HOUR ? g : { ...g, at: now, ...(g.lab && { lab: { ...g.lab, until: g.lab.until - by } }) } }
 /** A device with an older app still puts a bow where the sword goes. */
 const inPlace = (g: Game): Game => { const i = ITEM[g.worn.weapon ?? '']; return !i || i.slot === 'weapon' || !isArm(i.slot) ? g : { ...g, worn: { ...g.worn, weapon: best(g, 'weapon'), [i.slot]: i.id } } }
 const best = (g: Game, slot: ItemSlot) => [...ownedItems(g)].map(id => ITEM[id]).filter(i => i.slot === slot).sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity) || (b.realm ?? 0) - (a.realm ?? 0))[0]?.id

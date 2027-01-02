@@ -109,7 +109,7 @@ const SHOWS = {
         const d = c.getContext('2d').getImageData(0, 0, 324, 330).data, at = (x, y) => d[(y * 324 + x) * 4 + 3] > 60; let cut = false; for (let x = 0; x < 324; x++) cut ||= at(x, 0) || at(x, 329); for (let y = 0; y < 330; y++) cut ||= at(0, y) || at(323, y)
         if (high < .5) wrong.push(`${race} ${as} with ${name} is only ${Math.round(high * 100)}% as high as the picture`); if (cut) wrong.push(`${race} ${as} with ${name} is cut off at the edge`)
       }
-      for (const [w, h] of [[336, 196], [170, 190]]) for (const name of ['rags', 'sword']) { const worn = { ...KITS[name], as }, c = mk(w, h); far.add(`${h}: ${ART.stand(c, { race, worn, beside: true }).shot[0].toFixed(2)}`) }
+      for (const [w, h] of [[336, 196], [170, 190]]) for (const name of ['rags', 'sword']) { const worn = { ...KITS[name], as }, c = mk(w, h); await ART.dress(race, worn); far.add(`${h}: ${ART.stand(c, { race, worn, beside: true }).shot[0].toFixed(2)}`) }
       for (const k of ['head', 'body', 'hands', 'feet']) { const worn = { ...SET(1), as }; const c = mk(180, 130); c.style.alignSelf = 'start'; ART.stand(c, { race, worn, part: FOCUS[k] }) }
     }
     if (far.size !== 2) wrong.push(`peoples next to each other are not shown from equally far away: ${[...far].join(', ')}`)
